@@ -444,6 +444,66 @@
   "md5": "bbb2c7dafde3f81808fa7404d4527a56"
  },
  {
+  "path": "rock_moss_set_01/rock_moss_set_01.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+  "size": 1466380,
+  "md5": "207a51c9f56d34732e9814bbf9cc07b1"
+ },
+ {
+  "path": "rock_moss_set_01/rock_moss_set_01.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+  "size": 9987,
+  "md5": "75113cc1c21806cca5d8badad4737af7"
+ },
+ {
+  "path": "rock_moss_set_01/textures/rock_moss_set_01_diff_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+  "size": 168099,
+  "md5": "b8742301e6b4bc5683d2de712e83f772"
+ },
+ {
+  "path": "rock_moss_set_01/textures/rock_moss_set_01_nor_gl_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg",
+  "size": 209975,
+  "md5": "eb7ebd31ad08e78d0497900652ff1568"
+ },
+ {
+  "path": "rock_moss_set_01/textures/rock_moss_set_01_rough_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_rough_1k.jpg",
+  "size": 82624,
+  "md5": "ed9d8a2c863262f76f881346e8047c6a"
+ },
+ {
+  "path": "rock_moss_set_02/rock_moss_set_02.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_02/rock_moss_set_02.bin",
+  "size": 1316572,
+  "md5": "a63878339f14feceab7347cc28110eaa"
+ },
+ {
+  "path": "rock_moss_set_02/rock_moss_set_02.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+  "size": 11608,
+  "md5": "257569e8c064d0cf198ff866446a5f96"
+ },
+ {
+  "path": "rock_moss_set_02/textures/rock_moss_set_02_diff_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_diff_1k.jpg",
+  "size": 194307,
+  "md5": "50a31622ba7d6f3b8157035ce375de4d"
+ },
+ {
+  "path": "rock_moss_set_02/textures/rock_moss_set_02_nor_gl_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_nor_gl_1k.jpg",
+  "size": 273527,
+  "md5": "936601de53528f15a12d16a7e187a4f1"
+ },
+ {
+  "path": "rock_moss_set_02/textures/rock_moss_set_02_rough_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_rough_1k.jpg",
+  "size": 146226,
+  "md5": "5de4c0669f19304230fa550a8f3ac0f4"
+ },
+ {
   "path": "shrub_03/shrub_03.bin",
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
   "size": 238684,

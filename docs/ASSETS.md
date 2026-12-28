@@ -6,7 +6,7 @@ to be paid for, and nothing was taken from another game.
 ## Poly Haven, CC0 1.0
 
 Downloaded at 1K resolution through Poly Haven's public API. `tools/assets/manifest.json` lists the address, size
-and checksum of all 84 files. `tools/assets/build_nature.py` turns them into the game's own models.
+and checksum of all 94 files. `tools/assets/build_nature.py` turns them into the game's own models.
 
 | Source | Kind | Used for |
 | --- | --- | --- |
@@ -18,13 +18,15 @@ and checksum of all 84 files. `tools/assets/build_nature.py` turns them into the
 | [wooden_axe_03](https://polyhaven.com/a/wooden_axe_03) | Model | The hatchet |
 | [grass_medium_01](https://polyhaven.com/a/grass_medium_01) | Model | Grass tufts |
 | [nettle_plant](https://polyhaven.com/a/nettle_plant) | Model | Nettles |
+| [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01) | Model | Boulders |
+| [rock_moss_set_02](https://polyhaven.com/a/rock_moss_set_02) | Model | Boulders |
 | [forrest_ground_01](https://polyhaven.com/a/forrest_ground_01) | Texture | Meadow soil |
 | [forest_leaves_03](https://polyhaven.com/a/forest_leaves_03) | Texture | Forest floor |
 | [rock_face_03](https://polyhaven.com/a/rock_face_03) | Texture | Mountains and rocky ground |
 | [river_small_rocks](https://polyhaven.com/a/river_small_rocks) | Texture | Shore |
 | [pine_bark](https://polyhaven.com/a/pine_bark) | Texture | Fir bark and logs |
 | [bark_brown_02](https://polyhaven.com/a/bark_brown_02) | Texture | Alder bark, surface of the dried meat |
-| [aerial_rocks_02](https://polyhaven.com/a/aerial_rocks_02) | Texture | Boulders and stones |
+| [aerial_rocks_02](https://polyhaven.com/a/aerial_rocks_02) | Texture | Loose stones |
 
 Licence: <https://polyhaven.com/license>
 
