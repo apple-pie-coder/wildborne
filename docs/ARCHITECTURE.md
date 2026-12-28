@@ -9,15 +9,16 @@
  gathering/ crafting/ stations/
  building/
  persistence/                   storage         turns state into files and back
- platform/                      device          input table, settings, graphics levels
+ platform/                      device          input table, settings, graphics levels, updates
  data/*.tres                    definitions     every item, resource and number
 ```
 
 Dependencies point downwards. Lower layers report through signals and never look for the interface. For example,
 `SurvivalState` emits `died`; the HUD, sound and menus listen.
 
-Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences, and
-`Session` knows which game is being played and is the only place that starts, loads or leaves one.
+Four autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences,
+`Session` knows which game is being played and is the only place that starts, loads or leaves one, and `Updates` looks for a
+newer push while the game runs from its Git clone. The main menu starts it, so tests and tools never go online.
 
 ## Starting a game
 
@@ -58,6 +59,7 @@ Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` hol
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
 | `PlayerInput` | What the player wants, whatever the device. Touch and tests fill in the same fields |
+| `SourceUpdate`, `Updates`, `UpdateCard` | Fetching, installing and checking a push; when to look and how to restart; what the player sees |
 | `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
 
 ## Crafting and stations
@@ -121,6 +123,7 @@ add a test with an old save.
 | 20 | Building parts on a grid per building, support as a sum | Exact, testable without a scene, the same on every computer. Physics would let houses wobble | No free placing or slanted walls |
 | 21 | Taking down gives everything back | Trying things out should cost only time | Material is never lost, so balance must come from gathering |
 | 22 | Chests, beds and benches are stations | Placing, saving, packing up and reach exist once | `StationDefinition` has fields many stations leave empty |
+| 23 | Updates come through the player's own Git, into a side folder first | The repository is private, so no key may be in the game; a broken push never reaches the running game | Only for games run from a clone. A second copy of the project on disk |
 
 ## Adding things
 

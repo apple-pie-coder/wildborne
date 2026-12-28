@@ -12,6 +12,8 @@ RUN set -eux; base="https://github.com/godotengine/godot-builds/releases/downloa
   f="Godot_v${GODOT_VERSION}_linux.x86_64.zip"; cd /tmp; \
   curl -fsSLO "$base/$f"; curl -fsSL "$base/SHA512-SUMS.txt" | grep " $f\$" | sha512sum -c -; \
   unzip -q "$f"; install -m755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot; rm -rf /tmp/*
+# For the tests of the updater.
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 ENV HOME=/home/wb XDG_RUNTIME_DIR=/tmp
 RUN mkdir -p /home/wb && chmod 777 /home/wb
 WORKDIR /game

@@ -14,11 +14,13 @@ var _seed := LineEdit.new()
 var _rules := OptionButton.new()
 var _rules_text := WildTheme.label("", 19, WildTheme.MUTED)
 var _new_slot: int = 1
+var _update := UpdateCard.new()
 var _problem := WildTheme.over_world(WildTheme.label("", 21, WildTheme.EMBER))
 
 
 func _ready() -> void:
 	theme = WildTheme.build()
+	Updates.begin()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_window().content_scale_factor = Settings.read(&"hud_scale")
 	if DisplayServer.get_name() != "headless":
@@ -34,6 +36,21 @@ func _ready() -> void:
 	_slots.closed.connect(show_menu)
 	_slots.picked.connect(_on_slot_picked)
 	show_menu()
+	# Another scene can only follow once this one stands.
+	_go_on_after_update.call_deferred()
+
+
+## A reload brings the player back to where they were.
+func _go_on_after_update() -> void:
+	var slot := Updates.take_slot_to_continue()
+	var news := "You now play version %s." % ProjectSettings.get_setting("application/config/version")
+	if slot > 0 and Session.store.exists(slot):
+		_load(slot)
+		# A damaged save has something more important to say.
+		if Session.notice.is_empty():
+			Session.notice = "Updated. " + news
+	elif Updates.was_just_updated():
+		_update.greet(news)
 
 
 func show_menu() -> void:
@@ -92,6 +109,13 @@ func _build_menu() -> void:
 	add_child(version)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	version.position += Vector2(110, -46)
+	add_child(_update)
+	_update.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_update.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_update.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_update.offset_right = -36
+	_update.offset_bottom = -36
+	_update.reload_wanted.connect(func() -> void: Updates.reload())
 
 
 func _build_new_game() -> void:

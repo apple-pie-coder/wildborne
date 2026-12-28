@@ -53,6 +53,7 @@ func setup(game: Game) -> void:
 	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
+	_pin(UpdateCard.new(UpdateCard.Place.PLAYING), Control.PRESET_TOP_LEFT, Vector2(28, 24))
 	_build_card.setup(_player)
 	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
 	_player.builder.view_changed.connect(_show_build_card)

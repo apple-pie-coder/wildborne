@@ -1,5 +1,14 @@
 # Development log
 
+## 29 December 2026: updates, version 0.4.1
+
+**Built.** A game that runs from its Git clone notices a new push, installs and checks it in a side folder, says so on a small
+card, and on Reload saves, switches, restarts in the same window place and goes on in the same save. A switch in the settings. A full list of known limitations.
+
+**Last test run, `tools/test.sh`:** 151 tests passed, 0 failed. `tools/update_test.sh`: from the menu and from a running game, both passed.
+
+**Found on the way.** Two test games at once used up the development machine's 8 GB, so test programs now run inside a memory limit.
+
 ## 28 December 2026: milestone 4, version 0.4.0
 
 **Built.** Seventeen building parts in timber and stone on a grid per building, with support, a preview that says why

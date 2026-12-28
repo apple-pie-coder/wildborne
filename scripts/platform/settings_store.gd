@@ -11,7 +11,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"master": 0.9, &"music": 0.7, &"ambience": 0.8, &"effects": 0.9,
 	&"sensitivity": 1.0, &"invert_y": false, &"field_of_view": 65.0,
 	&"quality": Quality.HIGH, &"render_scale": 1.0, &"fullscreen": false, &"vsync": true,
-	&"hud_scale": 1.0, &"show_clock": true,
+	&"hud_scale": 1.0, &"show_clock": true, &"auto_update": true,
 }
 
 var _values: Dictionary[StringName, Variant] = {}

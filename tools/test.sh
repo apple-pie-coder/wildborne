@@ -5,7 +5,7 @@ logs="$(mktemp -d)"; trap 'rm -rf "$logs"' EXIT
 # The longest files first, so that none of them is left running alone at the end.
 suites=(); for f in $(ls -S tests/integration/test_*.gd); do suites+=("integration $(basename "$f" .gd)"); done
 suites+=("unit test_building" "unit !test_building")
-run() { start=$SECONDS; docker run --rm --init -v "$PWD:/game" -e HOME=/tmp/h wildborne-dev timeout 90 godot --headless --fixed-fps 60 res://tests/test_runner.tscn -- $1 >"$logs/${1// /_}" 2>&1; echo $? >"$logs/${1// /_}.code"; echo $((SECONDS - start)) >"$logs/${1// /_}.time"; }
+run() { start=$SECONDS; docker run --rm --init --memory 1200m --memory-swap 1200m -v "$PWD:/game" -e HOME=/tmp/h wildborne-dev timeout 90 godot --headless --fixed-fps 60 res://tests/test_runner.tscn -- $1 >"$logs/${1// /_}" 2>&1; echo $? >"$logs/${1// /_}.code"; echo $((SECONDS - start)) >"$logs/${1// /_}.time"; }
 failed=0
 # Four at a time, and the next one starts as soon as a place is free.
 for s in "${suites[@]}"; do while [ "$(jobs -rp | wc -l)" -ge 4 ]; do wait -n; done; run "$s" & done; wait

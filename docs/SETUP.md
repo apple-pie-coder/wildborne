@@ -6,6 +6,27 @@
 2. Open `project.godot`. Assets are imported on the first start.
 3. Press F5.
 
+To receive updates in the game, get the folder with `git clone` rather than as a ZIP file.
+
+## Updates
+
+While the game runs from its Git clone, it looks for a new push two seconds after the menu opens and then every two minutes.
+
+1. It downloads the push with `git fetch`, using the access Git already has on this computer. The game holds no password
+   and never asks for one. If Git would have to ask, nothing happens.
+2. It unpacks it into `.cache/update`, lets Godot import what changed and starts it once without a window. A version that shows
+   an error is not offered.
+3. A card says "Update installed". In the menu it has a Reload button; while playing it only shows for a few seconds, and
+   the button waits in the pause menu. "Later" hides the card until the next push.
+4. Reload saves the game, moves the folder to the new version (`git merge --ff-only`), restarts and goes on in the same save.
+
+Your own work is safe: if the push touches files that you changed, or you have commits of your own, the update is left out
+and the card says why. Nothing is ever overwritten or merged by itself. Settings, "Install new versions by itself", turns all of this off.
+
+It needs Git (tried with version 2.47), a branch that follows a remote branch, and a remote that opens without typing a password (an SSH key
+without a question, or a credential helper). The version that brings the updater has to be pulled by hand, once. If the Godot editor has the project open, it
+notices the changed files and may ask to load them again.
+
 ## With Docker only
 
 ```

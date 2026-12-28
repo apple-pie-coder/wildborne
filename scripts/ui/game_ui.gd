@@ -25,6 +25,7 @@ var _sleep := SleepShade.new()
 ## The one that is being used, or null while crafting by hand.
 var _station: Station
 var _pause := PanelContainer.new()
+var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
 var _slots := SlotsPanel.new()
 var _dead := VBoxContainer.new()
@@ -287,6 +288,16 @@ func _save_and_leave() -> void:
 		_slots.show_problem("Saving failed: " + problem)
 
 
+## Saves, switches to the update and comes back to this game.
+func _reload_with_update() -> void:
+	var problem := game.save_game()
+	if problem.is_empty():
+		Updates.reload(Session.slot)
+	else:
+		open(Screen.SLOTS)
+		_slots.show_problem("Saving failed: " + problem)
+
+
 func _load_last_save() -> void:
 	var problem := Session.start_saved(Session.slot)
 	if not problem.is_empty():
@@ -298,6 +309,8 @@ func _build_pause() -> void:
 	column.custom_minimum_size.x = 380
 	_pause.add_child(column)
 	column.add_child(WildTheme.heading("Paused"))
+	_update.reload_wanted.connect(_reload_with_update)
+	column.add_child(_update)
 	_resume = WildTheme.button("Resume", func() -> void: open(Screen.NONE))
 	column.add_child(_resume)
 	column.add_child(WildTheme.button("Save game", func() -> void: _save_to(Session.slot)))

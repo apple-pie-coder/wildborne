@@ -9,7 +9,7 @@ You start alone beside a mountain lake with a worn hatchet, a little dried meat 
 ![A fire at night](docs/pictures/fire.jpg)
 ![A river](docs/pictures/river.jpg)
 
-**State:** version 0.4.0, milestone 4 of 9. The island is about seven kilometres wide, with five kinds of country. You can make stone tools,
+**State:** version 0.4.1, milestone 4 of 9. The island is about seven kilometres wide, with five kinds of country. You can make stone tools,
 clothes and a campfire, cook, build a house of timber or stone, store things and sleep. What works, what does not and what comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Play it
@@ -20,6 +20,9 @@ The first start imports the assets, which takes about a minute.
 The controls are in [docs/CONTROLS.md](docs/CONTROLS.md). The short version: WASD to move, mouse to look,
 Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, Esc to pause.
 
+Played from a Git clone, the game keeps itself up to date: it notices a new push, installs it in the background and
+offers to reload. See [docs/SETUP.md](docs/SETUP.md#updates).
+
 ## Work on it
 
 Everything can also run in Docker, without installing Godot. See [docs/SETUP.md](docs/SETUP.md).
@@ -27,6 +30,7 @@ Everything can also run in Docker, without installing Godot. See [docs/SETUP.md]
 ```
 tools/wb import     import assets and check scripts
 tools/test.sh       run every test, about a minute and a half
+tools/update_test.sh  play an update from push to reload
 tools/photos.sh start,pack    play the game and photograph it
 tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
 ```
@@ -50,4 +54,5 @@ tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
 [Performance and compatibility](docs/PERFORMANCE.md) · [Known limitations](docs/LIMITATIONS.md) ·
 [Asset and licence register](docs/ASSETS.md) · [Development log](docs/DEVLOG.md)
 
-The game makes no network connections: no accounts, telemetry, ads or servers.
+No accounts, telemetry, ads or servers of its own. Exported builds make no network connections. A game that runs from its
+Git clone asks that clone's own remote for new pushes, and nothing else; Settings, "Install new versions by itself", turns it off.

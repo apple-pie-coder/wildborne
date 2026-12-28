@@ -5,6 +5,7 @@ tools/test.sh                          every suite, side by side, about a minute
 tools/wb test unit                     one kind
 tools/wb test integration test_saving  one file
 tools/wb test unit '!test_building'     all but one file
+tools/update_test.sh [menu] [game]     a real update from push to reload, about two minutes for both
 ```
 
 Tests need no screen. They run at a fixed 60 frames per second, so results do not depend on the computer's speed.
@@ -28,7 +29,12 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_crafting` | From gathering to knife, axe, fire and meal in the real world; saving in the middle; version 2 saves |
 | `integration/test_building` | A hut built by aiming, a cold night, sleep, doors, stairs, chests, distance and saving, version 3 saves |
 | `integration/test_streaming` | Loading and unloading, lasting changes, unseen regrowth, every biome, version 1 saves |
+| `integration/test_updates` | With real Git folders: a push is prepared and put in place; own changes, broken pushes and a missing network leave the game alone |
 | `integration/test_screens` | Backpack, pause, settings, slots, debug console; every screen fits at every interface size |
+
+`tools/update_test.sh` uses the files as they are, committed or not. In throwaway clones it starts the real game on a virtual screen, pushes a new
+version, waits for the card, presses Reload and checks that the new version runs and goes on in the same save. Pictures and
+logs go to `.cache/updates`. Each game may use 3 GB of memory at most.
 
 The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 
@@ -45,6 +51,7 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
   chop, felled, pack, craft, cook, fire, torch, worn, boulder, full, ground, dusk, night, forest, swim, pause, death, console, menu, backdrop, hut,
   stone_hut, seam, build, doomed, tower, home, home_screens, big, and `place_` with forest, grassland, wetland, mountains, snow,
   river, coast or height. Do not run it beside the tests: both become too slow.
+- `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.
 - `tests/support/walk_profile.tscn` crosses the island and times the streaming.
 - `tests/support/building_profile.tscn` times building, taking down and planning in a house of 315 parts.
 - `tests/support/island_map.tscn` draws whole islands as maps.
