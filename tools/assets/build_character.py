@@ -2,15 +2,16 @@
 """Builds assets/characters/survivor.glb from MakeHuman's CC0 base mesh, clothes and rig.
 
 The 163-bone MakeHuman rig is reduced to a game skeleton using Godot's humanoid
-bone names, so captured animation can be retargeted onto it later. The animation
-clips are our own: feet follow planted paths and the legs are solved from them,
-which keeps shoes from sliding over the ground.
+bone names. Standing, walking and running are recordings of real people, put onto the
+skeleton by motion.py. Actions such as chopping are our own: the legs are solved from
+planted feet, which keeps shoes from sliding over the ground.
 """
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(__file__))
 from glb import Builder, matrix_quat, normals
+import motion
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); MH = R+"/.cache/dl/mh/makehuman/data/"; AS = R+"/.cache/mhassets/"
 
 # ---- mesh -------------------------------------------------------------------
@@ -161,21 +162,6 @@ def pose(hip=(0, 0, 0), hip_rot=(0, 0, 0), spine=(0, 0, 0), neck=(0, 0, 0), feet
 
 # ---- clips --------------------------------------------------------------------
 smooth = lambda x: x*x*(3-2*x)
-def gait(speed, period, duty, lift, bob, lean, swing, elbow, crouch=0., width=0., tuck=.3, twist=7, out=9):
-    def f(t):
-        ph = [(t/period) % 1, (t/period+.5) % 1]; reach = speed*period*duty/2; feet = []
-        for p in ph:
-            if p < duty:
-                s = p/duty; z = reach*(1-2*s); heel = max(0, (s-.62)/.38)**1.6; y = .085*heel; pitch = 42*heel-14*max(0, 1-s/.13)
-            else:
-                s = (p-duty)/(1-duty); v = -2*reach*(1-duty)/duty; h = s*s*s-2*s*s+s; k = s*s*s-s*s; z = -reach+2*reach*smooth(s)+(h+k)*v*.75
-                y = .085*(1-s)**2+lift*np.sin(np.pi*s**.75)**1.3; pitch = 42*(1-s)**1.3+tuck*60*np.sin(np.pi*s)-14*s**3
-            feet.append((-width, y, z, pitch, .06))
-        c = 2*np.pi*t/period; b2 = np.cos(2*c-(4*np.pi*duty/2 if duty > .5 else 4*np.pi*duty/2)); hy = -crouch-.022+(bob*b2 if duty > .5 else -bob*b2)
-        sw = np.cos(c); arms = []
-        for sg in (-1, 1): arms.append((sg*swing*sw*(1. if sg*sw > 0 else .8)+lean*.25+(elbow*.08), out, elbow+max(sg*sw, 0)*elbow*.35, 18, 4))
-        return dict(hip=(.018*np.cos(c-2*np.pi*duty/2)*(1 if duty > .5 else .4), hy, 0), hip_rot=(lean*.45, twist*.6*sw, 0), spine=(lean*.75+crouch*62, -twist*1.7*sw, 0), neck=(-lean*.85-crouch*50, twist*.9*sw, 0), feet=feet, arms=arms, grip=(18+elbow*.25,)*2)
-    return f
 STAND = ((-.015, 0, .02, 0, .10), (-.015, 0, -.03, 0, .16))
 def keyed(*keys):
     """Eased blend between poses given as (time, dict)."""
@@ -210,14 +196,26 @@ mouth = P(arms=((3, 8, 14, 15, 3), (52, 16, 128, 42, 10)), neck=(8, 0, 0), grip=
 down = P(hip=(0, -.80, -.10), hip_rot=(-82, 0, 0), spine=(0, 0, 0), neck=(-6, 18, 0), feet=((.05, .02, .75, -70, .3), (.10, .02, .70, -70, .6)), arms=((6, 30, 16, 10, 0), (-4, 44, 24, 10, 0)), grip=(18, 18))
 buckle = P(hip=(0, -.42, -.05), hip_rot=(6, 0, 0), spine=(30, 0, 0), neck=(28, 0, 0), feet=LOW, arms=((20, 12, 30, 20, 0), (14, 14, 34, 20, 0)))
 stand = P()
-CLIPS = {"idle-loop": (4., breathe(stand, 4.)), "walk-loop": (1.04, gait(1.7, 1.04, .61, .07, .018, 3, 24, 16)), "run-loop": (.74, gait(3.8, .74, .37, .20, .035, 9, 38, 72, tuck=.7, out=12)), "sprint-loop": (.58, gait(6.2, .58, .27, .30, .042, 16, 58, 88, tuck=.95, twist=11, out=12)),
- "crouch_idle-loop": (4., breathe(crouch, 4., .6)), "crouch_walk-loop": (1.0, gait(1.3, 1.0, .62, .08, .010, 6, 12, 46, crouch=.30, width=-.03)),
+CLIPS = {"crouch_idle-loop": (4., breathe(crouch, 4., .6)),
  "jump": (.30, keyed((0, P(hip=(0, -.20, 0), hip_rot=(10, 0, 0), spine=(18, 0, 0), arms=((-24, 14, 24, 10, 0),)*2)), (.12, P(hip=(0, 0, 0), feet=((-.01, .06, 0, 35, .1), (-.01, .05, -.03, 40, .1)), arms=((70, 22, 40, 10, 0),)*2)), (.30, fall))), "fall-loop": (1.2, breathe(fall, 1.2, 1.5)),
  "land": (.42, keyed((0, fall), (.10, P(hip=(0, -.26, -.03), hip_rot=(10, 0, 0), spine=(22, 0, 0), neck=(-10, 0, 0), feet=((.03, 0, .06, 0, .3), (.03, 0, -.08, 0, .3)), arms=((26, 26, 30, 10, 0),)*2)), (.42, stand))),
  "swim_idle-loop": (1.8, swim(1.8, False)), "swim-loop": (1.5, swim(1.5, True)),
  "gather": (1.15, keyed((0, stand), (.40, kneel), (.62, {**kneel, "arms": ((56, 2, 30, 26, 8), (48, 2, 40, 26, 8)), "grip": (52, 52)}), (.78, {**kneel, "grip": (52, 52)}), (1.15, stand))), "chop": (.95, keyed((0, ready), (.36, high), (.52, hit), (.64, hit), (.95, ready))),
  "drink": (1.9, keyed((0, stand), (.50, kneel), (.80, {**kneel, "arms": ((62, 2, 12, 26, 20), (62, 2, 12, 26, 20)), "grip": (30, 30)}), (1.15, {**kneel, "spine": (26, 0, 0), "arms": ((58, 4, 112, 40, 20), (58, 4, 112, 40, 20)), "grip": (30, 30)}), (1.45, {**kneel, "spine": (26, 0, 0), "arms": ((58, 4, 116, 40, 20), (58, 4, 116, 40, 20)), "grip": (30, 30)}), (1.9, stand))),
  "eat": (1.3, keyed((0, stand), (.38, mouth), (.60, {**mouth, "neck": (3, 0, 0)}), (.80, mouth), (.95, {**mouth, "neck": (3, 0, 0)}), (1.3, stand))), "die": (1.5, keyed((0, stand), (.45, buckle), (1.15, down), (1.5, down)))}
+
+# ---- recorded clips: file, skeleton, first and last frame, seconds, options --------
+CAP = R+"/.cache/mocap/"; HEEL = put(shoes[0])[:, 2].min()
+RECORDED = {
+ "idle-loop": ("Neutral_ID.bvh", motion.STYLE, 715, 1315, 10., dict(home=True)),
+ "walk-loop": ("08_03.bvh", motion.CMU, 144, 266, 1.0167, {}),
+ "run-loop": ("09_09.bvh", motion.CMU, 34, 124, .75, {}),
+ "sprint-loop": ("127_06.bvh", motion.CMU, 63, 140, .4833, dict(stretch=1.04)),
+ "crouch_walk-loop": ("Crouched_FW.bvh", motion.STYLE, 1252, 1324, 1.05, dict(stretch=1.3, sink=.15, lean=4))}
+MOVES = {}
+for name, (file, skeleton, a, z, length, options) in RECORDED.items():
+    poses, hips, speed, steps = motion.retarget(motion.Recording(CAP+file, skeleton), a, z, length, head, BONES, HEEL, **options)
+    MOVES[name] = (length, poses, hips); print(f"{name}: {speed:.2f} m/s, feet down at", {k: round(v, 2) for k, v in steps.items()})
 
 # ---- write --------------------------------------------------------------------
 first_node = len(b.j["nodes"])
@@ -231,8 +229,9 @@ for n in names: ibm[idx[n]][3, :3] = -head[n]          # column-major, as glTF s
 b.j["skins"] = [{"joints": [first_node+i for i in range(len(names))], "inverseBindMatrices": b.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4"), "skeleton": first_node}]
 b.mesh("Survivor", prims, skin=0); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
 for name, (length, fn) in CLIPS.items():
-    ts = np.linspace(0, length, max(int(round(length*30)), 8)+1); rows, hips = [], []
-    for t in ts: q, hp = pose(**fn(float(t))); rows.append([matrix_quat(q[n]) for n in names]); hips.append(hp)
+    solved = [pose(**fn(float(t))) for t in np.linspace(0, length, max(int(round(length*30)), 8)+1)]; MOVES[name] = (length, [q for q, _ in solved], [hp for _, hp in solved])
+for name, (length, poses, hips) in MOVES.items():
+    ts = np.linspace(0, length, len(poses)); rows = [[matrix_quat(q[n]) for n in names] for q in poses]
     rows = np.array(rows)
     for i in range(1, len(rows)): rows[i] *= np.where((rows[i]*rows[i-1]).sum(1) < 0, -1, 1)[:, None]
     ta = b.acc(ts.astype(np.float32), "SCALAR", bounds=True); an = {"name": name, "samplers": [], "channels": []}

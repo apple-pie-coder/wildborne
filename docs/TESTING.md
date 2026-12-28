@@ -1,7 +1,7 @@
 # Testing
 
 ```
-tools/test.sh                          every suite, side by side, about 25 seconds
+tools/test.sh                          every suite, side by side, about a minute
 tools/wb test unit                     one kind
 tools/wb test integration test_saving  one file
 ```
@@ -14,13 +14,15 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `unit/test_inventory` | Stacking, splitting, moving, weight, durability, and that exchanges never duplicate or lose items |
 | `unit/test_survival` | Needs, interaction between needs, stamina, healing, death, fall damage |
 | `unit/test_clock` | Time, days and hour signals |
-| `unit/test_world_generation` | The same seed gives the same world, different seeds differ, spawn is safe |
+| `unit/test_world_generation` | Same seed, same world; the old valley unchanged; rivers, lakes, coast, biomes, chunk edges, fair starts |
+| `unit/test_animation` | Feet that stand do not slide, clips repeat without a jump |
 | `unit/test_harvest_rules` | Tools, work and yields |
 | `unit/test_saves` | Interrupted writes, damaged files, backups, migration, saves from newer versions |
 | `unit/test_project` | Every script, scene and resource loads, every definition is valid |
 | `integration/test_player` | Walking, sprinting, jumping, crouching, swimming, falling in the real world |
 | `integration/test_gathering` | Chopping, picking, regrowth, drinking, dropping and picking up |
 | `integration/test_saving` | A whole game saved and loaded again |
+| `integration/test_streaming` | Loading and unloading, lasting changes, unseen regrowth, every biome, version 1 saves |
 | `integration/test_screens` | Backpack, pause, settings, slots, debug console |
 
 The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
@@ -35,6 +37,9 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 ## Looking at the game
 
 - `tools/photos.sh SCENE,SCENE ...` plays the real game and saves pictures to `.cache/shots`. Scenes: start, run,
-  chop, felled, pack, dusk, night, forest, swim, pause, death, console, menu, backdrop.
+  chop, felled, pack, dusk, night, forest, swim, pause, death, console, menu, backdrop, and `place_` with forest, grassland, wetland, mountains, snow,
+  river, coast or height. Do not run it beside the tests: both become too slow.
+- `tests/support/walk_profile.tscn` crosses the island and times the streaming.
+- `tests/support/island_map.tscn` draws whole islands as maps.
 - `tests/support/frame_profile.tscn` measures script and physics cost, `build_profile.tscn` world generation.
-- `tests/support/pose_sheet.tscn` shows the animations, `world_shot.tscn` the empty wilderness.
+- `tests/support/pose_sheet.tscn` shows the animations as poses, `motion_film.tscn` films them, `world_shot.tscn` the empty wilderness.

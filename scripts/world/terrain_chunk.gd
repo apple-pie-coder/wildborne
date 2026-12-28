@@ -1,109 +1,97 @@
 class_name TerrainChunk
 extends StaticBody3D
-## One square of ground: mesh, collision and the heights both are made from.
+## One square of ground near the player: what is seen, what is walked on, and
+## quick answers about height and cover without asking the generator again.
 
 const SIZE := 64
 const POINTS := SIZE + 1
 const SKIRT := 3.0
+const WATER_STEP := 4
+const COVER_SIDE := SIZE / LandMesh.COVER_STEP + 1
 
 var coordinates: Vector2i
 var heights: PackedFloat32Array
+
+var _covers: PackedColorArray
+var _dryness: PackedFloat32Array
+var _above: PackedFloat32Array
+var _collision: CollisionShape3D
 
 
 ## Everything slow, safe to run on a worker thread.
 static func compute(sampler: TerrainSampler, at: Vector2i) -> Dictionary:
 	var origin := Vector2(at * SIZE)
-	# One extra row on every side gives normals that match the neighbouring chunk.
-	var wide := POINTS + 2
-	var samples := PackedFloat32Array()
-	samples.resize(wide * wide)
-	for z in wide:
-		for x in wide:
-			samples[z * wide + x] = sampler.height(origin.x + x - 1, origin.y + z - 1)
-	var chunk_heights := PackedFloat32Array()
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colours := PackedColorArray()
-	for z in POINTS:
-		for x in POINTS:
-			var i := (z + 1) * wide + x + 1
-			chunk_heights.append(samples[i])
-			vertices.append(Vector3(x, samples[i], z))
-			normals.append(Vector3(samples[i - 1] - samples[i + 1], 2.0, samples[i - wide] - samples[i + wide]).normalized())
-			colours.append(Color(sampler.forest_density(origin.x + x, origin.y + z), 0.0, 0.0))
-	var rim := _rim()
-	for i in rim:
-		vertices.append(vertices[i] - Vector3(0.0, SKIRT, 0.0))
-		normals.append(normals[i])
-		colours.append(colours[i])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colours
-	arrays[Mesh.ARRAY_INDEX] = _indices(1, rim)
-	return {"arrays": arrays, "lods": {0.35: _indices(2, rim), 1.1: _indices(4, rim), 3.0: _indices(8, rim)}, "heights": chunk_heights}
+	var data := LandMesh.compute(sampler, origin, SIZE, 1.0, SKIRT)
+	@warning_ignore("integer_division")
+	data["water"] = WaterBuilder.compute(LandMesh.thin_out(data, SIZE, WATER_STEP), SIZE / WATER_STEP + 1, WATER_STEP, origin, sampler, true)
+	data.erase("samples")
+	return data
 
 
-func setup(at: Vector2i, data: Dictionary, material: Material) -> void:
+func setup(at: Vector2i, data: Dictionary, ground: Material, water: Material) -> void:
 	coordinates = at
 	heights = data["heights"]
+	_covers = data["covers"]
+	_dryness = data["dryness"]
+	_above = data["above"]
 	name = "Terrain_%d_%d" % [at.x, at.y]
 	position = Vector3(at.x * SIZE, 0.0, at.y * SIZE)
 	collision_layer = GameLayers.TERRAIN
 	collision_mask = 0
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data["arrays"], [], data["lods"])
-	mesh.surface_set_material(0, material)
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	add_child(instance)
+	add_child(LandMesh.make(data, ground))
+	if not (data["water"] as Array).is_empty():
+		add_child(WaterBuilder.make(data["water"], water))
+
+
+func is_solid() -> bool:
+	return _collision != null
+
+
+## Collision exists only around the player.
+func set_solid(solid: bool) -> void:
+	if solid == is_solid():
+		return
+	if not solid:
+		_collision.queue_free()
+		_collision = null
+		return
 	var shape := HeightMapShape3D.new()
 	shape.map_width = POINTS
 	shape.map_depth = POINTS
 	shape.map_data = heights
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	collision.position = Vector3(SIZE * 0.5, 0.0, SIZE * 0.5)
-	add_child(collision)
+	_collision = CollisionShape3D.new()
+	_collision.shape = shape
+	_collision.position = Vector3(SIZE * 0.5, 0.0, SIZE * 0.5)
+	add_child(_collision)
 
 
 ## Ground height at a position inside this chunk, from its own data.
 func height_at(local_x: float, local_z: float) -> float:
-	var x := clampi(floori(local_x), 0, SIZE - 1)
-	var z := clampi(floori(local_z), 0, SIZE - 1)
-	var fx := clampf(local_x - x, 0.0, 1.0)
-	var fz := clampf(local_z - z, 0.0, 1.0)
-	var i := z * POINTS + x
-	return lerpf(lerpf(heights[i], heights[i + 1], fx), lerpf(heights[i + POINTS], heights[i + POINTS + 1], fx), fz)
+	return _between(heights, POINTS, local_x, local_z)
 
 
-## The outer points in order, repeated below as a skirt that hides gaps between
-## neighbours drawn at different detail.
-static func _rim() -> PackedInt32Array:
-	var rim := PackedInt32Array()
-	for x in SIZE:
-		rim.append(x)
-	for z in SIZE:
-		rim.append(z * POINTS + SIZE)
-	for x in range(SIZE, 0, -1):
-		rim.append(SIZE * POINTS + x)
-	for z in range(SIZE, 0, -1):
-		rim.append(z * POINTS)
-	return rim
+## Height above the nearest water.
+func above_water_at(local_x: float, local_z: float) -> float:
+	return _between(_above, POINTS, local_x, local_z)
 
 
-static func _indices(step: int, rim: PackedInt32Array) -> PackedInt32Array:
-	var result := PackedInt32Array()
-	for z in range(0, SIZE, step):
-		for x in range(0, SIZE, step):
-			var a := z * POINTS + x
-			var b := a + step
-			var c := a + step * POINTS
-			var d := c + step
-			result.append_array([a, b, c, b, d, c])
-	var below := POINTS * POINTS
-	for i in range(0, rim.size(), step):
-		var next := (i + step) % rim.size()
-		result.append_array([rim[i], below + i, rim[next], rim[next], below + i, below + next])
-	return result
+func dryness_at(local_x: float, local_z: float) -> float:
+	return _between(_dryness, COVER_SIDE, local_x / LandMesh.COVER_STEP, local_z / LandMesh.COVER_STEP)
+
+
+## See TerrainSampler.cover().
+func cover_at(local_x: float, local_z: float) -> Color:
+	var u := clampf(local_x / LandMesh.COVER_STEP, 0.0, COVER_SIDE - 1.001)
+	var v := clampf(local_z / LandMesh.COVER_STEP, 0.0, COVER_SIDE - 1.001)
+	var i := int(v) * COVER_SIDE + int(u)
+	var fu := u - int(u)
+	return _covers[i].lerp(_covers[i + 1], fu).lerp(_covers[i + COVER_SIDE].lerp(_covers[i + COVER_SIDE + 1], fu), v - int(v))
+
+
+static func _between(values: PackedFloat32Array, side: int, u: float, v: float) -> float:
+	var x := clampi(floori(u), 0, side - 2)
+	var z := clampi(floori(v), 0, side - 2)
+	var fx := clampf(u - x, 0.0, 1.0)
+	var fz := clampf(v - z, 0.0, 1.0)
+	var i := z * side + x
+	return lerpf(lerpf(values[i], values[i + 1], fx), lerpf(values[i + side], values[i + side + 1], fx), fz)

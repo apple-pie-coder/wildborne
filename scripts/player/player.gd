@@ -47,9 +47,10 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 func place_at(at: Vector3, yaw: float) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
+	# Not standing anywhere until the ground there was really touched.
+	mode = PlayerMovement.Mode.AIR
 	_facing = yaw
 	animator.rotation.y = yaw
-	mode = PlayerMovement.Mode.GROUND
 	reset_physics_interpolation()
 
 
@@ -74,14 +75,16 @@ func select_slot(slot: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if world == null:
+	_stay_in_world()
+	# Without ground underneath, wait for it instead of falling.
+	if world == null or not world.is_solid_at(global_position.x, global_position.z):
 		return
 	if reads_devices:
 		input.read_devices()
 	if survival.is_dead:
 		input.clear()
 	actions.tick(delta)
-	var depth := maxf(TerrainSampler.WATER_LEVEL - global_position.y, 0.0)
+	var depth := maxf(world.water_level_at(global_position.x, global_position.z) - global_position.y, 0.0)
 	_update_mode(depth)
 	match mode:
 		PlayerMovement.Mode.SWIMMING:
@@ -91,7 +94,6 @@ func _physics_process(delta: float) -> void:
 	var fall_speed := -velocity.y
 	var was_airborne := mode == PlayerMovement.Mode.AIR
 	move_and_slide()
-	_stay_in_world()
 	if mode != PlayerMovement.Mode.SWIMMING:
 		mode = PlayerMovement.Mode.GROUND if is_on_floor() else PlayerMovement.Mode.AIR
 		if was_airborne and mode == PlayerMovement.Mode.GROUND:
@@ -108,7 +110,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 	if actions.is_busy():
 		speed = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
-	var pace := movement.acceleration if is_on_floor() else movement.air_acceleration
+	var pace := movement.air_acceleration
+	if is_on_floor():
+		pace = movement.acceleration if speed > flat.length() else movement.braking
 	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -132,9 +136,12 @@ func _swim(delta: float) -> void:
 	_apply_height(STAND_HEIGHT)
 	var wish := _wished_direction()
 	var target := wish * movement.swim_speed * minf(movement.speed_factor(0.0, inventory.total_weight()), 1.0)
+	# Rivers carry a swimmer along.
+	var stream := world.sampler.current(global_position.x, global_position.z)
+	target += Vector3(stream.x, 0.0, stream.y)
 	velocity.x = lerpf(velocity.x, target.x, 1.0 - exp(-3.0 * delta))
 	velocity.z = lerpf(velocity.z, target.z, 1.0 - exp(-3.0 * delta))
-	var float_at := TerrainSampler.WATER_LEVEL - movement.float_depth
+	var float_at := world.water_level_at(global_position.x, global_position.z) - movement.float_depth
 	velocity.y = lerpf(velocity.y, clampf((float_at - global_position.y) * 3.0, -2.0, 2.0), 1.0 - exp(-4.0 * delta))
 	if wish.length() > 0.1:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-5.0 * delta))
@@ -214,7 +221,7 @@ func _land(impact_speed: float) -> void:
 
 
 func _stay_in_world() -> void:
-	var limit := TerrainSampler.HALF_SIZE - 4.0
+	var limit := world.sampler.half_size - 4.0
 	global_position.x = clampf(global_position.x, -limit, limit)
 	global_position.z = clampf(global_position.z, -limit, limit)
 	# Safety net: nobody falls out of the world, whatever goes wrong.

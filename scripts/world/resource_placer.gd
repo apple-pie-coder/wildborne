@@ -23,6 +23,9 @@ func place(area: Rect2) -> Array[PlacedResource]:
 	var taken: Dictionary[Vector2i, PackedVector3Array] = {}
 	var random := RandomNumberGenerator.new()
 	for definition in _definitions:
+		var highest := _sampler.highest_chance(definition)
+		if highest <= 0.0:
+			continue
 		var cell := definition.cell_size
 		var first := Vector2i((area.position / cell).floor())
 		var last := Vector2i((area.end / cell).ceil())
@@ -34,22 +37,26 @@ func place(area: Rect2) -> Array[PlacedResource]:
 				if x < area.position.x or x >= area.end.x or z < area.position.y or z >= area.end.y:
 					continue
 				var chance := random.randf()
-				if chance >= maxf(definition.meadow_chance, definition.forest_chance) \
-						or chance >= lerpf(definition.meadow_chance, definition.forest_chance, _sampler.forest_density(x, z)):
+				if chance >= highest:
 					continue
-				var spot := _try_spot(definition, x, z, random, taken)
+				var here := _sampler.sample(x, z)
+				if chance >= _sampler.resource_chance(definition, x, z, here.x):
+					continue
+				var spot := _try_spot(definition, x, z, here, random, taken)
 				if spot != null:
 					spot.id = StringName("%s:%d:%d" % [definition.id, cx, cz])
 					placed.append(spot)
 	return placed
 
 
-func _try_spot(definition: ResourceDefinition, x: float, z: float, random: RandomNumberGenerator, taken: Dictionary[Vector2i, PackedVector3Array]) -> PlacedResource:
-	var ground := _sampler.height(x, z)
-	if ground < definition.min_height or ground > definition.max_height or not _sampler.is_inside(x, z):
+func _try_spot(definition: ResourceDefinition, x: float, z: float, here: Vector3, random: RandomNumberGenerator, taken: Dictionary[Vector2i, PackedVector3Array]) -> PlacedResource:
+	var ground := here.x
+	var above_water := ground - here.z
+	if above_water < definition.min_height or above_water > definition.max_above_water \
+			or not _sampler.allows_altitude(definition, ground) or not _sampler.is_inside(x, z):
 		return null
 	var normal := _sampler.normal(x, z)
-	if normal.y < definition.min_flatness:
+	if normal.y < definition.min_flatness or (definition.is_tree() and not _stands_firm(x, z, ground)):
 		return null
 	var spot := PlacedResource.new()
 	spot.definition = definition
@@ -65,8 +72,21 @@ func _try_spot(definition: ResourceDefinition, x: float, z: float, random: Rando
 	var basis := Basis(Vector3.UP, random.randf_range(0.0, TAU))
 	if definition.follows_slope:
 		basis = Basis(Quaternion(Vector3.UP, normal)) * basis
+	spot.snow = _sampler.cover(x, z, ground).g
+	spot.dryness = _sampler.dryness(x, z)
 	spot.transform = Transform3D(basis.scaled(Vector3.ONE * spot.scale), Vector3(x, ground, z))
 	return spot
+
+
+## A mountain top is level at its very tip, but no place for a tree.
+func _stands_firm(x: float, z: float, ground: float) -> bool:
+	const REACH := 4.0
+	if _sampler.version == ValleySampler.VERSION:
+		return true
+	for way: Vector2 in [Vector2(REACH, 0), Vector2(-REACH, 0), Vector2(0, REACH), Vector2(0, -REACH)]:
+		if absf(_sampler.height(x + way.x, z + way.y) - ground) > REACH * 0.85:
+			return false
+	return true
 
 
 func _is_crowded(x: float, z: float, room: float, taken: Dictionary[Vector2i, PackedVector3Array]) -> bool:

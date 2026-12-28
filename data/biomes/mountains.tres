@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mountains"
+display_name = "Mountains"
+map_colour = Color(0.45,0.44,0.43, 1)
+temperature = Vector2(0.22, 1)
+moisture = Vector2(0, 1)
+ruggedness = Vector2(0.42, 1)
+strength = 1.0
+forest_floor = 0.55
+snow = 0
+mud = 0
+grass = 0.55
+clumping = 0.8
+resource_chances = Dictionary[StringName, float]({&"fir": 0.2, &"alder": 0.02, &"fern": 0.08, &"berry_bush": 0.05, &"loose_stone": 0.6, &"fallen_branch": 0.14, &"boulder": 0.6, &"dead_tree": 0.05, &"shrub": 0.1})

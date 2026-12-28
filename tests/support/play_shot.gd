@@ -16,7 +16,10 @@ func _ready() -> void:
 	_folder = arguments[0]
 	Session.store = SaveStore.new("user://shots_%d" % OS.get_process_id())
 	for scene in arguments.slice(1):
-		await call("_scene_" + scene)
+		if scene.begins_with("place_"):
+			await _place(scene.trim_prefix("place_"))
+		else:
+			await call("_scene_" + scene)
 	get_tree().quit()
 
 
@@ -33,6 +36,70 @@ func _start() -> void:
 	_player.reads_devices = false
 	_ui = _game.get_node("GameUI") as GameUI
 	await _frames(6)
+
+
+## place_wetland, place_river, place_coast, place_height and so on.
+func _place(title: String) -> void:
+	await _start()
+	var island := _game.world.sampler as IslandSampler
+	var spot := Vector2(island.spawn_point.x, island.spawn_point.z)
+	var look := Vector2(0, -1)
+	var pitch := -0.1
+	match title:
+		"river":
+			# A wide piece, seen from the bank and looking along it.
+			var data := island.plan.segments
+			var best := 0
+			for i in range(0, data.size(), IslandPlan.SEGMENT_SIZE):
+				var middle := Vector2(data[i], data[i + 1])
+				if data[i + 7] > 3.5 and data[i + 4] > 3.0 and island.lake_level(middle.x, middle.y) < 0.1 \
+						and middle.distance_to(spot) < Vector2(data[best], data[best + 1]).distance_to(spot) + (INF if best == 0 else 0.0):
+					best = i
+			var way := (Vector2(data[best + 2], data[best + 3]) - Vector2(data[best], data[best + 1])).normalized()
+			spot = Vector2(data[best], data[best + 1]) + way.orthogonal() * (data[best + 6] + 4.0)
+			look = (way - way.orthogonal() * 0.45).normalized()
+			pitch = -0.22
+		"coast":
+			while island.height(spot.x, spot.y) > -0.4 or not island.is_salt_water(spot.x, spot.y):
+				spot.y += 4.0
+			spot.y -= 14.0
+			look = Vector2(0.75, 0.65)
+		"height":
+			var highest := -INF
+			for i in 4000:
+				var at := Vector2(fposmod(i * 131.7, 4000.0) - 2000.0, fposmod(i * 977.3, 4000.0) - 2000.0)
+				var ground := island.height(at.x, at.y)
+				if ground > highest and island.normal(at.x, at.y).y > 0.75:
+					highest = ground
+					spot = at
+			look = spot.direction_to(Vector2(island.spawn_point.x, island.spawn_point.z))
+			pitch = -0.2
+		_:
+			for biome in island.biomes:
+				if biome.id == StringName(title):
+					spot = island.nearest_place(biome, spot)
+			if title == "wetland":
+				var home := spot
+				for i in range(1, 20000):
+					var at := home + Vector2.from_angle(i * 2.4) * sqrt(i) * 3.0
+					var here := island.sample(at.x, at.y)
+					if here.y - here.x > 0.25 and island.biome_at(at.x, at.y).id == &"wetland" and island.height(at.x - home.direction_to(at).x * 7.0, at.y - home.direction_to(at).y * 7.0) > here.y:
+						look = home.direction_to(at)
+						spot = at - look * 7.0
+						break
+	_player.place_at(Vector3(spot.x, island.height(spot.x, spot.y) + 0.1, spot.y), atan2(-look.x, -look.y))
+	_player.camera_rig.yaw = atan2(-look.x, -look.y)
+	_player.camera_rig.pitch = pitch
+	_game.world.focus_on(_player.global_position)
+	var give_up := Time.get_ticks_msec() + 25000
+	while not _game.world.is_settled() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	await _frames(10)
+	_player.input.move = Vector2(0, -1)
+	_player.input.walk = true
+	await _frames(8)
+	await _snap(title)
+	_player.input.clear()
 
 
 func _frames(count: int) -> void:
@@ -149,7 +216,7 @@ func _scene_forest() -> void:
 	var deepest: PlacedResource
 	for resource in _game.world.all_resources():
 		var at := resource.transform.origin
-		if resource.definition.id == &"fern" and at.y < 14.0 and _game.world.sampler.forest_density(at.x, at.z) > 0.93 and resource.transform.origin.length() < 150.0:
+		if resource.definition.id == &"fern" and _game.world.sampler.cover(at.x, at.z, at.y).r > 0.85:
 			deepest = resource
 			break
 	_stand_by(deepest, 2.5)
@@ -161,7 +228,7 @@ func _scene_forest() -> void:
 func _scene_swim() -> void:
 	await _start()
 	var lake := _game.world.sampler.lake_centre
-	_player.place_at(Vector3(lake.x, -1.2, lake.y), 0.0)
+	_player.place_at(Vector3(lake.x, _game.world.water_level_at(lake.x, lake.y) - 1.2, lake.y), 0.0)
 	_player.input.move = Vector2(0, -1)
 	await _frames(44)
 	await _snap("swim")

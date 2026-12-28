@@ -5,8 +5,11 @@ extends Node
 
 signal ready_to_play
 signal saved(problem: String)
+signal region_entered(title: String)
 
 const AUTOSAVE_SECONDS := 300.0
+## How long the player has to stay before a region counts as entered.
+const REGION_SECONDS := 2.0
 const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_meat": 3, &"bandage": 2}
 
 @export var world: GameWorld
@@ -22,12 +25,15 @@ var played_seconds: float = 0.0
 
 var _autosave_wait: float = AUTOSAVE_SECONDS
 var _focus_wait: float = 0.0
+var _region: String = ""
+var _region_seconds: float = 0.0
 
 
 func _ready() -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	player.visible = false
-	await world.build(Session.world_seed)
+	GraphicsQuality.apply(Settings.read(&"quality"), world)
+	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending))
 	pickups.world = world
 	grass.world = world
 	player.actions.pickups = pickups
@@ -47,6 +53,7 @@ func _ready() -> void:
 	grass.update_around(player.global_position, true)
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
+	_region = world.sampler.region_name(player.global_position.x, player.global_position.z)
 	is_running = true
 	ready_to_play.emit()
 
@@ -63,6 +70,7 @@ func _process(delta: float) -> void:
 	if _focus_wait <= 0.0:
 		_focus_wait = 0.25
 		world.focus_on(player.global_position, true)
+		_watch_region(0.25)
 	_autosave_wait -= delta
 	if _autosave_wait <= 0.0 and is_safe_to_save():
 		save_game()
@@ -113,6 +121,15 @@ func _resume(data: Dictionary) -> void:
 		played_seconds = float(summary.get("played_seconds", 0.0))
 
 
+func _watch_region(passed: float) -> void:
+	var here := world.sampler.region_name(player.global_position.x, player.global_position.z)
+	_region_seconds = 0.0 if here == _region else _region_seconds + passed
+	if _region_seconds >= REGION_SECONDS:
+		_region = here
+		_region_seconds = 0.0
+		region_entered.emit(here)
+
+
 func _connect_feedback() -> void:
 	var actions := player.actions
 	actions.resource_hit.connect(func(resource: PlacedResource) -> void:
@@ -141,7 +158,7 @@ func _connect_feedback() -> void:
 
 func _on_footstep() -> void:
 	var at := player.global_position
-	var wading := at.y < TerrainSampler.WATER_LEVEL - 0.06
+	var wading := at.y < world.water_level_at(at.x, at.z) - 0.06
 	var surface := StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
 	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
 	Sounds.play_at(surface, at, loudness)

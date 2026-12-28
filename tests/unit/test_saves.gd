@@ -89,6 +89,8 @@ func test_unwritable_folder_is_reported() -> void:
 
 
 func test_old_versions_are_migrated_in_order() -> void:
+	store.migrator.steps.clear()
+	store.migrator.target_version = 1
 	store.write(1, {"hp": 40})
 	store.migrator.target_version = 3
 	check(store.read(1).has("error"), "no step known yet")

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Resource" path="res://data/items/plant_fibre.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="6"]
+[ext_resource type="Material" path="res://materials/reeds_foliage.tres" id="m"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "reeds_a"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("4")
+near = SubResource("r1")
+
+[sub_resource type="Resource" id="r1b"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "reeds_b"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r2b"]
+script = ExtResource("4")
+near = SubResource("r1b")
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("6")
+item = ExtResource("5")
+minimum = 2
+maximum = 4
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"reeds"
+display_name = "Reeds"
+variants = Array[ExtResource("4")]([SubResource("r2"), SubResource("r2b")])
+action_name = "Cut reeds"
+work = 1.0
+stamina_cost = 1.0
+regrow_days = 5.0
+placement_order = 5
+cell_size = 2.6
+meadow_chance = 0.0
+forest_chance = 0.0
+min_height = -0.55
+max_height = 1000.0
+min_scale = 0.75
+max_scale = 1.2
+footprint = 0.25
+near_distance = 110.0
+focus_height = 0.8
+casts_shadow = true
+yields = Array[ExtResource("6")]([SubResource("r3")])
+max_above_water = 0.55

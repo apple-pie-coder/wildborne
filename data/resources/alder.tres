@@ -100,3 +100,4 @@ falls_over = true
 min_flatness = 0.8
 focus_height = 1.1
 yields = Array[ExtResource("7")]([SubResource("r9"), SubResource("r10")])
+grows_in_woods = true

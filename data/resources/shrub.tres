@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Resource" path="res://data/items/stick.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="6"]
+[ext_resource type="Material" path="res://materials/shrub_foliage.tres" id="m"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "berry_bush_bare"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("4")
+near = SubResource("r1")
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("6")
+item = ExtResource("5")
+minimum = 1
+maximum = 2
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"shrub"
+display_name = "Scrub"
+variants = Array[ExtResource("4")]([SubResource("r2")])
+action_name = "Break twigs"
+work = 1.0
+stamina_cost = 1.0
+regrow_days = 6.0
+placement_order = 6
+cell_size = 9.0
+meadow_chance = 0.0
+forest_chance = 0.0
+min_height = 0.8
+max_height = 1000.0
+min_scale = 0.45
+max_scale = 0.95
+footprint = 0.4
+near_distance = 85.0
+focus_height = 0.4
+casts_shadow = true
+yields = Array[ExtResource("6")]([SubResource("r3")])

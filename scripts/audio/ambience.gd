@@ -11,6 +11,9 @@ var _wind: AudioStreamPlayer
 var _water: AudioStreamPlayer
 var _crickets: AudioStreamPlayer
 var _next_call: float = 4.0
+var _look_wait: float = 0.0
+var _forest: float = 0.0
+var _water_near: float = 0.0
 
 
 func _ready() -> void:
@@ -24,10 +27,13 @@ func _process(delta: float) -> void:
 		return
 	var at := listener.global_position
 	var day := DayNight.daylight(world.clock.hour())
-	var forest := world.sampler.forest_density(at.x, at.z)
-	var to_lake := Vector2(at.x, at.z).distance_to(world.sampler.lake_centre) - world.sampler.lake_radius
+	_look_wait -= delta
+	if _look_wait <= 0.0:
+		_look_wait = 0.4
+		_look_around(at)
+	var forest := _forest
 	_fade(_wind, lerpf(0.30, 0.55, clampf(at.y / 40.0, 0.0, 1.0)) * lerpf(1.0, 0.75, forest), delta)
-	_fade(_water, 0.6 * smoothstep(26.0, 0.0, to_lake), delta)
+	_fade(_water, _water_near, delta)
 	_fade(_crickets, 0.30 * (1.0 - day) * lerpf(1.0, 0.5, forest), delta)
 	_next_call -= delta
 	if _next_call <= 0.0:
@@ -35,6 +41,21 @@ func _process(delta: float) -> void:
 		var sound: StringName = &"bird" if day > 0.35 else &"owl"
 		var around := Vector2.from_angle(randf() * TAU) * randf_range(14.0, 34.0)
 		Sounds.play_at(sound, at + Vector3(around.x, randf_range(5.0, 11.0), around.y), -5.0, 0.12, &"Ambience")
+
+
+## Listens for water in a few directions. Rivers are louder than lakes.
+func _look_around(at: Vector3) -> void:
+	_forest = world.sampler.cover(at.x, at.z, at.y).r
+	_water_near = 0.0
+	for distance: float in [0.0, 5.0, 12.0, 24.0]:
+		for direction in 6:
+			var spot := Vector2(at.x, at.z) + Vector2.from_angle(direction * TAU / 6.0 + distance) * distance
+			var here := world.sampler.sample(spot.x, spot.y)
+			if here.y > here.x:
+				var speed := world.sampler.current(spot.x, spot.y).length()
+				_water_near = maxf(_water_near, (0.55 + 0.25 * minf(speed, 1.6)) * (1.0 - distance / 30.0))
+			if distance == 0.0:
+				break
 
 
 func _loop(sound: StringName) -> AudioStreamPlayer:

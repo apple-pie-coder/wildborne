@@ -34,6 +34,8 @@ func _ready() -> void:
 	for task: Array in [["grass, moved 9 m", func(i: int) -> void: game.grass.update_around(at + Vector3(i * 9.0, 0, 0))], ["grass, standing", func(_i: int) -> void: game.grass.update_around(at)],
 			["colliders, moved 9 m", func(i: int) -> void: game.world.focus_on(at + Vector3(i * 9.0, 0, 0), true)], ["sky and light", func(i: int) -> void: game.day_night.show_time(i * 0.5)],
 			["things in reach", func(_i: int) -> void: game.world.harvestable_near(at, 3.0)], ["regrowth check", func(_i: int) -> void: game.world.regrow()]]:
+		# Whatever the task before left to do must not count here.
+		game.grass.update_around(at, true)
 		var began := Time.get_ticks_usec()
 		for i in 10:
 			(task[1] as Callable).call(i)

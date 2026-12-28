@@ -64,3 +64,4 @@ footprint = 0.15
 follows_slope = true
 near_distance = 78.0
 casts_shadow = false
+grows_in_woods = true

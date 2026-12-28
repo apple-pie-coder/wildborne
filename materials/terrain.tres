@@ -34,4 +34,3 @@ shader_parameter/rock_normal = ExtResource("rock_normal")
 shader_parameter/shore_colour = ExtResource("shore_colour")
 shader_parameter/shore_normal = ExtResource("shore_normal")
 shader_parameter/variation = SubResource("tex")
-shader_parameter/water_level = 0.0

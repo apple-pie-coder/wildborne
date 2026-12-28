@@ -30,6 +30,7 @@ Debug builds and the editor open a console with **F1**. Release builds do not ha
 | `give log 5`, `spawn stone 3`, `empty` | Backpack, ground, empty the backpack |
 | `set hunger 40`, `hurt 20`, `heal` | Needs and health |
 | `go 60 -40`, `go lake`, `go start` | Teleport |
-| `find fir` | Teleport to the nearest resource of that kind |
+| `find fir` | Teleport to the nearest loaded resource of that kind |
+| `find snow` | Teleport to the nearest forest, grassland, wetland, mountains or snow |
 | `regrow` | Lets thirty days go by |
 | `info` | Seed, position, frame rate, draw calls, memory |

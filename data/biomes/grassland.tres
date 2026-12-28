@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grassland"
+display_name = "Grassland"
+map_colour = Color(0.55,0.60,0.27, 1)
+temperature = Vector2(0.25, 1)
+moisture = Vector2(0, 0.43)
+ruggedness = Vector2(0, 0.42)
+strength = 1.0
+forest_floor = 0.35
+snow = 0
+mud = 0
+grass = 1.0
+clumping = 0.9
+resource_chances = Dictionary[StringName, float]({&"fir": 0.02, &"alder": 0.1, &"berry_bush": 0.22, &"nettles": 0.1, &"loose_stone": 0.26, &"fallen_branch": 0.1, &"boulder": 0.16, &"shrub": 0.35})

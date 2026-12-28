@@ -7,14 +7,21 @@ uniform sampler2D depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 shallow : source_color = vec3(0.10, 0.20, 0.17);
 uniform vec3 deep : source_color = vec3(0.012, 0.045, 0.055);
 uniform float clarity = 2.4;
+// Rivers carry their direction and speed in the vertex colour.
+uniform bool flows = false;
+// Only drawn beyond the loaded chunks.
+uniform bool distant_only = false;
 
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
+global uniform vec3 near_ground;
 
 varying vec3 world_position;
+varying vec2 stream;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	stream = flows ? (COLOR.rg - 0.5) * 6.0 : vec2(0.0);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -26,11 +33,24 @@ float scene_distance(vec2 uv, mat4 inverse_projection) {
 
 void fragment() {
 	vec2 p = world_position.xz;
+	if (distant_only && distance(p, near_ground.xy) < near_ground.z) {
+		discard;
+	}
 	vec2 drift = wind_direction * TIME;
 	vec3 a = texture(ripples, p * 0.055 + drift * 0.012).xyz;
 	vec3 b = texture(ripples, p.yx * 0.13 - drift * 0.021).xyz;
 	vec3 c = texture(ripples, p * 0.41 + drift.yx * 0.034).xyz;
 	vec3 n = (a + b + c) / 3.0;
+	float speed = length(stream);
+	if (speed > 0.05) {
+		// Two copies drift with the stream and take turns, so neither is stretched for long.
+		float t = TIME * 0.45;
+		vec2 one = fract(t) * stream / 0.45;
+		vec2 two = fract(t + 0.5) * stream / 0.45;
+		vec3 first = texture(ripples, (p - one) * 0.20).xyz;
+		vec3 second = texture(ripples, (p - two) * 0.20 + 0.5).xyz;
+		n = mix(n, mix(first, second, abs(fract(t) * 2.0 - 1.0)), clamp(speed * 1.2, 0.0, 0.85));
+	}
 	float distant = smoothstep(20.0, 140.0, length(VERTEX));
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = mix(0.55, 0.16, distant) * clamp(wind_strength, 0.35, 1.5);

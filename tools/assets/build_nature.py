@@ -163,6 +163,20 @@ def foliage_grass(rng):
     for g in sorted(P)[:2]: lo, hi = P[g].min(0), P[g].max(0); lo[1] += (hi[1]-lo[1])*.14; cards.append(bake("grass_medium_01", lambda n: n == g, (lo, hi), (512, 512), 4000000, rng, cut_black=True))
     save_card("grass", tone(beside(*cards), (1.0, 1.0, .66), .85, 1.45))
 
+def foliage_reeds(rng):
+    """Two clumps of reeds, drawn blade by blade. Original work, no scan involved."""
+    cards = []
+    for k in range(2):
+        W, H = 512, 1024; pic = Image.new("RGBA", (W, H)); blades = 46
+        for i in range(blades):
+            depth = i/blades; layer = Image.new("RGBA", (W, H)); draw = ImageDraw.Draw(layer); x = W*(.5+rng.normal(0, .13)); lean = rng.normal(0, .17)+(x/W-.5)*.7; tall = H*rng.uniform(.55, .97); wide = rng.uniform(5, 11); g = .50+.55*depth+rng.normal(0, .07); dry = rng.random()
+            t = np.linspace(0, 1, 24); cx = x+lean*W*.55*t**2; cy = H-tall*t; w = wide*(1-t)**.55*(.75+.5*np.minimum(t*4, 1)); left = list(zip(cx-w, cy)); right = list(zip(cx+w, cy)); base = np.array([92, 112, 46])*(1-dry*.55)+np.array([164, 140, 78])*dry*.55
+            draw.polygon(left+right[::-1], fill=tuple(int(v) for v in np.clip(base*g, 0, 255))+(255,)); draw.polygon(left+list(zip(cx, cy))[::-1], fill=tuple(int(v) for v in np.clip(base*g*.78, 0, 255))+(255,))
+            if i % 7 == 3: hx, hy = float(cx[-4]), float(cy[-4]); draw.line([(hx, hy-10), (hx, hy-120)], fill=(112, 96, 60, 255), width=4); draw.rounded_rectangle([hx-10, hy-95, hx+10, hy-5], 10, fill=(74, 46, 28, 255)); draw.line([(hx+4, hy-88), (hx+4, hy-12)], fill=(104, 68, 42, 255), width=4)
+            pic.alpha_composite(layer)
+        a = np.asarray(pic, np.float32)/255; m = a[..., 3:]; half = lambda q: (q[0::2, 0::2]+q[1::2, 0::2]+q[0::2, 1::2]+q[1::2, 1::2])/4; cards.append(bleed(half(a[..., :3]*m), half(m)))
+    save_card("reeds", beside(*cards))
+
 def contrast(img):
     """Lifts the lit needles from the shaded ones, which the flat scan evens out."""
     a = np.asarray(img, float)/255; l = a[..., :3].mean(2, keepdims=True); m = np.median(l[a[..., 3] > .5]); a[..., :3] *= np.clip((l/m), .35, 2.4)**1.1; return Image.fromarray((a*255).clip(0, 255).astype(np.uint8), "RGBA")
@@ -176,6 +190,10 @@ def trees(rng):
         for i, H in enumerate(hs):
             for lod in (0, 1): wood, leaf = fn(np.random.default_rng(77+i*13+len(kind)), H, lod == 0); b.mesh(f"{kind}_{'abc'[i]}_{'near' if lod == 0 else 'far'}", [prim(b, wood, bark), prim(b, leaf, lf, True)]); print(kind, i, lod, sum(map(len, wood.t)), sum(map(len, leaf.t)))
         r = hs[0]*.0135+.05; st = Mesh(); e = np.random.default_rng(3).random(9)*6; f = lambda i, a_: r*(1.55, 1.12, 1.0)[i]*(1+.05*np.sin(a_*5+e[0])*(3-i)*.6); st.tube([[0, -.3, 0], [0, .12, 0], [0, .42, 0]], f, 14, (2, 2.2)); top = Mesh().disc(np.array([0, .42, 0]), [0, 1, 0], r*.99, 14); b.mesh(kind+"_stump", [prim(b, st, bark), prim(b, top, gr)])
+    # Dead trees: the same branches, bleached and bare.
+    grey = b.material("dead_bark", graded(tex("bark_brown_02/diffuse.jpg"), (1.0, .97, .92), .22, 1.35), tex("bark_brown_02/nor_gl.jpg"), .95)
+    for i, H in enumerate((8.0, 6.0)):
+        for lod in (0, 1): b.mesh(f"dead_{'ab'[i]}_{'near' if lod == 0 else 'far'}", [prim(b, broadleaf(np.random.default_rng(310+i*7), H, lod == 0)[0], grey)])
     b.save(OUT+"nature/trees.glb")
 
 def plants(rng):
@@ -197,6 +215,11 @@ def plants(rng):
         for j in range(n): an = j*np.pi/n+q0.normal(0, .2); k = q0.integers(2); wdt = q0.uniform(.55, .8); g.card(np.array([q0.normal(0, spread), -.03, q0.normal(0, spread)]), np.array([q0.normal(0, .12), 1, q0.normal(0, .12)]), np.array([np.cos(an), 0, np.sin(an)]), q0.uniform(.42, .58), wdt, (.5*k+.01, .01, .5*k+.49, .985), 0, lambda Q: np.tile([0, 1., 0], (len(Q), 1)), (0, .55), q0.random(), 1, .5)
         b.mesh(f"grass_{'ab'[i]}", [prim(b, g, gm, True)])
     dry = b.material("dry_branch", graded(Image.open(Gltf(SRC+"dry_branches_medium_01/dry_branches_medium_01.gltf").image(0)), (1, .95, .88), .9, 1.0), rough=.95); dv = names("dry_branches_medium_01"); [b.mesh(f"branch_{'abc'[i]}", [prim(b, scan("dry_branches_medium_01", lambda n, v=v: n == v), dry)]) for i, v in enumerate(dv)]
+    rm = b.material("reeds", double=True)
+    for i, (n, spread) in enumerate(((5, .22), (7, .42))):
+        g = Mesh(); q0 = np.random.default_rng(60+i)
+        for j in range(n): an = j*np.pi/n+q0.normal(0, .25); k = q0.integers(2); g.card(np.array([q0.normal(0, spread), -.08, q0.normal(0, spread)]), np.array([q0.normal(0, .06), 1, q0.normal(0, .06)]), np.array([np.cos(an), 0, np.sin(an)]), q0.uniform(1.5, 2.1), q0.uniform(.8, 1.05), (.5*k+.01, .01, .5*k+.49, .985), 0, lambda P: np.tile([0, 1., 0], (len(P), 1)), (0, .9), q0.random(), 3)
+        b.mesh(f"reeds_{'ab'[i]}", [prim(b, g, rm, True)])
     b.save(OUT+"nature/plants.glb")
 
 def rocks(rng):
@@ -235,7 +258,7 @@ def ground(rng):
     for name, src, tint, sat, gain in (("grass", "forrest_ground_01", (.80, .90, .56), .72, .60), ("forest", "forest_leaves_03", (1., .93, .80), .7, .95), ("rock", "rock_face_03", (.92, .98, 1.04), .28, .88), ("shore", "river_small_rocks", (1, 1, 1), .8, .85)):
         c = graded(tex(src+"/diffuse.jpg"), tint, sat, gain).convert("RGBA"); hgt = np.asarray(tex(src+"/displacement.jpg", mode="L"), float); hgt = (hgt-hgt.min())/np.ptp(hgt)*255; c.putalpha(Image.fromarray(hgt.astype(np.uint8))); c.save(OUT+f"ground/{name}_colour.png"); n = tex(src+"/nor_gl.jpg").convert("RGBA"); n.putalpha(tex(src+"/rough.jpg", mode="L")); n.save(OUT+f"ground/{name}_normal.png")
 
-PARTS = {f.__name__: f for f in (foliage_fir, foliage_broadleaf, foliage_grass, trees, plants, rocks, items, ground)}
+PARTS = {f.__name__: f for f in (foliage_fir, foliage_broadleaf, foliage_grass, foliage_reeds, trees, plants, rocks, items, ground)}
 if __name__ == "__main__":
     # The parts do not depend on each other, so they are built side by side.
     from concurrent.futures import ProcessPoolExecutor

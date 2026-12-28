@@ -3,7 +3,7 @@ extends RefCounted
 ## Development commands, one line of text in and one answer out. They only use
 ## the same public functions as the game itself.
 
-const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · regrow · info"
+const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · regrow · info"
 
 var _game: Game
 
@@ -119,6 +119,12 @@ func _go(words: PackedStringArray) -> String:
 
 
 func _find(words: PackedStringArray) -> String:
+	if words.size() == 1 and _game.world.sampler is IslandSampler:
+		var island := _game.world.sampler as IslandSampler
+		for biome in island.biomes:
+			if biome.id == StringName(words[0]):
+				var spot: Variant = island.nearest_place(biome, Vector2(_game.player.global_position.x, _game.player.global_position.z))
+				return _move_to(spot) if spot is Vector2 else "This island has no %s" % biome.display_name
 	var here := _game.player.global_position
 	var best: PlacedResource
 	for resource in _game.world.all_resources():
@@ -126,16 +132,16 @@ func _find(words: PackedStringArray) -> String:
 				and (best == null or here.distance_squared_to(resource.transform.origin) < here.distance_squared_to(best.transform.origin)):
 			best = resource
 	if best == null:
-		return "Use: find fir (or alder, boulder, berry_bush, nettles, loose_stone, fallen_branch, fern)"
+		return "None nearby. Use: find forest, grassland, wetland, mountains or snow, or find fir, alder, boulder, reeds and so on"
 	var at := best.transform.origin
 	return _move_to(Vector2(at.x + 1.6, at.z))
 
 
 func _move_to(at: Vector2) -> String:
-	var edge := TerrainSampler.HALF_SIZE - 12.0
+	var edge := _game.world.sampler.half_size - 12.0
 	var spot := at.clamp(Vector2(-edge, -edge), Vector2(edge, edge))
 	var world := _game.world
-	var height := maxf(world.height_at(spot.x, spot.y) + 0.1, TerrainSampler.WATER_LEVEL - 1.2)
+	var height := maxf(world.height_at(spot.x, spot.y) + 0.1, world.water_level_at(spot.x, spot.y) - 1.2)
 	_game.player.place_at(Vector3(spot.x, height, spot.y), _game.player.facing())
 	world.focus_on(_game.player.global_position)
 	return "You are at %d, %d" % [roundi(spot.x), roundi(spot.y)]
@@ -149,7 +155,7 @@ func _regrow() -> String:
 
 func _info() -> String:
 	var at := _game.player.global_position
-	return "Seed %d · at %d, %d, %d · %d frames per second · %d draw calls · %d MB" % [Session.world_seed, roundi(at.x), roundi(at.y), roundi(at.z),
+	return "Seed %d · %s at %d, %d, %d · %d frames per second · %d draw calls · %d MB" % [Session.world_seed, _game.world.sampler.region_name(at.x, at.z), roundi(at.x), roundi(at.y), roundi(at.z),
 		Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), OS.get_static_memory_usage() / 1048576]
 
 

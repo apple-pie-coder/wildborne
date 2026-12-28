@@ -6,7 +6,7 @@ extends Node3D
 const TILE := 12.0
 const TILES_PER_FRAME := 1
 const TUFTS_PER_TILE := 300.0
-const FLOATS_PER_TUFT := 12
+const FLOATS_PER_TUFT := 16
 
 @export var tufts: Array[VisualSource] = []
 
@@ -46,7 +46,7 @@ func update_around(at: Vector3, everything: bool = false) -> void:
 				if maxi(absi(dx), absi(dz)) != ring or Vector2(dx, dz).length() > tile_radius + 0.4:
 					continue
 				var coordinates := centre + Vector2i(dx, dz)
-				if _tiles.has(coordinates):
+				if _tiles.has(coordinates) or world.terrain_chunk_at((coordinates.x + 0.5) * TILE, (coordinates.y + 0.5) * TILE) == null:
 					continue
 				_tiles[coordinates] = _plant(coordinates)
 				planted += 1
@@ -69,14 +69,16 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 	for i in tile.multimesh.instance_count:
 		var x := origin.x + random.randf() * TILE
 		var z := origin.z + random.randf() * TILE
-		var ground := world.height_at(x, z)
+		var chunk := world.terrain_chunk_at(x, z)
+		if chunk == null:
+			continue
+		var local := Vector2(x - chunk.position.x, z - chunk.position.z)
+		var ground := chunk.height_at(local.x, local.y)
 		var luck := random.randf()
 		var turn := random.randf_range(0.0, TAU)
 		var size := random.randf_range(0.65, 1.35)
-		if ground < 0.85 or not world.sampler.is_inside(x, z):
-			continue
-		var forest := world.sampler.forest_density(x, z)
-		if luck > lerpf(1.0, 0.10, smoothstep(0.25, 0.8, forest)) * smoothstep(0.85, 1.7, ground):
+		var above := chunk.above_water_at(local.x, local.y)
+		if above < 0.45 or not world.sampler.is_inside(x, z) or luck > chunk.cover_at(local.x, local.y).a * smoothstep(0.45, 1.5, above):
 			continue
 		var slope := Vector3(world.height_at(x - 0.5, z) - world.height_at(x + 0.5, z), 1.0, world.height_at(x, z - 0.5) - world.height_at(x, z + 0.5)).normalized()
 		if slope.y < 0.8:
@@ -91,6 +93,7 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 		buffer[at + 3] = x - origin.x
 		buffer[at + 7] = ground
 		buffer[at + 11] = z - origin.z
+		buffer[at + 13] = chunk.dryness_at(local.x, local.y)
 		lowest = minf(lowest, ground)
 		highest = maxf(highest, ground)
 		count += 1
@@ -108,6 +111,7 @@ func _new_tile() -> MultiMeshInstance3D:
 	var tile := MultiMeshInstance3D.new()
 	tile.multimesh = MultiMesh.new()
 	tile.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	tile.multimesh.use_custom_data = true
 	# The buffer keeps its size for good. Making new ones while walking causes stutter.
 	tile.multimesh.instance_count = int(TUFTS_PER_TILE * density)
 	tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

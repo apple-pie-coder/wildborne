@@ -3,7 +3,7 @@
 ## The game in one paragraph
 
 You wake beside a mountain lake with almost nothing. There is no story to rush through and nobody to rescue. You
-learn the valley, meet your needs, turn what grows and lives there into tools, food and shelter, and slowly travel
+learn the island, meet your needs, turn what grows and lives there into tools, food and shelter, and slowly travel
 further. The world keeps its own time, and you live in it.
 
 ## Pillars

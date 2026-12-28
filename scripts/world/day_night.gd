@@ -47,7 +47,7 @@ func show_time(hour: float) -> void:
 	sun.light_energy = 2.9 * up
 	sun.light_color = _sunlight.sample(height)
 	sun.visible = up > 0.001
-	moon.light_energy = 0.16 * (1.0 - day)
+	moon.light_energy = 0.45 * (1.0 - day)
 	moon.visible = day < 0.95
 	var zenith := _zenith.sample(height)
 	var horizon := _horizon.sample(height)
@@ -62,7 +62,7 @@ func show_time(hour: float) -> void:
 	_sky.set_shader_parameter("cloud_shadow", horizon.lerp(zenith, 0.45) * lerpf(0.7, 0.92, day))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
-	environment.ambient_light_energy = 1.15 + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0))
+	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0))
 	environment.fog_light_color = horizon.lerp(zenith, 0.25)
 	environment.fog_light_energy = lerpf(0.75, 0.85, day)
 	environment.fog_sun_scatter = lerpf(0.30, 0.10, smoothstep(0.0, 0.4, height)) * up

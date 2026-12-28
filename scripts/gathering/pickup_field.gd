@@ -9,7 +9,7 @@ func drop(stack: ItemStack, at: Vector3, turn: float = 0.0) -> ItemPickup:
 	var pickup := ItemPickup.new()
 	add_child(pickup)
 	pickup.setup(stack)
-	pickup.global_position = Vector3(at.x, maxf(world.height_at(at.x, at.z), TerrainSampler.WATER_LEVEL - 0.02), at.z)
+	pickup.global_position = Vector3(at.x, maxf(world.height_at(at.x, at.z), world.water_level_at(at.x, at.z) - 0.02), at.z)
 	pickup.rotation.y = turn
 	return pickup
 

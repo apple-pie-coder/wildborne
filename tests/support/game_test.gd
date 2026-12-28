@@ -16,6 +16,7 @@ func before_each() -> void:
 	Session.pending = {}
 	Session.slot = 1
 	Session.world_seed = WORLD_SEED
+	Session.generator = LandGenerators.CURRENT
 	Session.world_name = "Test Valley"
 	Session.rules_id = Session.DEFAULT_RULES
 	await start_game()
@@ -73,7 +74,7 @@ func stand_by(point: Vector3, gap: float = 1.2) -> void:
 	for step in 16:
 		var side := Vector3.FORWARD.rotated(Vector3.UP, step * TAU / 16.0) * gap
 		var at := point + side
-		if game.world.sampler.normal(at.x, at.z).y > 0.8 and game.world.height_at(at.x, at.z) > 0.1:
+		if game.world.sampler.normal(at.x, at.z).y > 0.8 and game.world.water_depth(at.x, at.z) < 0.01:
 			player.place_at(Vector3(at.x, game.world.height_at(at.x, at.z) + 0.05, at.z), 0.0)
 			break
 	look_at_point(point)

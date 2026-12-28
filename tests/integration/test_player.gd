@@ -64,10 +64,10 @@ func test_falls_hurt_and_can_kill() -> void:
 
 func test_swimming_and_getting_out() -> void:
 	var lake := game.world.sampler.lake_centre
-	player.place_at(Vector3(lake.x, 0.5, lake.y), 0.0)
+	player.place_at(Vector3(lake.x, game.world.water_level_at(lake.x, lake.y) + 0.5, lake.y), 0.0)
 	await seconds(2.5)
 	equal(player.mode, PlayerMovement.Mode.SWIMMING, "swimming")
-	near(player.global_position.y, -player.movement.float_depth, "head above water", 0.25)
+	near(player.global_position.y, game.world.water_level_at(player.global_position.x, player.global_position.z) - player.movement.float_depth, "head above water", 0.25)
 	var before := player.survival.stamina
 	player.survival.stamina = 100.0
 	player.input.move = Vector2(0, -1)
@@ -77,7 +77,7 @@ func test_swimming_and_getting_out() -> void:
 	var reached := await wait_until(func() -> bool:
 		look_at_point(game.world.sampler.spawn_point)
 		player.survival.stamina = 100.0
-		return player.mode == PlayerMovement.Mode.GROUND and player.global_position.y > 0.3, 90.0)
+		return player.mode == PlayerMovement.Mode.GROUND and game.world.water_depth(player.global_position.x, player.global_position.z) < 0.01, 90.0)
 	check(reached, "walked out of the lake")
 
 
@@ -93,9 +93,9 @@ func test_trees_and_the_edge_of_the_world_are_solid() -> void:
 		closest = minf(closest, Vector2(player.global_position.x - trunk.x, player.global_position.z - trunk.z).length())
 	check(closest > 0.35, "stopped by the trunk (%.2f m)" % closest)
 	check(closest < 1.2, "and did reach it (%.2f m)" % closest)
-	player.place_at(Vector3(900.0, 300.0, 0.0), 0.0)
+	player.place_at(Vector3(9000.0, 300.0, 0.0), 0.0)
 	await seconds(0.2)
-	check(absf(player.global_position.x) <= TerrainSampler.HALF_SIZE, "kept inside the world")
+	check(absf(player.global_position.x) <= game.world.sampler.half_size, "kept inside the world")
 	player.global_position = game.world.sampler.spawn_point - Vector3.UP * 20.0
 	await seconds(0.3)
 	check(player.global_position.y > -1.0, "brought back from below the ground")

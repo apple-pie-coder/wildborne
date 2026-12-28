@@ -15,6 +15,7 @@ def save(name, x, peak=.8):
     with wave.open(f"{OUT}/{name}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype("<i2").tobytes())
 def sec(s): return int(s*SR)
 def tone(f, n, decay): t = np.arange(n)/SR; return np.sin(2*np.pi*f*t)*np.exp(-t/decay)
+def thud_like(n, i): return band(noise(n), 50, 240)*env(n, .006, .07)+tone(78+i*6, n, .05)*.5
 def grains(n, count, lo, hi, length, start=0., spread=1., p=2.):
     """Many tiny crackles: leaves, gravel, splintering wood."""
     x = np.zeros(n)
@@ -55,4 +56,7 @@ for k in range(4): at = sec(.02+k*.23); m = sec(.15); s[at:at+m] += grains(m, 26
 save("eat", s, .5); n = sec(1.4); save("splash", band(noise(n), 250, 3200)*env(n, .02, .42)+.5*band(noise(n), 60, 260)*env(n, .01, .2), .8)
 n = sec(.45); save("hurt", band(noise(n), 60, 300)*env(n, .004, .10)*1.4+tone(95, n, .09), .7); n = sec(.35); save("swing", band(noise(n), 400, 1700)*np.hanning(n)**2, .4); n = sec(.5); save("land", band(noise(n), 45, 220)*env(n, .004, .10)*1.6+.3*grains(n, 24, 1000, 5000, .01, .02, .5), .65)
 n = sec(.07); save("ui_move", tone(620, n, .012)+.3*band(noise(n), 1500, 5000)*env(n, .001, .008), .22); n = sec(.16); save("ui_accept", tone(420, n, .035)+.6*tone(630, n, .05), .3); n = sec(.2); save("ui_back", tone(360, n, .05)+.5*tone(270, n, .06), .3)
+# ---- added in version 0.2. New sounds go at the end, so the random numbers of older ones stay the same
+for i in range(4):
+    n = sec(.42); save(f"step_snow_{i+1}", .5*thud_like(n, i)+.9*grains(n, 70, 1800, 6500, .010, .03, .62, 1.2)+.35*band(noise(n), 500, 1800)*env(n, .05, .12), .5); save(f"step_mud_{i+1}", .7*thud_like(n, i)+.6*band(noise(n), 180, 1100)*env(n, .03, .09)+sum(np.roll(tone(rng.uniform(260, 620), n, .025), sec(rng.uniform(.08, .22))) for _ in range(4))*.22, .5)
 print(len(os.listdir(OUT)), "sounds,", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT))//1024, "KB")

@@ -4,8 +4,9 @@ A single-player, offline wilderness survival simulation for desktop and, later, 
 You start alone beside a mountain lake with a worn hatchet, a little dried meat and two bandages.
 
 ![The first morning](docs/pictures/start.jpg)
+![A river](docs/pictures/river.jpg)
 
-**State:** version 0.1.0, milestone 1 of 9, the first playable slice. What works, what does not and what
+**State:** version 0.2.0, milestone 2 of 9: an island about seven kilometres wide, with five kinds of country. What works, what does not and what
 comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Play it
@@ -22,7 +23,7 @@ Everything can also run in Docker, without installing Godot. See [docs/SETUP.md]
 
 ```
 tools/wb import     import assets and check scripts
-tools/test.sh       run every test, about half a minute
+tools/test.sh       run every test, about a minute
 tools/photos.sh start,pack    play the game and photograph it
 tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
 ```

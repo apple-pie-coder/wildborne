@@ -51,7 +51,7 @@ func test_a_damaged_save_uses_the_backup() -> void:
 
 
 func test_saves_with_missing_parts_still_open() -> void:
-	equal(Session.adopt(1, {"world": {"seed": "55"}}), "", "a seed is enough")
+	equal(Session.adopt(1, {"world": {"seed": "55", "generator": 2}}), "", "a seed is enough")
 	await end_game()
 	await start_game()
 	check(not player.survival.is_dead and game.world.sampler.world_seed == 55, "playable")
@@ -61,7 +61,7 @@ func test_saves_with_missing_parts_still_open() -> void:
 func test_autosave_waits_for_a_safe_moment() -> void:
 	game._autosave_wait = 0.1
 	var lake := game.world.sampler.lake_centre
-	player.place_at(Vector3(lake.x, -1.0, lake.y), 0.0)
+	player.place_at(Vector3(lake.x, game.world.water_level_at(lake.x, lake.y) - 1.0, lake.y), 0.0)
 	await seconds(1.0)
 	check(not Session.store.exists(1), "not while swimming")
 	player.place_at(game.world.sampler.spawn_point + Vector3.UP * 0.1, 0.0)

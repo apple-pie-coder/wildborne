@@ -64,3 +64,4 @@ near_distance = 75.0
 focus_height = 0.12
 casts_shadow = false
 yields = Array[ExtResource("6")]([SubResource("r7")])
+grows_in_woods = true

@@ -15,7 +15,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, fact
 		# As text, because JSON numbers cannot hold every 64-bit seed.
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
-			"minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
+			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
@@ -34,9 +34,9 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	world.apply_changes()
 	pickups.load_data(world_data.get("pickups"), catalogue)
 	var body := _dictionary(data, "player")
-	var at: Variant = body.get("at")
-	if at is Array and (at as Array).size() == 3 and at.all(func(part: Variant) -> bool: return part is float or part is int):
-		player.place_at(Vector3(at[0], maxf(at[1], world.height_at(at[0], at[2])), at[2]), _number(body.get("facing"), 0.0))
+	var at: Variant = position_in(data)
+	if at is Vector3:
+		player.place_at(Vector3(at.x, maxf(at.y, world.height_at(at.x, at.z)), at.z), _number(body.get("facing"), 0.0))
 	else:
 		problems.append("the player's position was missing")
 	var look: Variant = body.get("look")
@@ -49,6 +49,14 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	player.select_slot(int(_number(body.get("held_slot"), 0.0)))
 	player.input.crouch_pressed = bool(body.get("crouching", false))
 	return problems
+
+
+## Where the player stands in saved data, or null.
+static func position_in(data: Dictionary) -> Variant:
+	var at: Variant = _dictionary(data, "player").get("at")
+	if at is Array and (at as Array).size() == 3 and at.all(func(part: Variant) -> bool: return (part is float or part is int) and is_finite(part)):
+		return Vector3(at[0], at[1], at[2])
+	return null
 
 
 static func _dictionary(from: Dictionary, key: String) -> Dictionary:

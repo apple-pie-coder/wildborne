@@ -76,10 +76,10 @@ func test_drinking_from_the_lake() -> void:
 	var from := game.world.sampler.spawn_point
 	var direction := Vector2(from.x, from.z).direction_to(lake)
 	var at := Vector2(from.x, from.z)
-	while game.world.height_at(at.x, at.y) > 0.12:
+	while game.world.height_at(at.x, at.y) > game.world.water_level_at(at.x, at.y) + 0.12:
 		at += direction * 0.25
-	player.place_at(Vector3(at.x, 0.2, at.y), 0.0)
-	look_at_point(Vector3(lake.x, 0, lake.y))
+	player.place_at(Vector3(at.x, game.world.height_at(at.x, at.y) + 0.08, at.y), 0.0)
+	look_at_point(Vector3(lake.x, game.world.water_level_at(lake.x, lake.y), lake.y))
 	await seconds(0.5)
 	check(player.actions.target != null and player.actions.target.kind == ActionTarget.Kind.WATER, "water offered")
 	check(await interact_until(func() -> bool: return player.survival.thirst > 55.0, 5.0), "thirst quenched")

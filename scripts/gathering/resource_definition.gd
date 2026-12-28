@@ -27,9 +27,15 @@ extends Resource
 ## Lower numbers are placed first and keep their distance from each other.
 @export var placement_order: int = 10
 @export_range(1.0, 64.0, 0.1, "suffix:m") var cell_size: float = 6.0
-@export_range(0.0, 1.0, 0.01) var meadow_chance: float = 0.1
-@export_range(0.0, 1.0, 0.01) var forest_chance: float = 0.5
+## Only for the first generator. Newer worlds use the chances in the biomes.
+@export_range(0.0, 1.0, 0.01) var meadow_chance: float = 0.0
+@export_range(0.0, 1.0, 0.01) var forest_chance: float = 0.0
+## Stands denser in woods than in clearings.
+@export var grows_in_woods: bool = false
+## Above the nearest water.
 @export var min_height: float = 0.8
+@export var max_above_water: float = 1000.0
+## Only for the first generator.
 @export var max_height: float = 60.0
 @export_range(0.0, 1.0, 0.01) var min_flatness: float = 0.8
 @export var min_scale: float = 0.85
@@ -56,6 +62,11 @@ func is_harvestable() -> bool:
 
 func has_collider() -> bool:
 	return collides_as_mesh or collider_radius > 0.0
+
+
+## Trees are the ones that are still seen from far away.
+func is_tree() -> bool:
+	return variants.any(func(look: ResourceVariant) -> bool: return look.far != null)
 
 
 func validation_errors() -> PackedStringArray:

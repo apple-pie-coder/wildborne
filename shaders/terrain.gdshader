@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
-// Four scanned ground layers blended by slope, height and forest cover (COLOR.r).
+// Four scanned ground layers blended by slope, height above water (UV2.x) and cover (COLOR),
+// with snow and mud over them.
 // Colour textures carry height in alpha, normal textures carry roughness in alpha.
 
 uniform sampler2D grass_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,16 +13,17 @@ uniform sampler2D rock_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shore_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shore_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D variation : filter_linear_mipmap, repeat_enable;
-uniform float water_level = 0.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
-varying float forest;
+varying vec4 cover;
+varying vec2 detail;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = NORMAL;
-	forest = COLOR.r;
+	cover = COLOR;
+	detail = UV2;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -50,7 +52,8 @@ void fragment() {
 	vec4 rock_n = layered(rock_normal, world_position.zy * 0.16, far) * side.x + layered(rock_normal, p * 0.16, far) * side.y + layered(rock_normal, world_position.xy * 0.16, far) * side.z;
 
 	// Height-aware weights let gravel fill the gaps between leaves instead of fading.
-	float height = world_position.y - water_level;
+	float height = detail.x;
+	float forest = cover.r;
 	float w_rock = smoothstep(0.83, 0.70, world_normal.y + (patches - 0.5) * 0.10);
 	float w_shore = smoothstep(1.05, 0.45, height + (patches - 0.5) * 0.7);
 	float w_forest = smoothstep(0.30, 0.75, forest + (patches - 0.5) * 0.55);
@@ -63,12 +66,20 @@ void fragment() {
 
 	vec3 grass = grass_c.rgb * mix(vec3(0.82, 0.84, 0.74), vec3(1.14, 1.08, 0.98), broad.g);
 	grass = mix(grass, grass * vec3(1.35, 1.12, 0.72), smoothstep(0.50, 0.80, broad.r) * 0.6);
+	// Parched grassland turns to straw.
+	grass = mix(grass, vec3(dot(grass, vec3(0.45))) * vec3(1.55, 1.22, 0.62), detail.y * 0.75);
 	vec3 colour = grass * w.x + forest_c.rgb * mix(0.78, 1.12, broad.b) * w.y + rock_c.rgb * mix(0.8, 1.15, patches) * w.z + shore_c.rgb * w.w;
 	vec4 n = grass_n * w.x + forest_n * w.y + rock_n * w.z + shore_n * w.w;
 	float wet = smoothstep(0.38, 0.02, height);
+	float mud = smoothstep(0.25, 0.8, cover.b + (patches - 0.5) * 0.7) * (1.0 - w_rock);
+	colour = mix(colour, forest_c.rgb * vec3(0.52, 0.47, 0.36), mud * 0.8);
+	wet = max(wet, mud * smoothstep(1.1, 0.1, height) * 0.85);
+	// Snow lies where it is flat enough, first in the hollows of the ground.
+	float snow = smoothstep(0.35, 0.65, cover.g + (patches - 0.5) * 0.35 - (forest_c.a - 0.5) * 0.12) * smoothstep(0.58, 0.78, world_normal.y + (patches - 0.5) * 0.12) * (1.0 - wet);
+	colour = mix(colour, vec3(0.70, 0.74, 0.80) * mix(0.90, 1.05, broad.b), snow);
 	ALBEDO = colour * mix(1.0, 0.50, wet);
 	NORMAL_MAP = n.rgb;
-	NORMAL_MAP_DEPTH = mix(1.0, 0.45, far);
-	ROUGHNESS = mix(clamp(n.a, 0.55, 1.0), 0.28, wet);
+	NORMAL_MAP_DEPTH = mix(1.0, 0.45, far) * mix(1.0, 0.25, snow);
+	ROUGHNESS = mix(mix(clamp(n.a, 0.55, 1.0), 0.28, wet), 0.62, snow);
 	SPECULAR = 0.35;
 }

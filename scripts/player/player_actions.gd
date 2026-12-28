@@ -277,11 +277,16 @@ func _describe(resource: PlacedResource) -> ActionTarget:
 func _find_water() -> ActionTarget:
 	var view := _player.camera_rig.forward()
 	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.0
-	if _player.world.water_depth(ahead.x, ahead.z) < 0.04 or _player.global_position.y > TerrainSampler.WATER_LEVEL + 0.9:
+	var level := _player.world.water_level_at(ahead.x, ahead.z)
+	if _player.world.water_depth(ahead.x, ahead.z) < 0.04 or _player.global_position.y > level + 0.9:
 		return null
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.WATER
-	found.point = Vector3(ahead.x, TerrainSampler.WATER_LEVEL, ahead.z)
+	found.point = Vector3(ahead.x, level, ahead.z)
 	found.title = "Fresh Water"
 	found.verb = "Drink"
+	if _player.world.sampler.is_salt_water(ahead.x, ahead.z):
+		found.title = "Sea"
+		found.allowed = false
+		found.reason = "salt water only makes you thirstier"
 	return found

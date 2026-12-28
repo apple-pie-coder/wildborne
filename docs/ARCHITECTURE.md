@@ -21,15 +21,21 @@ Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` hol
 ## Starting a game
 
 1. `Session.start_new` or `Session.start_saved` changes to `scenes/game.tscn`.
-2. `Game` asks `GameWorld` to build the world from the seed. Chunks are computed on worker threads and added within
-   a time budget per frame, so the loading screen keeps moving.
+2. `Game` asks `GameWorld` to build the world from the seed and the generator version. The land around the player
+   is computed on worker threads and added within a time budget per frame. The rest follows while playing.
 3. Saved changes are laid over the generated world, the player is placed, and `ready_to_play` is emitted.
 
 ## Main parts
 
 | Part | Job |
 | --- | --- |
-| `TerrainSampler` | Height, surface and forest density for any point, purely from the seed |
+| `TerrainSampler` | Height, water, cover and life for any point, purely from the seed. Two versions exist |
+| `ValleySampler` | Version 1, the 512 m valley of 0.1.0. Frozen: a test compares it with recorded values |
+| `IslandSampler`, `IslandPlan` | Version 2. The plan is a 32 m grid with climate, lakes and rivers; the sampler adds detail |
+| `LandGenerators` | Which generator versions exist, and which one new games get |
+| `BiomeDefinition` | Climate, ground and life of a biome, in `data/biomes/` |
+| `TileStreamer` | Loads and unloads square tiles around a point, nearest first, a little per frame |
+| `DistantLand` | Coarse land for the whole island and simple trees, beyond the loaded chunks |
 | `ResourcePlacer` | Which resource stands where, purely from the seed. Ids are `kind:cell x:cell z` |
 | `WorldChanges` | Only what the player changed: harvested, half-chopped, regrowth times |
 | `ResourceChunk` | Draws a chunk's resources in batches, gives them colliders near the player |
@@ -56,7 +62,7 @@ add a test with an old save.
 | 1 | Started from an empty project | No starter project existed in the workspace | None |
 | 2 | Forward+ on desktop, Mobile renderer on Android | Best light on desktop, affordable on phones | Two looks to check |
 | 3 | Jolt physics, 60 steps per second, with interpolation | Stable character movement and smooth high refresh rates | The world must opt out of interpolation |
-| 4 | World as a pure function of the seed | Small saves, threads without locks, testable | Changing the generator changes existing worlds, so it needs a version in milestone 2 |
+| 4 | World as a pure function of the seed | Small saves, threads without locks, testable | Changing the generator changes existing worlds, so each save stores its version |
 | 5 | Height map terrain | Fast and simple collision | No overhangs. Caves will be separate scenes |
 | 6 | Resources as data, drawn in batches | Thousands of trees for a few hundred draw calls | Single trees are not nodes |
 | 7 | Colliders only within 60 m | Physics stays cheap | Far animals cannot rely on tree collision |
@@ -66,10 +72,16 @@ add a test with an old save.
 | 11 | Skeleton uses Godot's humanoid bone names | Better animation can be added without changing code | None |
 | 12 | Docker for all tools | The same result on every machine | Software drawing cannot measure frame rates |
 
+| 13 | Rivers and lakes are planned once on a coarse grid | Water needs to know the whole island to run downhill | About a third of a second when a world opens |
+| 14 | Changes in one list for the world, not per chunk | Ids are unique; regrowth works for places that are not loaded | The list is copied for worker threads on each change |
+| 15 | The shaders hide distant land inside the loaded circle | No gaps and nothing drawn twice, without rebuilding tiles | One global shader value, `near_ground` |
+| 16 | Walking and running from motion capture, legs solved again so feet stay planted | Formulas looked like a robot | Two sources to credit |
+
 ## Adding things
 
 - **An item:** a new `ItemDefinition` in `data/items/`. It is found automatically.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
+- **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.
 
 `unit/test_project` and `unit/test_harvest_rules` check every definition.

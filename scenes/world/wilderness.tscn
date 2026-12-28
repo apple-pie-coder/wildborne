@@ -10,6 +10,12 @@
 [ext_resource type="Material" path="res://materials/grass.tres" id="8"]
 [ext_resource type="Material" path="res://materials/sky.tres" id="9"]
 
+[ext_resource type="Script" path="res://scripts/world/distant_land.gd" id="10"]
+[ext_resource type="Material" path="res://materials/terrain_far.tres" id="11"]
+[ext_resource type="Material" path="res://materials/water_inland.tres" id="12"]
+[ext_resource type="Material" path="res://materials/water_far.tres" id="13"]
+[ext_resource type="Material" path="res://materials/bark_far.tres" id="14"]
+
 [sub_resource type="Resource" id="grass_a"]
 script = ExtResource("6")
 scene = ExtResource("7")
@@ -46,10 +52,19 @@ glow_intensity = 0.35
 glow_bloom = 0.02
 glow_hdr_threshold = 1.1
 
-[node name="Wilderness" type="Node3D"]
+[node name="Wilderness" type="Node3D" node_paths=PackedStringArray("distant")]
 script = ExtResource("1")
 terrain_material = ExtResource("2")
 water_material = ExtResource("3")
+inland_water_material = ExtResource("12")
+distant = NodePath("DistantLand")
+
+[node name="DistantLand" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+script = ExtResource("10")
+ground_material = ExtResource("11")
+water_material = ExtResource("13")
+bark_material = ExtResource("14")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 physics_interpolation_mode = 2

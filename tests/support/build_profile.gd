@@ -4,7 +4,7 @@ extends Node
 
 
 func _ready() -> void:
-	var sampler := TerrainSampler.new(1234)
+	var sampler := LandGenerators.create(LandGenerators.CURRENT, 1234)
 	var definitions := GameWorld.load_definitions()
 	var started := Time.get_ticks_usec()
 	for i in 20000:

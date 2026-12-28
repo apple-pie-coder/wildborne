@@ -9,7 +9,8 @@ enum Mode { GROUND, AIR, SWIMMING }
 @export var sprint_speed: float = 6.2
 @export var crouch_speed: float = 1.3
 @export var swim_speed: float = 1.7
-@export var acceleration: float = 11.0
+@export var acceleration: float = 7.5
+@export var braking: float = 10.0
 @export var air_acceleration: float = 2.5
 @export var jump_velocity: float = 5.0
 @export var gravity: float = 14.0

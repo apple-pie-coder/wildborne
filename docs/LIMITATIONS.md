@@ -1,4 +1,4 @@
-# Known limitations of version 0.1.0
+# Known limitations of version 0.2.0
 
 ## Not proven yet
 
@@ -10,7 +10,9 @@
 
 ## Game
 
-- The world is one 512 m valley. It is fully loaded, not streamed, and has one biome.
+- One island per world, about 7 km across. No ruins, camps or caves yet, so exploring brings landscapes only.
+- Snow country is not cold yet, and the sea holds nothing.
+- Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
 - Only one tool, no crafting. Logs, sticks, stones and fibre can be gathered but have no use yet.
 - No sleep, temperature, injuries, nutrition, spoilage or water quality yet. Lake water is always safe.
 - Felled trees never grow back.
@@ -19,7 +21,11 @@
 
 ## Look and sound
 
-- Animations are generated, not captured. They are clean but plain, and will be replaced in milestone 8.
+- Standing, walking, running and sprinting are recorded from people. Chopping, gathering, eating, jumping, swimming
+  and falling are still made by hand and look plainer. Feet do not adapt to slopes yet.
+- Water stays almost black at night and does not mirror the sky then.
+- Rivers narrower than about 16 m cannot be seen from afar. They appear when the land around them loads.
+- Steep rock stretches its surface picture a little.
 - Close up, fir branches look stylised. Trees change to their simpler model without a blend.
 - Rainless sky: clouds drift but do not cast shadows.
 - No music yet. The settings show no music control, because it would do nothing.
@@ -35,6 +41,7 @@
 - When a test run quits, the engine reports a few leaked objects. They appear only at exit. The cause has not been
   found.
 - Once, the physics engine warned that it had run out of job slots during a test. It has not come back.
-- The world generator has no version number yet. Until it has one, changing it would move trees in existing saves.
+- Changing the island generator or a biome changes existing worlds. After a release that needs a new generator
+  version (`LandGenerators`).
 - Replacing a save file has not been tested on Windows, where it may work differently. Backups protect
   against a loss there.

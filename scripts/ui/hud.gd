@@ -38,6 +38,7 @@ func setup(game: Game) -> void:
 	_player.actions.target_changed.connect(_show_target)
 	_player.actions.collected.connect(func(item: ItemDefinition, count: int) -> void: _add_to_feed(item.icon, "+%d  %s" % [count, item.display_name]))
 	_player.actions.notified.connect(show_message)
+	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
 
