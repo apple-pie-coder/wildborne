@@ -1,0 +1,37 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/ground/grass_colour.png" id="grass_colour"]
+[ext_resource type="Texture2D" path="res://assets/ground/grass_normal.png" id="grass_normal"]
+[ext_resource type="Texture2D" path="res://assets/ground/forest_colour.png" id="forest_colour"]
+[ext_resource type="Texture2D" path="res://assets/ground/forest_normal.png" id="forest_normal"]
+[ext_resource type="Texture2D" path="res://assets/ground/rock_colour.png" id="rock_colour"]
+[ext_resource type="Texture2D" path="res://assets/ground/rock_normal.png" id="rock_normal"]
+[ext_resource type="Texture2D" path="res://assets/ground/shore_colour.png" id="shore_colour"]
+[ext_resource type="Texture2D" path="res://assets/ground/shore_normal.png" id="shore_normal"]
+
+[sub_resource type="FastNoiseLite" id="noise"]
+noise_type = 0
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="tex"]
+width = 256
+height = 256
+generate_mipmaps = true
+seamless = true
+seamless_blend_skirt = 0.3
+noise = SubResource("noise")
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/grass_colour = ExtResource("grass_colour")
+shader_parameter/grass_normal = ExtResource("grass_normal")
+shader_parameter/forest_colour = ExtResource("forest_colour")
+shader_parameter/forest_normal = ExtResource("forest_normal")
+shader_parameter/rock_colour = ExtResource("rock_colour")
+shader_parameter/rock_normal = ExtResource("rock_normal")
+shader_parameter/shore_colour = ExtResource("shore_colour")
+shader_parameter/shore_normal = ExtResource("shore_normal")
+shader_parameter/variation = SubResource("tex")
+shader_parameter/water_level = 0.0

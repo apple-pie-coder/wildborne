@@ -1,0 +1,80 @@
+# Architecture
+
+## Layers
+
+```
+ ui/ audio/ player_animator     presentation    shows state, never decides rules
+ core/ player/                  play            connects input, body, world and time
+ world/ survival/ inventory/    simulation      rules and state, usable without a screen
+ gathering/
+ persistence/                   storage         turns state into files and back
+ platform/                      device          input table, settings, graphics levels
+ data/*.tres                    definitions     every item, resource and number
+```
+
+Dependencies point downwards. Lower layers report through signals and never look for the interface. For example,
+`SurvivalState` emits `died`; the HUD, sound and menus listen.
+
+Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences, and
+`Session` knows which game is being played and is the only place that starts, loads or leaves one.
+
+## Starting a game
+
+1. `Session.start_new` or `Session.start_saved` changes to `scenes/game.tscn`.
+2. `Game` asks `GameWorld` to build the world from the seed. Chunks are computed on worker threads and added within
+   a time budget per frame, so the loading screen keeps moving.
+3. Saved changes are laid over the generated world, the player is placed, and `ready_to_play` is emitted.
+
+## Main parts
+
+| Part | Job |
+| --- | --- |
+| `TerrainSampler` | Height, surface and forest density for any point, purely from the seed |
+| `ResourcePlacer` | Which resource stands where, purely from the seed. Ids are `kind:cell x:cell z` |
+| `WorldChanges` | Only what the player changed: harvested, half-chopped, regrowth times |
+| `ResourceChunk` | Draws a chunk's resources in batches, gives them colliders near the player |
+| `GrassField` | A fixed pool of grass tiles that follows the player |
+| `SurvivalState`, `SurvivalRules` | The body as numbers, and the numbers that govern it |
+| `Inventory` | All item movement. `exchange` is all or nothing |
+| `PlayerInput` | What the player wants, whatever the device. Touch and tests fill in the same fields |
+| `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
+
+## Saves
+
+A save is JSON inside an envelope with a version and a SHA-256 checksum. Writing goes: temporary file, read back and
+check, rotate three backups, rename into place. A damaged save is never copied over a good backup. Loading takes
+the newest readable copy and tells the player when that was a backup. Saves from a newer version are refused, not
+guessed at. The game saves every five minutes, but only when the player stands on the ground.
+
+To change the format: raise `SaveMigrator.CURRENT_VERSION`, add one step that turns the old data into the new, and
+add a test with an old save.
+
+## Decisions
+
+| # | Decision | Why | Cost |
+| --- | --- | --- | --- |
+| 1 | Started from an empty project | No starter project existed in the workspace | None |
+| 2 | Forward+ on desktop, Mobile renderer on Android | Best light on desktop, affordable on phones | Two looks to check |
+| 3 | Jolt physics, 60 steps per second, with interpolation | Stable character movement and smooth high refresh rates | The world must opt out of interpolation |
+| 4 | World as a pure function of the seed | Small saves, threads without locks, testable | Changing the generator changes existing worlds, so it needs a version in milestone 2 |
+| 5 | Height map terrain | Fast and simple collision | No overhangs. Caves will be separate scenes |
+| 6 | Resources as data, drawn in batches | Thousands of trees for a few hundred draw calls | Single trees are not nodes |
+| 7 | Colliders only within 60 m | Physics stays cheap | Far animals cannot rely on tree collision |
+| 8 | JSON saves, not Godot resources | Loading a resource can run code; JSON cannot, and it can be migrated | Slightly larger files |
+| 9 | Survival uses in-game hours and small steps | The same result at any frame rate and for long absences | None |
+| 10 | Assets built by scripts | Traceable licences, can be made again | Python is needed to change them |
+| 11 | Skeleton uses Godot's humanoid bone names | Better animation can be added without changing code | None |
+| 12 | Docker for all tools | The same result on every machine | Software drawing cannot measure frame rates |
+
+## Adding things
+
+- **An item:** a new `ItemDefinition` in `data/items/`. It is found automatically.
+- **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
+- **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.
+
+`unit/test_project` and `unit/test_harvest_rules` check every definition.
+
+## Code standards
+
+Static types everywhere. One job per script. Definitions are resources, running state is plain objects. Names say
+what a thing is; comments say why. Fixed numbers have a name. Nothing in `scripts/` depends on `tests/`.

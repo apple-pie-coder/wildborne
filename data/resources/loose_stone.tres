@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/rocks.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="6"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "stone_a"
+offset = Vector3(0, 0.02, 0)
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "stone_b"
+offset = Vector3(0, 0.02, 0)
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "stone_c"
+offset = Vector3(0, 0.02, 0)
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("4")
+near = SubResource("r1")
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("4")
+near = SubResource("r2")
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("4")
+near = SubResource("r3")
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("6")
+item = ExtResource("5")
+minimum = 1
+maximum = 2
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"loose_stone"
+display_name = "Loose Stone"
+variants = Array[ExtResource("4")]([SubResource("r4"), SubResource("r5"), SubResource("r6")])
+action_name = "Pick up"
+work = 1.0
+stamina_cost = 1.0
+placement_order = 7
+cell_size = 7.5
+meadow_chance = 0.3
+forest_chance = 0.24
+min_height = 0.15
+min_flatness = 0.7
+min_scale = 0.8
+max_scale = 1.35
+footprint = 0.25
+follows_slope = true
+near_distance = 70.0
+focus_height = 0.08
+casts_shadow = false
+yields = Array[ExtResource("6")]([SubResource("r7")])

@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/rocks.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_a"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_b"
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_c"
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_d"
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_e"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "boulder_f"
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("4")
+near = SubResource("r1")
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("4")
+near = SubResource("r2")
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("4")
+near = SubResource("r3")
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("4")
+near = SubResource("r4")
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("4")
+near = SubResource("r5")
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("4")
+near = SubResource("r6")
+
+[resource]
+script = ExtResource("1")
+id = &"boulder"
+display_name = "Boulder"
+variants = Array[ExtResource("4")]([SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12")])
+placement_order = 3
+cell_size = 17.0
+meadow_chance = 0.2
+forest_chance = 0.34
+min_height = -2.5
+min_flatness = 0.62
+min_scale = 0.6
+max_scale = 1.6
+footprint = 1.6
+follows_slope = true
+collides_as_mesh = true
+near_distance = 190.0

@@ -1,0 +1,111 @@
+extends Node
+## Autoload "Session". Remembers which game is being played while scenes change
+## and is the only place that starts, loads and leaves games.
+
+const GAME_SCENE := "res://scenes/game.tscn"
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const RULES_FOLDER := "res://data/rules"
+const DEFAULT_RULES := "settler"
+
+var catalogue: ItemCatalogue
+var store := SaveStore.new()
+var slot: int = 1
+var world_name: String = "New World"
+var rules_id: String = DEFAULT_RULES
+var world_seed: int = 0
+## Saved data waiting to be applied, empty for a new game.
+var pending: Dictionary = {}
+## Shown once in the game, for example that a backup was used.
+var notice: String = ""
+
+
+func _ready() -> void:
+	catalogue = ItemCatalogue.load_default()
+	if OS.get_cmdline_user_args().has(SmokeTest.FLAG):
+		add_child(SmokeTest.new())
+
+
+func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String) -> void:
+	slot = p_slot
+	world_name = p_name.strip_edges() if not p_name.strip_edges().is_empty() else "New World"
+	world_seed = p_seed
+	rules_id = p_rules if p_rules in rule_ids() else DEFAULT_RULES
+	pending = {}
+	notice = ""
+	get_tree().paused = false
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+## Returns an empty string when the game is starting, otherwise what is wrong.
+func start_saved(p_slot: int) -> String:
+	var found := store.read(p_slot)
+	if found.has("error"):
+		return found["error"]
+	var problem := adopt(p_slot, found["payload"])
+	if not problem.is_empty():
+		return problem
+	if found["source"] != "save":
+		notice = "The last save was damaged. An older backup was loaded."
+	get_tree().paused = false
+	get_tree().change_scene_to_file(GAME_SCENE)
+	return ""
+
+
+func adopt(p_slot: int, payload: Dictionary) -> String:
+	var world: Variant = payload.get("world")
+	if not world is Dictionary or not str(world.get("seed", "")).is_valid_int():
+		return "this save does not describe a world"
+	slot = p_slot
+	world_name = str(world.get("name", "New World"))
+	world_seed = str(world["seed"]).to_int()
+	rules_id = str(world.get("rules", DEFAULT_RULES))
+	if rules_id not in rule_ids():
+		rules_id = DEFAULT_RULES
+	pending = payload
+	notice = ""
+	return ""
+
+
+func leave() -> void:
+	pending = {}
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
+func rules() -> SurvivalRules:
+	return load(RULES_FOLDER.path_join(rules_id + ".tres")) as SurvivalRules
+
+
+func rule_ids() -> PackedStringArray:
+	return ["wanderer", "settler", "hardened"]
+
+
+## Any text can be a seed. Numbers are used as they are, nothing picks one at random.
+static func seed_from_text(text: String) -> int:
+	var clean := text.strip_edges()
+	if clean.is_empty():
+		return randi()
+	return clean.to_int() if clean.is_valid_int() else clean.hash()
+
+
+## Short facts for the slot list, without building the world.
+func describe(p_slot: int) -> Dictionary:
+	if not store.exists(p_slot):
+		return {}
+	var found := store.read(p_slot)
+	if found.has("error"):
+		return {"error": found["error"]}
+	var summary: Variant = found["payload"].get("summary")
+	return summary if summary is Dictionary else {}
+
+
+## The slot that was played last, or 0.
+func latest_slot() -> int:
+	var latest := 0
+	var newest := -1.0
+	for candidate in range(1, SaveStore.SLOT_COUNT + 1):
+		var saved_at := float(describe(candidate).get("saved_at", -1.0))
+		if saved_at > newest:
+			newest = saved_at
+			latest = candidate
+	return latest

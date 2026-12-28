@@ -1,0 +1,40 @@
+# Testing
+
+```
+tools/test.sh                          every suite, side by side, about 25 seconds
+tools/wb test unit                     one kind
+tools/wb test integration test_saving  one file
+```
+
+Tests need no screen. They run at a fixed 60 frames per second, so results do not depend on the computer's speed.
+A test that checks nothing counts as a failure, and so does a script that does not compile.
+
+| Suite | What it proves |
+| --- | --- |
+| `unit/test_inventory` | Stacking, splitting, moving, weight, durability, and that exchanges never duplicate or lose items |
+| `unit/test_survival` | Needs, interaction between needs, stamina, healing, death, fall damage |
+| `unit/test_clock` | Time, days and hour signals |
+| `unit/test_world_generation` | The same seed gives the same world, different seeds differ, spawn is safe |
+| `unit/test_harvest_rules` | Tools, work and yields |
+| `unit/test_saves` | Interrupted writes, damaged files, backups, migration, saves from newer versions |
+| `unit/test_project` | Every script, scene and resource loads, every definition is valid |
+| `integration/test_player` | Walking, sprinting, jumping, crouching, swimming, falling in the real world |
+| `integration/test_gathering` | Chopping, picking, regrowth, drinking, dropping and picking up |
+| `integration/test_saving` | A whole game saved and loaded again |
+| `integration/test_screens` | Backpack, pause, settings, slots, debug console |
+
+The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
+
+## Messages that are expected
+
+- `Could not create directory: 'res://project.godot/nowhere'` comes from a test that makes saving fail on purpose.
+- `Loading: the player's position was missing` comes from a test that loads an incomplete save.
+- `ObjectDB instances were leaked at exit` and `resources still in use at exit` appear when a test run quits. They
+  are listed in [LIMITATIONS.md](LIMITATIONS.md).
+
+## Looking at the game
+
+- `tools/photos.sh SCENE,SCENE ...` plays the real game and saves pictures to `.cache/shots`. Scenes: start, run,
+  chop, felled, pack, dusk, night, forest, swim, pause, death, console, menu, backdrop.
+- `tests/support/frame_profile.tscn` measures script and physics cost, `build_profile.tscn` world generation.
+- `tests/support/pose_sheet.tscn` shows the animations, `world_shot.tscn` the empty wilderness.

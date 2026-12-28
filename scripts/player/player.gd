@@ -1,0 +1,235 @@
+class_name Player
+extends CharacterBody3D
+## Moves the player's body through the world and ties the parts together:
+## survival, inventory, camera, animation and actions each live in their own class.
+
+signal landed(impact_speed: float)
+signal entered_water
+signal died(cause: String)
+
+const STAND_HEIGHT := 1.76
+const CROUCH_HEIGHT := 1.18
+const QUICK_SLOTS := 8
+const SLOTS := 32
+
+@export var movement: PlayerMovement
+@export var body_shape: CollisionShape3D
+@export var camera_rig: PlayerCamera
+@export var animator: PlayerAnimator
+@export var actions: PlayerActions
+
+var input := PlayerInput.new()
+var inventory := Inventory.new(SLOTS)
+var survival: SurvivalState
+var world: GameWorld
+## Off while a menu is open or a test drives the player.
+var reads_devices: bool = true
+var mode := PlayerMovement.Mode.GROUND
+var is_crouching: bool = false
+var exertion := SurvivalState.Exertion.RESTING
+var held_slot: int = 0:
+	set = select_slot
+
+var _facing: float = 0.0
+var _jump_was_held: bool = false
+
+
+func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
+	world = p_world
+	survival = SurvivalState.new(rules)
+	survival.died.connect(_on_died)
+	inventory.changed.connect(_refresh_held_item)
+	actions.setup(self)
+	camera_rig.setup(self)
+	_refresh_held_item()
+
+
+func place_at(at: Vector3, yaw: float) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_facing = yaw
+	animator.rotation.y = yaw
+	mode = PlayerMovement.Mode.GROUND
+	reset_physics_interpolation()
+
+
+func facing() -> float:
+	return _facing
+
+
+func face_towards(target: Vector3) -> void:
+	var away := target - global_position
+	if Vector2(away.x, away.z).length() > 0.1:
+		_facing = atan2(-away.x, -away.z)
+
+
+func held_stack() -> ItemStack:
+	return inventory.stack_at(held_slot)
+
+
+func select_slot(slot: int) -> void:
+	held_slot = posmod(slot, QUICK_SLOTS)
+	if survival != null:
+		_refresh_held_item()
+
+
+func _physics_process(delta: float) -> void:
+	if world == null:
+		return
+	if reads_devices:
+		input.read_devices()
+	if survival.is_dead:
+		input.clear()
+	actions.tick(delta)
+	var depth := maxf(TerrainSampler.WATER_LEVEL - global_position.y, 0.0)
+	_update_mode(depth)
+	match mode:
+		PlayerMovement.Mode.SWIMMING:
+			_swim(delta)
+		_:
+			_move_on_land(delta, depth)
+	var fall_speed := -velocity.y
+	var was_airborne := mode == PlayerMovement.Mode.AIR
+	move_and_slide()
+	_stay_in_world()
+	if mode != PlayerMovement.Mode.SWIMMING:
+		mode = PlayerMovement.Mode.GROUND if is_on_floor() else PlayerMovement.Mode.AIR
+		if was_airborne and mode == PlayerMovement.Mode.GROUND:
+			_land(fall_speed)
+	animator.rotation.y = lerp_angle(animator.rotation.y, _facing, 1.0 - exp(-12.0 * delta))
+	survival.advance_stamina(delta, exertion)
+	animator.show_movement(self)
+
+
+func _move_on_land(delta: float, depth: float) -> void:
+	_update_crouch()
+	var wish := _wished_direction()
+	var speed := _pick_speed(wish) * movement.speed_factor(depth, inventory.total_weight())
+	if actions.is_busy():
+		speed = 0.0
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var pace := movement.acceleration if is_on_floor() else movement.air_acceleration
+	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
+	velocity.x = flat.x
+	velocity.z = flat.z
+	if wish.length() > 0.1 and speed > 0.0:
+		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-10.0 * delta))
+	if is_on_floor():
+		var wants_jump := input.jump and not _jump_was_held and not actions.is_busy()
+		if wants_jump and is_crouching:
+			_try_stand()
+		elif wants_jump and not movement.is_overloaded(inventory.total_weight()) \
+				and survival.spend_stamina(survival.rules.jump_cost):
+			velocity.y = movement.jump_velocity
+			animator.play_jump()
+	else:
+		velocity.y -= movement.gravity * delta
+	_jump_was_held = input.jump
+
+
+func _swim(delta: float) -> void:
+	is_crouching = false
+	_apply_height(STAND_HEIGHT)
+	var wish := _wished_direction()
+	var target := wish * movement.swim_speed * minf(movement.speed_factor(0.0, inventory.total_weight()), 1.0)
+	velocity.x = lerpf(velocity.x, target.x, 1.0 - exp(-3.0 * delta))
+	velocity.z = lerpf(velocity.z, target.z, 1.0 - exp(-3.0 * delta))
+	var float_at := TerrainSampler.WATER_LEVEL - movement.float_depth
+	velocity.y = lerpf(velocity.y, clampf((float_at - global_position.y) * 3.0, -2.0, 2.0), 1.0 - exp(-4.0 * delta))
+	if wish.length() > 0.1:
+		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-5.0 * delta))
+	exertion = SurvivalState.Exertion.SWIMMING
+	_jump_was_held = input.jump
+
+
+func _update_mode(depth: float) -> void:
+	var water_here := world.water_depth(global_position.x, global_position.z)
+	if mode != PlayerMovement.Mode.SWIMMING:
+		if depth > movement.swim_depth and water_here > movement.swim_depth:
+			mode = PlayerMovement.Mode.SWIMMING
+			velocity.y *= 0.25
+			entered_water.emit()
+	elif water_here < movement.swim_depth - 0.12:
+		mode = PlayerMovement.Mode.GROUND
+
+
+func _pick_speed(wish: Vector3) -> float:
+	if wish.length() < 0.1:
+		exertion = SurvivalState.Exertion.RESTING
+		return 0.0
+	if is_crouching:
+		exertion = SurvivalState.Exertion.WALKING
+		return movement.crouch_speed
+	if input.sprint and survival.can_sprint() and not movement.is_overloaded(inventory.total_weight()):
+		exertion = SurvivalState.Exertion.SPRINTING
+		return movement.sprint_speed
+	# A stick pushed only part of the way walks.
+	if input.walk or input.move.length() < 0.55:
+		exertion = SurvivalState.Exertion.WALKING
+		return movement.walk_speed
+	exertion = SurvivalState.Exertion.RUNNING
+	return movement.run_speed
+
+
+func _wished_direction() -> Vector3:
+	if input.move.length() < 0.05:
+		return Vector3.ZERO
+	return (Basis(Vector3.UP, camera_rig.yaw) * Vector3(input.move.x, 0.0, input.move.y)).normalized()
+
+
+func _update_crouch() -> void:
+	if input.crouch_pressed:
+		input.crouch_pressed = false
+		if is_crouching:
+			_try_stand()
+		else:
+			is_crouching = true
+			_apply_height(CROUCH_HEIGHT)
+
+
+func _try_stand() -> void:
+	var room := PhysicsShapeQueryParameters3D.new()
+	var head := SphereShape3D.new()
+	head.radius = 0.24
+	room.shape = head
+	room.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (STAND_HEIGHT - 0.26))
+	room.collision_mask = GameLayers.SOLID
+	if get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty():
+		is_crouching = false
+		_apply_height(STAND_HEIGHT)
+
+
+func _apply_height(height: float) -> void:
+	var capsule := body_shape.shape as CapsuleShape3D
+	if not is_equal_approx(capsule.height, height):
+		capsule.height = height
+		body_shape.position.y = height * 0.5
+
+
+func _land(impact_speed: float) -> void:
+	landed.emit(impact_speed)
+	if impact_speed > 4.0:
+		animator.play_landing()
+	survival.damage(survival.rules.fall_damage(impact_speed), "You fell to your death")
+
+
+func _stay_in_world() -> void:
+	var limit := TerrainSampler.HALF_SIZE - 4.0
+	global_position.x = clampf(global_position.x, -limit, limit)
+	global_position.z = clampf(global_position.z, -limit, limit)
+	# Safety net: nobody falls out of the world, whatever goes wrong.
+	var ground := world.height_at(global_position.x, global_position.z)
+	if global_position.y < ground - 2.0:
+		global_position.y = ground + 0.1
+		velocity = Vector3.ZERO
+
+
+func _refresh_held_item() -> void:
+	var stack := held_stack()
+	animator.show_held_item(stack.item if stack != null else null)
+
+
+func _on_died(cause: String) -> void:
+	actions.cancel()
+	animator.play_death()
+	died.emit(cause)

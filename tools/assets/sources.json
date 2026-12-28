@@ -1,0 +1,23 @@
+{
+  "licence": "CC0-1.0",
+  "polyhaven_models": [
+    "fir_sapling",
+    "island_tree_02",
+    "fern_02",
+    "shrub_03",
+    "dry_branches_medium_01",
+    "wooden_axe_03",
+    "grass_medium_01",
+    "nettle_plant"
+  ],
+  "polyhaven_textures": [
+    "forrest_ground_01",
+    "forest_leaves_03",
+    "rock_face_03",
+    "river_small_rocks",
+    "pine_bark",
+    "bark_brown_02",
+    "aerial_rocks_02"
+  ],
+  "resolution": "1k"
+}

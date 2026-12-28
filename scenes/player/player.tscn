@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
+[ext_resource type="Resource" path="res://data/player_movement.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/player/player_actions.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="6"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+resource_local_to_scene = true
+radius = 0.28
+height = 1.76
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("body_shape", "camera_rig", "animator", "actions")]
+collision_layer = 4
+collision_mask = 3
+floor_max_angle = 0.8378
+floor_snap_length = 0.35
+script = ExtResource("1")
+movement = ExtResource("2")
+body_shape = NodePath("Body")
+camera_rig = NodePath("CameraRig")
+animator = NodePath("Visual")
+actions = NodePath("Actions")
+
+[node name="Body" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+shape = SubResource("capsule")
+
+[node name="Visual" type="Node3D" parent="." node_paths=PackedStringArray("model", "hand")]
+script = ExtResource("4")
+model = NodePath("Survivor")
+hand = NodePath("Hand")
+
+[node name="Survivor" parent="Visual" instance=ExtResource("6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Hand" type="BoneAttachment3D" parent="Visual"]
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("camera")]
+script = ExtResource("3")
+camera = NodePath("Camera")
+
+[node name="Camera" type="Camera3D" parent="CameraRig"]
+current = true
+fov = 65.0
+near = 0.08
+far = 1200.0
+
+[node name="Actions" type="Node" parent="."]
+script = ExtResource("5")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurvivalRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/survival_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_name = "Hardened"
+difficulty_description = "Hunger and thirst come fast and wounds heal slowly."
+hunger_loss_per_hour = 3.4
+thirst_loss_per_hour = 5.2
+starvation_damage_per_hour = 7.0
+dehydration_damage_per_hour = 14.0
+healing_per_hour = 1.6
+sprint_cost = 11.0
+stamina_recovery = 11.0
+fall_damage_per_speed = 9.0

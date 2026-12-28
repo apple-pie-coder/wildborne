@@ -1,0 +1,114 @@
+class_name WildTheme
+extends RefCounted
+## Colours, fonts and small building blocks shared by every screen.
+
+const TEXT := Color("ece5d3")
+const MUTED := Color("a9a792")
+const EMBER := Color("e0954a")
+const MOSS := Color("8aa36b")
+const DANGER := Color("d2604a")
+const WATER := Color("7fb3c8")
+const PANEL := Color(0.055, 0.066, 0.055, 0.90)
+const LINE := Color(0.93, 0.90, 0.80, 0.14)
+
+const HEADING_FONT := preload("res://assets/fonts/Marcellus-Regular.ttf")
+const BODY_FONT := preload("res://assets/fonts/body.tres")
+const BOLD_FONT := preload("res://assets/fonts/body_bold.tres")
+
+static var _theme: Theme
+
+
+static func build() -> Theme:
+	if _theme != null:
+		return _theme
+	var theme := Theme.new()
+	theme.default_font = BODY_FONT
+	theme.default_font_size = 22
+	theme.set_color("font_color", "Label", TEXT)
+	theme.set_stylebox("panel", "PanelContainer", box(PANEL, 6, LINE, 28))
+	for type: String in ["Button", "OptionButton"]:
+		theme.set_stylebox("normal", type, box(Color(1, 1, 1, 0.045), 4, LINE, 12, 20))
+		theme.set_stylebox("hover", type, box(Color(1, 1, 1, 0.10), 4, Color(TEXT, 0.35), 12, 20))
+		theme.set_stylebox("pressed", type, box(Color(EMBER, 0.30), 4, EMBER, 12, 20))
+		theme.set_stylebox("disabled", type, box(Color(1, 1, 1, 0.015), 4, Color(LINE, 0.06), 12, 20))
+		theme.set_stylebox("focus", type, box(Color(EMBER, 0.12), 4, EMBER, 12, 20))
+		theme.set_color("font_color", type, TEXT)
+		theme.set_color("font_hover_color", type, Color.WHITE)
+		theme.set_color("font_focus_color", type, Color.WHITE)
+		theme.set_color("font_disabled_color", type, Color(MUTED, 0.45))
+	theme.set_stylebox("normal", "LineEdit", box(Color(0, 0, 0, 0.35), 4, LINE, 11, 14))
+	theme.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0.35), 4, EMBER, 11, 14))
+	theme.set_color("font_color", "LineEdit", TEXT)
+	theme.set_color("font_placeholder_color", "LineEdit", Color(MUTED, 0.6))
+	theme.set_stylebox("panel", "PopupMenu", box(Color(0.07, 0.082, 0.068, 0.98), 4, LINE, 8))
+	theme.set_stylebox("hover", "PopupMenu", box(Color(EMBER, 0.25), 3, Color.TRANSPARENT, 4))
+	theme.set_stylebox("panel", "TooltipPanel", box(Color(0.05, 0.06, 0.05, 0.96), 4, LINE, 8, 12))
+	theme.set_stylebox("slider", "HSlider", box(Color(1, 1, 1, 0.13), 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("grabber_area", "HSlider", box(Color(EMBER, 0.85), 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("grabber_area_highlight", "HSlider", box(EMBER, 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("focus", "HSlider", box(Color(EMBER, 0.10), 4, Color(EMBER, 0.7), 6))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		theme.set_stylebox(state, "CheckButton", box(Color.TRANSPARENT, 4, Color.TRANSPARENT, 4))
+	theme.set_stylebox("focus", "CheckButton", box(Color(EMBER, 0.10), 4, Color(EMBER, 0.7), 4))
+	theme.set_icon("checked", "CheckButton", preload("res://assets/ui/toggle_on.svg"))
+	theme.set_icon("unchecked", "CheckButton", preload("res://assets/ui/toggle_off.svg"))
+	for part: String in ["scroll", "scroll_focus"]:
+		theme.set_stylebox(part, "VScrollBar", box(Color(1, 1, 1, 0.05), 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("grabber", "VScrollBar", box(Color(TEXT, 0.28), 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", box(Color(TEXT, 0.45), 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", box(EMBER, 3, Color.TRANSPARENT, 3))
+	theme.set_stylebox("background", "ProgressBar", box(Color(1, 1, 1, 0.10), 3, Color.TRANSPARENT, 0))
+	theme.set_stylebox("fill", "ProgressBar", box(EMBER, 3, Color.TRANSPARENT, 0))
+	theme.set_constant("separation", "VBoxContainer", 12)
+	theme.set_constant("separation", "HBoxContainer", 12)
+	_theme = theme
+	return theme
+
+
+static func box(fill: Color, corner: int, line: Color, margin: float, side_margin: float = -1.0) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.set_corner_radius_all(corner)
+	style.set_border_width_all(1 if line.a > 0.0 else 0)
+	style.border_color = line
+	style.set_content_margin_all(margin)
+	if side_margin >= 0.0:
+		style.content_margin_left = side_margin
+		style.content_margin_right = side_margin
+	return style
+
+
+static func label(text: String, size: int = 22, colour: Color = TEXT, font: Font = null) -> Label:
+	var result := Label.new()
+	result.text = text
+	result.add_theme_font_size_override("font_size", size)
+	result.add_theme_color_override("font_color", colour)
+	if font != null:
+		result.add_theme_font_override("font", font)
+	return result
+
+
+static func heading(text: String, size: int = 38) -> Label:
+	return label(text, size, TEXT, HEADING_FONT)
+
+
+## Text over the open world needs a soft shadow to stay readable on snow or sky.
+static func over_world(target: Label) -> Label:
+	target.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+	target.add_theme_constant_override("shadow_offset_x", 0)
+	target.add_theme_constant_override("shadow_offset_y", 1)
+	target.add_theme_constant_override("shadow_outline_size", 6)
+	return target
+
+
+static func button(text: String, action: Callable, wide: bool = true) -> Button:
+	var result := Button.new()
+	result.text = text
+	result.alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
+	if wide:
+		result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	result.pressed.connect(func() -> void:
+		Sounds.play_flat(&"ui_accept")
+		action.call())
+	result.focus_entered.connect(func() -> void: Sounds.play_flat(&"ui_move", -6.0))
+	return result

@@ -1,0 +1,7 @@
+.godot/
+.cache/
+builds/*
+!builds/.gdignore
+*.tmp
+export_credentials.cfg
+__pycache__/

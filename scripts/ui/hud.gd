@@ -1,0 +1,218 @@
+class_name Hud
+extends Control
+## What is shown while playing. Reads the player, never changes anything.
+
+const FEED_SECONDS := 3.2
+const FEED_LIMIT := 5
+
+var _game: Game
+var _player: Player
+var _needs: Dictionary[StringName, NeedGauge] = {}
+var _stamina := ProgressBar.new()
+var _quick: Array[ItemSlot] = []
+var _clock := WildTheme.over_world(WildTheme.label("", 22))
+var _day := WildTheme.over_world(WildTheme.label("", 27, WildTheme.TEXT, WildTheme.BOLD_FONT))
+var _sky_icon := TextureRect.new()
+var _clock_box := VBoxContainer.new()
+var _prompt := PanelContainer.new()
+var _prompt_key := WildTheme.label("", 20, Color("17140f"), WildTheme.BOLD_FONT)
+var _prompt_verb := WildTheme.label("", 23)
+var _prompt_title := WildTheme.label("", 18, WildTheme.MUTED)
+var _prompt_work := ProgressBar.new()
+var _held_name := WildTheme.over_world(WildTheme.label("", 20))
+var _feed := VBoxContainer.new()
+var _message := WildTheme.over_world(WildTheme.label("", 24))
+var _message_tween: Tween
+var _name_tween: Tween
+var _uses_gamepad: bool = false
+var _bottom := VBoxContainer.new()
+
+
+func setup(game: Game) -> void:
+	_game = game
+	_player = game.player
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build()
+	_player.inventory.changed.connect(_refresh_quick_bar)
+	_player.actions.target_changed.connect(_show_target)
+	_player.actions.collected.connect(func(item: ItemDefinition, count: int) -> void: _add_to_feed(item.icon, "+%d  %s" % [count, item.display_name]))
+	_player.actions.notified.connect(show_message)
+	_refresh_quick_bar()
+	_show_target(null)
+
+
+## With the backpack open only the needs and the clock stay: the rest is in the pack.
+func set_quiet(quiet: bool) -> void:
+	_bottom.visible = not quiet
+	_message.visible = not quiet
+	_prompt.visible = not quiet and _player.actions.target != null
+
+
+func show_message(text: String, seconds: float = 2.6) -> void:
+	_message.text = text
+	if _message_tween != null:
+		_message_tween.kill()
+	_message.modulate.a = 1.0
+	_message_tween = create_tween()
+	_message_tween.tween_interval(seconds)
+	_message_tween.tween_property(_message, "modulate:a", 0.0, 0.6)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5)
+	if pad != _uses_gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
+		_uses_gamepad = pad
+		_show_target(_player.actions.target)
+
+
+func _process(_delta: float) -> void:
+	if _player == null or _player.survival == null:
+		return
+	var body := _player.survival
+	_needs[&"health"].set_value(body.health / 100.0)
+	_needs[&"hunger"].set_value(body.hunger / 100.0)
+	_needs[&"thirst"].set_value(body.thirst / 100.0)
+	_stamina.value = body.stamina
+	var tired := body.stamina < 99.0
+	_stamina.modulate.a = move_toward(_stamina.modulate.a, 1.0 if tired else 0.0, 0.06)
+	_stamina.self_modulate = WildTheme.DANGER if body.is_exhausted else Color.WHITE
+	var clock := _game.world.clock
+	_clock_box.visible = Settings.read(&"show_clock")
+	_day.text = "Day %d" % clock.day()
+	_clock.text = "%s  %s" % [clock.part_of_day(), clock.clock_text()]
+	_sky_icon.texture = preload("res://assets/ui/sun.svg") if DayNight.daylight(clock.hour()) > 0.4 else preload("res://assets/ui/moon.svg")
+	for slot in _quick:
+		if slot.is_selected != (slot.index == _player.held_slot):
+			slot.is_selected = slot.index == _player.held_slot
+			if slot.is_selected:
+				_show_held_name()
+
+
+func _build() -> void:
+	var needs := HBoxContainer.new()
+	needs.add_theme_constant_override("separation", 6)
+	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26))
+	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"]]:
+		_needs[need[0]] = NeedGauge.new(load("res://assets/ui/%s.svg" % need[0]), need[1], need[2])
+		needs.add_child(_needs[need[0]])
+	_bottom.add_theme_constant_override("separation", 8)
+	_bottom.alignment = BoxContainer.ALIGNMENT_END
+	_pin(_bottom, Control.PRESET_CENTER_BOTTOM, Vector2(0, -26))
+	_held_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bottom.add_child(_held_name)
+	_stamina.show_percentage = false
+	_stamina.custom_minimum_size = Vector2(0, 5)
+	_stamina.modulate.a = 0.0
+	_stamina.add_theme_stylebox_override("fill", WildTheme.box(Color("d9cf9c"), 3, Color.TRANSPARENT, 0))
+	_bottom.add_child(_stamina)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 6)
+	_bottom.add_child(bar)
+	for i in Player.QUICK_SLOTS:
+		var slot := ItemSlot.new(i)
+		slot.custom_minimum_size = Vector2.ONE * 66.0
+		slot.hint = str(i + 1)
+		bar.add_child(slot)
+		_quick.append(slot)
+	_clock_box.add_theme_constant_override("separation", 0)
+	_pin(_clock_box, Control.PRESET_TOP_RIGHT, Vector2(-30, 24))
+	var day_row := HBoxContainer.new()
+	day_row.alignment = BoxContainer.ALIGNMENT_END
+	_clock_box.add_child(day_row)
+	_sky_icon.custom_minimum_size = Vector2(24, 24)
+	_sky_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sky_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_sky_icon.modulate = Color("f0dcae")
+	day_row.add_child(_sky_icon)
+	day_row.add_child(_day)
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_clock_box.add_child(_clock)
+	_build_prompt()
+	_feed.add_theme_constant_override("separation", 6)
+	_feed.alignment = BoxContainer.ALIGNMENT_END
+	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, -30))
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.modulate.a = 0.0
+	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 96))
+
+
+func _build_prompt() -> void:
+	_prompt.add_theme_stylebox_override("panel", WildTheme.box(Color(0.04, 0.05, 0.04, 0.72), 5, WildTheme.LINE, 9, 12))
+	var row := HBoxContainer.new()
+	_prompt.add_child(row)
+	var key := PanelContainer.new()
+	key.add_theme_stylebox_override("panel", WildTheme.box(WildTheme.TEXT, 4, Color.TRANSPARENT, 2, 9))
+	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	key.add_child(_prompt_key)
+	row.add_child(key)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -2)
+	row.add_child(words)
+	words.add_child(_prompt_verb)
+	words.add_child(_prompt_title)
+	_prompt_work.show_percentage = false
+	_prompt_work.max_value = 1.0
+	_prompt_work.custom_minimum_size = Vector2(120, 5)
+	words.add_child(_prompt_work)
+	_pin(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -210))
+
+
+func _show_target(target: ActionTarget) -> void:
+	_prompt.visible = target != null
+	if target == null:
+		return
+	_prompt_key.text = InputActions.prompt(&"interact", _uses_gamepad)
+	_prompt_key.get_parent_control().modulate.a = 1.0 if target.allowed else 0.35
+	_prompt_verb.text = target.verb
+	_prompt_title.text = target.title if target.allowed else "%s · %s" % [target.title, target.reason]
+	_prompt_title.add_theme_color_override("font_color", WildTheme.MUTED if target.allowed else WildTheme.EMBER)
+	_prompt_work.visible = target.progress > 0.0
+	_prompt_work.value = target.progress
+
+
+func _refresh_quick_bar() -> void:
+	for slot in _quick:
+		slot.show_stack(_player.inventory.stack_at(slot.index))
+
+
+func _show_held_name() -> void:
+	var stack := _player.held_stack()
+	_held_name.text = stack.item.display_name if stack != null else ""
+	if _name_tween != null:
+		_name_tween.kill()
+	_held_name.modulate.a = 1.0
+	_name_tween = create_tween()
+	_name_tween.tween_interval(1.4)
+	_name_tween.tween_property(_held_name, "modulate:a", 0.0, 0.5)
+
+
+func _add_to_feed(icon: Texture2D, text: String) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	var picture := TextureRect.new()
+	picture.texture = icon
+	picture.custom_minimum_size = Vector2(38, 38)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	row.add_child(picture)
+	row.add_child(WildTheme.over_world(WildTheme.label(text, 22)))
+	_feed.add_child(row)
+	if _feed.get_child_count() > FEED_LIMIT:
+		_feed.get_child(0).free()
+	var tween := row.create_tween()
+	tween.tween_interval(FEED_SECONDS)
+	tween.tween_property(row, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(row.queue_free)
+
+
+## Anchors a control to an edge so that it grows inwards from there.
+func _pin(control: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
+	add_child(control)
+	control.set_anchors_and_offsets_preset(preset)
+	control.grow_horizontal = Control.GROW_DIRECTION_BEGIN if control.anchor_left >= 1.0 else (Control.GROW_DIRECTION_BOTH if control.anchor_left > 0.0 else Control.GROW_DIRECTION_END)
+	control.grow_vertical = Control.GROW_DIRECTION_BEGIN if control.anchor_top >= 1.0 else Control.GROW_DIRECTION_END
+	control.offset_left = offset.x
+	control.offset_right = offset.x
+	control.offset_top = offset.y
+	control.offset_bottom = offset.y
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE

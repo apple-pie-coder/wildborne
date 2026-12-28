@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SurvivalRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/survival_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_name = "Wanderer"
+difficulty_description = "Gentler needs for players who want to explore in peace."
+hunger_loss_per_hour = 1.4
+thirst_loss_per_hour = 2.1
+starvation_damage_per_hour = 2.0
+dehydration_damage_per_hour = 4.5
+healing_per_hour = 5.0
+sprint_cost = 7.0
+fall_damage_per_speed = 5.0

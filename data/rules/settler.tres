@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SurvivalRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/survival/survival_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_name = "Settler"
+difficulty_description = "The intended experience. Food and water matter, but there is time to explore."

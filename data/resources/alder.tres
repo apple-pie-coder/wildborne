@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/trees.glb" id="2"]
+[ext_resource type="Material" path="res://materials/broadleaf_foliage.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/log.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="7"]
+[ext_resource type="Resource" path="res://data/items/stick.tres" id="8"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_a_near"
+surface_materials = Array[Material]([null, ExtResource("3")])
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_a_far"
+surface_materials = Array[Material]([null, ExtResource("3")])
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_stump"
+scale = 1.05
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_b_near"
+surface_materials = Array[Material]([null, ExtResource("3")])
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_b_far"
+surface_materials = Array[Material]([null, ExtResource("3")])
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "broadleaf_stump"
+scale = 0.85
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("5")
+near = SubResource("r1")
+far = SubResource("r2")
+depleted = SubResource("r3")
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("5")
+near = SubResource("r4")
+far = SubResource("r5")
+depleted = SubResource("r6")
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("7")
+item = ExtResource("6")
+minimum = 2
+maximum = 3
+chance = 1.0
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("7")
+item = ExtResource("8")
+minimum = 3
+maximum = 5
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"alder"
+display_name = "Alder Tree"
+variants = Array[ExtResource("5")]([SubResource("r7"), SubResource("r8")])
+work = 6.0
+placement_order = 2
+cell_size = 8.5
+meadow_chance = 0.09
+forest_chance = 0.3
+min_height = 1.0
+max_height = 16.0
+min_scale = 0.85
+max_scale = 1.15
+footprint = 1.5
+collider_radius = 0.27
+collider_height = 5.0
+near_distance = 88.0
+action_name = "Chop"
+required_tool = &"axe"
+tool_wear = 1
+stamina_cost = 7.0
+animation = &"chop"
+sound = &"chop"
+finish_sound = &"tree_fall"
+falls_over = true
+min_flatness = 0.8
+focus_height = 1.1
+yields = Array[ExtResource("7")]([SubResource("r9"), SubResource("r10")])

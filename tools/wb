@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs Godot 4.8 for this project inside Docker. Nothing is installed on the host.
+#   tools/wb import            import assets and check every script
+#   tools/wb test [suite] [f]  run the headless tests
+#   tools/wb shot ARGS...      run the game on a virtual screen (software Vulkan)
+#   tools/wb godot ARGS...     any other Godot command
+#   tools/wb py FILE ARGS...   run an asset script
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+mkdir -p "$root/.cache/home"
+run=(docker run --rm --init -v "$root:/game" -v "$root/.cache/home:/home/wb" ${WB_DOCKER_ARGS:-} wildborne-dev)
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  import) "${run[@]}" godot --headless --import ;;
+  test) "${run[@]}" godot --headless --fixed-fps 60 res://tests/test_runner.tscn -- "$@" ;;
+  shot) "${run[@]}" xvfb-run -a -s "-screen 0 1920x1080x24" godot --audio-driver Dummy "$@" ;;
+  godot) "${run[@]}" godot "$@" ;;
+  py) "${run[@]}" python3 "$@" ;;
+  *) sed -n '2,8p' "$0" ;;
+esac

@@ -1,0 +1,42 @@
+class_name SurvivalRules
+extends Resource
+## Every tunable number of the survival simulation. Rates are per in-game hour
+## unless the name says otherwise.
+
+@export var difficulty_name: String = "Settler"
+@export_multiline var difficulty_description: String = ""
+
+@export_group("Needs")
+@export var hunger_loss_per_hour: float = 2.4
+@export var thirst_loss_per_hour: float = 3.6
+## How much harder the body burns through food and water while working.
+@export var walking_need_factor: float = 1.15
+@export var running_need_factor: float = 1.6
+@export var sprinting_need_factor: float = 2.4
+## Below this value a need starts to weaken the player.
+@export_range(0.0, 100.0) var weakness_threshold: float = 25.0
+
+@export_group("Health")
+@export var starvation_damage_per_hour: float = 4.0
+@export var dehydration_damage_per_hour: float = 9.0
+@export var healing_per_hour: float = 3.0
+## Both needs must be above this for wounds to heal.
+@export_range(0.0, 100.0) var healing_threshold: float = 50.0
+
+@export_group("Stamina, per real second")
+@export var sprint_cost: float = 9.0
+@export var swim_cost: float = 3.5
+@export var stamina_recovery: float = 14.0
+@export var stamina_recovery_delay: float = 0.9
+@export var jump_cost: float = 7.0
+## An exhausted player has to recover this much before sprinting again.
+@export_range(0.0, 100.0) var exhausted_until: float = 20.0
+@export var drowning_damage_per_second: float = 6.0
+
+@export_group("Falling")
+@export var safe_fall_speed: float = 9.5
+@export var fall_damage_per_speed: float = 7.0
+
+
+func fall_damage(impact_speed: float) -> float:
+	return maxf(impact_speed - safe_fall_speed, 0.0) * fall_damage_per_speed

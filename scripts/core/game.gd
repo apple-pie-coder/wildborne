@@ -1,0 +1,147 @@
+class_name Game
+extends Node
+## One running game: builds the world, puts the player in it, keeps time and
+## decides when to save. Menus and HUD are told what happens through signals.
+
+signal ready_to_play
+signal saved(problem: String)
+
+const AUTOSAVE_SECONDS := 300.0
+const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_meat": 3, &"bandage": 2}
+
+@export var world: GameWorld
+@export var player: Player
+@export var pickups: PickupField
+@export var effects: WorldEffects
+@export var ambience: Ambience
+@export var day_night: DayNight
+@export var grass: GrassField
+
+var is_running: bool = false
+var played_seconds: float = 0.0
+
+var _autosave_wait: float = AUTOSAVE_SECONDS
+var _focus_wait: float = 0.0
+
+
+func _ready() -> void:
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.visible = false
+	await world.build(Session.world_seed)
+	pickups.world = world
+	grass.world = world
+	player.actions.pickups = pickups
+	player.setup(world, Session.rules())
+	if Session.pending.is_empty():
+		_start_fresh()
+	else:
+		_resume(Session.pending)
+		Session.pending = {}
+	ambience.world = world
+	ambience.listener = player
+	_connect_feedback()
+	apply_settings()
+	Settings.changed.connect(apply_settings)
+	world.focus_on(player.global_position)
+	day_night.show_time(world.clock.hour())
+	grass.update_around(player.global_position, true)
+	player.visible = true
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	is_running = true
+	ready_to_play.emit()
+
+
+func _process(delta: float) -> void:
+	if not is_running:
+		return
+	played_seconds += delta
+	var hours := world.clock.advance(delta)
+	player.survival.advance_needs(hours, player.exertion)
+	day_night.show_time(world.clock.hour())
+	grass.update_around(player.global_position)
+	_focus_wait -= delta
+	if _focus_wait <= 0.0:
+		_focus_wait = 0.25
+		world.focus_on(player.global_position, true)
+	_autosave_wait -= delta
+	if _autosave_wait <= 0.0 and is_safe_to_save():
+		save_game()
+
+
+func apply_settings() -> void:
+	GraphicsQuality.apply(Settings.read(&"quality"), world)
+	player.camera_rig.base_fov = Settings.read(&"field_of_view")
+	player.camera_rig.sensitivity = Settings.read(&"sensitivity")
+	player.camera_rig.invert_y = Settings.read(&"invert_y")
+
+
+## Not while dying, falling or swimming: loading there would be unfair.
+func is_safe_to_save() -> bool:
+	return is_running and not player.survival.is_dead and player.mode == PlayerMovement.Mode.GROUND
+
+
+## Returns an empty string on success, otherwise what went wrong.
+func save_game(slot: int = Session.slot) -> String:
+	if not is_running or player.survival.is_dead:
+		return "The game cannot be saved right now"
+	var data := GameSnapshot.capture(world, player, pickups, {
+		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds})
+	var problem := Session.store.write(slot, data)
+	if problem.is_empty():
+		Session.slot = slot
+	_autosave_wait = AUTOSAVE_SECONDS if problem.is_empty() else 30.0
+	saved.emit(problem)
+	return problem
+
+
+func _start_fresh() -> void:
+	var at := world.sampler.spawn_point
+	var to_lake := world.sampler.lake_centre - Vector2(at.x, at.z)
+	# The first thing a new player sees is the lake.
+	var yaw := atan2(-to_lake.x, -to_lake.y) + 0.35
+	player.place_at(Vector3(at.x, world.height_at(at.x, at.z) + 0.05, at.z), yaw)
+	player.camera_rig.yaw = yaw
+	for id in START_ITEMS:
+		player.inventory.add(Session.catalogue.find(id), START_ITEMS[id])
+
+
+func _resume(data: Dictionary) -> void:
+	for problem in GameSnapshot.apply(data, world, player, pickups, Session.catalogue):
+		push_warning("Loading: " + problem)
+	var summary: Variant = data.get("summary")
+	if summary is Dictionary:
+		played_seconds = float(summary.get("played_seconds", 0.0))
+
+
+func _connect_feedback() -> void:
+	var actions := player.actions
+	actions.resource_hit.connect(func(resource: PlacedResource) -> void:
+		Sounds.play_at(resource.definition.sound, resource.focus_point())
+		effects.show_hit(resource, player.global_position))
+	actions.resource_finished.connect(func(resource: PlacedResource) -> void:
+		if resource.definition.finish_sound != &"":
+			Sounds.play_at(resource.definition.finish_sound, resource.focus_point(), 3.0)
+		if resource.definition.falls_over:
+			effects.fell(resource, player.global_position))
+	actions.picked_up.connect(func() -> void: Sounds.play_flat(&"pickup"))
+	actions.drank.connect(func() -> void: Sounds.play_flat(&"drink"))
+	actions.swung.connect(func() -> void: Sounds.play_flat(&"swing"))
+	actions.tool_broke.connect(func(_item: ItemDefinition) -> void: Sounds.play_flat(&"tool_break"))
+	actions.item_used.connect(func(item: ItemDefinition) -> void:
+		if item.use_sound != &"":
+			Sounds.play_flat(item.use_sound))
+	player.animator.footstep.connect(_on_footstep)
+	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
+	player.landed.connect(func(impact: float) -> void:
+		if impact > 3.0:
+			Sounds.play_at(&"land", player.global_position, clampf(impact - 9.0, -8.0, 3.0))
+		if player.survival.rules.fall_damage(impact) > 0.0:
+			Sounds.play_flat(&"hurt"))
+
+
+func _on_footstep() -> void:
+	var at := player.global_position
+	var wading := at.y < TerrainSampler.WATER_LEVEL - 0.06
+	var surface := StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
+	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
+	Sounds.play_at(surface, at, loudness)

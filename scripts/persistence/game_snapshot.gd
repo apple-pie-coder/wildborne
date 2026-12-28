@@ -1,0 +1,60 @@
+class_name GameSnapshot
+extends RefCounted
+## Collects the state of a running game into one Dictionary and puts it back.
+## Changing this shape means raising SaveMigrator.CURRENT_VERSION.
+
+
+static func capture(world: GameWorld, player: Player, pickups: PickupField, facts: Dictionary) -> Dictionary:
+	var at := player.global_position
+	return {
+		"summary": {
+			"name": facts["name"], "day": world.clock.day(), "time": world.clock.clock_text(),
+			"played_seconds": facts["played_seconds"], "saved_at": Time.get_unix_time_from_system(),
+			"rules": facts["rules"],
+		},
+		# As text, because JSON numbers cannot hold every 64-bit seed.
+		"world": {
+			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
+			"minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
+		},
+		"player": {
+			"at": [at.x, at.y, at.z], "facing": player.facing(),
+			"look": [player.camera_rig.yaw, player.camera_rig.pitch], "crouching": player.is_crouching,
+			"held_slot": player.held_slot, "needs": player.survival.to_data(), "inventory": player.inventory.to_data(),
+		},
+	}
+
+
+## World time and changes must be in place before the player is.
+static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, catalogue: ItemCatalogue) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var world_data := _dictionary(data, "world")
+	world.clock.total_minutes = maxf(_number(world_data.get("minutes"), WorldClock.FIRST_MORNING), 0.0)
+	world.changes.load_data(_dictionary(world_data, "changes"))
+	world.apply_changes()
+	pickups.load_data(world_data.get("pickups"), catalogue)
+	var body := _dictionary(data, "player")
+	var at: Variant = body.get("at")
+	if at is Array and (at as Array).size() == 3 and at.all(func(part: Variant) -> bool: return part is float or part is int):
+		player.place_at(Vector3(at[0], maxf(at[1], world.height_at(at[0], at[2])), at[2]), _number(body.get("facing"), 0.0))
+	else:
+		problems.append("the player's position was missing")
+	var look: Variant = body.get("look")
+	if look is Array and (look as Array).size() == 2:
+		player.camera_rig.yaw = _number(look[0], 0.0)
+		player.camera_rig.pitch = clampf(_number(look[1], 0.0), -PlayerCamera.PITCH_LIMIT, PlayerCamera.PITCH_LIMIT)
+	player.survival.load_data(_dictionary(body, "needs"))
+	var items: Variant = body.get("inventory")
+	problems.append_array(player.inventory.load_data(items if items is Array else [], catalogue))
+	player.select_slot(int(_number(body.get("held_slot"), 0.0)))
+	player.input.crouch_pressed = bool(body.get("crouching", false))
+	return problems
+
+
+static func _dictionary(from: Dictionary, key: String) -> Dictionary:
+	var value: Variant = from.get(key)
+	return value if value is Dictionary else {}
+
+
+static func _number(value: Variant, fallback: float) -> float:
+	return float(value) if (value is float or value is int) and is_finite(value) else fallback

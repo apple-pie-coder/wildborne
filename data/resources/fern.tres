@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Material" path="res://materials/fern_foliage.tres" id="m"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "fern_a"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "fern_b"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "fern_c"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "fern_d"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("4")
+near = SubResource("r1")
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("4")
+near = SubResource("r2")
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("4")
+near = SubResource("r3")
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("4")
+near = SubResource("r4")
+
+[resource]
+script = ExtResource("1")
+id = &"fern"
+display_name = "Fern"
+variants = Array[ExtResource("4")]([SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8")])
+placement_order = 9
+cell_size = 3.1
+meadow_chance = 0.015
+forest_chance = 0.44
+min_height = 1.2
+max_height = 45.0
+min_flatness = 0.72
+min_scale = 0.7
+max_scale = 1.35
+footprint = 0.15
+follows_slope = true
+near_distance = 78.0
+casts_shadow = false

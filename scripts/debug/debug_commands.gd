@@ -1,0 +1,165 @@
+class_name DebugCommands
+extends RefCounted
+## Development commands, one line of text in and one answer out. They only use
+## the same public functions as the game itself.
+
+const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · regrow · info"
+
+var _game: Game
+
+
+func _init(game: Game) -> void:
+	_game = game
+
+
+func run(line: String) -> String:
+	var words := line.strip_edges().to_lower().split(" ", false)
+	if words.is_empty():
+		return HELP
+	var rest := words.slice(1)
+	match words[0]:
+		"help": return HELP
+		"time": return _time(rest)
+		"day_length": return _day_length(rest)
+		"give": return _give(rest)
+		"spawn": return _spawn(rest)
+		"empty": return _empty()
+		"set": return _set_need(rest)
+		"hurt": return _hurt(rest)
+		"heal": return _heal()
+		"go": return _go(rest)
+		"find": return _find(rest)
+		"regrow": return _regrow()
+		"info": return _info()
+	return "There is no command '%s'. Try help." % words[0]
+
+
+## Time only moves forward, so everything that grows stays consistent.
+func _time(words: PackedStringArray) -> String:
+	var parts := words[0].split(":") if words.size() == 1 else PackedStringArray()
+	if parts.is_empty() or not parts[0].is_valid_int() or (parts.size() > 1 and not parts[1].is_valid_int()):
+		return "Use: time 18:30"
+	var minutes := parts[0].to_int() * 60 + (parts[1].to_int() if parts.size() > 1 else 0)
+	if minutes < 0 or minutes >= 1440:
+		return "Use a time between 0:00 and 23:59"
+	var clock := _game.world.clock
+	clock.advance_minutes(fposmod(minutes - clock.hour() * 60.0, 1440.0))
+	return "It is now %s on day %d" % [clock.clock_text(), clock.day()]
+
+
+func _day_length(words: PackedStringArray) -> String:
+	if words.size() != 1 or not words[0].is_valid_float() or words[0].to_float() < 0.1:
+		return "Use: day_length 24 (real minutes)"
+	_game.world.clock.day_length_minutes = words[0].to_float()
+	return "A day now takes %s real minutes" % words[0]
+
+
+func _give(words: PackedStringArray) -> String:
+	var item := _item(words)
+	if item == null:
+		return _item_help("give")
+	var amount := _amount(words)
+	var left := _game.player.inventory.add(item, amount)
+	return "%d × %s added, %d did not fit" % [amount - left, item.display_name, left]
+
+
+func _spawn(words: PackedStringArray) -> String:
+	var item := _item(words)
+	if item == null:
+		return _item_help("spawn")
+	var amount := mini(_amount(words), item.max_stack)
+	var player := _game.player
+	var ahead := player.global_position + Vector3(sin(player.facing()), 0.0, cos(player.facing())) * -1.2
+	ahead.y = _game.world.height_at(ahead.x, ahead.z)
+	_game.pickups.drop(ItemStack.new(item, amount), ahead)
+	return "%d × %s on the ground" % [amount, item.display_name]
+
+
+func _empty() -> String:
+	var inventory := _game.player.inventory
+	for slot in inventory.size():
+		if inventory.stack_at(slot) != null:
+			inventory.take(slot)
+	return "The backpack is empty"
+
+
+func _set_need(words: PackedStringArray) -> String:
+	if words.size() != 2 or words[0] not in ["health", "hunger", "thirst", "stamina"] or not words[1].is_valid_float():
+		return "Use: set hunger 40 (health, hunger, thirst or stamina)"
+	var value := clampf(words[1].to_float(), 1.0 if words[0] == "health" else 0.0, SurvivalState.MAXIMUM)
+	_game.player.survival.set(words[0], value)
+	return "%s is now %d" % [words[0].capitalize(), roundi(value)]
+
+
+func _hurt(words: PackedStringArray) -> String:
+	if words.size() != 1 or not words[0].is_valid_float() or words[0].to_float() <= 0.0:
+		return "Use: hurt 20"
+	_game.player.survival.damage(words[0].to_float(), "You were hurt by a debug command")
+	return "Health is now %d" % roundi(_game.player.survival.health)
+
+
+func _heal() -> String:
+	var body := _game.player.survival
+	if body.is_dead:
+		return "Too late"
+	for need: String in ["health", "hunger", "thirst", "stamina"]:
+		body.set(need, SurvivalState.MAXIMUM)
+	return "All needs are full"
+
+
+func _go(words: PackedStringArray) -> String:
+	var sampler := _game.world.sampler
+	if words.size() == 1 and words[0] == "lake":
+		return _move_to(sampler.lake_centre)
+	if words.size() == 1 and words[0] == "start":
+		return _move_to(Vector2(sampler.spawn_point.x, sampler.spawn_point.z))
+	if words.size() == 2 and words[0].is_valid_float() and words[1].is_valid_float():
+		return _move_to(Vector2(words[0].to_float(), words[1].to_float()))
+	return "Use: go X Z, go lake or go start"
+
+
+func _find(words: PackedStringArray) -> String:
+	var here := _game.player.global_position
+	var best: PlacedResource
+	for resource in _game.world.all_resources():
+		if words.size() == 1 and resource.definition.id == StringName(words[0]) and not _game.world.is_harvested(resource) \
+				and (best == null or here.distance_squared_to(resource.transform.origin) < here.distance_squared_to(best.transform.origin)):
+			best = resource
+	if best == null:
+		return "Use: find fir (or alder, boulder, berry_bush, nettles, loose_stone, fallen_branch, fern)"
+	var at := best.transform.origin
+	return _move_to(Vector2(at.x + 1.6, at.z))
+
+
+func _move_to(at: Vector2) -> String:
+	var edge := TerrainSampler.HALF_SIZE - 12.0
+	var spot := at.clamp(Vector2(-edge, -edge), Vector2(edge, edge))
+	var world := _game.world
+	var height := maxf(world.height_at(spot.x, spot.y) + 0.1, TerrainSampler.WATER_LEVEL - 1.2)
+	_game.player.place_at(Vector3(spot.x, height, spot.y), _game.player.facing())
+	world.focus_on(_game.player.global_position)
+	return "You are at %d, %d" % [roundi(spot.x), roundi(spot.y)]
+
+
+func _regrow() -> String:
+	_game.world.clock.advance_minutes(30 * 1440.0)
+	_game.world.regrow()
+	return "Thirty days went by. It is day %d." % _game.world.clock.day()
+
+
+func _info() -> String:
+	var at := _game.player.global_position
+	return "Seed %d · at %d, %d, %d · %d frames per second · %d draw calls · %d MB" % [Session.world_seed, roundi(at.x), roundi(at.y), roundi(at.z),
+		Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), OS.get_static_memory_usage() / 1048576]
+
+
+func _item(words: PackedStringArray) -> ItemDefinition:
+	return Session.catalogue.find(StringName(words[0])) if not words.is_empty() and Session.catalogue.has(StringName(words[0])) else null
+
+
+func _amount(words: PackedStringArray) -> int:
+	return clampi(words[1].to_int(), 1, 999) if words.size() > 1 else 1
+
+
+func _item_help(command: String) -> String:
+	return "Use: %s ITEM AMOUNT, with one of %s" % [command, ", ".join(Session.catalogue.ids())]

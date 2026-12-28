@@ -1,0 +1,251 @@
+class_name GameUI
+extends CanvasLayer
+## Decides which screen is open during play and who gets the input.
+
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE }
+
+const MOUSE_SPEED := 0.0024
+
+@export var game: Game
+
+var screen := Screen.LOADING
+
+var _root := Control.new()
+var _hud := Hud.new()
+var _shade := ColorRect.new()
+var _inventory := InventoryPanel.new()
+var _pause := PanelContainer.new()
+var _settings := SettingsPanel.new()
+var _slots := SlotsPanel.new()
+var _dead := VBoxContainer.new()
+var _dead_cause := WildTheme.label("", 26, WildTheme.MUTED)
+var _loading := ColorRect.new()
+var _loading_bar := ProgressBar.new()
+var _resume: Button
+var _load_last: Button
+## Debug builds only, null otherwise.
+var _console: DebugConsole
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root.theme = WildTheme.build()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_root.add_child(_hud)
+	_hud.visible = false
+	_shade.color = Color(0.02, 0.03, 0.02, 0.55)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_shade)
+	_root.add_child(_inventory)
+	_inventory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_pause()
+	for panel: Control in [_pause, _settings, _slots, _dead]:
+		var centre := CenterContainer.new()
+		centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		centre.add_child(panel)
+		_root.add_child(centre)
+	_settings.closed.connect(func() -> void: open(Screen.PAUSE))
+	_slots.closed.connect(func() -> void: open(Screen.PAUSE))
+	_slots.picked.connect(_save_to)
+	_build_death()
+	if OS.is_debug_build():
+		_console = DebugConsole.new(game)
+		_root.add_child(_console)
+	_build_loading()
+	game.world.build_progressed.connect(func(fraction: float) -> void: _loading_bar.value = fraction)
+	game.ready_to_play.connect(_on_ready_to_play)
+	game.saved.connect(func(problem: String) -> void:
+		_hud.show_message("Game saved" if problem.is_empty() else "Saving failed: " + problem, 1.8 if problem.is_empty() else 6.0))
+	Settings.changed.connect(_apply_scale)
+	_apply_scale()
+	open(Screen.LOADING)
+
+
+func open(wanted: Screen) -> void:
+	screen = wanted
+	var playing := screen in [Screen.NONE, Screen.INVENTORY, Screen.CONSOLE]
+	get_tree().paused = not playing and screen not in [Screen.LOADING, Screen.DEAD]
+	_loading.visible = screen == Screen.LOADING
+	_hud.visible = playing
+	_shade.visible = screen not in [Screen.NONE, Screen.LOADING, Screen.CONSOLE]
+	_pause.visible = screen == Screen.PAUSE
+	_dead.visible = screen == Screen.DEAD
+	_settings.visible = false
+	_inventory.visible = false
+	_slots.visible = false
+	if _console != null:
+		_console.visible = false
+	if playing:
+		_hud.set_quiet(screen == Screen.INVENTORY)
+	game.player.reads_devices = screen == Screen.NONE
+	game.player.input.clear()
+	match screen:
+		Screen.INVENTORY:
+			_inventory.open()
+		Screen.CONSOLE:
+			_console.open()
+		Screen.PAUSE:
+			_resume.grab_focus.call_deferred()
+		Screen.SETTINGS:
+			_settings.open()
+		Screen.SLOTS:
+			_slots.open(SlotsPanel.Purpose.SAVE)
+		Screen.DEAD:
+			_load_last.disabled = not Session.store.exists(Session.slot)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if screen == Screen.NONE else Input.MOUSE_MODE_VISIBLE
+
+
+func _notification(what: int) -> void:
+	# Alt-tabbing away or a phone call must not leave the player to the wolves.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and screen in [Screen.NONE, Screen.INVENTORY]:
+		open(Screen.PAUSE)
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+
+func _input(event: InputEvent) -> void:
+	if screen != Screen.NONE:
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null:
+		game.player.camera_rig.look(motion.relative * MOUSE_SPEED)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause") or (screen != Screen.NONE and event.is_action_pressed(&"ui_cancel")):
+		_go_back()
+	elif _console != null and event.is_action_pressed(&"debug_console") and screen in [Screen.NONE, Screen.CONSOLE]:
+		open(Screen.CONSOLE if screen == Screen.NONE else Screen.NONE)
+	elif event.is_action_pressed(&"inventory") and screen in [Screen.NONE, Screen.INVENTORY]:
+		open(Screen.INVENTORY if screen == Screen.NONE else Screen.NONE)
+	elif screen == Screen.NONE:
+		_handle_quick_bar(event)
+		return
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _handle_quick_bar(event: InputEvent) -> void:
+	var player := game.player
+	if event.is_action_pressed(&"quick_next"):
+		player.select_slot(player.held_slot + 1)
+	elif event.is_action_pressed(&"quick_previous"):
+		player.select_slot(player.held_slot - 1)
+	elif event.is_action_pressed(&"drop_item"):
+		player.actions.drop_slot(player.held_slot, 1)
+	else:
+		for i in Player.QUICK_SLOTS:
+			if event.is_action_pressed("quick_%d" % (i + 1)):
+				player.select_slot(i)
+
+
+func _go_back() -> void:
+	match screen:
+		Screen.NONE:
+			open(Screen.PAUSE)
+		Screen.INVENTORY, Screen.PAUSE, Screen.CONSOLE:
+			Sounds.play_flat(&"ui_back")
+			open(Screen.NONE)
+		Screen.SETTINGS, Screen.SLOTS:
+			Sounds.play_flat(&"ui_back")
+			open(Screen.PAUSE)
+
+
+func _on_ready_to_play() -> void:
+	_hud.setup(game)
+	_inventory.setup(game.player)
+	game.player.died.connect(_on_died)
+	open(Screen.NONE)
+	if not Session.notice.is_empty():
+		_hud.show_message(Session.notice, 7.0)
+		Session.notice = ""
+	elif game.played_seconds < 1.0:
+		_hud.show_message("The lake is close. Drink, gather and find your feet.", 6.0)
+
+
+func _on_died(cause: String) -> void:
+	_dead_cause.text = "%s on day %d." % [cause, game.world.clock.day()]
+	await get_tree().create_timer(2.2).timeout
+	open(Screen.DEAD)
+	_dead.modulate.a = 0.0
+	create_tween().tween_property(_dead, "modulate:a", 1.0, 0.8)
+	(_load_last if not _load_last.disabled else _dead.get_child(-1) as Button).grab_focus()
+
+
+func _save_to(slot: int) -> void:
+	var problem := game.save_game(slot)
+	if problem.is_empty():
+		open(Screen.NONE)
+	else:
+		_slots.show_problem("Saving failed: " + problem)
+
+
+func _save_and_leave() -> void:
+	# Leaving is always possible, but never by silently losing progress.
+	var problem := game.save_game()
+	if problem.is_empty():
+		Session.leave()
+	else:
+		open(Screen.SLOTS)
+		_slots.show_problem("Saving failed: " + problem)
+
+
+func _load_last_save() -> void:
+	var problem := Session.start_saved(Session.slot)
+	if not problem.is_empty():
+		_dead_cause.text = "The last save cannot be opened: " + problem
+
+
+func _build_pause() -> void:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 380
+	_pause.add_child(column)
+	column.add_child(WildTheme.heading("Paused"))
+	_resume = WildTheme.button("Resume", func() -> void: open(Screen.NONE))
+	column.add_child(_resume)
+	column.add_child(WildTheme.button("Save game", func() -> void: _save_to(Session.slot)))
+	column.add_child(WildTheme.button("Save in another slot", func() -> void: open(Screen.SLOTS)))
+	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))
+	column.add_child(WildTheme.button("Save and return to menu", _save_and_leave))
+
+
+func _build_death() -> void:
+	_dead.custom_minimum_size.x = 460
+	var title := WildTheme.heading("The wild has claimed you", 46)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dead.add_child(title)
+	_dead_cause.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dead.add_child(_dead_cause)
+	_load_last = WildTheme.button("Return to the last save", _load_last_save)
+	_dead.add_child(_load_last)
+	_dead.add_child(WildTheme.button("Main menu", func() -> void: Session.leave()))
+
+
+func _build_loading() -> void:
+	_loading.color = Color("0d110d")
+	_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_loading)
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading.add_child(centre)
+	var column := VBoxContainer.new()
+	centre.add_child(column)
+	var title := WildTheme.heading(Session.world_name, 44)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	_loading_bar.max_value = 1.0
+	_loading_bar.show_percentage = false
+	_loading_bar.custom_minimum_size = Vector2(420, 5)
+	column.add_child(_loading_bar)
+	var text := WildTheme.label("Raising mountains and planting forests", 20, WildTheme.MUTED)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(text)
+
+
+func _apply_scale() -> void:
+	get_window().content_scale_factor = Settings.read(&"hud_scale")

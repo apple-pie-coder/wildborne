@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/game_world.gd" id="1"]
+[ext_resource type="Material" path="res://materials/terrain.tres" id="2"]
+[ext_resource type="Material" path="res://materials/water.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/world/day_night.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/world/grass_field.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="6"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="7"]
+[ext_resource type="Material" path="res://materials/grass.tres" id="8"]
+[ext_resource type="Material" path="res://materials/sky.tres" id="9"]
+
+[sub_resource type="Resource" id="grass_a"]
+script = ExtResource("6")
+scene = ExtResource("7")
+mesh_name = "grass_a"
+surface_materials = Array[Material]([ExtResource("8")])
+
+[sub_resource type="Resource" id="grass_b"]
+script = ExtResource("6")
+scene = ExtResource("7")
+mesh_name = "grass_b"
+surface_materials = Array[Material]([ExtResource("8")])
+
+[sub_resource type="Sky" id="sky"]
+sky_material = ExtResource("9")
+radiance_size = 2
+process_mode = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.05
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.6
+fog_enabled = true
+fog_aerial_perspective = 0.45
+fog_sky_affect = 0.12
+fog_height = 3.0
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.02
+glow_hdr_threshold = 1.1
+
+[node name="Wilderness" type="Node3D"]
+script = ExtResource("1")
+terrain_material = ExtResource("2")
+water_material = ExtResource("3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+physics_interpolation_mode = 2
+shadow_enabled = true
+shadow_bias = 0.06
+shadow_normal_bias = 1.4
+light_angular_distance = 0.5
+directional_shadow_mode = 2
+directional_shadow_max_distance = 130.0
+directional_shadow_fade_start = 0.85
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+physics_interpolation_mode = 2
+light_color = Color(0.62, 0.74, 1, 1)
+light_energy = 0.1
+sky_mode = 1
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="DayNight" type="Node3D" parent="." node_paths=PackedStringArray("sun", "moon", "world_environment")]
+script = ExtResource("4")
+sun = NodePath("../Sun")
+moon = NodePath("../Moon")
+world_environment = NodePath("../WorldEnvironment")
+
+[node name="GrassField" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+script = ExtResource("5")
+tufts = Array[ExtResource("6")]([SubResource("grass_a"), SubResource("grass_b")])
