@@ -19,6 +19,8 @@ func _ready() -> void:
 	print("smoke: %s, %s, %s" % [OS.get_name(), RenderingServer.get_video_adapter_name(), "debug" if OS.is_debug_build() else "release"])
 	await get_tree().create_timer(0.5).timeout
 	_check(get_tree().current_scene is MainMenu, "the main menu opened")
+	# Without a graphics card a frame takes most of a second, so the world is drawn where it proves something.
+	get_viewport().disable_3d = true
 	Session.start_new(1, "Smoke Test", 1234, Session.DEFAULT_RULES)
 	var game := await _wait_for_game()
 	if game != null:
@@ -39,9 +41,16 @@ func _play(game: Game) -> void:
 	player.input.clear()
 	_check(player.global_position.distance_to(began_at) > 1.0, "the player walked")
 	player.inventory.add(Session.catalogue.find(&"stick"), 5)
+	player.inventory.add(Session.catalogue.find(&"plant_fibre"), 6)
+	_check(player.crafting.add(Session.recipes.find(&"cord"), 2, player.inventory).is_empty(), "work on cord began")
+	var fire := game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, player.actions.placement_spot(), 0.0)
+	fire.state.fuel_minutes = 300.0
+	_check(fire.state.light(), "a fire was lit")
+	await get_tree().create_timer(4.0).timeout
+	await _draw_world(6)
+	_check(player.inventory.count_of(&"cord") >= 1, "a cord was made")
 	var picture := OS.get_cmdline_user_args()[-1]
 	if picture.ends_with(".png"):
-		await RenderingServer.frame_post_draw
 		_check(get_viewport().get_texture().get_image().save_png(picture) == OK, "a picture was saved")
 	_check(game.save_game().is_empty(), "the game was saved")
 	var saved_at := player.global_position
@@ -50,8 +59,19 @@ func _play(game: Game) -> void:
 	await get_tree().process_frame
 	game = await _wait_for_game()
 	if game != null:
+		await _draw_world(2)
 		_check(game.player.global_position.distance_to(saved_at) < 1.0, "the player is where they were")
 		_check(game.player.inventory.count_of(&"stick") == 5, "the backpack was kept")
+		_check(game.stations.all().size() == 1 and game.stations.all()[0].state.is_lit, "the fire still burns")
+
+
+## Really draws the wilderness, fire and all, and counts what was on the screen.
+func _draw_world(frames: int) -> void:
+	get_viewport().disable_3d = false
+	for i in frames:
+		await RenderingServer.frame_post_draw
+	_check(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) > 200, "the world was drawn")
+	get_viewport().disable_3d = true
 
 
 func _wait_for_game() -> Game:

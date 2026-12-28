@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/torch.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "torch"
+
+[resource]
+script = ExtResource("1")
+id = &"torch"
+display_name = "Torch"
+description = "Fibre packed tightly around a stick. Burns for about five hours while it is held."
+category = 3
+icon = ExtResource("4")
+max_stack = 1
+weight_kg = 0.4
+visual = SubResource("r1")
+tool_tag = &"torch"
+tool_power = 1.0
+max_durability = 300
+light_range = 10.0

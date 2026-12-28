@@ -23,7 +23,7 @@ footsteps carry the mood. Everything is original or openly licensed.
 - **Weeks (from milestone 4):** shelter, stores, fields, animals, seasons.
 - **Exploration (from milestone 7):** regions, caves, ruins, new techniques.
 
-## What is in version 0.1
+## What is in version 0.3
 
 ### Needs
 
@@ -49,28 +49,70 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 A day lasts 24 real minutes and a new game starts at 08:00. The sun rises at 6 and sets at 20. Mist gathers around
 dawn, crickets sing at night.
 
+### Country
+
+New games take place on an island about 7 km across. Forest, grassland, wetland, mountains and snow follow from
+height, warmth and moisture. Rivers run from the hills to the lakes and the sea.
+
+### Warmth
+
+The air is warmest at 15:00 and coldest at 03:00, ten degrees apart, and colder high up and in the north. Below a
+felt 9 °C you lose 0.9 warmth per hour and degree; at zero, the cold kills slowly. Clothes add degrees, soaked clothes take
+away ten and insulate badly. A fire adds 30 °C within five metres. Moving warms a little, hot food at once.
+
 ### Resources
 
 | Resource | Needs | Gives | Grows back |
 | --- | --- | --- | --- |
 | Fir | Axe, 8 strokes | 3–4 logs, 2–4 sticks | No |
 | Alder | Axe, 6 strokes | 2–3 logs, 3–5 sticks | No |
+| Boulder | Pickaxe, 6 strokes | 5–8 stones | No |
 | Berry bush | Hands | 3–6 berries | 3 days |
-| Nettles | Hands | 2–4 plant fibre | 4 days |
+| Nettles | Hands | 2–4 plant fibre, 2–4 nettle leaves | 4 days |
+| Reeds | Hands | 2–4 reeds, sometimes a root | 5 days |
 | Fallen branch | Hands | Sticks | 5 days |
 | Loose stone | Hands | Stone | No |
 
-Boulders and ferns are scenery for now.
+Ferns are scenery.
 
-### Things
+### Making things
 
-| Item | Stack | Weight | Use |
-| --- | --- | --- | --- |
-| Worn hatchet | 1 | 1.3 kg | Fells trees, lasts 90 strokes |
-| Dried meat | 10 | 0.15 kg | Hunger +22, stamina +10 |
-| Wild berries | 20 | 0.06 kg | Hunger +5, thirst +3 |
-| Bandage | 5 | 0.05 kg | Health +30 |
-| Log, stick, stone, plant fibre | 5, 30, 20, 40 | 6, 0.25, 0.8, 0.05 kg | Materials for milestone 3 |
+Times are in-game minutes; one takes a real second. Everything can be made from the start.
+
+| Makes | From | Tool | Time | Use |
+| --- | --- | --- | --- | --- |
+| Cord | 3 plant fibre | | 3 | Binds tools and clothes |
+| 2 stone flakes | 1 stone | | 4 | Blades |
+| Stone knife | 1 flake, 1 stick, 1 cord | | 8 | Tool for bowls, cape and basket, 60 uses |
+| Stone axe | 1 stone, 2 sticks, 2 cords | | 14 | Fells faster than the hatchet, 120 strokes |
+| Stone pickaxe | 2 stones, 2 sticks, 2 cords | | 16 | Breaks boulders, 90 strokes |
+| Campfire | 6 stones, 5 sticks, 2 plant fibre | | 10 | Warmth, light, cooking |
+| 4 firewood | 1 log | Axe | 8 | Burns 45 minutes each |
+| Torch | 1 stick, 4 plant fibre | | 5 | Light in the hand; lights fires |
+| Reed hat | 8 reeds, 1 cord | | 16 | +2 °C |
+| Reed cape | 20 reeds, 4 cords | Knife | 30 | +7 °C |
+| Pack basket | 16 reeds, 4 sticks, 3 cords | Knife | 28 | Carry 12 kg more |
+| 2 wooden bowls | 1 log | Knife | 16 | Filled at any fresh water |
+| Bandage | 8 plant fibre | | 8 | Health +30 |
+
+A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed 4, cord 2, plant fibre 1.
+
+### Food and drink
+
+| Food | From, at the fire | Time | Hunger | Thirst | Warmth | Also |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wild berries | | | 5 | 3 | | |
+| Dried meat | | | 22 | | | Stamina +10 |
+| Nettle leaves, raw | | | 2 | | | Health −3 |
+| Reed root, raw | | | 5 | | | Health −4 |
+| Bowl of water | | | | 16 | | |
+| Roasted root | 1 reed root | 8 | 17 | | 5 | |
+| Hot water | Bowl of water | 8 | | 26 | 25 | |
+| Nettle soup | Bowl of water, 4 nettle leaves, 1 root | 14 | 26 | 22 | 30 | Health +4 |
+| Berry compote | Bowl of water, 8 berries | 12 | 30 | 28 | 20 | |
+| Hearty stew | Bowl of water, 2 dried meat, 2 roots | 20 | 70 | 20 | 40 | Stamina +30 |
+
+Eating from a bowl leaves the bowl.
 
 The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no longer sprint or jump.
 
@@ -78,9 +120,8 @@ The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no
 
 | System | Direction | Milestone |
 | --- | --- | --- |
-| World | Streaming, biomes (forest, grassland, wetland, mountains, snow), rivers | 2 |
-| Crafting and cooking | Workstations, queues, unlocks; heat, fuel and quality | 3 |
-| Body | Temperature, clothing, sleep, nutrition, injuries, spoilage, clean and unsafe water | 3, 4 and 6 |
+| Crafting and cooking | More stations, food quality; unlocks | 4, 6 and 7 |
+| Body | Sleep, nutrition, injuries, spoilage, clean and unsafe water | 4 and 6 |
 | Building | Snapping parts, support, upgrades, storage, stations | 4 |
 | Wildlife | Herbivores, predators, birds, fish; populations that rise, fall and move | 5 |
 | Weather, seasons, farming | Rain, storms, snow; soil, moisture, crop stages, compost | 6 |

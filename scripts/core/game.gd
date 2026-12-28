@@ -6,6 +6,7 @@ extends Node
 signal ready_to_play
 signal saved(problem: String)
 signal region_entered(title: String)
+signal notified(text: String)
 
 const AUTOSAVE_SECONDS := 300.0
 ## How long the player has to stay before a region counts as entered.
@@ -15,6 +16,7 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 @export var world: GameWorld
 @export var player: Player
 @export var pickups: PickupField
+@export var stations: StationField
 @export var effects: WorldEffects
 @export var ambience: Ambience
 @export var day_night: DayNight
@@ -22,6 +24,9 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 
 var is_running: bool = false
 var played_seconds: float = 0.0
+## Air temperature where the player is, and what it feels like.
+var air_c: float = 10.0
+var felt_c: float = 10.0
 
 var _autosave_wait: float = AUTOSAVE_SECONDS
 var _focus_wait: float = 0.0
@@ -36,7 +41,9 @@ func _ready() -> void:
 	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending))
 	pickups.world = world
 	grass.world = world
+	stations.setup(world, Session.recipes)
 	player.actions.pickups = pickups
+	player.actions.stations = stations
 	player.setup(world, Session.rules())
 	if Session.pending.is_empty():
 		_start_fresh()
@@ -53,6 +60,7 @@ func _ready() -> void:
 	grass.update_around(player.global_position, true)
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
+	_feel_climate()
 	_region = world.sampler.region_name(player.global_position.x, player.global_position.z)
 	is_running = true
 	ready_to_play.emit()
@@ -63,7 +71,12 @@ func _process(delta: float) -> void:
 		return
 	played_seconds += delta
 	var hours := world.clock.advance(delta)
-	player.survival.advance_needs(hours, player.exertion)
+	stations.advance()
+	player.survival.advance_needs(hours, player.exertion, felt_c)
+	if player.can_work():
+		player.crafting.advance(hours * 60.0, player.inventory, player.inventory)
+	if player.burn_light(hours * 60.0):
+		notified.emit("Your torch has burned out")
 	day_night.show_time(world.clock.hour())
 	grass.update_around(player.global_position)
 	_focus_wait -= delta
@@ -71,6 +84,7 @@ func _process(delta: float) -> void:
 		_focus_wait = 0.25
 		world.focus_on(player.global_position, true)
 		_watch_region(0.25)
+		_feel_climate()
 	_autosave_wait -= delta
 	if _autosave_wait <= 0.0 and is_safe_to_save():
 		save_game()
@@ -92,7 +106,7 @@ func is_safe_to_save() -> bool:
 func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead:
 		return "The game cannot be saved right now"
-	var data := GameSnapshot.capture(world, player, pickups, {
+	var data := GameSnapshot.capture(world, player, pickups, stations, {
 		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
@@ -114,11 +128,17 @@ func _start_fresh() -> void:
 
 
 func _resume(data: Dictionary) -> void:
-	for problem in GameSnapshot.apply(data, world, player, pickups, Session.catalogue):
+	for problem in GameSnapshot.apply(data, world, player, pickups, stations, Session.catalogue):
 		push_warning("Loading: " + problem)
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
 		played_seconds = float(summary.get("played_seconds", 0.0))
+
+
+func _feel_climate() -> void:
+	var at := player.global_position
+	air_c = Climate.air_c(world.sampler, at, world.clock.hour())
+	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at))
 
 
 func _watch_region(passed: float) -> void:
@@ -147,6 +167,17 @@ func _connect_feedback() -> void:
 	actions.item_used.connect(func(item: ItemDefinition) -> void:
 		if item.use_sound != &"":
 			Sounds.play_flat(item.use_sound))
+	actions.station_placed.connect(func(station: Station) -> void: Sounds.play_at(&"place", station.global_position))
+	player.equipment.changed.connect(func() -> void: Sounds.play_flat(&"cloth"))
+	player.crafting.finished.connect(func(_recipe: RecipeDefinition) -> void: Sounds.play_flat(&"craft_done", -4.0))
+	player.crafting.tool_broke.connect(func(item: ItemDefinition) -> void: actions.tool_broke.emit(item))
+	stations.work_finished.connect(func(station: Station, recipe: RecipeDefinition) -> void:
+		Sounds.play_at(&"craft_done", station.global_position)
+		if station.global_position.distance_to(player.global_position) < 30.0:
+			notified.emit("%s is ready" % Session.recipes.picture_item(recipe).display_name))
+	stations.went_out.connect(func(station: Station) -> void:
+		if station.global_position.distance_to(player.global_position) < 60.0:
+			notified.emit("The fire has gone out"))
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
 	player.landed.connect(func(impact: float) -> void:

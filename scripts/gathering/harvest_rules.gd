@@ -14,8 +14,7 @@ static func check(definition: ResourceDefinition, inventory: Inventory, held_slo
 	var slot := held_slot if held != null and held.item.tool_tag == definition.required_tool \
 		else inventory.find_tool(definition.required_tool)
 	if slot == Inventory.NO_SLOT:
-		return {"allowed": false, "slot": slot, "power": 0.0, "reason": "Needs an %s" % definition.required_tool \
-			if String(definition.required_tool)[0] in "aeiou" else "Needs a %s" % definition.required_tool}
+		return {"allowed": false, "slot": slot, "power": 0.0, "reason": "Needs " + ItemDefinition.a_tool(definition.required_tool)}
 	return {"allowed": true, "slot": slot, "power": inventory.stack_at(slot).item.tool_power, "reason": ""}
 
 

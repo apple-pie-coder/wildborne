@@ -8,6 +8,7 @@ const RULES_FOLDER := "res://data/rules"
 const DEFAULT_RULES := "settler"
 
 var catalogue: ItemCatalogue
+var recipes: RecipeBook
 var store := SaveStore.new()
 var slot: int = 1
 var world_name: String = "New World"
@@ -23,6 +24,7 @@ var notice: String = ""
 
 func _ready() -> void:
 	catalogue = ItemCatalogue.load_default()
+	recipes = RecipeBook.load_default(catalogue)
 	if OS.get_cmdline_user_args().has(SmokeTest.FLAG):
 		add_child(SmokeTest.new())
 

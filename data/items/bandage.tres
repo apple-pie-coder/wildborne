@@ -13,7 +13,7 @@ mesh_name = "bandage"
 [resource]
 script = ExtResource("1")
 id = &"bandage"
-display_name = "Linen Bandage"
+display_name = "Bandage"
 description = "A clean roll of cloth to stop bleeding."
 category = 2
 icon = ExtResource("4")

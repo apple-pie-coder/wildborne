@@ -60,6 +60,9 @@ func show_time(hour: float) -> void:
 	_sky.set_shader_parameter("night", 1.0 - day)
 	_sky.set_shader_parameter("cloud_light", horizon.lerp(Color(1.0, 0.99, 0.97), 0.72 * day))
 	_sky.set_shader_parameter("cloud_shadow", horizon.lerp(zenith, 0.45) * lerpf(0.7, 0.92, day))
+	if DisplayServer.get_name() != "headless":
+		var sheen := horizon.srgb_to_linear() * (1.0 - day) * 0.8
+		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
 	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0))

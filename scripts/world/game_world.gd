@@ -183,6 +183,10 @@ func is_solid_at(x: float, z: float) -> bool:
 
 ## Harvestable things that are still there, within reach of a position.
 func harvestable_near(at: Vector3, reach: float) -> Array[PlacedResource]:
+	return _resources_near(at, reach, func(kind: ResourceDefinition) -> bool: return kind.is_harvestable())
+
+
+func _resources_near(at: Vector3, reach: float, wanted: Callable) -> Array[PlacedResource]:
 	var found: Array[PlacedResource] = []
 	var low := _chunk_coordinates(at.x - reach, at.z - reach)
 	var high := _chunk_coordinates(at.x + reach, at.z + reach)
@@ -192,10 +196,16 @@ func harvestable_near(at: Vector3, reach: float) -> Array[PlacedResource]:
 			if chunk == null:
 				continue
 			for resource in chunk.resources:
-				if resource.definition.is_harvestable() and not is_harvested(resource) \
-						and resource.transform.origin.distance_squared_to(at) < reach * reach:
+				var gap := reach + resource.bulk()
+				if resource.transform.origin.distance_squared_to(at) < gap * gap \
+						and wanted.call(resource.definition) and not is_harvested(resource):
 					found.append(resource)
 	return found
+
+
+## Trees and rocks that still stand and get in the way.
+func solid_resources_near(at: Vector3, reach: float) -> Array[PlacedResource]:
+	return _resources_near(at, reach, func(kind: ResourceDefinition) -> bool: return kind.has_collider())
 
 
 ## Everything in the chunks that are loaded right now.

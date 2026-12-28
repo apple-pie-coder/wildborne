@@ -4,7 +4,7 @@ extends RefCounted
 ## Changing this shape means raising SaveMigrator.CURRENT_VERSION.
 
 
-static func capture(world: GameWorld, player: Player, pickups: PickupField, facts: Dictionary) -> Dictionary:
+static func capture(world: GameWorld, player: Player, pickups: PickupField, stations: StationField, facts: Dictionary) -> Dictionary:
 	var at := player.global_position
 	return {
 		"summary": {
@@ -16,23 +16,27 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, fact
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
+			"stations": stations.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
 			"look": [player.camera_rig.yaw, player.camera_rig.pitch], "crouching": player.is_crouching,
 			"held_slot": player.held_slot, "needs": player.survival.to_data(), "inventory": player.inventory.to_data(),
+			"worn": player.equipment.to_data(), "crafting": player.crafting.to_data(),
 		},
 	}
 
 
 ## World time and changes must be in place before the player is.
-static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, catalogue: ItemCatalogue) -> PackedStringArray:
+static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, stations: StationField, catalogue: ItemCatalogue) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var world_data := _dictionary(data, "world")
 	world.clock.total_minutes = maxf(_number(world_data.get("minutes"), WorldClock.FIRST_MORNING), 0.0)
 	world.changes.load_data(_dictionary(world_data, "changes"))
 	world.apply_changes()
 	pickups.load_data(world_data.get("pickups"), catalogue)
+	for loose in stations.load_data(world_data.get("stations"), catalogue):
+		pickups.drop(loose["stack"], loose["at"] + Vector3(0.0, 0.0, 0.9))
 	var body := _dictionary(data, "player")
 	var at: Variant = position_in(data)
 	if at is Vector3:
@@ -46,6 +50,9 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	player.survival.load_data(_dictionary(body, "needs"))
 	var items: Variant = body.get("inventory")
 	problems.append_array(player.inventory.load_data(items if items is Array else [], catalogue))
+	problems.append_array(player.equipment.load_data(body.get("worn"), catalogue))
+	for stack in player.crafting.load_data(body.get("crafting")):
+		player.actions.give(stack.item, stack.count, stack.durability)
 	player.select_slot(int(_number(body.get("held_slot"), 0.0)))
 	player.input.crouch_pressed = bool(body.get("crouching", false))
 	return problems

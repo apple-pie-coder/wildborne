@@ -26,6 +26,11 @@ var _message_tween: Tween
 var _name_tween: Tween
 var _uses_gamepad: bool = false
 var _bottom := VBoxContainer.new()
+var _work := HBoxContainer.new()
+var _work_icon := TextureRect.new()
+var _work_name := WildTheme.over_world(WildTheme.label("", 20))
+var _work_bar := ProgressBar.new()
+var _was_told_to_craft: bool = false
 
 
 func setup(game: Game) -> void:
@@ -38,6 +43,12 @@ func setup(game: Game) -> void:
 	_player.actions.target_changed.connect(_show_target)
 	_player.actions.collected.connect(func(item: ItemDefinition, count: int) -> void: _add_to_feed(item.icon, "+%d  %s" % [count, item.display_name]))
 	_player.actions.notified.connect(show_message)
+	_player.crafting.finished.connect(func(recipe: RecipeDefinition) -> void:
+		for id in recipe.results:
+			var item := Session.catalogue.find(id)
+			_add_to_feed(item.icon, "+%d  %s" % [recipe.results[id], item.display_name]))
+	_player.actions.collected.connect(func(_item: ItemDefinition, _count: int) -> void: _hint_at_crafting())
+	_game.notified.connect(show_message)
 	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
@@ -74,6 +85,8 @@ func _process(_delta: float) -> void:
 	_needs[&"health"].set_value(body.health / 100.0)
 	_needs[&"hunger"].set_value(body.hunger / 100.0)
 	_needs[&"thirst"].set_value(body.thirst / 100.0)
+	_needs[&"warmth"].set_value(body.warmth / 100.0)
+	_show_work()
 	_stamina.value = body.stamina
 	var tired := body.stamina < 99.0
 	_stamina.modulate.a = move_toward(_stamina.modulate.a, 1.0 if tired else 0.0, 0.06)
@@ -81,7 +94,7 @@ func _process(_delta: float) -> void:
 	var clock := _game.world.clock
 	_clock_box.visible = Settings.read(&"show_clock")
 	_day.text = "Day %d" % clock.day()
-	_clock.text = "%s  %s" % [clock.part_of_day(), clock.clock_text()]
+	_clock.text = "%s  %s\n%d °C" % [clock.part_of_day(), clock.clock_text(), roundi(_game.air_c)]
 	_sky_icon.texture = preload("res://assets/ui/sun.svg") if DayNight.daylight(clock.hour()) > 0.4 else preload("res://assets/ui/moon.svg")
 	for slot in _quick:
 		if slot.is_selected != (slot.index == _player.held_slot):
@@ -94,7 +107,8 @@ func _build() -> void:
 	var needs := HBoxContainer.new()
 	needs.add_theme_constant_override("separation", 6)
 	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26))
-	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"]]:
+	resized.connect(_fit_quick_bar.bind(needs))
+	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"], [&"warmth", Color("dcb25a"), "Warmth"]]:
 		_needs[need[0]] = NeedGauge.new(load("res://assets/ui/%s.svg" % need[0]), need[1], need[2])
 		needs.add_child(_needs[need[0]])
 	_bottom.add_theme_constant_override("separation", 8)
@@ -130,6 +144,7 @@ func _build() -> void:
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_clock_box.add_child(_clock)
 	_build_prompt()
+	_build_work()
 	_feed.add_theme_constant_override("separation", 6)
 	_feed.alignment = BoxContainer.ALIGNMENT_END
 	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, -30))
@@ -157,6 +172,54 @@ func _build_prompt() -> void:
 	_prompt_work.custom_minimum_size = Vector2(120, 5)
 	words.add_child(_prompt_work)
 	_pin(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -210))
+
+
+## The quick bar gives way to the needs beside it when the window is narrow.
+func _fit_quick_bar(needs: Control) -> void:
+	var beside := needs.offset_left + needs.get_combined_minimum_size().x + 18.0
+	var side := clampf((size.x - beside * 2.0) / Player.QUICK_SLOTS - 6.0, 44.0, 66.0)
+	for slot in _quick:
+		slot.custom_minimum_size = Vector2.ONE * side
+
+
+## What the hands are busy with, above the needs.
+func _build_work() -> void:
+	_work_icon.custom_minimum_size = Vector2(40, 40)
+	_work_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_work_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_work.add_child(_work_icon)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_work.add_child(column)
+	column.add_child(_work_name)
+	_work_bar.max_value = 1.0
+	_work_bar.show_percentage = false
+	_work_bar.custom_minimum_size = Vector2(170, 5)
+	column.add_child(_work_bar)
+	_pin(_work, Control.PRESET_BOTTOM_LEFT, Vector2(32, -100))
+
+
+func _show_work() -> void:
+	var queue := _player.crafting
+	_work.visible = _bottom.visible and not queue.jobs.is_empty()
+	if not _work.visible:
+		return
+	var item := Session.recipes.picture_item(queue.jobs[0].recipe)
+	_work_icon.texture = item.icon
+	_work_name.text = item.display_name if queue.waiting_for.is_empty() else queue.waiting_for
+	_work_bar.value = queue.jobs[0].fraction()
+
+
+## Once, early in a new game, as soon as there is something to make.
+func _hint_at_crafting() -> void:
+	if _was_told_to_craft or _game.played_seconds > 1200.0:
+		return
+	for recipe in Session.recipes.for_station(&""):
+		if _player.crafting.problem_with(recipe, 1, _player.inventory).is_empty():
+			_was_told_to_craft = true
+			show_message("You can make something from this. Press %s to craft." % InputActions.prompt(&"crafting", _uses_gamepad), 6.0)
+			return
 
 
 func _show_target(target: ActionTarget) -> void:

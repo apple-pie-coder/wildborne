@@ -2,7 +2,7 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING }
 
 const MOUSE_SPEED := 0.0024
 
@@ -14,6 +14,9 @@ var _root := Control.new()
 var _hud := Hud.new()
 var _shade := ColorRect.new()
 var _inventory := InventoryPanel.new()
+var _crafting := CraftingPanel.new()
+## The fire that is being tended, or null while crafting by hand.
+var _station: Station
 var _pause := PanelContainer.new()
 var _settings := SettingsPanel.new()
 var _slots := SlotsPanel.new()
@@ -39,12 +42,15 @@ func _ready() -> void:
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
 	_root.add_child(_inventory)
-	_inventory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_crafting)
+	_crafting.visible = false
+	_crafting.backpack_wanted.connect(func() -> void: open(Screen.INVENTORY))
+	_crafting.closed.connect(func() -> void: open(Screen.NONE))
+	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
+	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
 	for panel: Control in [_pause, _settings, _slots, _dead]:
-		var centre := CenterContainer.new()
-		centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
 	_settings.closed.connect(func() -> void: open(Screen.PAUSE))
@@ -66,7 +72,7 @@ func _ready() -> void:
 
 func open(wanted: Screen) -> void:
 	screen = wanted
-	var playing := screen in [Screen.NONE, Screen.INVENTORY, Screen.CONSOLE]
+	var playing := screen in [Screen.NONE, Screen.INVENTORY, Screen.CRAFTING, Screen.CONSOLE]
 	get_tree().paused = not playing and screen not in [Screen.LOADING, Screen.DEAD]
 	_loading.visible = screen == Screen.LOADING
 	_hud.visible = playing
@@ -75,16 +81,19 @@ func open(wanted: Screen) -> void:
 	_dead.visible = screen == Screen.DEAD
 	_settings.visible = false
 	_inventory.visible = false
+	_crafting.close()
 	_slots.visible = false
 	if _console != null:
 		_console.visible = false
 	if playing:
-		_hud.set_quiet(screen == Screen.INVENTORY)
+		_hud.set_quiet(screen in [Screen.INVENTORY, Screen.CRAFTING])
 	game.player.reads_devices = screen == Screen.NONE
 	game.player.input.clear()
 	match screen:
 		Screen.INVENTORY:
 			_inventory.open()
+		Screen.CRAFTING:
+			_crafting.open(_station)
 		Screen.CONSOLE:
 			_console.open()
 		Screen.PAUSE:
@@ -99,9 +108,15 @@ func open(wanted: Screen) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if screen == Screen.NONE else Input.MOUSE_MODE_VISIBLE
 
 
+## Opens the recipes for a station, or for bare hands when it is null.
+func open_crafting(station: Station) -> void:
+	_station = station
+	open(Screen.CRAFTING)
+
+
 func _notification(what: int) -> void:
 	# Alt-tabbing away or a phone call must not leave the player to the wolves.
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and screen in [Screen.NONE, Screen.INVENTORY]:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and screen in [Screen.NONE, Screen.INVENTORY, Screen.CRAFTING]:
 		open(Screen.PAUSE)
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
@@ -120,8 +135,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_go_back()
 	elif _console != null and event.is_action_pressed(&"debug_console") and screen in [Screen.NONE, Screen.CONSOLE]:
 		open(Screen.CONSOLE if screen == Screen.NONE else Screen.NONE)
-	elif event.is_action_pressed(&"inventory") and screen in [Screen.NONE, Screen.INVENTORY]:
-		open(Screen.INVENTORY if screen == Screen.NONE else Screen.NONE)
+	elif event.is_action_pressed(&"inventory") and screen in [Screen.NONE, Screen.INVENTORY, Screen.CRAFTING]:
+		open(Screen.NONE if screen == Screen.INVENTORY else Screen.INVENTORY)
+	elif event.is_action_pressed(&"crafting") and screen in [Screen.NONE, Screen.INVENTORY, Screen.CRAFTING]:
+		if screen == Screen.CRAFTING:
+			open(Screen.NONE)
+		else:
+			open_crafting(null)
 	elif screen == Screen.NONE:
 		_handle_quick_bar(event)
 		return
@@ -148,7 +168,7 @@ func _go_back() -> void:
 	match screen:
 		Screen.NONE:
 			open(Screen.PAUSE)
-		Screen.INVENTORY, Screen.PAUSE, Screen.CONSOLE:
+		Screen.INVENTORY, Screen.CRAFTING, Screen.PAUSE, Screen.CONSOLE:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.NONE)
 		Screen.SETTINGS, Screen.SLOTS:
@@ -159,6 +179,8 @@ func _go_back() -> void:
 func _on_ready_to_play() -> void:
 	_hud.setup(game)
 	_inventory.setup(game.player)
+	_crafting.setup(game.player, game.stations)
+	game.player.actions.station_opened.connect(open_crafting)
 	game.player.died.connect(_on_died)
 	open(Screen.NONE)
 	if not Session.notice.is_empty():
@@ -169,6 +191,8 @@ func _on_ready_to_play() -> void:
 
 
 func _on_died(cause: String) -> void:
+	if screen in [Screen.INVENTORY, Screen.CRAFTING]:
+		open(Screen.NONE)
 	_dead_cause.text = "%s on day %d." % [cause, game.world.clock.day()]
 	await get_tree().create_timer(2.2).timeout
 	open(Screen.DEAD)

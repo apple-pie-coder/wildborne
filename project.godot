@@ -5,7 +5,7 @@ config_version=5
 config/name="Wildborne"
 config/description="A single-player, offline wilderness survival simulation."
 config/icon="res://icon.svg"
-config/version="0.2.0"
+config/version="0.3.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -33,6 +33,10 @@ renderer/rendering_method.mobile="mobile"
 
 [shader_globals]
 
+night_sheen={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 wind_direction={
 "type": "vec2",
 "value": Vector2(0.8, 0.6)

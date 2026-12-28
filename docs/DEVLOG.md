@@ -1,5 +1,37 @@
 # Development log
 
+## 28 December 2026: milestone 3, version 0.3.0
+
+**Built.** Eighteen recipes as data and a queue for hands and stations; stone knife, axe and pickaxe; campfire with
+fuel, tinder, flames, light and cooking; torch; bowls and boiled water; six cooked foods and drinks; hat, cape and pack basket, worn
+and visible; warmth, wetness and air temperature; breakable boulders; crafting and campfire screens; worn row in the
+backpack; save version 3. Water has a faint sheen at night. Screens now fit the window at every interface size: before, the crafting screen
+and the list of saves were cut off at the largest.
+
+**Last test run, `tools/test.sh`:** 112 tests passed, 0 failed.
+
+| Suite | Tests |
+| --- | --- |
+| unit | 73 |
+| test_crafting | 9 |
+| test_player | 6 |
+| test_gathering | 8 |
+| test_saving | 5 |
+| test_screens | 6 |
+| test_streaming | 5 |
+
+**Exports.** Linux, Windows and macOS were exported. The Linux release build passed the smoke test, which now also
+makes a cord, lights a fire and finds it burning after loading. The other two were not started.
+
+**Problems worth remembering**
+
+- Keep the real pieces of wood in a fire, not only the minutes. Otherwise taking it apart can create wood.
+- A shader that places its own vertices needs `skip_vertex_transform`, or they are moved twice.
+- Jumping the clock in a photo script burns down every fire on the island.
+- The smoke test ran out of time because software drawing drew the world behind the loading screen. It now draws
+  only where that proves something.
+- Release builds hold back their output unless they run in a terminal (`docker run -t`).
+
 ## 28 December 2026: milestone 2, version 0.2.0
 
 **Built.** An island generator with climate, five biomes, rivers, lakes and a coast; streaming of chunks, distant land

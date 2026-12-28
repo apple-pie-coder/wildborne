@@ -81,3 +81,29 @@ func test_debug_commands_refuse_nonsense() -> void:
 		check(not commands.run(line).is_empty(), "'%s' is answered" % line)
 	check(game.world.clock.total_minutes - minutes < 1.0, "the clock was left alone")
 	equal(player.survival.health, 100.0, "nobody was hurt")
+
+
+func test_every_screen_fits_the_window_at_every_interface_size() -> void:
+	var ui := game.get_node("GameUI") as GameUI
+	var window := tree.root
+	var usual := window.size
+	for id: StringName in [&"firewood", &"cord", &"stone_flake", &"stick", &"log", &"stone", &"plant_fibre"]:
+		player.inventory.add(Session.catalogue.find(id), 20)
+	for i in CraftingQueue.JOB_LIMIT:
+		player.crafting.add(Session.recipes.find(&"cord"), 1, player.inventory)
+	for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(2400, 1080), Vector2i(1024, 768)]:
+		for factor: float in [0.8, 1.0, 1.4]:
+			window.size = size
+			window.content_scale_factor = factor
+			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS]:
+				ui.open(wanted)
+				for i in 3:
+					await tree.process_frame
+				var panel: Control = {GameUI.Screen.INVENTORY: ui._inventory, GameUI.Screen.CRAFTING: ui._crafting}.get(wanted, null)
+				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots}[wanted] as Control
+				var whole := ui._root.get_global_rect()
+				var taken := panel.get_global_rect()
+				check(whole.encloses(taken), "screen %d at %s, size %.1f: %s inside %s" % [wanted, size, factor, taken, whole])
+	ui.open(GameUI.Screen.NONE)
+	window.content_scale_factor = 1.0
+	window.size = usual

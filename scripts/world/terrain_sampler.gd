@@ -110,6 +110,11 @@ func _setup(noise: FastNoiseLite, salt: int, frequency: float, octaves: int) -> 
 	noise.fractal_octaves = octaves
 
 
+## Climate of a place from 0, icy, to 1, hot.
+func warmth(_x: float, _z: float, _ground: float) -> float:
+	return 0.56
+
+
 ## What people would call this area, or nothing where there is only one.
 func region_name(_x: float, _z: float) -> String:
 	return ""

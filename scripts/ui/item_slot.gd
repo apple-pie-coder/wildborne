@@ -11,6 +11,10 @@ const SIDE := 74.0
 
 var index: int
 var interactive: bool = false
+## Whether its contents can be dragged away.
+var is_movable: bool = true
+## Written into the empty slot, for example what is worn there.
+var caption: String = ""
 var is_selected: bool = false:
 	set(value):
 		is_selected = value
@@ -63,7 +67,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _get_drag_data(_at: Vector2) -> Variant:
-	if not interactive or _stack == null:
+	if not interactive or not is_movable or _stack == null:
 		return null
 	var holder := Control.new()
 	var picture := TextureRect.new()
@@ -77,7 +81,7 @@ func _get_drag_data(_at: Vector2) -> Variant:
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return interactive and data is Dictionary and (data as Dictionary).has("from_slot")
+	return interactive and is_movable and data is Dictionary and (data as Dictionary).has("from_slot")
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
@@ -93,6 +97,8 @@ func _draw() -> void:
 	if not hint.is_empty():
 		draw_string(WildTheme.BODY_FONT, Vector2(7, 19), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(WildTheme.MUTED, 0.85))
 	if _stack == null:
+		if not caption.is_empty():
+			draw_string(WildTheme.BODY_FONT, Vector2(0, size.y * 0.5 + 6), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, Color(WildTheme.MUTED, 0.7))
 		return
 	if _stack.item.icon != null:
 		var side := size.x * 0.76

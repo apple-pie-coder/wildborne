@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "campfire"
+
+[resource]
+script = ExtResource("1")
+id = &"campfire"
+display_name = "Campfire"
+visual = SubResource("r1")
+collider_radius = 0.42
+collider_height = 0.32
+room = 0.75
+salvage = Dictionary[StringName, int]({&"stone": 6})
+burns = true

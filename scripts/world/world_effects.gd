@@ -6,13 +6,14 @@ const FALL_SECONDS := 1.75
 
 @export var chips: GPUParticles3D
 @export var leaves: GPUParticles3D
+@export var shards: GPUParticles3D
 
 
 func show_hit(resource: PlacedResource, towards: Vector3) -> void:
-	var burst := chips if resource.definition.falls_over else leaves
+	var burst := chips if resource.definition.falls_over else (shards if resource.definition.collides_as_mesh else leaves)
 	var side := towards - resource.transform.origin
 	side.y = 0.0
-	burst.global_position = resource.focus_point() + side.normalized() * resource.definition.collider_radius
+	burst.global_position = resource.focus_point() + side.normalized() * maxf(resource.definition.collider_radius, resource.bulk())
 	burst.restart()
 
 

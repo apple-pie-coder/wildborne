@@ -5,8 +5,8 @@
 | 0 | Inspection, engine check, standards, architecture | Done, 28 December 2026 |
 | 1 | First playable slice | Done, 28 December 2026, with the open points below |
 | 2 | Terrain, biomes, streaming, lasting changes | Done, 28 December 2026 |
-| 3 | Inventory, equipment, tools, crafting, cooking | Next |
-| 4 | Building, shelter, storage, workstations | |
+| 3 | Inventory, equipment, tools, crafting, cooking | Done, 28 December 2026 |
+| 4 | Building, shelter, storage, workstations | Next |
 | 5 | Wildlife and ecosystem | |
 | 6 | Weather, seasons, farming, water, food | |
 | 7 | Exploration, caves, progression | |
@@ -59,16 +59,35 @@
 One point of the plan was changed: harvested things are kept in one list for the whole world, not per chunk. Ids are
 unique, so the list is simpler and regrowth works for places that are not loaded.
 
-## Milestone 3: plan
+## Milestone 3: acceptance criteria
 
-1. Item categories, equipment slots and clothing, with their effect on weight and warmth.
-2. Stone tools: axe, pickaxe, knife, each with its own materials and uses.
-3. Recipes as data: ingredients, time, tool and workstation. A queue that keeps running and survives saving.
-4. Ingredients are taken when a job starts and given back when it is cancelled. Nothing may be doubled or lost.
-5. Campfire: fuel, lighting, warmth, and cooking raw food into meals. Boiling water.
-6. A use for everything that can be gathered today: logs, sticks, stone, fibre and reeds.
-7. Crafting screen for keyboard, mouse and controller. Migration of version 2 saves.
+| Criterion | Checked by |
+| --- | --- |
+| [x] A new player can make a knife, an axe and a fire from what lies around | `test_crafting` (integration) |
+| [x] Cancelling gives back exactly what was paid | `test_crafting` (unit) |
+| [x] A full backpack makes a job wait; nothing is lost | `test_crafting` (unit) |
+| [x] Saving and loading during a job never creates or loses an item | `test_crafting`, both |
+| [x] Every recipe can be reached from the start | `test_crafting` (unit). The stew needs the dried meat from the starting pack until there is hunting |
+| [x] A fire needs fuel, burns down while you are away, warms, cooks, and gives back only untouched wood | `test_crafting`, both |
+| [x] Clothes are worn, seen on the body, keep warm or carry more | `test_crafting`, pictures |
+| [x] Everything that can be gathered has a use | Recipes and fuel, listed in [GDD.md](GDD.md) |
+| [x] Version 1 and 2 saves still open | `test_streaming`, `test_crafting`, with real old saves |
+| [x] Screens fit the window at every interface size | `test_screens` |
+| [x] Crafting works in an exported build | Linux smoke test |
+| [ ] Played by a person on real hardware, with a real controller | Open |
 
-**Accepted when:** a new player can make a knife, an axe and a fire from what lies around; cancelling, a full
-backpack, saving and loading during a job never create or lose an item; every recipe can be reached from the start;
-version 1 and 2 saves still open; and all earlier tests pass.
+## Milestone 4: plan
+
+1. Building parts as data: foundation, wall, doorway, window, floor, roof, stairs, door, fence. Wood first, stone later.
+2. Placing with a preview: snapping to other parts, turning, uneven ground, and a clear reason when it does not fit.
+3. Support: a part needs ground or another part under it. Removing one shows what would fall before it does.
+4. Taking parts down gives material back, never more than was paid. Upgrading keeps the part's place.
+5. Shelter: a roof and walls keep out cold and rain, measured from the parts themselves. A fire warms the room.
+6. Storage: chests and baskets with their own space, using the same exchange rules as the backpack.
+7. Workstations: workbench and drying rack, on the existing station code. A bed to sleep in, with needs running on.
+8. Buildings are kept with the world, load and unload with the land, and version 3 saves are migrated.
+
+**Accepted when:** a small hut can be built from gathered material and keeps its owner warm through a night; parts
+never float, double or vanish through saving, unloading or cancelling; things in chests survive everything the
+backpack survives; a hut of 300 parts adds no processor spike above 8 ms on the development machine; saves of
+versions 1 to 3 still open; and all earlier tests pass.

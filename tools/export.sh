@@ -7,15 +7,22 @@ kind="${WB_EXPORT:-release}"
 targets=("$@"); [ $# -gt 0 ] || targets=(linux windows macos)
 declare -A name=([linux]=Linux [windows]=Windows [macos]=macOS [android]=Android)
 declare -A file=([linux]=Wildborne.x86_64 [windows]=Wildborne.exe [macos]=Wildborne.zip [android]=Wildborne.apk)
-for t in "${targets[@]}"; do
-  out="builds/$t/${file[$t]}"; mkdir -p "builds/$t"; rm -f "$out"
-  log="$(tools/wb godot --headless --export-"$kind" "${name[$t]}" "$out" 2>&1)" || { echo "$log" | tail -20; echo "$t: export FAILED"; exit 1; }
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+export_one() {
+  local t="$1" out="builds/$1/${file[$1]}" log
+  mkdir -p "builds/$t"; rm -f "$out"
+  # Each platform exports from its own copy: Godot keeps working files in the project while exporting.
+  mkdir -p "$work/$t"; tar -c --exclude=./.git --exclude=./.cache --exclude=./builds . | tar -x -C "$work/$t"
+  log="$(docker run --rm --init -v "$work/$t:/game" -v "$PWD/builds:/game/builds" -e HOME=/home/wb -v "$PWD/.cache/home:/home/wb" wildborne-dev \
+    godot --headless --export-"$kind" "${name[$t]}" "$out" 2>&1)" || { echo "$log" | tail -20; echo "$t: export FAILED"; return 1; }
   # Godot can report success although something went wrong, so look for the file and the log.
-  if [ ! -s "$out" ] || grep -q "ERROR" <<<"$log"; then grep -A2 "ERROR" <<<"$log" | head -20; echo "$t: export FAILED"; exit 1; fi
+  if [ ! -s "$out" ] || grep -q "ERROR" <<<"$log"; then grep -A2 "ERROR" <<<"$log" | head -20; echo "$t: export FAILED"; return 1; fi
   echo "$t: exported, $(du -sh "builds/$t" | cut -f1)"
-done
+}
+jobs=(); for t in "${targets[@]}"; do export_one "$t" & jobs+=($!); done
+failed=0; for j in "${jobs[@]}"; do wait "$j" || failed=1; done; [ "$failed" = 0 ] || exit 1
 if [[ " ${targets[*]} " == *" linux "* ]]; then
-  docker run --rm --init -v "$PWD/builds:/builds" -e HOME=/tmp/home wildborne-dev timeout 170 xvfb-run -a -s "-screen 0 1920x1080x24" \
+  docker run -t --rm --init -v "$PWD/builds:/builds" -e HOME=/tmp/home wildborne-dev timeout 170 xvfb-run -a -s "-screen 0 1920x1080x24" \
     /builds/linux/Wildborne.x86_64 --audio-driver Dummy --resolution 320x180 -- --smoke-test /builds/linux-smoke.png 2>&1 | grep -E "smoke:|ERROR" | tee builds/linux-smoke.txt
   grep -q "smoke: PASS" builds/linux-smoke.txt
 fi

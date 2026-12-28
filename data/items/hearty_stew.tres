@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/hearty_stew.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "hearty_stew"
+
+[resource]
+script = ExtResource("1")
+id = &"hearty_stew"
+display_name = "Hearty Stew"
+description = "Meat and roots, thick and filling. A whole day's strength in one bowl."
+category = 1
+icon = ExtResource("4")
+max_stack = 5
+weight_kg = 0.9
+visual = SubResource("r1")
+restores_hunger = 70.0
+restores_thirst = 20.0
+restores_warmth = 40.0
+restores_stamina = 30.0
+leaves_behind = &"wooden_bowl"
+use_sound = &"eat"

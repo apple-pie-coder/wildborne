@@ -8,21 +8,45 @@ const VIEWS: Dictionary[String, Array] = {
 	"stick": ["sticks", Vector3(30, 28, 26), 1.02], "stone": ["stone", Vector3(18, 25, 0), 1.2],
 	"plant_fibre": ["fibre", Vector3(20, 25, 28), 1.0], "wild_berries": ["berries", Vector3(28, 0, 0), 1.25],
 	"dried_meat": ["dried_meat", Vector3(34, 26, 10), 1.05], "bandage": ["bandage", Vector3(16, 38, 0), 1.25],
+	"cord": ["cord", Vector3(48, 20, 0), 1.05], "stone_flake": ["flake", Vector3(62, 24, 0), 1.08],
+	"stone_knife": ["knife", Vector3(35, 90, 0), 1.06], "stone_axe": ["stone_axe", Vector3(38, 90, 0), 1.06],
+	"stone_pickaxe": ["stone_pickaxe", Vector3(38, 90, 0), 1.06], "torch": ["torch", Vector3(30, 90, 0), 1.06],
+	"firewood": ["firewood", Vector3(22, 38, 0), 1.08], "campfire_kit": ["campfire", Vector3(28, 20, 0), 1.06],
+	"wooden_bowl": ["bowl", Vector3(32, 0, 0), 1.12], "bowl_of_water": ["bowl_water", Vector3(42, 0, 0), 1.12],
+	"hot_water": ["bowl_hot_water", Vector3(42, 0, 0), 1.12], "nettle_soup": ["nettle_soup", Vector3(42, 0, 0), 1.12],
+	"hearty_stew": ["hearty_stew", Vector3(42, 0, 0), 1.12], "berry_compote": ["berry_compote", Vector3(42, 0, 0), 1.12],
+	"reed": ["reed_bundle", Vector3(22, 24, 30), 1.02], "reed_root": ["reed_root", Vector3(34, 20, 8), 1.1],
+	"roasted_root": ["roasted_root", Vector3(34, 20, 8), 1.1], "nettle_leaves": ["nettle_leaves", Vector3(50, 10, 28), 1.04],
+	"reed_hat": ["reed_hat", Vector3(26, 0, 0), 1.06], "pack_basket": ["pack_basket", Vector3(16, 30, 0), 1.12],
+	"reed_cape": ["ReedCape", Vector3(4, 205, 0), 1.08],
 }
 const SIZE := 192
 
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
-	var models := (load("res://assets/items/items.glb") as PackedScene).instantiate()
+	var sources: Array[Node] = []
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/characters/survivor.glb"]:
+		sources.append((load(path) as PackedScene).instantiate())
+	# Names after "--" limit it to those items.
+	var wanted := OS.get_cmdline_user_args()
 	for item in VIEWS:
+		if not wanted.is_empty() and item not in wanted:
+			continue
+		var found: Node
+		for source in sources:
+			found = found if found != null else source.find_child(VIEWS[item][0], true, false)
+		if found == null:
+			push_error("There is no model called %s" % VIEWS[item][0])
+			continue
 		var viewport := SubViewport.new()
 		viewport.size = Vector2i(SIZE, SIZE) * 2
 		viewport.transparent_bg = true
 		viewport.own_world_3d = true
 		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(viewport)
-		var model := (models.find_child(VIEWS[item][0]) as MeshInstance3D).duplicate() as MeshInstance3D
+		var model := MeshInstance3D.new()
+		model.mesh = (found as MeshInstance3D).mesh
 		viewport.add_child(model)
 		model.basis = Basis.from_euler((VIEWS[item][1] as Vector3) * PI / 180.0)
 		var box := model.transform * model.mesh.get_aabb()
@@ -53,5 +77,6 @@ func _ready() -> void:
 		picture.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 		picture.save_png("res://assets/icons/%s.png" % item)
 		viewport.queue_free()
-	models.free()
+	for source in sources:
+		source.free()
 	get_tree().quit()

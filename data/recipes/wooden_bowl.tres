@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wooden_bowl"
+group = 3
+ingredients = Dictionary[StringName, int]({&"log": 1})
+results = Dictionary[StringName, int]({&"wooden_bowl": 2})
+minutes = 16.0
+order = 3
+tool = &"knife"

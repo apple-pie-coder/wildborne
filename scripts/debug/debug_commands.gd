@@ -3,7 +3,7 @@ extends RefCounted
 ## Development commands, one line of text in and one answer out. They only use
 ## the same public functions as the game itself.
 
-const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · regrow · info"
+const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · regrow · info"
 
 var _game: Game
 
@@ -29,6 +29,7 @@ func run(line: String) -> String:
 		"heal": return _heal()
 		"go": return _go(rest)
 		"find": return _find(rest)
+		"fire": return _fire()
 		"regrow": return _regrow()
 		"info": return _info()
 	return "There is no command '%s'. Try help." % words[0]
@@ -84,8 +85,8 @@ func _empty() -> String:
 
 
 func _set_need(words: PackedStringArray) -> String:
-	if words.size() != 2 or words[0] not in ["health", "hunger", "thirst", "stamina"] or not words[1].is_valid_float():
-		return "Use: set hunger 40 (health, hunger, thirst or stamina)"
+	if words.size() != 2 or words[0] not in ["health", "hunger", "thirst", "stamina", "warmth"] or not words[1].is_valid_float():
+		return "Use: set hunger 40 (health, hunger, thirst, stamina or warmth)"
 	var value := clampf(words[1].to_float(), 1.0 if words[0] == "health" else 0.0, SurvivalState.MAXIMUM)
 	_game.player.survival.set(words[0], value)
 	return "%s is now %d" % [words[0].capitalize(), roundi(value)]
@@ -102,7 +103,7 @@ func _heal() -> String:
 	var body := _game.player.survival
 	if body.is_dead:
 		return "Too late"
-	for need: String in ["health", "hunger", "thirst", "stamina"]:
+	for need: String in ["health", "hunger", "thirst", "warmth", "stamina"]:
 		body.set(need, SurvivalState.MAXIMUM)
 	return "All needs are full"
 
@@ -145,6 +146,13 @@ func _move_to(at: Vector2) -> String:
 	_game.player.place_at(Vector3(spot.x, height, spot.y), _game.player.facing())
 	world.focus_on(_game.player.global_position)
 	return "You are at %d, %d" % [roundi(spot.x), roundi(spot.y)]
+
+
+func _fire() -> String:
+	var station := _game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, _game.player.actions.placement_spot(), 0.0)
+	station.state.fuel_minutes = 360.0
+	station.state.light()
+	return "A fire burns in front of you"
 
 
 func _regrow() -> String:

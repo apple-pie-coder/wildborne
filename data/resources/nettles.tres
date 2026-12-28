@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
 [ext_resource type="Resource" path="res://data/items/plant_fibre.tres" id="5"]
 [ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="6"]
+[ext_resource type="Resource" path="res://data/items/nettle_leaves.tres" id="y2"]
 [ext_resource type="Material" path="res://materials/nettle_foliage.tres" id="m"]
 
 [sub_resource type="Resource" id="r1"]
@@ -25,12 +26,19 @@ minimum = 2
 maximum = 4
 chance = 1.0
 
+[sub_resource type="Resource" id="ry2"]
+script = ExtResource("6")
+item = ExtResource("y2")
+minimum = 2
+maximum = 4
+chance = 1.0
+
 [resource]
 script = ExtResource("1")
 id = &"nettles"
 display_name = "Nettles"
 variants = Array[ExtResource("4")]([SubResource("r2")])
-action_name = "Strip fibre"
+action_name = "Gather"
 work = 1.0
 stamina_cost = 1.0
 regrow_days = 4.0
@@ -46,4 +54,4 @@ footprint = 0.35
 near_distance = 75.0
 focus_height = 0.45
 casts_shadow = true
-yields = Array[ExtResource("6")]([SubResource("r3")])
+yields = Array[ExtResource("6")]([SubResource("r3"), SubResource("ry2")])

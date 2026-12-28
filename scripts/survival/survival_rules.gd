@@ -16,6 +16,18 @@ extends Resource
 ## Below this value a need starts to weaken the player.
 @export_range(0.0, 100.0) var weakness_threshold: float = 25.0
 
+@export_group("Warmth")
+## How cold the air may feel before the body loses warmth.
+@export var comfortable_c: float = 9.0
+## Warmth lost per hour for each degree below that.
+@export var cooling_per_degree: float = 0.9
+@export var warming_per_hour: float = 8.0
+@export var warming_per_degree: float = 1.4
+@export var freezing_damage_per_hour: float = 12.0
+## How much colder soaked clothes feel.
+@export var wet_chill_c: float = 10.0
+@export var drying_per_hour: float = 0.45
+
 @export_group("Health")
 @export var starvation_damage_per_hour: float = 4.0
 @export var dehydration_damage_per_hour: float = 9.0

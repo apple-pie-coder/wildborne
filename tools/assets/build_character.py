@@ -122,6 +122,45 @@ prims = []
 for part, m in (((base, base_vt, body_f, W), "skin"), (suit, "suit"), (shoes, "shoes"), (hair, "hair"), (eyes, "eyes"), (brows, "brows")):
     p, n, uv, t, jn, wt = split(put(part[0]), part[1], part[2], part[3]); prims.append(b.prim(p, n, uv, t, mats[m], jn, wt)); print(m, len(t), "triangles")
 
+# ---- the reed cape: hanging strips that move with the body, shown when it is worn ----
+from build_crafted import reed_picture, rope, wound
+from build_nature import unit as unit_rows
+def reed_cape():
+    rng = np.random.default_rng(27); p, f, w = put(suit[0]), suit[2][:, :, 0], suit[3]; n = normals(p, f); pick = lambda *b_: w[:, [idx[x+y] for x in ("Left", "Right") for y in b_]].sum(1); fore, upper = pick("LowerArm", "Hand"), pick("UpperArm")
+    waist = head["Hips"][1]+.06; ok = (p[:, 1] > waist) & (fore < .45); shell = f[ok[f].all(1)]; T = p[shell]; area = np.linalg.norm(np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]), axis=1); used = np.unique(shell); sp, sn, sw = p[used], n[used], w[used]
+    P, N, U, I, G, count = [p+n*.011], [n], [np.stack([np.arctan2(p[:, 0], p[:, 2])*1.6, p[:, 1]*2.2], 1)], [shell], [w], len(p)
+    for k in rng.choice(len(shell), 1500, p=area/area.sum()):
+        a = rng.dirichlet([1, 1, 1]); at = a@p[shell[k]]; up = unit(a@n[shell[k]]); own = a@w[shell[k]]; arm = a@upper[shell[k]]; side = "Left" if at[0]*head["LeftUpperArm"][0] > 0 else "Right"; along = unit(head[side+"LowerArm"]-head[side+"UpperArm"]); d = unit(np.array([0, -1., 0])*(1-arm)+along*arm); d = unit(d+rng.normal(0, .07, 3)); L = rng.uniform(.13, .22); path, wt = [], []
+        for s in np.linspace(0, 1, 5):
+            c = at+d*L*s; j = np.argmin(((sp-c)**2).sum(1)); gap = .011+.022*s+rng.random()*.004; c = c+sn[j]*max(gap-(c-sp[j])@sn[j], 0); path.append(c); wt.append(own*(1-.45*s)+sw[j]*.45*s)
+        path = np.array(path); t = unit_rows(np.gradient(path, axis=0)); x = unit_rows(np.cross(t, up)); y = unit_rows(np.cross(x, t)); y *= np.sign((y@up))[:, None]; wide = rng.uniform(.0035, .0065)*np.array([.7, 1, 1, .8, .15])
+        # A flat strip with a raised middle, so that it catches light like a dry leaf.
+        for q_, off in ((-1, 0), (0, .0022), (1, 0)): P.append(path+x*(q_*wide)[:, None]+y*off); N.append(unit_rows(y+x*q_*.7)); G.append(np.array(wt)); U.append(np.stack([np.full(5, k*.137+q_*.018), np.linspace(0, .45, 5)+k*.29], 1))
+        tri = np.array([(o+i, o+i+1, o+i+5) if s_ == 0 else (o+i+1, o+i+6, o+i+5) for o in (0, 5) for i in range(4) for s_ in (0, 1)]); I.append(tri+count); count += 15
+    around = np.linspace(0, 2*np.pi, 72); neck = head["Neck"]; near = sp[np.abs(sp[:, 1]-neck[1]) < .05]-neck; ring = []
+    for a in around: d = np.array([np.sin(a), 0, np.cos(a)]); m = near[(near@d) > .8*np.linalg.norm(near[:, [0, 2]], axis=1)]; ring.append(np.percentile(m@d, 30)+.016 if len(m) else np.nan)
+    ring = np.array(ring); good = ~np.isnan(ring); ring = np.interp(around, around[good], ring[good], period=2*np.pi); ring = np.convolve(np.r_[ring[-9:-1], ring, ring[1:9]], np.ones(9)/9, "same")[8:-8]; print("collar", ring.min().round(3), ring.max().round(3))
+    collar = [rope(np.stack([neck[0]+np.sin(around)*(ring+k*.004), np.full(72, neck[1]+.006-k*.010)-.02*np.cos(around)*1.0, neck[2]+np.cos(around)*(ring+k*.004)], 1), .0046).out() for k in range(3)]
+    def pack(p_, n_, u_, t_, g_, m): o = np.argsort(-g_, 1)[:, :4]; top = np.take_along_axis(g_, o, 1); return b.prim(p_, n_, u_, t_, m, o, top/np.maximum(top.sum(1, keepdims=True), 1e-9))
+    straw = reed_picture(np.random.default_rng(31)); chest = np.zeros(len(names)); chest[idx["UpperChest"]] = 1; cord = b.material("cape_cord", rough=.95, factor=(.30, .225, .115, 1)); two = b.material("cape_reeds", straw, rough=.88, double=True)
+    under = b.material("cape_lining", reed_picture(np.random.default_rng(32), 256, 256, .55), rough=.95, double=True); lining = pack(P[0], N[0], U[0], wound(P[0], N[0], I[0]), G[0], under)
+    p_, n_, u_, g_ = (np.concatenate(x) for x in (P, N, U, G)); tri = np.concatenate(I[1:]); tri = wound(p_, n_, tri); keep, back = np.unique(tri, return_inverse=True); print("cape", len(tri), "triangles")
+    return [pack(p_[keep], n_[keep], u_[keep], back.reshape(-1, 3), g_[keep], two), lining]+[pack(c[0], c[1], c[2], c[3], np.tile(chest, (len(c[0]), 1)), cord) for c in collar]
+
+def pack_straps(gap):
+    """Two woven straps for the back basket, laid over the shoulders and under the arms."""
+    p, f, w = put(suit[0]), suit[2][:, :, 0], suit[3]; n = normals(p, f); torso = w[:, [idx[k] for k in ("LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand")]].sum(1) < .35; p, n, w = p[torso], n[torso], w[torso]; out = []
+    for side in (-1, 1):
+        keys = np.array([[.075, 1.40, -.19], [.095, 1.50, -.09], [.105, 1.52, .02], [.110, 1.44, .12], [.125, 1.32, .16], [.155, 1.20, .12], [.165, 1.12, .02], [.140, 1.08, -.09], [.085, 1.07, -.17]])*[side, 1, 1]; s = np.linspace(0, 8, 90); path = np.stack([np.interp(s, np.arange(9), keys[:, k]) for k in range(3)], 1)
+        for _ in range(4): path[1:-1] = (path[:-2]+2*path[1:-1]+path[2:])/4
+        d = unit_rows(np.gradient(path, axis=0)); near = np.array([np.argmin(((p-c)**2).sum(1)) for c in path]); face = n[near]; across = unit_rows(np.cross(d, face))
+        for k in (-1.5, -.5, .5, 1.5):
+            q_ = path+across*k*.0082; hit = np.array([np.argmin(((p-c)**2).sum(1)) for c in q_]); lift = gap-((q_-p[hit])*n[hit]).sum(1); lift = np.convolve(np.pad(lift, 4, "edge"), np.ones(9)/9, "valid"); lift[:6] *= np.linspace(0, 1, 6); lift[-6:] *= np.linspace(1, 0, 6); out.append(rope(q_+n[hit]*lift[:, None], .0046).out())
+    count = 0; tri = []
+    for o in out: tri.append(o[3]+count); count += len(o[0])
+    P, N, U = (np.concatenate([o[k] for o in out]) for k in range(3)); g = np.concatenate([w[np.argmin(((p[None]-P[i:i+512, None])**2).sum(2), 1)] for i in range(0, len(P), 512)]); o = np.argsort(-g, 1)[:, :4]; top = np.take_along_axis(g, o, 1); print("straps", sum(len(t) for t in tri), "triangles")
+    return [b.prim(P, N, U, np.concatenate(tri), b.material(f"straps_{gap}", rough=.95, factor=(.26, .19, .10, 1)), o, top/np.maximum(top.sum(1, keepdims=True), 1e-9))]
+
 # ---- posing -------------------------------------------------------------------
 def rot(axis, deg):
     a = np.radians(deg); c, s = np.cos(a), np.sin(a); x, y, z = axis
@@ -227,7 +266,7 @@ for n in names:
 ibm = np.tile(np.eye(4), (len(names), 1, 1))
 for n in names: ibm[idx[n]][3, :3] = -head[n]          # column-major, as glTF stores it
 b.j["skins"] = [{"joints": [first_node+i for i in range(len(names))], "inverseBindMatrices": b.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4"), "skeleton": first_node}]
-b.mesh("Survivor", prims, skin=0); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
+b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
 for name, (length, fn) in CLIPS.items():
     solved = [pose(**fn(float(t))) for t in np.linspace(0, length, max(int(round(length*30)), 8)+1)]; MOVES[name] = (length, [q for q, _ in solved], [hp for _, hp in solved])
 for name, (length, poses, hips) in MOVES.items():

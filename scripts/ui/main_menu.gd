@@ -27,9 +27,7 @@ func _ready() -> void:
 	_build_menu()
 	_build_new_game()
 	for panel: Control in [_new_game, _settings, _slots]:
-		var centre := CenterContainer.new()
-		centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		add_child(centre)
 	_settings.closed.connect(show_menu)

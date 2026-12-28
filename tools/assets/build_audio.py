@@ -59,4 +59,12 @@ n = sec(.07); save("ui_move", tone(620, n, .012)+.3*band(noise(n), 1500, 5000)*e
 # ---- added in version 0.2. New sounds go at the end, so the random numbers of older ones stay the same
 for i in range(4):
     n = sec(.42); save(f"step_snow_{i+1}", .5*thud_like(n, i)+.9*grains(n, 70, 1800, 6500, .010, .03, .62, 1.2)+.35*band(noise(n), 500, 1800)*env(n, .05, .12), .5); save(f"step_mud_{i+1}", .7*thud_like(n, i)+.6*band(noise(n), 180, 1100)*env(n, .03, .09)+sum(np.roll(tone(rng.uniform(260, 620), n, .025), sec(rng.uniform(.08, .22))) for _ in range(4))*.22, .5)
+# ---- added in version 0.3
+n = sec(9); base = band(noise(n), 60, 420)*slow(n, .35, .35, 1)*.9+band(noise(n), 420, 1500)*slow(n, .22, .05, .6)*.25; snaps = grains(n, 170, 1400, 8000, .005, .01, .97, 1.)*1.5+grains(n, 26, 500, 3500, .014, .01, .97, 1.)*2.2; save("fire_loop", base/np.std(base)+snaps/np.std(snaps)*.75, .6)
+n = sec(1.3); save("ignite", band(noise(n), 160, 1300)*np.interp(np.arange(n)/SR, [0, .10, .32, 1.3], [0, .2, 1, 0])**1.4+.5*grains(n, 40, 1500, 7000, .006, .15, .8, 1.), .55); n = sec(1.5); save("extinguish", band(noise(n), 2200, 9000)*env(n, .02, .65), .4)
+for i in range(3):
+    n = sec(.5); save(f"pick_{i+1}", band(noise(n), 1500, 8000)*env(n, .0008, .018)*1.7+tone(1180+i*140, n, .035)*.7+tone(2330+i*210, n, .022)*.5+tone(150, n, .04)*.9+.3*grains(n, 18, 2000, 8000, .005, .05, .6), .8)
+n = sec(1.7); save("rock_break", band(noise(n), 40, 260)*env(n, .004, .22)*3+band(noise(n), 500, 4000)*env(n, .002, .09)*1.3+1.3*grains(n, 60, 300, 2600, .022, .03, .75, 1.5), .9)
+n = sec(.55); save("craft_done", tone(196, n, .05)*.9+band(noise(n), 500, 3200)*env(n, .002, .03)+np.roll(tone(262, n, .07)*.7+band(noise(n), 700, 3600)*env(n, .002, .025)*.7, sec(.13)), .45); n = sec(.7); save("place", thud_like(n, 1)*1.4+grains(n, 50, 600, 4200, .014, .0, .7, 1.3), .6)
+for i in range(2): n = sec(.45); save(f"cloth_{i+1}", band(noise(n), 600, 5200)*np.hanning(n)**2*slow(n, .06, .2, 1)+.5*grains(n, 40, 1500, 6500, .008, .05, .8, 1.), .4)
 print(len(os.listdir(OUT)), "sounds,", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT))//1024, "KB")

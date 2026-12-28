@@ -8,7 +8,7 @@ const DEADZONE := 0.22
 const LABELS: Dictionary[StringName, String] = {
 	&"move_forward": "Move forward", &"move_back": "Move back", &"move_left": "Move left", &"move_right": "Move right",
 	&"jump": "Jump", &"sprint": "Sprint", &"walk": "Walk slowly", &"crouch": "Crouch", &"interact": "Gather or interact",
-	&"use_item": "Use held item", &"inventory": "Backpack", &"drop_item": "Drop held item", &"pause": "Pause",
+	&"use_item": "Use held item", &"inventory": "Backpack", &"crafting": "Crafting", &"drop_item": "Drop held item", &"pause": "Pause",
 	&"quick_next": "Next quick slot", &"quick_previous": "Previous quick slot",
 }
 
@@ -29,6 +29,7 @@ static func register() -> void:
 	_add(&"interact", [_key(KEY_E), _button(JOY_BUTTON_X)])
 	_add(&"use_item", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_add(&"inventory", [_key(KEY_TAB), _key(KEY_I), _button(JOY_BUTTON_Y)])
+	_add(&"crafting", [_key(KEY_Q), _button(JOY_BUTTON_DPAD_UP)])
 	_add(&"drop_item", [_key(KEY_G), _button(JOY_BUTTON_DPAD_DOWN)])
 	_add(&"pause", [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)])
 	_add(&"quick_next", [_mouse(MOUSE_BUTTON_WHEEL_DOWN), _button(JOY_BUTTON_RIGHT_SHOULDER)])
@@ -43,7 +44,7 @@ static func register() -> void:
 static func prompt(action: StringName, gamepad: bool) -> String:
 	for event in InputMap.action_get_events(action):
 		if gamepad and event is InputEventJoypadButton:
-			return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y"}.get((event as InputEventJoypadButton).button_index, "Pad")
+			return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down"}.get((event as InputEventJoypadButton).button_index, "Pad")
 		if not gamepad and event is InputEventKey:
 			var code := (event as InputEventKey).physical_keycode
 			# Shows the letter printed on the player's own keyboard.

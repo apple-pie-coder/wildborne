@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"campfire_kit"
+group = 1
+ingredients = Dictionary[StringName, int]({&"stone": 6, &"stick": 5, &"plant_fibre": 2})
+results = Dictionary[StringName, int]({&"campfire_kit": 1})
+minutes = 10.0
+order = 1

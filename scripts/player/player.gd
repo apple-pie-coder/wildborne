@@ -20,6 +20,9 @@ const SLOTS := 32
 
 var input := PlayerInput.new()
 var inventory := Inventory.new(SLOTS)
+var equipment := Equipment.new()
+## Work done by hand. It goes on while walking.
+var crafting: CraftingQueue
 var survival: SurvivalState
 var world: GameWorld
 ## Off while a menu is open or a test drives the player.
@@ -32,13 +35,16 @@ var held_slot: int = 0:
 
 var _facing: float = 0.0
 var _jump_was_held: bool = false
+var _light_used: float = 0.0
 
 
 func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	world = p_world
 	survival = SurvivalState.new(rules)
 	survival.died.connect(_on_died)
+	crafting = CraftingQueue.new(Session.recipes)
 	inventory.changed.connect(_refresh_held_item)
+	equipment.changed.connect(func() -> void: animator.show_worn(equipment))
 	actions.setup(self)
 	camera_rig.setup(self)
 	_refresh_held_item()
@@ -66,6 +72,26 @@ func face_towards(target: Vector3) -> void:
 
 func held_stack() -> ItemStack:
 	return inventory.stack_at(held_slot)
+
+
+## What the legs feel: everything carried and worn, less what the basket takes off.
+func burden_kg() -> float:
+	return inventory.total_weight() + equipment.total_weight() - equipment.carry_bonus_kg()
+
+
+func can_work() -> bool:
+	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy()
+
+
+## A torch burns down while it is held. Returns true when this was its end.
+func burn_light(minutes: float) -> bool:
+	var stack := held_stack()
+	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING:
+		return false
+	_light_used += minutes
+	var whole := floori(_light_used)
+	_light_used -= whole
+	return whole > 0 and inventory.wear(held_slot, whole)
 
 
 func select_slot(slot: int) -> void:
@@ -100,13 +126,14 @@ func _physics_process(delta: float) -> void:
 			_land(fall_speed)
 	animator.rotation.y = lerp_angle(animator.rotation.y, _facing, 1.0 - exp(-12.0 * delta))
 	survival.advance_stamina(delta, exertion)
+	survival.soak(1.0 if mode == PlayerMovement.Mode.SWIMMING else depth / movement.swim_depth * 0.7)
 	animator.show_movement(self)
 
 
 func _move_on_land(delta: float, depth: float) -> void:
 	_update_crouch()
 	var wish := _wished_direction()
-	var speed := _pick_speed(wish) * movement.speed_factor(depth, inventory.total_weight())
+	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg())
 	if actions.is_busy():
 		speed = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -122,7 +149,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 		var wants_jump := input.jump and not _jump_was_held and not actions.is_busy()
 		if wants_jump and is_crouching:
 			_try_stand()
-		elif wants_jump and not movement.is_overloaded(inventory.total_weight()) \
+		elif wants_jump and not movement.is_overloaded(burden_kg()) \
 				and survival.spend_stamina(survival.rules.jump_cost):
 			velocity.y = movement.jump_velocity
 			animator.play_jump()
@@ -135,7 +162,7 @@ func _swim(delta: float) -> void:
 	is_crouching = false
 	_apply_height(STAND_HEIGHT)
 	var wish := _wished_direction()
-	var target := wish * movement.swim_speed * minf(movement.speed_factor(0.0, inventory.total_weight()), 1.0)
+	var target := wish * movement.swim_speed * minf(movement.speed_factor(0.0, burden_kg()), 1.0)
 	# Rivers carry a swimmer along.
 	var stream := world.sampler.current(global_position.x, global_position.z)
 	target += Vector3(stream.x, 0.0, stream.y)
@@ -167,7 +194,7 @@ func _pick_speed(wish: Vector3) -> float:
 	if is_crouching:
 		exertion = SurvivalState.Exertion.WALKING
 		return movement.crouch_speed
-	if input.sprint and survival.can_sprint() and not movement.is_overloaded(inventory.total_weight()):
+	if input.sprint and survival.can_sprint() and not movement.is_overloaded(burden_kg()):
 		exertion = SurvivalState.Exertion.SPRINTING
 		return movement.sprint_speed
 	# A stick pushed only part of the way walks.

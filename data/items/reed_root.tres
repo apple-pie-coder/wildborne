@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/reed_root.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "reed_root"
+
+[resource]
+script = ExtResource("1")
+id = &"reed_root"
+display_name = "Reed Root"
+description = "Starchy and stringy. Hard on the stomach unless it is roasted."
+category = 1
+icon = ExtResource("4")
+max_stack = 15
+weight_kg = 0.2
+visual = SubResource("r1")
+restores_hunger = 5.0
+harms_health = 4.0
+use_sound = &"eat"

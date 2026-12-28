@@ -1,4 +1,4 @@
-# Known limitations of version 0.2.0
+# Known limitations of version 0.3.0
 
 ## Not proven yet
 
@@ -11,19 +11,25 @@
 ## Game
 
 - One island per world, about 7 km across. No ruins, camps or caves yet, so exploring brings landscapes only.
-- Snow country is not cold yet, and the sea holds nothing.
+- The sea holds nothing yet.
 - Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
-- Only one tool, no crafting. Logs, sticks, stones and fibre can be gathered but have no use yet.
-- No sleep, temperature, injuries, nutrition, spoilage or water quality yet. Lake water is always safe.
+- The campfire is the only station. Cooked food is always the same quality and never burns.
+- Meat comes only from the starting pack until there is hunting, so the stew cannot be made again after that.
+- Known recipes are all open from the start. Learning them comes with milestone 7.
+- No sleep, injuries, nutrition or spoilage yet. Lake water is always safe, so hot water only warms and quenches better.
+- Fires cannot spread, and rain does not exist yet to put them out. Nothing shelters from the cold yet except clothes and fire.
+- Clothes do not wear out. There are three pieces: hat, cape and pack basket.
 - Felled trees never grow back.
 - No animals, weather, seasons or building yet. Birds and crickets are only heard.
 - One character appearance.
 
 ## Look and sound
 
-- Standing, walking, running and sprinting are recorded from people. Chopping, gathering, eating, jumping, swimming
-  and falling are still made by hand and look plainer. Feet do not adapt to slopes yet.
-- Water stays almost black at night and does not mirror the sky then.
+- Standing, walking, running and sprinting are recorded from people. Chopping, breaking stone, gathering, eating, jumping,
+  swimming and falling are still made by hand and look plainer. Feet do not adapt to slopes yet.
+- Water has only an even, faint sheen at night. It does not mirror stars, moon or fires.
+- There is no crafting movement: the hands stay still while something is being made.
+- Bowls are eaten from without a spoon or a visible change of what is inside.
 - Rivers narrower than about 16 m cannot be seen from afar. They appear when the land around them loads.
 - Steep rock stretches its surface picture a little.
 - Close up, fir branches look stylised. Trees change to their simpler model without a blend.

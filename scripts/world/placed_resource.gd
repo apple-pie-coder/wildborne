@@ -17,3 +17,8 @@ var shape_owner: int = -1
 
 func focus_point() -> Vector3:
 	return transform.origin + Vector3.UP * definition.focus_height * scale
+
+
+## How far its body reaches out from the middle. Only counts for what is wide.
+func bulk() -> float:
+	return definition.footprint * scale * 0.55 if definition.collides_as_mesh else 0.0

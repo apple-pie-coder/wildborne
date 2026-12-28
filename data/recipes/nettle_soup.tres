@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nettle_soup"
+group = 4
+ingredients = Dictionary[StringName, int]({&"bowl_of_water": 1, &"nettle_leaves": 4, &"reed_root": 1})
+results = Dictionary[StringName, int]({&"nettle_soup": 1})
+minutes = 14.0
+order = 3
+station = &"campfire"

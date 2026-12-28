@@ -5,6 +5,22 @@
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
 
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="hy"]
+[ext_resource type="Resource" path="res://data/items/stone.tres" id="st"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="cr"]
+
+[sub_resource type="Resource" id="rub"]
+script = ExtResource("3")
+scene = ExtResource("cr")
+mesh_name = "rubble"
+
+[sub_resource type="Resource" id="giv"]
+script = ExtResource("hy")
+item = ExtResource("st")
+minimum = 5
+maximum = 8
+chance = 1.0
+
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("3")
 scene = ExtResource("2")
@@ -38,26 +54,32 @@ mesh_name = "boulder_f"
 [sub_resource type="Resource" id="r7"]
 script = ExtResource("4")
 near = SubResource("r1")
+depleted = SubResource("rub")
 
 [sub_resource type="Resource" id="r8"]
 script = ExtResource("4")
 near = SubResource("r2")
+depleted = SubResource("rub")
 
 [sub_resource type="Resource" id="r9"]
 script = ExtResource("4")
 near = SubResource("r3")
+depleted = SubResource("rub")
 
 [sub_resource type="Resource" id="r10"]
 script = ExtResource("4")
 near = SubResource("r4")
+depleted = SubResource("rub")
 
 [sub_resource type="Resource" id="r11"]
 script = ExtResource("4")
 near = SubResource("r5")
+depleted = SubResource("rub")
 
 [sub_resource type="Resource" id="r12"]
 script = ExtResource("4")
 near = SubResource("r6")
+depleted = SubResource("rub")
 
 [resource]
 script = ExtResource("1")
@@ -76,3 +98,13 @@ footprint = 1.6
 follows_slope = true
 collides_as_mesh = true
 near_distance = 190.0
+action_name = "Break"
+required_tool = &"pickaxe"
+work = 6.0
+tool_wear = 1
+stamina_cost = 8.0
+animation = &"chop"
+sound = &"pick"
+finish_sound = &"rock_break"
+focus_height = 0.6
+yields = Array[ExtResource("hy")]([SubResource("giv")])

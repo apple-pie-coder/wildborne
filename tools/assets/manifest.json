@@ -60,6 +60,36 @@
   "md5": "bbcde696e5b9418cdcb2abe638965417"
  },
  {
+  "path": "burned_ground_01/ao.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_ao_1k.jpg",
+  "size": 572417,
+  "md5": "247c8f7030c4bbf0433e199ef1f87a1c"
+ },
+ {
+  "path": "burned_ground_01/diffuse.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_diff_1k.jpg",
+  "size": 1033112,
+  "md5": "dade07575754ec311051ff7be8c10af6"
+ },
+ {
+  "path": "burned_ground_01/displacement.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_disp_1k.jpg",
+  "size": 220448,
+  "md5": "7875b1574460b1ae7f1d6099b1adb281"
+ },
+ {
+  "path": "burned_ground_01/nor_gl.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_nor_gl_1k.jpg",
+  "size": 366727,
+  "md5": "00ae59e7246e32e0a4e73de49a20f829"
+ },
+ {
+  "path": "burned_ground_01/rough.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/burned_ground_01/burned_ground_01_rough_1k.jpg",
+  "size": 319073,
+  "md5": "e1cc30718a442cd254932da13a0930f1"
+ },
+ {
   "path": "dry_branches_medium_01/dry_branches_medium_01.bin",
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin",
   "size": 465172,
@@ -384,6 +414,36 @@
   "md5": "f5ba950ee648056809153e0506f8a2e2"
  },
  {
+  "path": "raw_plank_wall/ao.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_ao_1k.jpg",
+  "size": 601346,
+  "md5": "1dbe157007fb1fb97c8016d907860ef1"
+ },
+ {
+  "path": "raw_plank_wall/diffuse.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_diff_1k.jpg",
+  "size": 640551,
+  "md5": "2eef61339d80b5f7ba8ce389861d2b10"
+ },
+ {
+  "path": "raw_plank_wall/displacement.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_disp_1k.jpg",
+  "size": 258120,
+  "md5": "834d2218ce7e0bdfd14510020b0b1df4"
+ },
+ {
+  "path": "raw_plank_wall/nor_gl.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_nor_gl_1k.jpg",
+  "size": 741259,
+  "md5": "bf50f16e4682cb30d565e895026f1404"
+ },
+ {
+  "path": "raw_plank_wall/rough.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/raw_plank_wall/raw_plank_wall_rough_1k.jpg",
+  "size": 380216,
+  "md5": "7624a287ee50147337777bd8a0d5a5b7"
+ },
+ {
   "path": "river_small_rocks/ao.jpg",
   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/river_small_rocks/river_small_rocks_ao_1k.jpg",
   "size": 835501,
@@ -532,6 +592,66 @@
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_nor_gl_1k.jpg",
   "size": 504734,
   "md5": "38956b2171644cfefda2ef542e055100"
+ },
+ {
+  "path": "sweet_potato/sweet_potato.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/sweet_potato/sweet_potato.bin",
+  "size": 50044,
+  "md5": "99cf4fdf834236f7bac73f432b42fb6e"
+ },
+ {
+  "path": "sweet_potato/sweet_potato.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sweet_potato/sweet_potato_1k.gltf",
+  "size": 2778,
+  "md5": "b98aed418751d30349734b63b9c2803e"
+ },
+ {
+  "path": "sweet_potato/textures/sweet_potato_arm_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_arm_1k.jpg",
+  "size": 465796,
+  "md5": "bd400b4593c4c58a213a03ae1f20d94b"
+ },
+ {
+  "path": "sweet_potato/textures/sweet_potato_diff_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_diff_1k.jpg",
+  "size": 633542,
+  "md5": "eaa396dc2a730e603024b55bc18dee02"
+ },
+ {
+  "path": "sweet_potato/textures/sweet_potato_nor_gl_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_nor_gl_1k.jpg",
+  "size": 617315,
+  "md5": "9432aeb9bf8cc3b1677419e4839657ea"
+ },
+ {
+  "path": "wicker_basket_02/textures/wicker_basket_02_arm_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_02/wicker_basket_02_arm_1k.jpg",
+  "size": 718943,
+  "md5": "2967de2f99b85ee52d6bab63978c003a"
+ },
+ {
+  "path": "wicker_basket_02/textures/wicker_basket_02_diff_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_02/wicker_basket_02_diff_1k.jpg",
+  "size": 867277,
+  "md5": "61471823114f02ca04197e7e2af13e8f"
+ },
+ {
+  "path": "wicker_basket_02/textures/wicker_basket_02_nor_gl_1k.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_02/wicker_basket_02_nor_gl_1k.jpg",
+  "size": 1041220,
+  "md5": "502447f7dc5687b386f8c417c31feb07"
+ },
+ {
+  "path": "wicker_basket_02/wicker_basket_02.bin",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wicker_basket_02/wicker_basket_02.bin",
+  "size": 432572,
+  "md5": "32a855c75791b16826530611f9199e82"
+ },
+ {
+  "path": "wicker_basket_02/wicker_basket_02.gltf",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wicker_basket_02/wicker_basket_02_1k.gltf",
+  "size": 4497,
+  "md5": "aed62a99730dec42ef32e51c36187f37"
  },
  {
   "path": "wooden_axe_03/textures/wooden_axe_03_arm_1k.jpg",

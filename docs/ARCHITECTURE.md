@@ -6,7 +6,7 @@
  ui/ audio/ player_animator     presentation    shows state, never decides rules
  core/ player/                  play            connects input, body, world and time
  world/ survival/ inventory/    simulation      rules and state, usable without a screen
- gathering/
+ gathering/ crafting/ stations/
  persistence/                   storage         turns state into files and back
  platform/                      device          input table, settings, graphics levels
  data/*.tres                    definitions     every item, resource and number
@@ -42,8 +42,27 @@ Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` hol
 | `GrassField` | A fixed pool of grass tiles that follows the player |
 | `SurvivalState`, `SurvivalRules` | The body as numbers, and the numbers that govern it |
 | `Inventory` | All item movement. `exchange` is all or nothing |
+| `RecipeBook`, `RecipeDefinition` | Every recipe, from `data/recipes/` |
+| `CraftingQueue` | Jobs in order. The same class serves bare hands and stations |
+| `StationState`, `Station`, `StationField` | A fire as numbers, its body in the world, and all of them together |
+| `Equipment` | What is worn, with its warmth and carrying help |
+| `Climate` | Air temperature from place and hour, and what it feels like |
+| `ScreenCentre` | Centres a screen and makes it fit the window |
 | `PlayerInput` | What the player wants, whatever the device. Touch and tests fill in the same fields |
 | `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
+
+## Crafting and stations
+
+Ingredients leave the backpack when a job is added, and the job remembers what was really paid. Cancelling returns
+that, even if the recipe has changed since. A finished job that finds no room waits; nothing is dropped or lost.
+A job whose recipe no longer exists is refunded when the save is opened.
+
+Work by hand goes on only while the player can work: not while swimming, chopping or eating. Stations follow the world's
+clock instead, however far it jumps, so a fire burns down and food gets done while the player is far away. A fire
+keeps a list of the real pieces laid on it, so taking it apart gives back only what has not burnt.
+
+Warmth is worked out in one place. `Game` adds air, clothes, wetness and fires into one felt temperature and hands
+it to `SurvivalState`. Weather and shelter will only have to change that number.
 
 ## Saves
 
@@ -71,15 +90,19 @@ add a test with an old save.
 | 10 | Assets built by scripts | Traceable licences, can be made again | Python is needed to change them |
 | 11 | Skeleton uses Godot's humanoid bone names | Better animation can be added without changing code | None |
 | 12 | Docker for all tools | The same result on every machine | Software drawing cannot measure frame rates |
-
 | 13 | Rivers and lakes are planned once on a coarse grid | Water needs to know the whole island to run downhill | About a third of a second when a world opens |
 | 14 | Changes in one list for the world, not per chunk | Ids are unique; regrowth works for places that are not loaded | The list is copied for worker threads on each change |
 | 15 | The shaders hide distant land inside the loaded circle | No gaps and nothing drawn twice, without rebuilding tiles | One global shader value, `near_ground` |
 | 16 | Walking and running from motion capture, legs solved again so feet stay planted | Formulas looked like a robot | Two sources to credit |
+| 17 | Ingredients are paid when a job starts | Nothing can be spent twice, and a queue can be saved | Material is locked while a job waits |
+| 18 | Stations run on the clock, hands on the player | Fires and pots behave the same near and far | Two ways of advancing one queue class |
+| 19 | Clothes are parts of the survivor's model, shown and hidden | They bend with the body without extra skeletons | Each new garment needs the character script |
 
 ## Adding things
 
 - **An item:** a new `ItemDefinition` in `data/items/`. It is found automatically.
+- **A recipe:** a new `RecipeDefinition` in `data/recipes/`. A test fails if it cannot be reached from the start.
+- **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.

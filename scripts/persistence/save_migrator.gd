@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -12,6 +12,7 @@ var target_version: int = CURRENT_VERSION
 
 func _init() -> void:
 	steps[1] = _add_generator
+	steps[2] = _add_crafting
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -29,6 +30,19 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 3 knows clothes, work in progress, campfires and body heat.
+static func _add_crafting(data: Dictionary) -> Dictionary:
+	if data.get("world") is Dictionary:
+		data["world"]["stations"] = []
+	if data.get("player") is Dictionary:
+		data["player"]["worn"] = []
+		data["player"]["crafting"] = []
+		if data["player"].get("needs") is Dictionary:
+			data["player"]["needs"]["warmth"] = 100.0
+			data["player"]["needs"]["wetness"] = 0.0
+	return data
 
 
 ## Version 2 remembers which world generator a game began with. Before, there was one.

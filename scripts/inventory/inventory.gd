@@ -117,6 +117,24 @@ func exchange(ingredients: Dictionary, results: Dictionary) -> bool:
 	return true
 
 
+## Whether all of this would fit at once. Maps ItemDefinition to amount.
+func has_room_for(items: Dictionary) -> bool:
+	var trial := duplicate_inventory()
+	for item: ItemDefinition in items:
+		if trial.add(item, items[item]) != 0:
+			return false
+	return true
+
+
+## Puts one stack into a certain empty slot.
+func put(slot: int, stack: ItemStack) -> bool:
+	if stack == null or not _is_valid(slot) or _slots[slot] != null:
+		return false
+	_slots[slot] = stack
+	changed.emit()
+	return true
+
+
 ## Takes up to `amount` out of a slot and hands it over. -1 takes everything.
 func take(slot: int, amount: int = -1) -> ItemStack:
 	var stack := stack_at(slot)

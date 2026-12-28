@@ -15,6 +15,8 @@ uniform bool distant_only = false;
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform vec3 near_ground;
+// The dark sky mirrored in the water. Too faint for the reflection of the sky itself.
+global uniform vec3 night_sheen;
 
 varying vec3 world_position;
 varying vec2 stream;
@@ -69,6 +71,8 @@ void fragment() {
 	vec3 body = mix(deep, shallow, exp(-thickness * 0.55));
 	ALBEDO = body * (1.0 - see_through);
 	EMISSION = below * mix(vec3(0.62, 0.80, 0.76), vec3(1.0), see_through) * see_through * (1.0 - fresnel);
+	float grazing = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
+	EMISSION += night_sheen * (0.15 + 0.85 * grazing) * (0.7 + (n.x + n.y - 1.0) * 1.6) * smoothstep(0.0, 0.6, thickness);
 	// A thin moving line where the water meets the shore.
 	float lap = 0.10 + 0.05 * sin(TIME * 1.1 + (n.x + n.y) * 9.0 + p.x * 0.4);
 	float foam = smoothstep(lap, 0.0, thickness) * smoothstep(0.42, 0.62, c.x + n.y * 0.25);

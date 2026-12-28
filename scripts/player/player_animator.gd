@@ -38,6 +38,9 @@ var _last_phase: float = 0.0
 var _held_item: ItemDefinition
 var _held_model: MeshInstance3D
 var _dead: bool = false
+var _skeleton: Skeleton3D
+var _worn_models: Array[Node3D] = []
+var _raised := RaisedArm.new()
 var _last_turn: float = 0.0
 var _lean: float = 0.0
 
@@ -48,12 +51,17 @@ func _ready() -> void:
 	_player.playback_default_blend_time = BLEND
 	_player.animation_finished.connect(_on_finished)
 	var skeleton := model.find_child("Skeleton3D") as Skeleton3D
+	_skeleton = skeleton
+	for part in _clothes():
+		part.visible = false
+	skeleton.add_child(_raised)
 	hand.reparent(skeleton, false)
 	hand.bone_name = "RightHand"
 	_player.play(&"idle")
 
 
 func show_movement(body: Player) -> void:
+	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING
 	_watch_one_shot()
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
@@ -134,6 +142,47 @@ func show_held_item(item: ItemDefinition) -> void:
 	hand.add_child(_held_model)
 	var grip := Basis(GRIP_HANDLE.cross(GRIP_BLADE), GRIP_HANDLE, GRIP_BLADE)
 	_held_model.transform = Transform3D(grip, GRIP_POINT - grip * TOOL_HOLD_POINT)
+	if item.light_range > 0.0:
+		var flame := FireView.new(0.42, item.light_range)
+		flame.keeps_upright = true
+		_held_model.add_child(flame)
+		flame.position = Vector3(0.0, _held_model.mesh.get_aabb().end.y - 0.07, TOOL_HOLD_POINT.z)
+		flame.is_burning = true
+		flame.settle()
+
+
+## Puts hats and baskets on the body and shows the clothes that belong to the model.
+func show_worn(equipment: Equipment) -> void:
+	for node in _worn_models:
+		node.queue_free()
+	_worn_models.clear()
+	# Straps run over a cape, not under it.
+	var ending := "Over" if equipment.worn_at(ItemDefinition.WearSlot.BODY) != null else ""
+	for part in _clothes():
+		part.visible = Equipment.SLOTS.any(func(place: ItemDefinition.WearSlot) -> bool:
+			var stack := equipment.worn_at(place)
+			return stack != null and part.name == String(stack.item.worn_model_part) + (ending if place == ItemDefinition.WearSlot.BACK else ""))
+	for place in Equipment.SLOTS:
+		var stack := equipment.worn_at(place)
+		if stack == null or stack.item.worn_visual == null:
+			continue
+		var bone := BoneAttachment3D.new()
+		_skeleton.add_child(bone)
+		bone.bone_name = "Head" if place == ItemDefinition.WearSlot.HEAD else "UpperChest"
+		var model_part := MeshInstance3D.new()
+		model_part.mesh = stack.item.worn_visual.get_mesh()
+		model_part.transform = stack.item.worn_visual.local_transform()
+		bone.add_child(model_part)
+		_worn_models.append(bone)
+
+
+## Clothes are separate meshes next to the body.
+func _clothes() -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for child in _skeleton.get_children():
+		if child is MeshInstance3D and child.name != &"Survivor":
+			found.append(child as MeshInstance3D)
+	return found
 
 
 func _play_once(clip: StringName) -> void:

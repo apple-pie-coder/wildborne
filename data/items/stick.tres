@@ -20,3 +20,4 @@ icon = ExtResource("4")
 max_stack = 30
 weight_kg = 0.25
 visual = SubResource("r1")
+fuel_minutes = 9.0

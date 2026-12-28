@@ -9,7 +9,11 @@ func _ready() -> void:
 	var column := 0
 	var row := 0
 	var widest := 0
+	var shown: PackedStringArray = ["Survivor"]
 	for entry in arguments.slice(2):
+		if entry.begins_with("+"):
+			shown.append(entry.trim_prefix("+"))
+			continue
 		if entry == "/":
 			row += 1
 			column = 0
@@ -18,6 +22,8 @@ func _ready() -> void:
 		add_child(model)
 		model.position = Vector3(column * 1.5, -row * 2.15, 0.0)
 		model.rotation_degrees.y = yaw
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			part.visible = String(part.name) in shown
 		var player := model.find_child("AnimationPlayer") as AnimationPlayer
 		var parts := entry.split("@")
 		player.play(parts[0])

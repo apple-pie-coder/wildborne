@@ -107,6 +107,14 @@ func _frames(count: int) -> void:
 		await get_tree().process_frame
 
 
+## After the clock jumped: the light the sky throws back is renewed over several drawn frames.
+func _renew_sky() -> void:
+	get_viewport().disable_3d = false
+	for i in 14:
+		await RenderingServer.frame_post_draw
+	get_viewport().disable_3d = true
+
+
 func _snap(title: String) -> void:
 	print("%d ms: %s" % [Time.get_ticks_msec(), title])
 	get_viewport().disable_3d = false
@@ -195,6 +203,152 @@ func _scene_pack() -> void:
 	_ui.open(GameUI.Screen.NONE)
 
 
+func _have(things: Dictionary) -> void:
+	for id: StringName in things:
+		_player.inventory.add(Session.catalogue.find(id), things[id])
+
+
+## A fire in front of the player, in open ground.
+func _light_fire(hour: float) -> Station:
+	await _start()
+	_game.world.clock.total_minutes = hour * 60.0
+	for old in _game.stations.all():
+		_game.stations.remove(old)
+	_game.stations.advance()
+	var fire := _game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, _player.actions.placement_spot() + Vector3(0.3, 0, 0.3), 0.4)
+	for i in 5:
+		fire.state.pile.append(&"firewood")
+	fire.state.fuel_minutes = 225.0
+	fire.state.light()
+	await _frames(10)
+	fire.settle()
+	await _frames(3)
+	return fire
+
+
+func _scene_craft() -> void:
+	await _start()
+	_have({&"stick": 9, &"stone": 8, &"plant_fibre": 14, &"cord": 2, &"stone_flake": 2, &"log": 2, &"reed": 5})
+	_ui.open_crafting(null)
+	await _frames(3)
+	_player.crafting.add(Session.recipes.find(&"cord"), 2, _player.inventory)
+	_player.crafting.add(Session.recipes.find(&"stone_knife"), 1, _player.inventory)
+	await _frames(14)
+	await _snap("craft")
+	(_ui._crafting._rows[-1] as RecipeRow).grab_focus()
+	await _frames(4)
+	await _snap("craft_low")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	await _frames(6)
+	await _snap("craft_hud")
+
+
+func _scene_cook() -> void:
+	var fire := await _light_fire(10.0)
+	_have({&"stick": 9, &"firewood": 6, &"bowl_of_water": 2, &"nettle_leaves": 9, &"reed_root": 6, &"wild_berries": 5})
+	fire.state.output.add(Session.catalogue.find(&"roasted_root"), 3)
+	fire.state.queue.add(Session.recipes.find(&"nettle_soup"), 1, _player.inventory)
+	_ui.open_crafting(fire)
+	await _frames(20)
+	await _snap("cook")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+
+
+func _scene_fire() -> void:
+	await _light_fire(19.4)
+	_player.camera_rig.yaw += 0.9
+	await _frames(10)
+	await _snap("fire")
+	await _light_fire(23.0)
+	await _renew_sky()
+	await _snap("fire_night")
+	_ui.visible = false
+	_player.visible = false
+	var fire := _game.stations.all()[0]
+	var eye := Camera3D.new()
+	add_child(eye)
+	for view: Array in [["fire_close", 10.0], ["fire_close_night", 23.0]]:
+		await _light_fire(view[1])
+		fire = _game.stations.all()[0]
+		eye.global_position = fire.global_position + Vector3(1.0, 0.9, 1.35)
+		eye.look_at(fire.global_position + Vector3.UP * 0.3)
+		eye.make_current()
+		await _frames(6)
+		await _snap(view[0])
+	eye.queue_free()
+	_player.camera_rig.camera.make_current()
+	_player.visible = true
+	_ui.visible = true
+
+
+func _scene_torch() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 23.0 * 60.0
+	_have({&"torch": 1})
+	for slot in Player.QUICK_SLOTS:
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.id == &"torch":
+			_player.select_slot(slot)
+	_player.input.move = Vector2(0.4, -1)
+	_player.input.walk = true
+	await _frames(26)
+	await _snap("torch")
+	_player.input.clear()
+	_player.camera_rig.yaw = _player.facing() + PI * 0.8
+	await _frames(12)
+	await _snap("torch_front")
+
+
+func _scene_worn() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	_have({&"reed_hat": 1, &"reed_cape": 1, &"pack_basket": 1})
+	for slot in _player.inventory.size():
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.is_clothing():
+			_player.actions.use_slot(slot)
+	_ui.open(GameUI.Screen.INVENTORY)
+	await _frames(4)
+	await _snap("worn_pack")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	_ui.visible = false
+	await _frames(6)
+	await _snap("worn_back")
+	_player.camera_rig.yaw = _player.facing() + PI - 0.5
+	await _frames(6)
+	await _snap("worn_front")
+	_player.camera_rig.yaw = _player.facing() + PI * 0.5
+	_player.input.move = Vector2(1, 0)
+	await _frames(12)
+	await _snap("worn_run")
+	_player.input.clear()
+	_ui.visible = true
+
+
+func _scene_boulder() -> void:
+	await _start()
+	_have({&"stone_pickaxe": 1, &"stone_axe": 1, &"stone_knife": 1})
+	var boulder := _nearest(&"boulder")
+	_stand_by(boulder, boulder.bulk() + 0.9)
+	await _frames(8)
+	_player.camera_rig.yaw += 0.5
+	_player.input.interact_held = true
+	await _frames(17)
+	await _snap("boulder")
+	_player.input.clear()
+	_game.world.mark_harvested(boulder)
+	await _frames(6)
+	await _snap("rubble")
+	_have({&"campfire_kit": 1})
+	for slot in Player.QUICK_SLOTS:
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.places != null:
+			_player.select_slot(slot)
+	_player.camera_rig.pitch = -0.4
+	await _frames(6)
+	await _snap("placing")
+
+
 func _scene_dusk() -> void:
 	await _start()
 	_game.world.clock.total_minutes = 19.35 * 60.0
@@ -208,6 +362,7 @@ func _scene_night() -> void:
 	await _start()
 	_game.world.clock.total_minutes = 23.5 * 60.0
 	await _frames(12)
+	await _renew_sky()
 	await _snap("night")
 
 
@@ -278,3 +433,53 @@ func _scene_menu() -> void:
 	await _frames(4)
 	await _snap("new_game")
 	menu.queue_free()
+
+
+## The largest interface size with every place in the queue taken and a tool missing.
+func _scene_full() -> void:
+	await _start()
+	get_window().content_scale_factor = 1.4
+	_have({&"stick": 30, &"stone": 16, &"plant_fibre": 30, &"cord": 9, &"stone_flake": 6, &"log": 4})
+	for i in CraftingQueue.JOB_LIMIT:
+		_player.crafting.add(Session.recipes.find([&"firewood", &"stone_knife", &"cord", &"torch", &"cord", &"stone_flake"][i]), 1, _player.inventory)
+	for slot in _player.inventory.size():
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.max_durability > 0:
+			_player.inventory.take(slot)
+	_ui.open_crafting(null)
+	await _frames(14)
+	await _snap("full")
+	_ui.open(GameUI.Screen.INVENTORY)
+	await _frames(5)
+	await _snap("full_pack")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	await _frames(5)
+	await _snap("full_hud")
+	get_window().content_scale_factor = 1.0
+
+
+## Everything new lying on the ground, then a place where nothing can stand.
+func _scene_ground() -> void:
+	await _start()
+	var things: Array[StringName] = [&"reed_cape", &"campfire_kit", &"pack_basket", &"reed_hat", &"stone_axe", &"torch",
+		&"firewood", &"wooden_bowl", &"hearty_stew", &"reed_root", &"cord", &"stone_flake"]
+	var spot := _player.actions.placement_spot()
+	var side := Basis(Vector3.UP, _player.facing()).x
+	var ahead := Vector3(side.z, 0, -side.x)
+	for i in things.size():
+		var at := spot + side * ((i % 4) * 0.7 + 0.7) + ahead * (floorf(i / 4.0) * 0.7 - 0.6)
+		at.y = _game.world.height_at(at.x, at.z) + 0.05
+		_game.pickups.drop(ItemStack.new(Session.catalogue.find(things[i]), 1), at, i * 0.7)
+	_player.camera_rig.pitch = -0.55
+	await _frames(24)
+	await _snap("ground")
+	var tree := _nearest(&"fir")
+	_stand_by(tree, 1.6)
+	_have({&"campfire_kit": 1})
+	for slot in Player.QUICK_SLOTS:
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.places != null:
+			_player.select_slot(slot)
+	_player.camera_rig.yaw += 0.8
+	_player.camera_rig.pitch = -0.4
+	await _frames(8)
+	await _snap("blocked")

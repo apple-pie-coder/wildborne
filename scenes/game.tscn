@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/world/world_effects.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/audio/ambience.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_ui.tscn" id="7"]
+[ext_resource type="Script" path="res://scripts/stations/station_field.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/stations/placement_preview.gd" id="9"]
 
 [sub_resource type="ParticleProcessMaterial" id="chip_motion"]
 emission_shape = 1
@@ -37,11 +39,20 @@ roughness = 0.9
 material = SubResource("leaf_look")
 size = Vector3(0.03, 0.003, 0.018)
 
-[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "effects", "ambience", "day_night", "grass")]
+[sub_resource type="StandardMaterial3D" id="shard_look"]
+albedo_color = Color(0.42, 0.42, 0.4, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="shard"]
+material = SubResource("shard_look")
+size = Vector3(0.03, 0.016, 0.022)
+
+[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "stations", "effects", "ambience", "day_night", "grass")]
 script = ExtResource("1")
 world = NodePath("Wilderness")
 player = NodePath("Player")
 pickups = NodePath("Pickups")
+stations = NodePath("Stations")
 effects = NodePath("Effects")
 ambience = NodePath("Ambience")
 day_night = NodePath("Wilderness/DayNight")
@@ -52,10 +63,19 @@ grass = NodePath("Wilderness/GrassField")
 [node name="Pickups" type="Node3D" parent="."]
 script = ExtResource("4")
 
-[node name="Effects" type="Node3D" parent="." node_paths=PackedStringArray("chips", "leaves")]
+[node name="Stations" type="Node3D" parent="."]
+script = ExtResource("8")
+
+[node name="PlacementPreview" type="MeshInstance3D" parent="." node_paths=PackedStringArray("player", "stations")]
+script = ExtResource("9")
+player = NodePath("../Player")
+stations = NodePath("../Stations")
+
+[node name="Effects" type="Node3D" parent="." node_paths=PackedStringArray("chips", "leaves", "shards")]
 script = ExtResource("5")
 chips = NodePath("Chips")
 leaves = NodePath("Leaves")
+shards = NodePath("Shards")
 
 [node name="Chips" type="GPUParticles3D" parent="Effects"]
 emitting = false
@@ -74,6 +94,15 @@ one_shot = true
 explosiveness = 0.9
 process_material = SubResource("chip_motion")
 draw_pass_1 = SubResource("leaf")
+
+[node name="Shards" type="GPUParticles3D" parent="Effects"]
+emitting = false
+amount = 18
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+process_material = SubResource("chip_motion")
+draw_pass_1 = SubResource("shard")
 
 [node name="Ambience" type="Node" parent="."]
 script = ExtResource("6")

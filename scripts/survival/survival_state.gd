@@ -16,6 +16,10 @@ var health: float = MAXIMUM
 var hunger: float = MAXIMUM
 var thirst: float = MAXIMUM
 var stamina: float = MAXIMUM
+## Heat of the body, not of the air.
+var warmth: float = MAXIMUM
+## 0 is dry, 1 is soaked.
+var wetness: float = 0.0
 var is_exhausted: bool = false
 var is_dead: bool = false
 var cause_of_death: String = ""
@@ -27,12 +31,14 @@ func _init(p_rules: SurvivalRules) -> void:
 	rules = p_rules
 
 
-## Hunger, thirst, damage and healing over in-game time.
-func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING) -> void:
+## Hunger, thirst, warmth, damage and healing over in-game time. `felt_c` is the air
+## around the body with fire and clothing counted in.
+func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING, felt_c: float = 20.0) -> void:
 	var left := hours
 	while left > 0.0 and not is_dead:
 		var step := minf(left, MAX_STEP_HOURS)
 		left -= step
+		_advance_warmth(step, felt_c + _own_heat(exertion))
 		_advance_step(step, _need_factor(exertion))
 
 
@@ -75,7 +81,7 @@ func can_sprint() -> bool:
 
 ## 0 when a need is empty, 1 when neither is low enough to matter.
 func condition() -> float:
-	var lowest := minf(hunger, thirst)
+	var lowest := minf(minf(hunger, thirst), warmth)
 	return clampf(lowest / maxf(rules.weakness_threshold, 0.001), 0.0, 1.0)
 
 
@@ -100,7 +106,14 @@ func consume(item: ItemDefinition) -> void:
 	health = minf(health + item.restores_health, MAXIMUM)
 	hunger = minf(hunger + item.restores_hunger, MAXIMUM)
 	thirst = minf(thirst + item.restores_thirst, MAXIMUM)
+	warmth = minf(warmth + item.restores_warmth, MAXIMUM)
 	stamina = minf(stamina + item.restores_stamina, stamina_limit())
+	damage(item.harms_health, "Something you ate poisoned you")
+
+
+## Water up to `depth`, from 0, dry feet, to 1, all the way in.
+func soak(depth: float) -> void:
+	wetness = maxf(wetness, clampf(depth, 0.0, 1.0))
 
 
 func drink(amount: float) -> void:
@@ -114,17 +127,21 @@ func would_benefit_from(item: ItemDefinition) -> bool:
 		(item.restores_health > 0.0 and health < MAXIMUM - 0.5)
 		or (item.restores_hunger > 0.0 and hunger < MAXIMUM - 0.5)
 		or (item.restores_thirst > 0.0 and thirst < MAXIMUM - 0.5)
+		or (item.restores_warmth > 0.0 and warmth < MAXIMUM - 0.5)
 		or (item.restores_stamina > 0.0 and stamina < stamina_limit() - 0.5))
 
 
 func to_data() -> Dictionary:
-	return {"health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina, "exhausted": is_exhausted}
+	return {"health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
+		"warmth": warmth, "wetness": wetness, "exhausted": is_exhausted}
 
 
 func load_data(data: Dictionary) -> void:
 	health = _read(data, "health")
 	hunger = _read(data, "hunger")
 	thirst = _read(data, "thirst")
+	warmth = _read(data, "warmth")
+	wetness = clampf(float(data.get("wetness", 0.0)), 0.0, 1.0) if data.get("wetness", 0.0) is float else 0.0
 	stamina = minf(_read(data, "stamina"), stamina_limit())
 	is_exhausted = bool(data.get("exhausted", false))
 	is_dead = health <= 0.0
@@ -141,6 +158,30 @@ func _advance_step(hours: float, factor: float) -> void:
 		damage(rules.starvation_damage_per_hour * hours, "You starved")
 	if not is_dead and minf(hunger, thirst) > rules.healing_threshold:
 		health = minf(health + rules.healing_per_hour * hours, MAXIMUM)
+
+
+func _advance_warmth(hours: float, felt_c: float) -> void:
+	var gap := felt_c - rules.wet_chill_c * wetness - rules.comfortable_c
+	if gap < 0.0:
+		warmth = maxf(warmth + gap * rules.cooling_per_degree * hours, 0.0)
+	else:
+		warmth = minf(warmth + (rules.warming_per_hour + gap * rules.warming_per_degree) * hours, MAXIMUM)
+	if warmth <= 0.0:
+		damage(rules.freezing_damage_per_hour * hours, "You froze to death")
+	# A fire dries clothes much faster than the wind does.
+	wetness = maxf(wetness - rules.drying_per_hour * (1.0 + maxf(gap, 0.0) * 0.15) * hours, 0.0)
+
+
+## Degrees that moving adds.
+func _own_heat(exertion: Exertion) -> float:
+	match exertion:
+		Exertion.WALKING:
+			return 2.0
+		Exertion.RUNNING:
+			return 5.0
+		Exertion.SPRINTING:
+			return 7.0
+	return 0.0
 
 
 func _need_factor(exertion: Exertion) -> float:

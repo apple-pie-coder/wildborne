@@ -13,6 +13,8 @@ signal drank
 signal picked_up
 signal swung
 signal tool_broke(item: ItemDefinition)
+signal station_opened(station: Station)
+signal station_placed(station: Station)
 
 const REACH := 2.5
 const LOOK_INTERVAL := 0.08
@@ -20,9 +22,12 @@ const DRINK_AMOUNT := 18.0
 ## How much being off-centre counts against being close.
 const AIM_WEIGHT := 2.2
 const EMPTY_SWING_COST := 3.0
+## How far ahead something is put down.
+const PLACE_DISTANCE := 1.35
 
 var target: ActionTarget
 var pickups: PickupField
+var stations: StationField
 
 var _player: Player
 var _look_wait: float = 0.0
@@ -30,6 +35,8 @@ var _current: ActionTarget
 var _current_slot: int = Inventory.NO_SLOT
 var _using: ItemDefinition
 var _use_was_held: bool = false
+var _interact_was_held: bool = false
+var _placing: StationDefinition
 
 
 func setup(player: Player) -> void:
@@ -44,6 +51,7 @@ func is_busy() -> bool:
 func cancel() -> void:
 	_current = null
 	_using = null
+	_placing = null
 	_player.animator.cancel_action()
 	_set_target(null)
 
@@ -61,6 +69,7 @@ func tick(delta: float) -> void:
 	elif can_start and _player.input.use_held:
 		_use_held_item(not _use_was_held)
 	_use_was_held = _player.input.use_held
+	_interact_was_held = _player.input.interact_held
 
 
 ## Begins working on a target. The effect follows when the animation lands.
@@ -71,12 +80,20 @@ func start(on: ActionTarget) -> bool:
 		if not _use_was_held:
 			notified.emit(on.reason)
 		return false
+	if on.kind == ActionTarget.Kind.STATION:
+		# Coming past with the button held down does not open anything.
+		if not _interact_was_held:
+			_player.face_towards(on.point)
+			station_opened.emit(on.station)
+		return not _interact_was_held
+	_using = null
+	_placing = null
 	_current = on
 	_current_slot = Inventory.NO_SLOT
 	var clip := &"gather"
 	match on.kind:
 		ActionTarget.Kind.WATER:
-			clip = &"drink"
+			clip = &"drink" if on.fills == null else &"gather"
 		ActionTarget.Kind.RESOURCE:
 			var definition := on.resource.definition
 			var check := HarvestRules.check(definition, _player.inventory, _player.held_slot)
@@ -95,6 +112,10 @@ func start(on: ActionTarget) -> bool:
 
 func use_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
+	if stack != null and stack.item.places != null:
+		return place_slot(slot)
+	if stack != null and stack.item.is_clothing():
+		return _player.equipment.put_on(_player.inventory, slot)
 	if stack == null or not stack.item.is_consumable() or is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
 		return false
 	if not _player.survival.would_benefit_from(stack.item):
@@ -102,9 +123,32 @@ func use_slot(slot: int) -> bool:
 		return false
 	_using = stack.item
 	_current = null
+	_placing = null
 	_current_slot = slot
 	_player.animator.play_action(&"eat")
 	return true
+
+
+## Sets something up on the ground ahead. The effect follows with the animation.
+func place_slot(slot: int) -> bool:
+	var stack := _player.inventory.stack_at(slot)
+	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
+		return false
+	var problem := stations.problem_at(stack.item.places, placement_spot())
+	if not problem.is_empty():
+		notified.emit(problem)
+		return false
+	_placing = stack.item.places
+	_using = null
+	_current = null
+	_current_slot = slot
+	_player.animator.play_action(&"gather")
+	return true
+
+
+func placement_spot() -> Vector3:
+	var spot := _player.global_position - Vector3(sin(_player.facing()), 0.0, cos(_player.facing())) * PLACE_DISTANCE
+	return Vector3(spot.x, _player.world.height_at(spot.x, spot.z), spot.z)
 
 
 func drop_slot(slot: int, amount: int = -1) -> void:
@@ -120,12 +164,16 @@ func _use_held_item(is_new_press: bool) -> void:
 	if stack.item.is_consumable():
 		if is_new_press:
 			use_slot(_player.held_slot)
-	elif stack.item.is_tool():
+	elif stack.item.places != null or stack.item.is_clothing():
+		if is_new_press:
+			use_slot(_player.held_slot)
+	elif stack.item.is_tool() and stack.item.light_range <= 0.0:
 		if target != null and target.kind == ActionTarget.Kind.RESOURCE and target.resource.definition.required_tool == stack.item.tool_tag:
 			start(target)
 		elif is_new_press and _player.survival.spend_stamina(EMPTY_SWING_COST):
 			_current = null
 			_using = null
+			_placing = null
 			_player.animator.play_action(&"chop")
 			swung.emit()
 
@@ -144,11 +192,16 @@ func _take_in_hand(slot: int) -> int:
 func _on_action_hit() -> void:
 	if _using != null:
 		_finish_using()
+	elif _placing != null:
+		_finish_placing()
 	elif _current != null:
 		match _current.kind:
 			ActionTarget.Kind.WATER:
-				_player.survival.drink(DRINK_AMOUNT)
-				drank.emit()
+				if _current.fills != null:
+					_fill(_current.fills)
+				else:
+					_player.survival.drink(DRINK_AMOUNT)
+					drank.emit()
 			ActionTarget.Kind.PICKUP:
 				_finish_pickup(_current.pickup)
 			ActionTarget.Kind.RESOURCE:
@@ -163,7 +216,30 @@ func _finish_using() -> void:
 	if stack != null and stack.item == _using and _player.inventory.take(_current_slot, 1) != null:
 		_player.survival.consume(_using)
 		item_used.emit(_using)
+		if _using.leaves_behind != &"":
+			give(Session.catalogue.find(_using.leaves_behind), 1)
 	_using = null
+
+
+func _finish_placing() -> void:
+	var stack := _player.inventory.stack_at(_current_slot)
+	var spot := placement_spot()
+	if stack != null and stack.item.places == _placing and stations.problem_at(_placing, spot).is_empty():
+		_player.inventory.take(_current_slot, 1)
+		station_placed.emit(stations.place(_placing, spot, _player.facing()))
+	_placing = null
+
+
+func _fill(result: ItemDefinition) -> void:
+	for slot: int in [_player.held_slot] + range(_player.inventory.size()):
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.fills_into == result.id:
+			if _player.inventory.exchange({stack.item: 1}, {result: 1}):
+				collected.emit(result, 1)
+				drank.emit()
+			else:
+				notified.emit("Your pack is full")
+			return
 
 
 func _finish_pickup(pickup: ItemPickup) -> void:
@@ -206,15 +282,20 @@ func _work_on(resource: PlacedResource) -> void:
 		_give(item, given[item], resource.transform.origin)
 
 
-func _give(item: ItemDefinition, amount: int, from: Vector3) -> void:
-	var left := _player.inventory.add(item, amount)
+## Into the pack, or onto the ground when there is no room. Nothing gets lost.
+func give(item: ItemDefinition, amount: int, durability: int = -1) -> void:
+	_give(item, amount, _player.global_position + Vector3(0.0, 0.0, 0.7).rotated(Vector3.UP, _player.facing()), durability)
+
+
+func _give(item: ItemDefinition, amount: int, from: Vector3, durability: int = -1) -> void:
+	var left := _player.inventory.add(item, amount, durability)
 	if left < amount:
 		collected.emit(item, amount - left)
 	if left > 0:
 		notified.emit("Your pack is full")
 	while left > 0:
 		var piece := mini(left, item.max_stack)
-		pickups.drop(ItemStack.new(item, piece), from.lerp(_player.global_position, 0.6) + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
+		pickups.drop(ItemStack.new(item, piece, durability), from.lerp(_player.global_position, 0.6) + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
 		left -= piece
 
 
@@ -240,6 +321,17 @@ func _find_target() -> ActionTarget:
 			best.point = pickup.global_position
 			best.verb = "Take"
 			best.title = pickup.stack.item.display_name + (" ×%d" % pickup.stack.count if pickup.stack.count > 1 else "")
+	for station in stations.near(_player.global_position, REACH):
+		var point := station.global_position + Vector3.UP * 0.2
+		var score := _score(point)
+		if score < best_score:
+			best_score = score
+			best = ActionTarget.new()
+			best.kind = ActionTarget.Kind.STATION
+			best.station = station
+			best.point = point
+			best.verb = "Tend" if station.state.is_lit else "Open"
+			best.title = station.state.definition.display_name
 	for resource in _player.world.harvestable_near(_player.global_position, REACH):
 		var score := _score(resource.focus_point())
 		if score < best_score:
@@ -285,8 +377,14 @@ func _find_water() -> ActionTarget:
 	found.point = Vector3(ahead.x, level, ahead.z)
 	found.title = "Fresh Water"
 	found.verb = "Drink"
+	var held := _player.held_stack()
+	if held != null and held.item.fills_into != &"":
+		found.fills = Session.catalogue.find(held.item.fills_into)
+		found.verb = "Fill %s" % held.item.display_name.to_lower()
 	if _player.world.sampler.is_salt_water(ahead.x, ahead.z):
 		found.title = "Sea"
 		found.allowed = false
+		found.fills = null
+		found.verb = "Drink"
 		found.reason = "salt water only makes you thirstier"
 	return found

@@ -3,6 +3,8 @@ extends Resource
 ## Data describing one kind of item. Every item rule lives here, never in code
 ## that checks for a particular item id.
 
+## Where clothing is worn. Hands and feet follow once there are hides.
+enum WearSlot { NONE, HEAD, BODY, BACK }
 enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE, BUILDING }
 
 @export var id: StringName
@@ -25,6 +27,31 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var restores_hunger: float = 0.0
 @export var restores_thirst: float = 0.0
 @export var restores_stamina: float = 0.0
+@export var restores_warmth: float = 0.0
+## Taken away when it is eaten or drunk raw.
+@export var harms_health: float = 0.0
+## Item id that stays behind afterwards, for example the empty bowl.
+@export var leaves_behind: StringName = &""
+
+@export_group("Clothing")
+@export var wear_slot: WearSlot = WearSlot.NONE
+## Degrees of cold it keeps out.
+@export var insulation_c: float = 0.0
+@export var carry_bonus_kg: float = 0.0
+## Hangs on the body, in the axes of the head or chest.
+@export var worn_visual: VisualSource
+## A part of the character model that is shown while it is worn.
+@export var worn_model_part: StringName = &""
+
+@export_group("Uses")
+## In-game minutes it burns in a fire. Zero does not burn.
+@export var fuel_minutes: float = 0.0
+## Item id it becomes when it is filled at fresh water.
+@export var fills_into: StringName = &""
+## What is built when it is used on the ground.
+@export var places: StationDefinition
+## Light while it is held. It then loses one use per in-game minute.
+@export var light_range: float = 0.0
 
 @export_group("Presentation")
 ## Shown in the hand, on the ground and in the icon.
@@ -32,13 +59,22 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var use_sound: StringName = &""
 
 
+## "an axe", "a knife": tool tags in a sentence.
+static func a_tool(tag: StringName) -> String:
+	return ("an %s" if String(tag).left(1) in ["a", "e", "i", "o", "u"] else "a %s") % tag
+
+
 func is_consumable() -> bool:
 	return restores_health > 0.0 or restores_hunger > 0.0 \
-		or restores_thirst > 0.0 or restores_stamina > 0.0
+		or restores_thirst > 0.0 or restores_stamina > 0.0 or restores_warmth > 0.0
 
 
 func is_tool() -> bool:
 	return tool_tag != &""
+
+
+func is_clothing() -> bool:
+	return wear_slot != WearSlot.NONE
 
 
 func validation_errors() -> PackedStringArray:
@@ -51,6 +87,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s has a stack limit below one" % id)
 	if max_durability > 0 and max_stack != 1:
 		errors.append("%s wears out, so it must not stack" % id)
+	if is_clothing() and max_stack != 1:
+		errors.append("%s is worn, so it must not stack" % id)
 	if weight_kg < 0.0:
 		errors.append("%s has a negative weight" % id)
 	return errors
