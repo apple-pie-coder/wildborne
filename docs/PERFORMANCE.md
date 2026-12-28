@@ -11,9 +11,9 @@ and draws in software. Processor costs below are real measurements; frame rate t
 | Laptop, integrated graphics, Low or Medium, 1080p | 30 or more | Not measured |
 | Android, mid-range phone, Low | 30 | Not exported |
 
-## Measured, version 0.4.0
+## Measured, versions 0.4.0 and 0.5.0
 
-On a server with 4 processor cores and no graphics card, 28 December 2026.
+On a server with 4 processor cores and no graphics card, 28 and 29 December 2026. Animals and map were measured for 0.5.0, the rest for 0.4.0 or before.
 
 | What | Result |
 | --- | --- |
@@ -30,6 +30,9 @@ On a server with 4 processor cores and no graphics card, 28 December 2026.
 | Measuring the room | 0.45 ms, only after a change |
 | Drawing the house for the first time, making it solid | 3.4 ms and 1.1 ms |
 | A physics step beside it | no difference: longest 3.4 ms with the house, 4.4 ms without |
+| **Thirty animals,** calm or all running, bones and drawing data included | 0.8–1.0 ms per frame, against 0.15–0.23 ms without any; 99 of 100 frames cost 2.0 ms or less |
+| Finding homes for all animals of an island, on another thread | about half a second, once per start |
+| Measuring a new island for the map, on other threads | 3.4 s, once per world; 2.5 MB on disk, then 5 ms |
 | One physics step, player included | about 1.0–1.2 ms, longest 4.1 ms |
 | Grass while standing still | under 0.01 ms per frame |
 | Grass, planting one new tile | about 1 ms |
@@ -37,7 +40,7 @@ On a server with 4 processor cores and no graphics card, 28 December 2026.
 
 The walk is measured with `tests/support/walk_profile.tscn`. It times the game's own work for the world on the main
 thread, with graphics uploads but without drawing. The house is measured with `tests/support/building_profile.tscn`,
-standing beside it, with the colliders in place. The rows below the house were measured for 0.1.0 and 0.2.0 and
+standing beside it, with the colliders in place, the animals with `tests/support/wildlife_profile.tscn`. The rows below the house were measured for 0.1.0 and 0.2.0 and
 not repeated.
 
 A burning fire adds one shadow-casting light, three small particle systems and roughly 100 draw calls near it. With software drawing it
@@ -57,9 +60,9 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 175 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | Yes, 202 MB | No | Not run |
-| macOS, Intel and Apple silicon | Yes, 154 MB zip | No | Not run |
+| Linux x86-64 | Yes, 213 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | Yes, 241 MB | No | Not run |
+| macOS, Intel and Apple silicon | Yes, 192 MB zip | No | Not run |
 | Android arm64 | No, preset only | No | Not run |
 
 Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`

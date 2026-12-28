@@ -5,6 +5,8 @@ extends Node3D
 const SHOWN_AT_MOST := 3
 
 var stack: ItemStack
+## Stuck in the ground or in a tree at this angle, instead of lying flat.
+var is_stuck: bool = false
 
 
 func setup(p_stack: ItemStack) -> void:
@@ -28,8 +30,24 @@ func setup(p_stack: ItemStack) -> void:
 			model.position.y = 0.04
 
 
+## One thing, exactly as it came to rest.
+func stick(p_stack: ItemStack, pose: Transform3D) -> void:
+	stack = p_stack
+	is_stuck = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var look := stack.item.flies_as if stack.item.flies_as != null else stack.item.visual
+	var model := MeshInstance3D.new()
+	model.mesh = look.get_mesh()
+	model.visibility_range_end = 60.0
+	add_child(model)
+	global_transform = pose
+
+
 func to_data() -> Dictionary:
 	var data := stack.to_data()
+	if is_stuck:
+		var pose := global_basis.get_rotation_quaternion()
+		data["pose"] = [pose.x, pose.y, pose.z, pose.w]
 	data["at"] = [global_position.x, global_position.y, global_position.z]
 	data["turn"] = rotation.y
 	return data

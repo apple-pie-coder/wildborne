@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hide_cord"
+group = 3
+ingredients = Dictionary[StringName, int]({&"hide": 1})
+results = Dictionary[StringName, int]({&"cord": 4})
+minutes = 8.0
+order = 6
+tool = &"knife"

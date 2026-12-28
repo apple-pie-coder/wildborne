@@ -8,6 +8,7 @@ var _menu := VBoxContainer.new()
 var _new_game := PanelContainer.new()
 var _settings := SettingsPanel.new()
 var _slots := SlotsPanel.new()
+var _credits := CreditsPanel.new()
 var _continue: Button
 var _name := LineEdit.new()
 var _seed := LineEdit.new()
@@ -28,12 +29,13 @@ func _ready() -> void:
 	_build_backdrop()
 	_build_menu()
 	_build_new_game()
-	for panel: Control in [_new_game, _settings, _slots]:
+	for panel: Control in [_new_game, _settings, _slots, _credits]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		add_child(centre)
 	_settings.closed.connect(show_menu)
 	_slots.closed.connect(show_menu)
+	_credits.closed.connect(show_menu)
 	_slots.picked.connect(_on_slot_picked)
 	show_menu()
 	# Another scene can only follow once this one stands.
@@ -57,6 +59,7 @@ func show_menu() -> void:
 	_new_game.visible = false
 	_settings.visible = false
 	_slots.visible = false
+	_credits.visible = false
 	_menu.visible = true
 	var latest := Session.latest_slot()
 	_continue.visible = latest > 0
@@ -99,11 +102,14 @@ func _build_menu() -> void:
 	_menu.add_child(WildTheme.button("New game", func() -> void: _open_slots(SlotsPanel.Purpose.NEW_GAME)))
 	_menu.add_child(WildTheme.button("Load game", func() -> void: _open_slots(SlotsPanel.Purpose.LOAD)))
 	_menu.add_child(WildTheme.button("Settings", _open_settings))
+	_menu.add_child(WildTheme.button("Credits", _open_credits))
 	if not OS.has_feature("web"):
 		_menu.add_child(WildTheme.button("Quit", func() -> void: get_tree().quit()))
 	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.add_child(_problem)
 	add_child(title)
+	# A panel needs the room.
+	_menu.visibility_changed.connect(func() -> void: title.visible = _menu.visible)
 	title.position = Vector2(106, 90)
 	var version := WildTheme.over_world(WildTheme.label("Version %s" % ProjectSettings.get_setting("application/config/version"), 17, WildTheme.MUTED))
 	add_child(version)
@@ -116,6 +122,11 @@ func _build_menu() -> void:
 	_update.offset_right = -36
 	_update.offset_bottom = -36
 	_update.reload_wanted.connect(func() -> void: Updates.reload())
+
+
+func _open_credits() -> void:
+	_menu.visible = false
+	_credits.open()
 
 
 func _build_new_game() -> void:

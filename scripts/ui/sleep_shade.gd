@@ -30,7 +30,9 @@ func setup(clock: WorldClock) -> void:
 	_hint.text = "Press any key to wake up"
 
 
-func cover(dark: bool) -> void:
+## `sleeping` tells how to wake up. Otherwise it only hides that the place has changed.
+func cover(dark: bool, sleeping: bool = true) -> void:
+	_hint.modulate.a = 1.0 if sleeping else 0.0
 	if _tween != null:
 		_tween.kill()
 	visible = true

@@ -1,7 +1,8 @@
 extends Node
 ## Runs the tests and quits with code 1 if any failed.
 ## godot --headless res://tests/test_runner.tscn -- [unit|integration] [name filter]
-## A filter that begins with ! runs everything else.
+## A filter that begins with ! runs everything else. A third word such as 2/3 runs the
+## second third of the tests, so that a long file can be split over several processes.
 
 
 func _ready() -> void:
@@ -12,6 +13,8 @@ func _ready() -> void:
 	if arguments.size() > 0 and arguments[0] in suites:
 		suites = [arguments[0]]
 	var filter := arguments[1] if arguments.size() > 1 else ""
+	var part := arguments[2].split("/") if arguments.size() > 2 else PackedStringArray(["1", "1"])
+	var number := 0
 	var passed := 0
 	var checks := 0
 	var failed: PackedStringArray = []
@@ -27,6 +30,9 @@ func _ready() -> void:
 			for method in script.get_script_method_list():
 				var title: String = method["name"]
 				if not title.begins_with("test_"):
+					continue
+				number += 1
+				if number % part[1].to_int() != part[0].to_int() % part[1].to_int():
 					continue
 				var test: TestCase = script.new()
 				test.tree = get_tree()

@@ -23,7 +23,7 @@ footsteps carry the mood. Everything is original or openly licensed.
 - **Weeks (from milestone 4):** shelter, stores, fields, animals, seasons.
 - **Exploration (from milestone 7):** regions, caves, ruins, new techniques.
 
-## What is in version 0.4
+## What is in version 0.5
 
 ### Needs
 
@@ -65,7 +65,7 @@ by up to 13 °C, more the better the room is closed.
 
 ### Rest
 
-Rest falls 4.2 per hour awake. A reed mat gives back 8.4 per hour of sleep, a bed 12. While asleep, hunger and thirst
+Rest falls 4.2 per hour awake. A reed mat gives back 8.4 per hour of sleep, a fur bedroll 10.8, a bed 12. While asleep, hunger and thirst
 go on at six tenths of the usual pace. You wake in the morning, when rested, or when something is wrong: cold, hunger,
 thirst or a wound. The game is saved on waking.
 
@@ -135,6 +135,15 @@ Times are in-game minutes; one takes a real second. Everything can be made from 
 | Chest | 8 boards, 2 sticks, 2 cords | At a workbench | 45 | Holds 24 stacks |
 | Bed | 2 logs, 6 boards, 14 reeds, 4 cords | At a workbench | 60 | Better sleep |
 | 2 cut stones | 3 stones | At a workbench | 12 | Stone parts |
+| Spear | 3 sticks, 1 flake, 1 cord | | 14 | Thrust 30, thrown 44, 60 uses |
+| Bow | 4 sticks, 3 cords | Knife | 35 | Up to 40 at full draw, 180 shots |
+| 4 arrows | 2 sticks, 1 flake, 2 feathers | Knife | 12 | Most can be found again |
+| 2 arrows | 3 sticks, 1 flake, 6 plant fibre | Knife | 16 | Without feathers |
+| Fishing rod | 2 sticks, 2 cords, 1 bone | Knife | 18 | 40 catches |
+| Snare | 2 sticks, 2 cords | | 10 | Catches hares |
+| Fish trap | 14 reeds, 2 cords | Knife | 35 | Lies in shallow water |
+| 4 cords | 1 hide | Knife | 8 | |
+| Fur bedroll | 4 hides, 3 cords | Knife | 40 | Nearly a bed, and it comes along |
 
 A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed 4, cord 2, plant fibre 1.
 
@@ -147,6 +156,10 @@ A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed
 | Nettle leaves, raw | | | 2 | | | Health −3 |
 | Reed root, raw | | | 5 | | | Health −4 |
 | Bowl of water | | | | 16 | | |
+| Raw meat | | | 10 | | | Health −9 |
+| Raw fish | | | 9 | | | Health −5 |
+| Roasted meat | 1 raw meat | 15 | 34 | | 6 | Stamina +20 |
+| Roasted fish | 1 raw fish | 10 | 25 | | 5 | Health +5 |
 | Roasted root | 1 reed root | 8 | 17 | | 5 | |
 | Hot water | Bowl of water | 8 | | 26 | 25 | |
 | Nettle soup | Bowl of water, 4 nettle leaves, 1 root | 14 | 26 | 22 | 30 | Health +4 |
@@ -155,9 +168,44 @@ A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed
 | Hearty stew | Bowl of water, 2 dried meat, 2 roots | 20 | 70 | 20 | 40 | Stamina +30 |
 
 Eating from a bowl leaves the bowl. On a drying rack, 5 berries become 3 dried ones in 180 minutes (hunger 14, stamina
-20), and 3 nettle leaves become 2 dried ones in 120.
+20), 3 nettle leaves become 2 dried ones in 120, and 1 raw meat becomes 2 dried meat in 240.
 
 The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no longer sprint or jump.
+
+### Animals
+
+Seven kinds live on the island, each where it finds food and cover. The numbers are in `data/species/`.
+
+| Animal | Where, and how many together | What it does about you | Gives |
+| --- | --- | --- | --- |
+| Hare | Open land above all, 1–2 | Runs early, turns sharply | 1 meat, sometimes hide and bone |
+| Deer | Forest and grassland, 2–5 | Sees and hears far, runs with its herd | 4–6 meat, 2 hides, 2–3 bones |
+| Boar | Forest and wetland, 1–3 | Stands its ground close up and charges; bites for 17 | 5–7 meat, 2 hides, 2–3 bones |
+| Fox | Everywhere, alone | Runs; hunts hares and ducks | 1 meat, 1 hide, sometimes a bone |
+| Wolf | Forest, mountains and snow, packs of 2–4 | Hunts deer, hares and boar; when hungry, at night, also you; bites for 12 | 2–3 meat, 2 hides, 2 bones |
+| Duck | Lakes and slow rivers, 2–5 | Flies up | 1 meat, 3–5 feathers |
+| Pike | Lakes and rivers | Bites on the rod | 2–3 fish |
+
+- **Noticing.** They see less in the dark, behind trees and when you crouch. They hear steps, louder the faster you go, and blows from
+  afar. The wind carries your scent.
+- **Hunting.** Where a hit lands matters: the head counts 2.4 times, the chest 1.6 times, a leg little more than half. A wounded animal runs, leaves blood and may tire. Tracks show who passed;
+  crouched, they are easier to read. A dead animal is cut up with a knife or another blade. Hunters eat from what is left lying, and after 36 hours it is gone.
+- **Wolves** leave a newcomer alone for one day, three days for a Wanderer, not at all for a Hardened one. By day they only dare to come near somebody badly hurt. They fear fire: a torch or a campfire keeps
+  them off, and so do walls and a shut door. Sleeping in the open at night is a risk.
+- **Fishing.** Cast at the water, wait for the float to go under, then pull. Snares and fish traps work while you are away.
+- **Numbers.** Every kind is counted for each part of the island. Births, deaths, hunger, hunters and wandering move these numbers day by day,
+  so a valley can be hunted empty and fills again from its neighbours.
+
+### Map
+
+The map (M) starts as blank paper. What you walk past is drawn on it, and from a mountain you see farther. It shows land and water, height, woods
+and your own buildings.
+
+- **Markers:** up to 200, each with a name, one of ten signs and one of six colours. A click on the map sets one, N marks the place where you stand.
+- **Following:** the compass at the top of the view shows the followed marker with its distance, and a sign floats over the place.
+- **Travelling:** a marker on known land can be travelled to. The way leads around lakes and avoids steep ground. The journey passes in
+  seconds, but costs the hours, food, water and rest of a steady walk, and the weather is felt on the way. It is not possible when too hungry, thirsty, cold
+  or tired for the way, or while something hunts you. At night, wolves can end it.
 
 ## What comes later
 
@@ -165,10 +213,9 @@ The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no
 | --- | --- | --- |
 | Crafting and cooking | Food quality, more stations; unlocks | 6 and 7 |
 | Body | Nutrition, injuries, spoilage, clean and unsafe water | 6 |
-| Wildlife | Herbivores, predators, birds, fish; populations that rise, fall and move | 5 |
 | Weather, seasons, farming | Rain, storms, snow; soil, moisture, crop stages, compost | 6 |
 | Discovery and progression | Ruins, camps, caves; skills by doing; open tech tree | 7 |
-| Away from the game | A bounded, fast simulation of crops, stores and animals | 5 and 6 |
+| Away from the game | A bounded, fast simulation of crops and stores | 6 |
 | Finish | Art, animation, music, rebinding, accessibility | 8 |
 | Android | Touch controls, performance profiles | 9 |
 

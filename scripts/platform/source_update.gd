@@ -1,13 +1,11 @@
 class_name SourceUpdate
-extends RefCounted
+extends GameUpdate
 ## Brings a game that runs from a Git folder to the newest push, in two steps. `prepare`
 ## downloads it, installs it in a side folder and makes sure that it starts. `apply` puts
 ## it in place. Nothing in the game's own folder changes before `apply`.
 ##
 ## Both block for a while, so they belong on a thread. Git uses the access the player
 ## already has; the game holds no key and asks for none.
-
-enum Outcome { CURRENT, READY, OFFLINE, BLOCKED, BROKEN, IMPOSSIBLE }
 
 ## Ignored by Git, and by Godot because of the dot.
 const SIDE := ".cache/update"
@@ -18,17 +16,9 @@ const BAD_SIGNS: PackedStringArray = ["SCRIPT ERROR", "Parse Error", "Failed loa
 
 ## The game's own folder, as a full path.
 var folder: String
-## What is ready: its commit, its version number and what its last push was called.
-var commit: String = ""
-var version: String = ""
-var headline: String = ""
-## Why the last step went wrong, for the log.
-var problem: String = ""
 ## Makes a folder ready to run and returns what is wrong with it. Tests replace it.
 var install: Callable = _install_with_godot
 
-## Set from another thread to give up.
-var is_cancelled: bool = false
 var _git: String = "git"
 var _broken: String = ""
 ## Files that Godot made for this machine, as paths inside the folder.
@@ -69,6 +59,7 @@ func is_possible() -> bool:
 ## Downloads and installs the newest push beside the game.
 func prepare() -> Outcome:
 	problem = ""
+	notice = ""
 	if _do(["fetch", "--quiet"])["code"] != 0:
 		return Outcome.OFFLINE
 	var here := _ask(["rev-parse", "HEAD"])
@@ -84,10 +75,12 @@ func prepare() -> Outcome:
 		return Outcome.BROKEN
 	if _do(["merge-base", "--is-ancestor", here, newest])["code"] != 0:
 		problem = "this folder has commits of its own"
+		notice = _changed_folder()
 		return Outcome.BLOCKED
 	var changed := _changed_by_hand(newest)
 	if not changed.is_empty():
 		problem = "changed here as well: " + ", ".join(changed.slice(0, 5))
+		notice = _changed_folder()
 		return Outcome.BLOCKED
 	# From here on the side folder belongs to the newer one.
 	commit = ""
@@ -126,6 +119,14 @@ func apply() -> String:
 			return "%s could not be written: %s" % [path, error_string(trouble)]
 	commit = ""
 	return ""
+
+
+func words_for_restart() -> PackedStringArray:
+	return ["--path", folder]
+
+
+func _changed_folder() -> String:
+	return "A new version is waiting, but this folder was changed by hand (%s)." % problem
 
 
 ## Files the push would change that somebody changed here by hand.

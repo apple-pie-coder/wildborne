@@ -37,10 +37,18 @@ var _hit_sent: bool = false
 var _last_phase: float = 0.0
 var _held_item: ItemDefinition
 var _held_model: MeshInstance3D
+## How the held thing lies in its hand: grip, and the spot in the palm.
+var _grip := Transform3D.IDENTITY
 var _dead: bool = false
+## Walks backwards while aiming the other way.
+var is_backing: bool = false
+## How the arms hold a bow, a spear or a rod.
+var pose := WeaponPose.new()
 var _skeleton: Skeleton3D
 var _worn_models: Array[Node3D] = []
 var _raised := RaisedArm.new()
+var _left_hand := BoneAttachment3D.new()
+var _bow: BowView
 var _last_turn: float = 0.0
 var _lean: float = 0.0
 
@@ -55,6 +63,11 @@ func _ready() -> void:
 	for part in _clothes():
 		part.visible = false
 	skeleton.add_child(_raised)
+	skeleton.add_child(pose)
+	skeleton.add_child(_left_hand)
+	_left_hand.bone_name = "LeftHand"
+	skeleton.skeleton_updated.connect(_draw_bow)
+	skeleton.skeleton_updated.connect(_turn_held)
 	hand.reparent(skeleton, false)
 	hand.bone_name = "RightHand"
 	_player.play(&"idle")
@@ -62,6 +75,7 @@ func _ready() -> void:
 
 func show_movement(body: Player) -> void:
 	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING
+	_pick_pose(body)
 	_watch_one_shot()
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
@@ -86,6 +100,8 @@ func show_movement(body: Player) -> void:
 		clip = &"idle"
 	_switch(clip)
 	_player.speed_scale = clampf(speed / CLIP_SPEEDS[clip], 0.5, 1.6) if CLIP_SPEEDS.has(clip) else 1.0
+	if is_backing and speed > 0.25:
+		_player.speed_scale *= -1.0
 	# The body rises to lie flat on the water while swimming.
 	var lift := 0.42 if clip == &"swim" else 0.0
 	model.position.y = lerpf(model.position.y, lift, 0.12)
@@ -134,14 +150,25 @@ func show_held_item(item: ItemDefinition) -> void:
 	if _held_model != null:
 		_held_model.queue_free()
 		_held_model = null
+		_bow = null
 	# Only tools are carried in the hand. Food and materials stay in the pack.
 	if item == null or not item.is_tool() or item.visual == null:
 		return
 	_held_model = MeshInstance3D.new()
 	_held_model.mesh = item.visual.get_mesh()
-	hand.add_child(_held_model)
-	var grip := Basis(GRIP_HANDLE.cross(GRIP_BLADE), GRIP_HANDLE, GRIP_BLADE)
-	_held_model.transform = Transform3D(grip, GRIP_POINT - grip * TOOL_HOLD_POINT)
+	# A bow lies in the left hand, because the right one draws it.
+	var is_bow := item.shoots != &""
+	var mirror := Vector3(-1, 1, 1) if is_bow else Vector3.ONE
+	(_left_hand if is_bow else hand).add_child(_held_model)
+	var handle := GRIP_HANDLE * mirror
+	var blade := GRIP_BLADE * mirror
+	var grip := Basis(handle.cross(blade), handle, blade)
+	_grip = Transform3D(grip, GRIP_POINT * mirror)
+	_turn_held()
+	if is_bow:
+		_bow = BowView.new()
+		_held_model.add_child(_bow)
+		_bow.setup(Session.catalogue.find(item.shoots).flies_as.get_mesh())
 	if item.light_range > 0.0:
 		var flame := FireView.new(0.42, item.light_range)
 		flame.keeps_upright = true
@@ -149,6 +176,63 @@ func show_held_item(item: ItemDefinition) -> void:
 		flame.position = Vector3(0.0, _held_model.mesh.get_aabb().end.y - 0.07, TOOL_HOLD_POINT.z)
 		flame.is_burning = true
 		flame.settle()
+
+
+## Where an arrow or a spear starts, in the world.
+func missile_point() -> Vector3:
+	if _bow != null and pose.style == WeaponPose.Style.BOW:
+		return _skeleton.global_transform * (pose.string_at + pose.aim_way * 0.45)
+	# The hand as it is drawn. The skeleton itself only knows the arm without the pose.
+	return hand.global_transform * GRIP_POINT
+
+
+## A point of the held thing in the world, for example the tip of a rod.
+func held_point(local: Vector3) -> Vector3:
+	return _held_model.global_transform * local if _held_model != null else global_position + Vector3.UP
+
+
+func _pick_pose(body: Player) -> void:
+	pose.aim_yaw = angle_difference(rotation.y, body.camera_rig.yaw)
+	pose.aim_pitch = body.camera_rig.pitch
+	pose.share = 0.0
+	var style := WeaponPose.Style.NONE
+	if _held_item != null and not _dead and _one_shot == &"" and body.mode != PlayerMovement.Mode.SWIMMING:
+		if PlayerWeapons.handles(_held_item):
+			var is_bow := _held_item.shoots != &""
+			style = WeaponPose.Style.CARRY_BOW if is_bow else WeaponPose.Style.CARRY_SPEAR
+			pose.share = body.weapons.draw
+			match body.weapons.step:
+				PlayerWeapons.Step.AIMING:
+					style = WeaponPose.Style.BOW if is_bow else WeaponPose.Style.THROW
+					if not is_bow:
+						pose.share = 0.0
+				PlayerWeapons.Step.THROWING:
+					style = WeaponPose.Style.THROW
+				PlayerWeapons.Step.THRUSTING:
+					style = WeaponPose.Style.THRUST
+					pose.aim_yaw = 0.0
+					pose.aim_pitch = -0.08
+		elif PlayerAngler.handles(_held_item):
+			style = WeaponPose.Style.CAST if body.angler.is_casting() else WeaponPose.Style.CARRY_ROD
+			pose.share = body.angler.cast_share()
+	pose.style = style
+
+
+## Lays the held thing into the palm, turned round for a throw.
+func _turn_held() -> void:
+	if _held_model != null:
+		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, pose.turned if _bow == null else 0.0))
+		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * TOOL_HOLD_POINT)
+
+
+## Pulls the string to the fingers once the arms stand where they belong.
+func _draw_bow() -> void:
+	if _bow == null:
+		return
+	if pose.style != WeaponPose.Style.BOW or pose.share <= 0.02:
+		_bow.rest()
+		return
+	_bow.show_draw(_skeleton.global_transform * pose.string_at, _skeleton.global_basis.orthonormalized() * pose.aim_way)
 
 
 ## Puts hats and baskets on the body and shows the clothes that belong to the model.

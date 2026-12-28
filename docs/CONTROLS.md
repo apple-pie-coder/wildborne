@@ -10,6 +10,11 @@
 | Crouch | C or Ctrl | B |
 | Gather, chop, break, pick up, drink, tend a fire | E (hold to keep working) | X |
 | Use the held item: eat, put on, place, fill a bowl at the water | Left mouse button | Right trigger |
+| Bow and spear: aim, then shoot or throw | Hold the left mouse button, let go | Hold the right trigger, let go |
+| Spear: thrust | Tap the left mouse button | Tap the right trigger |
+| Fishing rod: cast, and pull when the float goes under | Left mouse button | Right trigger |
+| Map | M | View (Back) |
+| Mark the place where you stand | N | On the map |
 | Backpack | Tab or I | Y |
 | Crafting | Q | D-pad up |
 | Choose a building part | B | D-pad left |
@@ -21,6 +26,14 @@
 | Pause, back | Esc | Start |
 
 In the backpack: drag to move, right-click to split, double-click to use or put on.
+
+On the map: click empty land to set a marker, click a marker to change it, drag a chosen marker to move it. Drag the
+map to look around, turn the wheel to come closer. With keys: WASD moves the map under a cross, + and − change the scale, E sets
+or opens a marker at the cross. With a controller: right stick, shoulder buttons and X do the same. Esc or M closes the map; on a journey, it stops the
+journey.
+
+To hunt: stay low and downwind, aim for the chest, and follow tracks and blood. Cut up what you killed with E and a blade.
+Set a snare on open land or a fish trap in shallow water and come back later.
 
 To make a fire: craft a Campfire, take it in the hand and use it where the pale shape shows. Red means it does not
 fit there. Then press E at the fire, add wood and light it with plant fibre or a torch. Cooking is on the same screen.
@@ -46,5 +59,7 @@ Debug builds and the editor open a console with **F1**. Release builds do not ha
 | `go 60 -40`, `go lake`, `go start` | Teleport |
 | `find fir` | Teleport to the nearest loaded resource of that kind |
 | `find snow` | Teleport to the nearest forest, grassland, wetland, mountains or snow |
+| `animals`, `bring wolf 3` | What lives around you; puts a herd in front of you |
+| `map` | Makes the whole land known |
 | `regrow` | Lets thirty days go by |
 | `info` | Seed, position, frame rate, draw calls, memory |

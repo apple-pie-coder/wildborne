@@ -9,6 +9,8 @@ signal went_out(station: Station)
 const FOLDER := "res://data/stations"
 ## How far below water something may stand: not at all.
 const DRY := 0.12
+## Water that a fish trap needs.
+const TRAP_DEPTH := Vector2(0.12, 1.1)
 
 var world: GameWorld
 var buildings: BuildingField
@@ -63,11 +65,17 @@ func near(at: Vector3, reach: float) -> Array[Station]:
 ## Why something cannot stand here, or nothing when it can.
 func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -> String:
 	var base := buildings.part_below(at)
-	if base != null:
+	var depth := world.water_level_at(at.x, at.z) - at.y
+	if definition.needs_water:
+		if base != null or depth < TRAP_DEPTH.x:
+			return "It has to lie in the water"
+		if depth > TRAP_DEPTH.y:
+			return "The water is too deep"
+	elif base != null:
 		# On a floor the ground below does not matter any more.
 		if definition.burns and not base.part.on_ground:
 			return "A fire would burn through this floor"
-	elif world.water_level_at(at.x, at.z) > at.y - DRY:
+	elif depth > -DRY:
 		return "The ground is too wet"
 	elif world.sampler.normal(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"

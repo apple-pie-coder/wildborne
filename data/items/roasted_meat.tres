@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/hunt.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/roasted_meat.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roasted_meat"
+
+[resource]
+script = ExtResource("1")
+id = &"roasted_meat"
+display_name = "Roasted Meat"
+description = "Dark outside, juicy inside. Hardly anything fills you better."
+category = 1
+icon = ExtResource("4")
+max_stack = 10
+weight_kg = 0.38
+visual = SubResource("r1")
+restores_hunger = 34.0
+restores_stamina = 20.0
+restores_warmth = 6.0
+use_sound = &"eat"

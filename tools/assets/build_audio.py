@@ -79,4 +79,41 @@ n = sec(.75); save("door_open", creak(n, 70, 118)*.8+.5*knock(n, 300)*.5, .4); n
 n = sec(.6); save("chest_open", creak(n, 95, 150)*.6+.6*knock(n, 240)*.6, .45)
 for i in range(4):
     n = sec(.3); save(f"step_wood_{i+1}", band(noise(n), 90, 420)*env(n, .003, .05)*1.2+tone(128+i*11, n, .05)*.8+.35*band(noise(n), 900, 3200)*env(n, .002, .018), .5)
+# ---- added in version 0.5: animals, hunting and fishing
+def voice(curve, seconds, forms, rough=0., breath=.1, shape=None):
+    """A throat: a buzzing tone that follows `curve` (Hz), shaped by resonances (Hz, width, strength)."""
+    n = sec(seconds); t = np.linspace(0, 1, n); f = np.interp(t, *zip(*curve)); f = f*(1+rough*slow(n, .012, -1, 1)); p = np.cumsum(f)/SR
+    buzz = 2*(p % 1)-1+breath*noise(n); out_ = sum(band(buzz, c-w, c+w)*g for c, w, g in forms)
+    return out_*(np.interp(t, [0, .08, .75, 1], [0, 1, .8, 0]) if shape is None else np.interp(t, *zip(*shape)))
+def after(*parts):
+    """Sounds one after the other, each with its pause before it."""
+    total = sum(sec(p)+len(x) for p, x in parts); y = np.zeros(total+1); at = 0
+    for p, x in parts: at += sec(p); y[at:at+len(x)] += x; at += len(x)
+    return y
+def room(x, seconds=1.6, amount=.35):
+    """The answer of a valley."""
+    tail = sec(seconds); hall = noise(tail)*np.exp(-np.arange(tail)/SR*4.5/seconds); size = len(x)+tail; wet = np.fft.irfft(np.fft.rfft(x, size)*np.fft.rfft(band(hall, 200, 2400), size), size)
+    y = np.concatenate([x, np.zeros(tail)]); return y/np.abs(y).max()+wet/np.abs(wet).max()*amount
+for i in range(2):
+    bark = voice([(0, 380+i*40), (.25, 520+i*30), (1, 260)], .24, [(620, 260, 1.), (1500, 420, .6), (2600, 500, .25)], .10, .5); save(f"deer_alarm_{i+1}", room(bark, .9, .25), .7)
+    save(f"boar_grunt_{i+1}", after((0, voice([(0, 62), (.4, 78+i*8), (1, 50)], .26, [(260, 150, 1.), (620, 220, .7), (1300, 300, .25)], .25, .6)), (.09, voice([(0, 70), (1, 48)], .34, [(240, 140, 1.), (560, 200, .7), (1200, 300, .2)], .25, .6))), .65)
+    save(f"fox_bark_{i+1}", room(after(*[(.16*(k > 0), voice([(0, 640), (.3, 900+i*60), (1, 480)], .15, [(1000, 350, 1.), (2300, 600, .6)], .2, .7)*(1-.15*k)) for k in range(3)]), .9, .25), .6)
+    save(f"duck_quack_{i+1}", after(*[(.07*(k > 0), voice([(0, 175+i*12), (.3, 215+i*10), (1, 165)], .15+.02*k, [(1150, 260, 1.), (2150, 380, .8), (3300, 500, .25)], .05, .25)*(1-.16*k)) for k in range(3+i)]), .55)
+    n = sec(4.6); t = np.linspace(0, 1, n); f = np.interp(t, [0, .10, .30, .62, .85, 1], [290, 420+i*50, 560+i*40, 540+i*30, 430, 330])*(1+.012*np.sin(2*np.pi*5.2*t*4.6)*np.interp(t, [0, .3, 1], [0, 1, 1])); p = 2*np.pi*np.cumsum(f)/SR
+    save(f"wolf_howl_{i+1}", room((np.sin(p)+.42*np.sin(2*p)+.20*np.sin(3*p)+.07*np.sin(4*p)+.05*band(noise(n), 400, 1600))*np.interp(t, [0, .08, .3, .8, 1], [0, .7, 1, .75, 0]), 2.6, .55), .8)
+save("wolf_growl", voice([(0, 58), (.5, 74), (1, 60)], 1.5, [(210, 130, 1.), (520, 200, .8), (1400, 420, .35)], .30, .5, [(0, 0), (.15, .8), (.6, 1), (1, 0)]), .7)
+save("wolf_yelp", after((0, voice([(0, 700), (.35, 1500), (1, 820)], .2, [(1200, 500, 1.), (2600, 700, .4)], .04, .15)), (.08, voice([(0, 900), (.3, 1250), (1, 640)], .24, [(1100, 500, 1.), (2400, 700, .35)], .04, .15))), .65)
+save("hare_squeal", voice([(0, 1700), (.2, 2500), (.5, 2150), (.7, 2450), (1, 1600)], .55, [(2300, 700, 1.), (4600, 900, .3)], .05, .2), .5)
+save("boar_squeal", voice([(0, 620), (.2, 1350), (.6, 1150), (1, 560)], .8, [(1250, 450, 1.), (2700, 800, .6), (4200, 900, .25)], .16, .6), .75)
+n = sec(.75); save("bow_draw", creak(n, 60, 130)*.7+.25*band(noise(n), 500, 2600)*np.hanning(n), .3)
+n = sec(.5); save("bow_shot", tone(118, n, .075)*1.2+tone(236, n, .04)*.6+band(noise(n), 700, 3800)*env(n, .002, .05)+.5*band(noise(n), 1500, 6000)*env(n, .05, .10), .65)
+for i in range(2):
+    n = sec(.4); save(f"arrow_hit_{i+1}", thud_like(n, i)*1.5+band(noise(n), 300, 1500)*env(n, .002, .03)+.25*grains(n, 20, 600, 2600, .012, .02, .3), .7)
+    n = sec(.35); save(f"arrow_stick_{i+1}", knock(n, 320+i*45)*.8+tone(88, n, .06)*.6, .55)
+    n = sec(.8); save(f"butcher_{i+1}", band(noise(n), 700, 4200)*np.hanning(n)*slow(n, .025, 0, 1)*.8+.7*grains(n, 50, 250, 1500, .02, .1, .7, 1.2)+.3*thud_like(n, i), .5)
+n = sec(.55); save("cast", band(noise(n), 900, 5200)*np.interp(np.arange(n)/SR, [0, .22, .34, .55], [0, .35, 1, 0])**1.5, .35)
+def drops(n, count, lo, hi, till): return sum(np.roll(tone(rng.uniform(lo, hi), n, .018), sec(rng.uniform(.0, till))) for _ in range(count))
+n = sec(.5); save("float_splash", band(noise(n), 700, 4200)*env(n, .004, .06)+drops(n, 5, 600, 1500, .2)*.35, .4)
+n = sec(.8); save("fish_bite", band(noise(n), 250, 2600)*env(n, .008, .16)+drops(n, 9, 380, 1100, .45)*.45, .7)
+n = sec(.7); save("trap_snap", knock(n, 260)*1.1+.6*band(noise(n), 1200, 5200)*env(n, .002, .05)+.4*grains(n, 40, 900, 4600, .012, .08, .7, 1.3), .7)
 print(len(os.listdir(OUT)), "sounds,", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT))//1024, "KB")

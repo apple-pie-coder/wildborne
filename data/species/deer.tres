@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/animals/doe.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/animals/stag.glb" id="m1"]
+[ext_resource type="PackedScene" path="res://assets/animals/doe.glb" id="m2"]
+[ext_resource type="Resource" path="res://data/items/bone.tres" id="bone"]
+[ext_resource type="Resource" path="res://data/items/hide.tres" id="hide"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="raw_meat"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_meat")
+minimum = 4
+maximum = 6
+chance = 1.0
+
+[sub_resource type="Resource" id="y1"]
+script = ExtResource("2")
+item = ExtResource("hide")
+minimum = 2
+maximum = 2
+chance = 1.0
+
+[sub_resource type="Resource" id="y2"]
+script = ExtResource("2")
+item = ExtResource("bone")
+minimum = 2
+maximum = 3
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"deer"
+display_name = "Deer"
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
+yields = Array[ExtResource("2")]([SubResource("y0"), SubResource("y1"), SubResource("y2")])
+length_m = 1.7
+height_m = 1.25
+radius_m = 0.38
+health = 70.0
+walk_speed = 1.05
+trot_speed = 3.4
+run_speed = 9.2
+turn_speed = 2.6
+stamina = 26.0
+clip_speeds = Dictionary[StringName, float]({&"walk": 1.05, &"trot": 2.8, &"run": 5.6})
+sight_m = 70.0
+view_degrees = 300.0
+hearing = 1.0
+smell_m = 65.0
+night_sight = 0.7
+alarm_sound = &"deer_alarm"
+hurt_sound = &"deer_alarm"
+activity = PackedFloat32Array(0.55, 0.9, 1.0, 0.6, 0.35, 0.5, 1.0, 0.8)
+herd_size = Vector2i(2, 5)
+density = Dictionary[StringName, float]({&"forest": 52.0, &"grassland": 60.0, &"wetland": 34.0, &"mountains": 14.0, &"snow": 8.0})
+births_per_year = 2.0
+deaths_per_year = 0.5
+roams = 0.06
+track = 0
+track_size_m = 0.085
+butcher_work = 5.0

@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/animals/hare.glb" id="m0"]
+[ext_resource type="Resource" path="res://data/items/bone.tres" id="bone"]
+[ext_resource type="Resource" path="res://data/items/hide.tres" id="hide"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="raw_meat"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_meat")
+minimum = 1
+maximum = 1
+chance = 1.0
+
+[sub_resource type="Resource" id="y1"]
+script = ExtResource("2")
+item = ExtResource("hide")
+minimum = 1
+maximum = 1
+chance = 0.5
+
+[sub_resource type="Resource" id="y2"]
+script = ExtResource("2")
+item = ExtResource("bone")
+minimum = 1
+maximum = 1
+chance = 0.4
+
+[resource]
+script = ExtResource("1")
+id = &"hare"
+display_name = "Hare"
+models = Array[PackedScene]([ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0"), SubResource("y1"), SubResource("y2")])
+length_m = 0.55
+height_m = 0.32
+radius_m = 0.16
+health = 12.0
+walk_speed = 0.9
+trot_speed = 2.4
+run_speed = 8.6
+turn_speed = 6.0
+stamina = 12.0
+clip_speeds = Dictionary[StringName, float]({&"walk": 0.9, &"run": 4.6})
+coat = "hare"
+sight_m = 42.0
+view_degrees = 340.0
+hearing = 1.25
+smell_m = 25.0
+night_sight = 0.8
+hurt_sound = &"hare_squeal"
+activity = PackedFloat32Array(0.8, 1.0, 1.0, 0.5, 0.3, 0.4, 0.9, 1.0)
+herd_size = Vector2i(1, 2)
+density = Dictionary[StringName, float]({&"forest": 80.0, &"grassland": 170.0, &"wetland": 60.0, &"mountains": 45.0, &"snow": 26.0})
+likes_woods = -0.35
+births_per_year = 5.0
+birth_seasons = Vector4(1.8, 1.6, 0.5, 0.1)
+deaths_per_year = 1.4
+roams = 0.05
+track = 2
+track_size_m = 0.16
+butcher_work = 1.5

@@ -17,6 +17,8 @@ var invert_y: bool = false
 var base_fov: float = 65.0
 
 var _player: Player
+## 0 follows, 1 looks over the shoulder along an arrow.
+var _aim: float = 0.0
 var _reach: float = 3.6
 var _height: float = 1.55
 var _probe := SphereShape3D.new()
@@ -51,20 +53,22 @@ func _follow(delta: float) -> void:
 	var swimming := _player.mode == PlayerMovement.Mode.SWIMMING
 	var wanted_height := 1.5 if swimming else (1.08 if _player.is_crouching else 1.55)
 	_height = lerpf(_height, wanted_height, 1.0 - exp(-9.0 * delta))
+	_aim = lerpf(_aim, 1.0 if _player.weapons.is_aiming() else 0.0, 1.0 - exp(-8.0 * delta))
 	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
 	var pivot := _player.get_global_transform_interpolated().origin + Vector3.UP * _height
-	var side := pivot + turn.x * shoulder
+	var side := pivot + turn.x * lerpf(shoulder, 0.62, _aim)
 	var free := _clear_distance(pivot, side)
 	if free < 1.0:
 		side = pivot.lerp(side, free)
-	var wanted := distance * _clear_distance(side, side + turn.z * distance)
+	var far := lerpf(distance, 1.9, _aim)
+	var wanted := far * _clear_distance(side, side + turn.z * far)
 	# Pull in at once, ease back out.
 	_reach = minf(wanted, _reach) if wanted < _reach else lerpf(_reach, wanted, 1.0 - exp(-5.0 * delta))
 	var at := side + turn.z * _reach
 	at.y = maxf(at.y, maxf(_player.world.height_at(at.x, at.z) + 0.25, _player.world.water_level_at(at.x, at.z) + 0.18))
 	camera.global_transform = Transform3D(turn, at)
 	var rushing := _player.exertion == SurvivalState.Exertion.SPRINTING
-	camera.fov = lerpf(camera.fov, base_fov + (6.0 if rushing else 0.0), 1.0 - exp(-6.0 * delta))
+	camera.fov = lerpf(camera.fov, base_fov + (6.0 if rushing else 0.0) - 14.0 * _aim, 1.0 - exp(-6.0 * delta))
 	_player.animator.visible = _reach > 0.75
 
 

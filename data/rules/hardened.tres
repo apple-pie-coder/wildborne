@@ -14,3 +14,5 @@ healing_per_hour = 1.6
 sprint_cost = 11.0
 stamina_recovery = 11.0
 fall_damage_per_speed = 9.0
+bite_factor = 1.5
+quiet_days = 0

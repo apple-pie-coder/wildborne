@@ -15,6 +15,14 @@ func drop(stack: ItemStack, at: Vector3, turn: float = 0.0) -> ItemPickup:
 	return pickup
 
 
+## Leaves something sticking where it hit.
+func stick(stack: ItemStack, pose: Transform3D) -> ItemPickup:
+	var pickup := ItemPickup.new()
+	add_child(pickup)
+	pickup.stick(stack, pose)
+	return pickup
+
+
 ## Any amount, in as many stacks as it takes.
 func drop_all(item: ItemDefinition, amount: int, at: Vector3, durability: int = -1) -> void:
 	var left := amount
@@ -27,6 +35,8 @@ func drop_all(item: ItemDefinition, amount: int, at: Vector3, durability: int = 
 ## Lets things fall whose floor was taken away, and lifts those that were built over.
 func settle_around(at: Vector3, reach: float, lift: float = 0.0) -> void:
 	for pickup in near(at, reach):
+		if pickup.is_stuck:
+			pickup.rotation = Vector3(PI * 0.5, 0.0, 0.0)
 		pickup.global_position = _resting_place(pickup.global_position + Vector3.UP * lift)
 
 
@@ -60,5 +70,10 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> void:
 		var item := catalogue.find(StringName(str(entry.get("item", ""))))
 		var count := int(entry.get("count", 0))
 		if item != null and count > 0:
-			drop(ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1))),
-				Vector3(entry["at"][0], entry["at"][1], entry["at"][2]), float(entry.get("turn", 0.0)))
+			var stack := ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)))
+			var at := Vector3(entry["at"][0], entry["at"][1], entry["at"][2])
+			var pose: Variant = entry.get("pose")
+			if pose is Array and (pose as Array).size() == 4 and Quaternion(pose[0], pose[1], pose[2], pose[3]).length() > 0.5:
+				stick(stack, Transform3D(Basis(Quaternion(pose[0], pose[1], pose[2], pose[3]).normalized()), at))
+			else:
+				drop(stack, at, float(entry.get("turn", 0.0)))

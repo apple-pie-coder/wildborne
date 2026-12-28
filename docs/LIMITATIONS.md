@@ -1,4 +1,4 @@
-# Known limitations of version 0.4.1
+# Known limitations of version 0.5.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -16,9 +16,9 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - One island per world, about 7 km across, with five kinds of country. No ruins, camps or caves yet (7).
 - There are no overhangs, arches or natural caves in the land, because the ground is a height map. Caves will be
   separate places (7).
-- The sea holds nothing. There are no boats or rafts, so the island cannot be left.
+- The sea holds nothing; fish live in lakes and rivers. There are no boats or rafts, so the island cannot be left.
 - No weather or seasons (6). Every day is dry and has the same length; temperature follows only place, height and hour.
-- No animals, fish or insects (5). Birds and crickets are only heard.
+- Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
 - The land cannot be dug, raised or flattened, and nothing can be planted (planting: 6).
 - Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
@@ -28,7 +28,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - No injuries, illness, poisoning or spoilage, and no balance between kinds of food (6).
 - Fresh water is always safe, so hot water only warms and quenches better. Clean and unsafe water come later (6).
 - Sleep is possible only in a bed or on a mat, at night or when tired, and only while not very hungry, thirsty or cold.
-- Nothing dangerous comes at night or while asleep, apart from cold, hunger and thirst (5).
+- Only wolves come for people, nearly always at night. Wounds are lost health; bleeding, infection and bandaging by place do not exist (6).
 - Swimming is on the surface only. There is no diving.
 - There is no climbing. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
@@ -36,8 +36,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Items, crafting and cooking
 
-- Meat comes only from the starting pack until there is hunting (5), so the stew cannot be made again after that.
-- No weapons and no combat (5). Tools cannot be used against anything but trees and boulders.
+- Meat and fish never go bad in the backpack (6).
+- Three weapons: spear, bow and whatever blade is in the hand. There is no blocking or dodging, and no armour.
 - Tools break for good. They cannot be repaired.
 - Clothes do not wear out. There are three pieces: hat, cape and pack basket. Nothing for hands, legs or feet yet.
 - All recipes are open from the start. There are no skills, discoveries or unlocks (7).
@@ -51,13 +51,34 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Seventeen parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
 - Each building has its own grid. Two buildings cannot be joined, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground. On steeper slopes nothing can be built.
-- Buildings never wear out, and nothing attacks them.
+- Buildings never wear out. Animals walk around them and do not attack them.
 - Doors have no locks, and windows cannot be closed.
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a fire on a timber floor does no harm. Smoke passes through roofs; there are no chimneys or hearths.
 - Three kinds of workplace: campfire, workbench and drying rack.
 - A chest, bench or fire has to be emptied before it can be packed up. Chests cannot be named or searched.
+
+## Animals
+
+- Young animals are not seen. They are born as numbers and appear full-grown.
+- There is no taming, keeping or riding.
+- Animals far from the player are numbers for each part of the island, not bodies. One that runs out of sight may
+  be another one the next time.
+- Seasons change nothing yet, although births already follow them in the numbers (6).
+- Animals tilt with the ground, but their feet do not reach for it. Models are simpler than the survivor, and the wolf, fox and boar have a plain coat close up.
+- There is only one kind of fish.
+- Arrows and spears fly through leaves and bushes.
+- A trap catches at most one animal at a time and only when nobody is near.
+
+## Map
+
+- One map, always with north at the top. It cannot be drawn on, apart from markers, or shared as a file.
+- Paths, resources and animals do not appear on it by themselves.
+- The first time a world is opened, the drawing is measured in the background, which takes some seconds. Until then the sheet is blank.
+- A journey leads only over known land and never across a lake or the sea. Its route is worked out in steps of 32 m, so it can cut a small bay or miss a narrow ford.
+- On a journey nothing is seen of the country, and only wolves can interrupt it, not a boar.
+- Old saves know only the land around the player and around their buildings.
 
 ## Look and animation
 
@@ -85,17 +106,15 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Keys and buttons cannot be changed, and there is no list of controls in the game (8). They are in [CONTROLS.md](CONTROLS.md).
 - Touch controls do not exist (9).
 - There is no introduction beyond a few hints.
-- No map, compass or markers, and no way to write notes (7).
+- There is no way to write notes, apart from the names of markers (7).
 - The camera always looks from behind the survivor. There is no first-person view or photo mode.
 - English only.
 - No screen reader support, colour options, or choice of toggling instead of holding a button (8).
-- No credits screen yet. Godot's licence notice, the font licences and the two motion libraries must be named in one before a
-  public release (8).
 
 ## Saves
 
 - Five places for games, with three backups each. Saves stay on the computer; there is no cloud copy.
-- The game saves itself every five minutes and on waking, but never while swimming, falling or asleep. Saving by hand has no such check
+- The game saves itself every five minutes and on waking, but never while swimming, falling, asleep or on a journey. Saving by hand has no such check
   for swimming and falling.
 - Replacing a save file has not been tested on Windows, where it may work differently. Backups protect
   against a loss there.
@@ -107,14 +126,19 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - The Windows build is not signed and the macOS build is not notarised by Apple. Both systems will warn before opening them (9).
 - There is no installer or store page (9).
-- Only a game run from its Git clone updates itself. Exported builds cannot: the repository is private, and a key to it must not be in
-  the game. They need a public place to download from (9).
-- Updating has been tried on Linux only, not on Windows or macOS.
+- Updating has been tried on Linux only, not on Windows or macOS, for games from a Git clone and for downloaded ones alike.
+- Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
+- Every update of a downloaded game loads the whole game file, about 140 MB, even for a small change.
+- A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say
+  that there is a new version.
+- An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.
+- Android builds do not update themselves (9).
+- The automatic release on GitHub has been written and its parts were tried here, but it runs for the first time with the next push.
 - While an update installs, a second Godot runs without a window. This can cost some smoothness on small computers, and
   needs disk space for a second copy of the project in `.cache/update`.
-- An update cannot be undone from the game, only with Git. Saves have their usual backups.
-- The repository has no licence file. It is private today; before making it public, the terms for others have to be chosen.
-- Tests run on the development machine only, not automatically when code is pushed.
+- An update cannot be undone from the game, only with Git or by downloading an older release. Saves have their usual backups.
+- The repository is public but has no licence file. Until its owner chooses one, others may look at the code and play, but not reuse it.
+- Tests run on GitHub only for a push with a new version number, not for every push.
 - When a test run quits, the engine reports a few leaked objects. They appear only at exit. The cause has not been
   found.
 - Once, the physics engine warned that it had run out of job slots during a test. It has not come back.

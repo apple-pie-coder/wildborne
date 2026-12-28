@@ -1,0 +1,21 @@
+# Wildborne
+
+A survival game in a wild land that does not wait for you.
+
+# Pictures, models and movement
+
+Plants, rocks, wood, ground and stone surfaces: Poly Haven, CC0.
+
+The survivor: MakeHuman base body, skin and clothes, CC0.
+
+Walking, running and sprinting: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne.
+
+Standing and crouched walking: 100STYLE dataset, Ian Mason, Sebastian Starke, Taku Komura, CC BY 4.0, adapted.
+
+Stag, doe, hare and pike: CDmir, OpenGameArt, CC0.
+
+Boar: Teh_Bucket, OpenGameArt, CC0.
+
+Wolf and fox: Micket, OpenGameArt, CC0, adapted.
+
+Everything else, every sound included, was made for this game.

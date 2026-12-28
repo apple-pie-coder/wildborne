@@ -7,7 +7,8 @@
  core/ player/                  play            connects input, body, world and time
  world/ survival/ inventory/    simulation      rules and state, usable without a screen
  gathering/ crafting/ stations/
- building/
+ building/ wildlife/ hunting/
+ map/
  persistence/                   storage         turns state into files and back
  platform/                      device          input table, settings, graphics levels, updates
  data/*.tres                    definitions     every item, resource and number
@@ -18,7 +19,7 @@ Dependencies point downwards. Lower layers report through signals and never look
 
 Four autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences,
 `Session` knows which game is being played and is the only place that starts, loads or leaves one, and `Updates` looks for a
-newer push while the game runs from its Git clone. The main menu starts it, so tests and tools never go online.
+newer version while the game runs. The main menu starts it, so tests and tools never go online.
 
 ## Starting a game
 
@@ -54,12 +55,26 @@ newer push while the game runs from its Git clone. The main menu starts it, so t
 | `BuildingField`, `BuildingView`, `BuildPreview` | All buildings in the world, their drawing and colliders, and the preview |
 | `PlayerBuilder` | Building and taking down with a mallet in the hand |
 | `Sleeper` | Lets a night pass quickly, with needs running on |
+| `SpeciesDefinition` | What an animal is, does, eats and gives, from `data/species/` |
+| `Habitat`, `Population` | How many of each kind a square of the island can feed, and how many live there, day by day |
+| `Wildlife`, `Herd` | Turns numbers near the player into herds with bodies, and back |
+| `Animal`, `AnimalMind` | One body; which state follows from what it knows, as a pure function |
+| `Presence`, `PlayerPresence` | The player as animals notice them |
+| `Footing` | Where a body may step, between trees, walls and water |
+| `TrailField` | Tracks and blood, drawn in one batch |
+| `PlayerWeapons`, `MissileField`, `PlayerAngler`, `TrapKeeper` | Aiming and striking; arrows in flight; the rod; traps |
+| `ExploredLand`, `MapMarkers` | What the player has seen, as bits, and what they marked |
+| `MapSurvey` | Measures the whole land once in the background and keeps it in `user://maps` |
+| `RouteFinder`, `Traveller` | The easiest known way, and walking it quickly at the full price |
+| `Atlas` | Holds these together for the game, the save and the screens |
+| `MapView`, `MapPanel`, `CompassBar`, `WayPin` | The sheet, the screen around it, the strip at the top and the sign in the world |
 | `GroundCover` | Where grass and plants must give way |
 | `Equipment` | What is worn, with its warmth and carrying help |
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
 | `PlayerInput` | What the player wants, whatever the device. Touch and tests fill in the same fields |
-| `SourceUpdate`, `Updates`, `UpdateCard` | Fetching, installing and checking a push; when to look and how to restart; what the player sees |
+| `GameUpdate`: `SourceUpdate`, `DownloadUpdate` | The two ways of getting a new version ready: a push through Git, a release from GitHub |
+| `Updates`, `UpdateCard` | When to look and how to restart; what the player sees |
 | `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
 
 ## Crafting and stations
@@ -86,6 +101,24 @@ Shelter is found by walking the grid from the player's cell until walls close it
 are ordinary stations: a chest is a station with storage, a bed one with comfort.
 
 Indoors the picture is brightened and the light from the sky reduced (`DayNight.indoors`), as eyes would do.
+
+## Animals
+
+Two levels, one truth. `Population` counts every kind per 512 m square of the island and moves these numbers once a day. Near the
+player, `Wildlife` takes herds out of the numbers and gives them bodies; out of sight they go back. A herd's place follows
+from the seed, the square and the day, so the same herd stands there again. A death takes one from the number.
+
+An animal thinks a few times per second: `Presence` says how strongly it notices the player, `AnimalMind.next` turns these facts into a state, and the body carries it
+out between trees, walls and water by asking `Footing`, without the physics engine. Steering is spread over frames.
+
+## Map
+
+The drawing is data and a shader: `MapSurvey` measures height, water and country at 1024 × 1024 points on worker threads and writes them to
+disk by seed and generator; `map.gdshader` draws coast, relief, contour lines and trees from them at any scale, and leaves blank what
+`ExploredLand` does not know. The same pass gives the effort of crossing each 32 m square, on which `RouteFinder` looks for ways.
+
+A journey is like sleep: the clock runs fast, `SurvivalState` is charged for walking, and climate and hunters look at the place on
+the way. The body stays where it was and is set down at the end, once the land there is solid.
 
 ## Saves
 
@@ -123,7 +156,13 @@ add a test with an old save.
 | 20 | Building parts on a grid per building, support as a sum | Exact, testable without a scene, the same on every computer. Physics would let houses wobble | No free placing or slanted walls |
 | 21 | Taking down gives everything back | Trying things out should cost only time | Material is never lost, so balance must come from gathering |
 | 22 | Chests, beds and benches are stations | Placing, saving, packing up and reach exist once | `StationDefinition` has fields many stations leave empty |
-| 23 | Updates come through the player's own Git, into a side folder first | The repository is private, so no key may be in the game; a broken push never reaches the running game | Only for games run from a clone. A second copy of the project on disk |
+| 23 | A Git clone is updated through the player's own Git, into a side folder first | It gets every push, and a broken one never reaches the running game | A second copy of the project on disk |
+| 24 | Animals are numbers far away and bodies nearby | The whole island lives for the price of 36 bodies | An animal out of sight is not followed as an individual |
+| 25 | Animals move without the physics engine | 30 of them cost under a millisecond | They need their own rules for walls and trunks |
+| 26 | The map is measured once and drawn by a shader | Sharp at every scale, small on disk, nothing to keep in step by hand | Some seconds of background work for a new world |
+| 27 | Travelling charges the full price of the walk | Distance keeps its meaning; markers save the player's time, not the survivor's | It cannot be used to escape |
+| 28 | A downloaded game replaces its game file, not its program | One file, whole or not at all, on every system. Released Godot programs refuse to start another file | A new Godot version needs a fresh download |
+| 29 | GitHub publishes, not a person | Only what passed every test on a clean machine goes out, and no key to the repository lies anywhere else | Depends on GitHub |
 
 ## Adding things
 
@@ -132,6 +171,7 @@ add a test with an old save.
 - **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
 - **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
+- **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.
 

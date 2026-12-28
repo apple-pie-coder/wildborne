@@ -62,13 +62,28 @@ func test_everything_can_be_reached_from_nothing() -> void:
 				stations[item.places.id] = true
 			if item.fills_into != &"":
 				known[item.fills_into] = true
+			if item.places != null:
+				for kind in item.places.catches:
+					_learn_from(kind, known)
+			if PlayerWeapons.handles(item) and (item.shoots == &"" or known.has(item.shoots)):
+				for kind in Habitat.load_species():
+					if not kind.lives_in_water() or kind.medium == SpeciesDefinition.Medium.SURFACE:
+						_learn_from(kind.id, known)
+			if PlayerAngler.handles(item):
+				_learn_from(&"pike", known)
 		grew = known.size() > before
-	# Dried meat is only in the pack at the start. Hunting comes with the animals.
-	known[&"dried_meat"] = true
+	check(known.has(&"hearty_stew"), "a stew without anything from the pack at the start")
 	for recipe in book.all():
 		check(tools.has(recipe.tool) and stations.has(recipe.station), "%s has its tool and place" % recipe.id)
 		for id in recipe.ingredients:
 			check(known.has(id), "%s for %s can be found or made" % [id, recipe.id])
+
+
+func _learn_from(id: StringName, known: Dictionary[StringName, bool]) -> void:
+	for kind in Habitat.load_species():
+		if kind.id == id:
+			for part in kind.yields:
+				known[part.item.id] = true
 
 
 func test_everything_gathered_has_a_use() -> void:
@@ -301,3 +316,8 @@ func test_old_saves_get_the_new_parts() -> void:
 	var third: Dictionary = store.read(3)["payload"]
 	equal([third["world"]["buildings"], third["player"]["needs"]["rest"], third["world"]["stations"].size()], [[], 100.0, 1], "version 3 has nothing built and is rested")
 	store.delete(3)
+	DirAccess.copy_absolute("res://tests/fixtures/version_4.save", store.slot_path(4))
+	var fourth: Dictionary = store.read(4)["payload"]
+	equal([fourth["world"]["buildings"].size(), fourth["world"]["stations"].size()], [1, 1], "version 4 keeps its hut and its chest")
+	check(fourth["world"].has("wildlife"), "and has room for animals")
+	store.delete(4)

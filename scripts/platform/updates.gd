@@ -1,14 +1,13 @@
 extends Node
-## Autoload "Updates". Looks for a newer push while the game runs from its Git folder,
-## installs it quietly beside the running game, and says when a reload would bring it in.
-## Finished builds and folders without Git never look for anything.
+## Autoload "Updates". Looks for a newer version while the game runs, gets it ready quietly
+## beside the running game, and says when a reload would bring it in. A game that runs from
+## its Git folder follows the pushes, a downloaded one the releases.
 
 signal changed
 
 enum State { OFF, WAITING, WORKING, READY, RELOADING }
 
 const FIRST_LOOK_SECONDS := 2.0
-const SECONDS_BETWEEN := 120.0
 const UPDATED_FLAG := "--updated"
 const CONTINUE_FLAG := "--continue="
 ## Engine options that a reload keeps. What the editor adds for its own window is not among them.
@@ -20,7 +19,7 @@ var headline: String = ""
 ## Shown when a reload did not work out.
 var problem: String = ""
 
-var _source: SourceUpdate
+var _source: GameUpdate
 var _thread: Thread
 var _timer := Timer.new()
 ## The commit that waits, or nothing.
@@ -44,17 +43,37 @@ func _exit_tree() -> void:
 		_source.is_cancelled = true
 		_thread.wait_to_finish()
 		_thread = null
+	# Whoever quits without reloading has the new version the next time.
+	if state == State.READY and _source.applies_on_quit and Settings.read(&"auto_update"):
+		var trouble: String = _source.apply()
+		if not trouble.is_empty():
+			print("Update: ", trouble)
 
 
 ## Called by the main menu, so that tests and tools never look for updates.
 func begin() -> void:
-	if state != State.OFF or not OS.has_feature("editor") or DisplayServer.get_name() == "headless":
+	if state != State.OFF or DisplayServer.get_name() == "headless":
 		return
-	_source = SourceUpdate.new(ProjectSettings.globalize_path("res://"))
-	if not _source.is_git_folder():
+	_source = _find_source()
+	if _source == null:
 		return
 	state = State.WAITING
 	_timer.start(FIRST_LOOK_SECONDS)
+
+
+## The way this copy of the game can be updated, or null.
+func _find_source() -> GameUpdate:
+	if OS.has_feature("editor"):
+		var folder := SourceUpdate.new(ProjectSettings.globalize_path("res://"))
+		return folder if folder.is_git_folder() else null
+	if not OS.get_name() in ["Linux", "Windows", "macOS"]:
+		return null
+	var releases := DownloadUpdate.RELEASES
+	# So that tools/download_test.sh can play GitHub. Released games ignore it.
+	if OS.is_debug_build() and OS.has_environment("WILDBORNE_RELEASES"):
+		releases = OS.get_environment("WILDBORNE_RELEASES")
+	var download := DownloadUpdate.new(DownloadUpdate.own_pack(), str(ProjectSettings.get_setting("application/config/version")), releases)
+	return download if download.is_possible() else null
 
 
 ## Whether there is a switch for it to show.
@@ -110,7 +129,7 @@ func was_just_updated() -> bool:
 
 
 func _words_for_restart(slot: int) -> PackedStringArray:
-	var words: PackedStringArray = ["--path", _source.folder]
+	var words := _source.words_for_restart()
 	var given := OS.get_cmdline_args()
 	for i in given.size() - 1:
 		if given[i] in KEPT_OPTIONS:
@@ -134,7 +153,7 @@ func _window_words() -> PackedStringArray:
 
 func _look() -> void:
 	if not Settings.read(&"auto_update") or state == State.RELOADING or _thread != null:
-		_timer.start(SECONDS_BETWEEN)
+		_timer.start(_source.seconds_between)
 		return
 	# While one is ready, a newer push may still replace it.
 	if state == State.WAITING:
@@ -142,21 +161,21 @@ func _look() -> void:
 	_work(_look_and_prepare, _on_looked)
 
 
-func _look_and_prepare() -> SourceUpdate.Outcome:
-	return _source.prepare() if _source.is_possible() else SourceUpdate.Outcome.IMPOSSIBLE
+func _look_and_prepare() -> GameUpdate.Outcome:
+	return _source.prepare() if _source.is_possible() else GameUpdate.Outcome.IMPOSSIBLE
 
 
-func _on_looked(outcome: SourceUpdate.Outcome) -> void:
-	if outcome == SourceUpdate.Outcome.IMPOSSIBLE:
+func _on_looked(outcome: GameUpdate.Outcome) -> void:
+	if outcome == GameUpdate.Outcome.IMPOSSIBLE:
 		_enter(State.OFF)
 		return
 	if _source.problem != _logged:
 		_logged = _source.problem
 		if not _logged.is_empty():
 			print("Update: ", _logged)
-			if outcome == SourceUpdate.Outcome.BLOCKED:
-				problem = "A new version is waiting, but this folder was changed by hand (%s)." % _logged
-	_timer.start(SECONDS_BETWEEN)
+			if outcome == GameUpdate.Outcome.BLOCKED:
+				problem = _source.notice
+	_timer.start(_source.seconds_between)
 	var wants_reload := state == State.RELOADING
 	if not _source.commit.is_empty():
 		_ready_commit = _source.commit

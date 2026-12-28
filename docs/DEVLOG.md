@@ -1,5 +1,43 @@
 # Development log
 
+## 29 December 2026: milestone 5, version 0.5.0
+
+**Built.** Seven kinds of animals with senses, moods, herds, tracks and blood, counted for the whole island and given bodies near the player; spear,
+bow, arrows, fishing rod, snare, fish trap, cutting up, roasting and drying, fur bedroll; wolves at night that fear fire. Asked for by the owner: a map that
+fills in, markers with name, sign and colour, a compass, following and travelling; downloads that update themselves from GitHub releases. Also a
+credits screen with every licence, a workflow that tests, exports and publishes a new version, save version 5.
+
+**Last test run, `tools/test.sh`:** 223 tests passed, 0 failed.
+
+| Suite | Tests |
+| --- | --- |
+| Units | 123 |
+| Building | 11 |
+| Crafting | 9 |
+| Downloads | 10 |
+| Gathering | 8 |
+| Hunting | 7 |
+| Map | 11 |
+| Player | 6 |
+| Saving | 5 |
+| Screens | 9 |
+| Streaming | 5 |
+| Updates | 9 |
+| Wildlife | 10 |
+
+`tools/download_test.sh`: an exported Linux game updated itself to a newer export, once by reloading and once by quitting; both passed.
+
+**Exports.** Linux, Windows and macOS were exported. The Linux release build passed the smoke test, which now also meets deer, draws the map
+and finds a marker again after loading. The other two were not started.
+
+**Problems worth remembering**
+
+- Released Godot programs refuse `--main-pack` and `--path`. A game that wants to update itself has to replace its own `.pck`.
+- `HTTPClient` hands out the headers of an answer only once.
+- Tests at a fixed frame rate run faster than the clock. Work on other threads has to be waited for in real time.
+- An empty folder for the user's files hides nothing: a test that only passed with a filled cache failed there.
+- Footprints smaller than a few pixels vanish without mipmaps, and dark prints on dark ground need a lighter rim.
+
 ## 29 December 2026: updates, version 0.4.1
 
 **Built.** A game that runs from its Git clone notices a new push, installs and checks it in a side folder, says so on a small

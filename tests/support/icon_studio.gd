@@ -25,6 +25,12 @@ const VIEWS: Dictionary[String, Array] = {
 	"workbench": ["workbench", Vector3(24, 32, 0), 1.06], "chest": ["chest", Vector3(24, 32, 0), 1.08],
 	"storage_basket": ["storage_basket", Vector3(24, 20, 0), 1.12], "drying_rack": ["drying_rack", Vector3(18, 34, 0), 1.06],
 	"reed_mat": ["reed_mat", Vector3(38, 50, 0), 1.06], "bed": ["bed", Vector3(28, 48, 0), 1.06],
+	"raw_meat": ["raw_meat", Vector3(34, 30, 8), 1.12], "roasted_meat": ["roasted_meat", Vector3(34, 30, 8), 1.12],
+	"raw_fish": ["raw_fish", Vector3(58, 28, 0), 1.06], "roasted_fish": ["roasted_fish", Vector3(58, 28, 0), 1.06],
+	"hide": ["hide", Vector3(26, 34, 0), 1.08], "bone": ["bone", Vector3(52, 18, 0), 1.06], "feather": ["feather", Vector3(60, 24, 0), 1.06],
+	"spear": ["spear", Vector3(38, 90, 0), 1.04], "bow": ["bow", Vector3(38, 90, 0), 1.06], "arrow": ["arrows", Vector3(50, 30, 0), 1.04],
+	"fishing_rod": ["fishing_rod", Vector3(38, 90, 0), 1.04], "snare": ["snare", Vector3(16, 24, 0), 1.08],
+	"basket_trap": ["basket_trap", Vector3(24, 32, 0), 1.08], "bedroll": ["bedroll", Vector3(38, 50, 0), 1.06],
 	"part_foundation": ["foundation", Vector3(26, 35, 0), 1.06],
 	"part_stone_foundation": ["stone_foundation", Vector3(26, 35, 0), 1.06],
 	"part_floor": ["floor", Vector3(34, 35, 0), 1.06],
@@ -49,7 +55,7 @@ const SIZE := 192
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

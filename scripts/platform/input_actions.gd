@@ -9,6 +9,7 @@ const LABELS: Dictionary[StringName, String] = {
 	&"move_forward": "Move forward", &"move_back": "Move back", &"move_left": "Move left", &"move_right": "Move right",
 	&"jump": "Jump", &"sprint": "Sprint", &"walk": "Walk slowly", &"crouch": "Crouch", &"interact": "Gather or interact",
 	&"use_item": "Use held item", &"inventory": "Backpack", &"crafting": "Crafting", &"drop_item": "Drop held item", &"pause": "Pause",
+	&"map": "Map", &"mark_place": "Mark this place",
 	&"build_menu": "Choose what to build", &"turn_part": "Turn the part", &"take_down": "Take a part down",
 	&"quick_next": "Next quick slot", &"quick_previous": "Previous quick slot",
 }
@@ -32,6 +33,8 @@ static func register() -> void:
 	_add(&"inventory", [_key(KEY_TAB), _key(KEY_I), _button(JOY_BUTTON_Y)])
 	_add(&"crafting", [_key(KEY_Q), _button(JOY_BUTTON_DPAD_UP)])
 	_add(&"drop_item", [_key(KEY_G), _button(JOY_BUTTON_DPAD_DOWN)])
+	_add(&"map", [_key(KEY_M), _button(JOY_BUTTON_BACK)])
+	_add(&"mark_place", [_key(KEY_N)])
 	_add(&"build_menu", [_key(KEY_B), _button(JOY_BUTTON_DPAD_LEFT)])
 	_add(&"turn_part", [_key(KEY_R), _button(JOY_BUTTON_DPAD_RIGHT)])
 	_add(&"take_down", [_key(KEY_X), _button(JOY_BUTTON_RIGHT_STICK)])
@@ -48,7 +51,7 @@ static func register() -> void:
 static func prompt(action: StringName, gamepad: bool) -> String:
 	for event in InputMap.action_get_events(action):
 		if gamepad and event is InputEventJoypadButton:
-			return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right", JOY_BUTTON_RIGHT_STICK: "Right stick"}.get((event as InputEventJoypadButton).button_index, "Pad")
+			return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right", JOY_BUTTON_RIGHT_STICK: "Right stick", JOY_BUTTON_BACK: "View"}.get((event as InputEventJoypadButton).button_index, "Pad")
 		if not gamepad and event is InputEventKey:
 			var code := (event as InputEventKey).physical_keycode
 			# Shows the letter printed on the player's own keyboard.

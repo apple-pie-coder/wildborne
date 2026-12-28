@@ -1,11 +1,13 @@
 # Testing
 
 ```
-tools/test.sh                          every suite, side by side, about a minute and a half
+tools/test.sh                          every suite, side by side, about three minutes
 tools/wb test unit                     one kind
 tools/wb test integration test_saving  one file
 tools/wb test unit '!test_building'     all but one file
 tools/update_test.sh [menu] [game]     a real update from push to reload, about two minutes for both
+tools/download_test.sh build           exports two versions of the game, about half a minute
+tools/download_test.sh play            lets the older one update itself to the newer one, by reloading and by quitting
 ```
 
 Tests need no screen. They run at a fixed 60 frames per second, so results do not depend on the computer's speed.
@@ -20,6 +22,9 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `unit/test_animation` | Feet that stand do not slide, clips repeat without a jump |
 | `unit/test_crafting` | Paying, cancelling, waiting, saving a queue, reachable recipes, fire and fuel, clothes, warmth and wetness |
 | `unit/test_building` | Support, what falls, refunds, replacing, shelter, stairs, 900 random steps, saving |
+| `unit/test_animals` | Senses, moods, who hunts whom, what hits and cutting up give |
+| `unit/test_population` | A hundred years without dying out or growing without end, recovery after hunting, the same numbers near and far |
+| `unit/test_map` | Seen land, markers, saving both, broken data, ways around water, the survey |
 | `unit/test_harvest_rules` | Tools, work and yields |
 | `unit/test_saves` | Interrupted writes, damaged files, backups, migration, saves from newer versions |
 | `unit/test_project` | Every script, scene and resource loads, every definition is valid |
@@ -29,12 +34,18 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_crafting` | From gathering to knife, axe, fire and meal in the real world; saving in the middle; version 2 saves |
 | `integration/test_building` | A hut built by aiming, a cold night, sleep, doors, stairs, chests, distance and saving, version 3 saves |
 | `integration/test_streaming` | Loading and unloading, lasting changes, unseen regrowth, every biome, version 1 saves |
+| `integration/test_wildlife` | Animals in the running world: places, herds, flight, walls, wolves and fire, saving |
+| `integration/test_hunting` | Bow, spear, rod and traps used on living animals |
+| `integration/test_map` | Map screen, markers, following, travelling, its price and its limits, saving |
+| `integration/test_downloads` | Against a small server that plays GitHub: whole, cut off, damaged and hostile answers |
 | `integration/test_updates` | With real Git folders: a push is prepared and put in place; own changes, broken pushes and a missing network leave the game alone |
 | `integration/test_screens` | Backpack, pause, settings, slots, debug console; every screen fits at every interface size |
 
 `tools/update_test.sh` uses the files as they are, committed or not. In throwaway clones it starts the real game on a virtual screen, pushes a new
 version, waits for the card, presses Reload and checks that the new version runs and goes on in the same save. Pictures and
 logs go to `.cache/updates`. Each game may use 3 GB of memory at most.
+
+`tools/download_test.sh` does the same for a downloaded game: two exported versions, a web server without a network, and pictures in `.cache/downloads`.
 
 The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 
@@ -49,10 +60,11 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 
 - `tools/photos.sh SCENE,SCENE ...` plays the real game and saves pictures to `.cache/shots`. Scenes: start, run,
   chop, felled, pack, craft, cook, fire, torch, worn, boulder, full, ground, dusk, night, forest, swim, pause, death, console, menu, backdrop, hut,
-  stone_hut, seam, build, doomed, tower, home, home_screens, big, and `place_` with forest, grassland, wetland, mountains, snow,
+  stone_hut, seam, build, doomed, tower, home, home_screens, big, deer, boars, close, wolf_close, bow, spear, fishing, wolves, carcass, tracks, traps, bitten, map, map_more, compass, credits, and `place_` with forest, grassland, wetland, mountains, snow,
   river, coast or height. Do not run it beside the tests: both become too slow.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.
 - `tests/support/walk_profile.tscn` crosses the island and times the streaming.
+- `tests/support/wildlife_profile.tscn` times thirty animals, `zoo.tscn` shows every animal and movement.
 - `tests/support/building_profile.tscn` times building, taking down and planning in a house of 315 parts.
 - `tests/support/island_map.tscn` draws whole islands as maps.
 - `tests/support/frame_profile.tscn` measures script and physics cost, `build_profile.tscn` world generation.

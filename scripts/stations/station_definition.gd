@@ -26,6 +26,13 @@ extends Resource
 ## What you get back when it is taken apart. Item id to amount.
 @export var salvage: Dictionary[StringName, int] = {}
 
+@export_group("Trap")
+## Species ids that get caught in it while nobody is near.
+@export var catches: Array[StringName] = []
+@export var needs_water: bool = false
+## Where the caught animal lies, seen from the middle. Zero shows nothing.
+@export var catch_offset := Vector3.ZERO
+
 @export_group("Fire")
 @export var burns: bool = false
 @export var most_fuel_minutes: float = 720.0

@@ -1,7 +1,8 @@
 # Asset and licence register
 
 Everything in the game is original work, public domain (CC0), free motion capture, or under the SIL Open Font License
-or CC BY 4.0. The two motion libraries below must be named in the credits. Nothing needs
+or CC BY 4.0. The two motion libraries below must be named in the credits; the game does so under *Credits* in the main menu,
+from `assets/credits.txt`. Nothing needs
 to be paid for, and nothing was taken from another game.
 
 ## Poly Haven, CC0 1.0
@@ -47,6 +48,22 @@ code is AGPL; it is neither used nor shipped.
 | [makehuman](https://github.com/makehumancommunity/makehuman), commit `a8bc2d54` | Base body, body shapes, skeleton and skin weights |
 | [System asset pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), SHA-256 `b542127a…` | Skin, eyes, eyebrows, `male_casualsuit05`, `shoes01`, `short02` |
 
+## Animals, OpenGameArt, CC0 1.0
+
+Fetched by `tools/assets/fetch_animals.py`, each file checked by SHA-256. `tools/assets/build_animals.py` runs in Blender
+(`tools/docker/blender`) and turns them into the game's own models: with new proportions, coats and movements.
+
+| Source | By | Used for |
+| --- | --- | --- |
+| [Old deer, male](https://opengameart.org/content/old-deer-male) | CDmir | Stag |
+| [Deer, female](https://opengameart.org/content/deer-female) | CDmir | Doe |
+| [Rabbit](https://opengameart.org/content/rabbit-0) | CDmir | Hare |
+| [Esox, animated fish](https://opengameart.org/content/esox-animated-fish) | CDmir | Pike |
+| [Boar](https://opengameart.org/content/boar) | Teh_Bucket | Boar |
+| [Wolf](https://opengameart.org/content/wolf-1) | Micket | Wolf, and changed into the fox. Offered under several licences; used under CC0 |
+
+The duck was modelled by the script itself.
+
 ## Motion capture
 
 Fetched by `tools/assets/fetch_motion.py`, put onto the survivor by `tools/assets/motion.py`.
@@ -77,20 +94,23 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Reed cape, straps of the basket | Made by `tools/assets/build_character.py` |
 | Stone tools, cord, torch, campfire, bowls and meals | `tools/assets/build_crafted.py`, dressed with the sources above |
 | Walls, floors, roofs, stairs, fences, doors and furniture | `tools/assets/build_building.py`, dressed with the sources above |
+| Duck, spear, bow, arrows, rod, traps, hide, meat, bone, feather | `tools/assets/build_animals.py` and `build_hunt.py` |
+| Tracks and blood on the ground | Drawn by `build_hunt.py`, `shaders/trail.gdshader` |
+| The map | Measured from the land by `scripts/map/map_survey.gd`, drawn by `shaders/map.gdshader` |
 | Reeds | Drawn by `tools/assets/build_nature.py` |
 | Shapes of trees, plants, boulders and items | `tools/assets/build_nature.py`, dressed with the sources above |
 | Terrain, water, sky, foliage, flame and smoke shaders | `shaders/` |
-| Game icon, interface symbols | SVG files in the project root and `assets/ui/` |
+| Game icon, interface symbols, signs of the markers | SVG files in the project root and `assets/ui/` |
 | Item icons, menu picture, pictures in the documents | Rendered from the game itself |
 
 ## Engine
 
-Godot Engine 4.8, MIT licence. A release must show Godot's licence and those of its third-party parts, for example
-on a credits screen. That screen does not exist yet and is listed in [LIMITATIONS.md](LIMITATIONS.md).
+Godot Engine 4.8, MIT licence. A release must show Godot's licence and those of its third-party parts. The game shows
+them under *Credits*, taken from the engine itself, together with the texts of the font licences.
 
 ## Adding an asset
 
 1. Check that the licence allows commercial use, changes and redistribution. CC0 is preferred.
 2. Add the source to `tools/assets/sources.json`, or to a pinned fetch script with a checksum.
 3. Convert it with a script in `tools/assets/`, so the result can be made again.
-4. Add a row here in the same change.
+4. Add a row here in the same change, and a line in `assets/credits.txt`.

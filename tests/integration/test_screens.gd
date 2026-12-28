@@ -100,12 +100,12 @@ func test_the_build_menu_brings_out_the_mallet() -> void:
 func test_every_screen_opens_alone() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var chest := _set_up("chest")
-	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
+	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
 		ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
 		ui.open(wanted)
 		await tree.process_frame
 		var shown := 0
-		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting]:
+		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map]:
 			shown += int(panel.is_visible_in_tree())
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
@@ -149,18 +149,31 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 	for i in CraftingQueue.JOB_LIMIT:
 		player.crafting.add(Session.recipes.find(&"cord"), 1, player.inventory)
 	var chest := _set_up("chest")
+	var snare := _set_up("snare")
+	for i in 20:
+		game.atlas.markers.add(Vector2(i * 30.0, 0.0), "A place with a rather long name")
 	for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(2400, 1080), Vector2i(1024, 768)]:
 		for factor: float in [0.8, 1.0, 1.4]:
 			window.size = size
 			window.content_scale_factor = factor
-			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING]:
-				ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
+			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.TRAP, GameUI.Screen.MAP]:
+				ui._station = null if wanted == GameUI.Screen.CRAFTING else (snare if wanted == GameUI.Screen.TRAP else chest)
 				ui.open(wanted)
 				for i in 2:
 					await tree.process_frame
 				var panel: Control = {GameUI.Screen.INVENTORY: ui._inventory, GameUI.Screen.CRAFTING: ui._crafting, GameUI.Screen.BUILDING: ui._building, GameUI.Screen.STORAGE: ui._storage}.get(wanted, null)
-				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.RESTING: ui._rest}[wanted] as Control
+				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.RESTING: ui._rest, GameUI.Screen.TRAP: ui._trap, GameUI.Screen.MAP: ui._map}[wanted] as Control
 				var whole := ui._root.get_global_rect()
+				if wanted == GameUI.Screen.MAP:
+					for state in 2:
+						ui._map.choose(game.atlas.markers.all[0] if state == 1 else null)
+						for i in 3:
+							await tree.process_frame
+						var sheet := ui._map._frame.get_global_rect()
+						var side := ui._map._side.get_global_rect()
+						check(whole.encloses(sheet) and whole.encloses(side) and not sheet.intersects(side), "map at %s, size %.1f: %s and %s inside %s" % [size, factor, sheet, side, whole])
+						check(sheet.size.x > 300.0 and sheet.size.y > 160.0, "there is room for the map: %s" % sheet)
+					continue
 				var taken := panel.get_global_rect()
 				check(whole.encloses(taken), "screen %d at %s, size %.1f: %s inside %s" % [wanted, size, factor, taken, whole])
 	ui.open(GameUI.Screen.NONE)

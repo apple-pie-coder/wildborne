@@ -3,7 +3,7 @@ extends RefCounted
 ## Development commands, one line of text in and one answer out. They only use
 ## the same public functions as the game itself.
 
-const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · build hut · sleep · regrow · info"
+const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · build hut · sleep · regrow · animals · bring wolf 3 · map · info"
 
 var _game: Game
 
@@ -33,6 +33,9 @@ func run(line: String) -> String:
 		"build": return _build(rest)
 		"sleep": return _sleep()
 		"regrow": return _regrow()
+		"animals": return _animals()
+		"bring": return _bring(rest)
+		"map": return _map()
 		"info": return _info()
 	return "There is no command '%s'. Try help." % words[0]
 
@@ -191,6 +194,30 @@ func _regrow() -> String:
 	_game.world.clock.advance_minutes(30 * 1440.0)
 	_game.world.regrow()
 	return "Thirty days went by. It is day %d." % _game.world.clock.day()
+
+
+func _animals() -> String:
+	var life := _game.wildlife
+	var square := life.habitat.square_at(_game.player.global_position.x, _game.player.global_position.z)
+	var words: PackedStringArray = []
+	for i in life.habitat.species.size():
+		words.append("%s %d here, %d in all" % [life.habitat.species[i].display_name, life.population.count(i, square), roundi(life.population.total(i))])
+	return "%s · %d shown" % [" · ".join(words), life.animals.size()]
+
+
+func _bring(words: PackedStringArray) -> String:
+	if words.is_empty() or _game.wildlife.habitat.index_of(StringName(words[0])) < 0:
+		return "Use: bring deer 3 (%s)" % ", ".join(_game.wildlife.habitat.species.map(func(kind: SpeciesDefinition) -> String: return String(kind.id)))
+	var player := _game.player
+	var ahead := player.global_position + Basis(Vector3.UP, player.facing()) * Vector3(0.0, 0.0, -14.0)
+	var amount := clampi(_amount(words), 1, 12)
+	_game.wildlife.summon(StringName(words[0]), ahead, amount)
+	return "%d of them stand ahead of you" % amount
+
+
+func _map() -> String:
+	_game.atlas.explored.reveal(Vector2.ZERO, _game.world.sampler.half_size * 2.0)
+	return "You know the whole land"
 
 
 func _info() -> String:

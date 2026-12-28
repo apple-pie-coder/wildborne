@@ -44,6 +44,7 @@ func _ready() -> void:
 	_section("Display")
 	_slider("Interface size", &"hud_scale", 0.8, 1.4, 0.05, true)
 	_toggle("Show the clock", &"show_clock")
+	_toggle("Show the compass", &"show_compass")
 	if Updates.is_supported():
 		_section("Updates")
 		_toggle("Install new versions by itself", &"auto_update")

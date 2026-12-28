@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/animals/duck.glb" id="m0"]
+[ext_resource type="Resource" path="res://data/items/feather.tres" id="feather"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="raw_meat"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_meat")
+minimum = 1
+maximum = 1
+chance = 1.0
+
+[sub_resource type="Resource" id="y1"]
+script = ExtResource("2")
+item = ExtResource("feather")
+minimum = 3
+maximum = 5
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"duck"
+display_name = "Duck"
+models = Array[PackedScene]([ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0"), SubResource("y1")])
+medium = 1
+length_m = 0.58
+height_m = 0.3
+radius_m = 0.14
+health = 9.0
+walk_speed = 0.4
+trot_speed = 0.8
+run_speed = 9.5
+turn_speed = 2.4
+stamina = 30.0
+clip_speeds = Dictionary[StringName, float]({})
+sight_m = 45.0
+view_degrees = 340.0
+hearing = 1.0
+smell_m = 0.0
+night_sight = 0.4
+call_sound = &"duck_quack"
+alarm_sound = &"duck_quack"
+activity = PackedFloat32Array(0.2, 0.4, 1.0, 1.0, 0.8, 0.8, 1.0, 0.5)
+herd_size = Vector2i(2, 5)
+density_on_water = 90.0
+births_per_year = 3.0
+birth_seasons = Vector4(2.6, 1.4, 0.0, 0.0)
+deaths_per_year = 0.8
+roams = 0.08
+track = 3
+butcher_work = 1.5

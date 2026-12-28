@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/hunt.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "basket_trap"
+
+[resource]
+script = ExtResource("1")
+id = &"basket_trap"
+display_name = "Fish Trap"
+visual = SubResource("r1")
+collider_radius = 0.33
+collider_height = 0.3
+collider_box = Vector3(0.65, 0.3, 0.35)
+room = 0.5
+salvage = Dictionary[StringName, int]({&"basket_trap": 1})
+verb = "Look into"
+output_slots = 4
+catches = Array[StringName]([&"pike"])
+needs_water = true

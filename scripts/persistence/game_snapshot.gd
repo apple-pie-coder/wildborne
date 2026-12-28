@@ -4,7 +4,7 @@ extends RefCounted
 ## Changing this shape means raising SaveMigrator.CURRENT_VERSION.
 
 
-static func capture(world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, facts: Dictionary) -> Dictionary:
+static func capture(world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, wildlife: Wildlife, atlas: Atlas, facts: Dictionary) -> Dictionary:
 	var at := player.global_position
 	return {
 		"summary": {
@@ -16,7 +16,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
-			"stations": stations.to_data(), "buildings": buildings.to_data(),
+			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
@@ -28,7 +28,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 
 
 ## World time and changes must be in place before the player is.
-static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, catalogue: ItemCatalogue) -> PackedStringArray:
+static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, wildlife: Wildlife, atlas: Atlas, catalogue: ItemCatalogue) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var world_data := _dictionary(data, "world")
 	world.clock.total_minutes = maxf(_number(world_data.get("minutes"), WorldClock.FIRST_MORNING), 0.0)
@@ -44,6 +44,11 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 			if catalogue.has(id) and refund["paid"][id] > 0:
 				pickups.drop_all(catalogue.find(id), refund["paid"][id], refund["at"])
 	var body := _dictionary(data, "player")
+	wildlife.load_data(world_data.get("wildlife"))
+	var homes := PackedVector3Array()
+	for building in buildings.buildings:
+		homes.append(building.frame.origin)
+	atlas.load_data(world_data.get("map"), homes)
 	var at: Variant = position_in(data)
 	if at is Vector3:
 		player.place_at(Vector3(at.x, maxf(at.y, world.height_at(at.x, at.z)), at.z), _number(body.get("facing"), 0.0))

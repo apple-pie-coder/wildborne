@@ -18,6 +18,8 @@ const SLOTS := 32
 @export var animator: PlayerAnimator
 @export var actions: PlayerActions
 @export var builder: PlayerBuilder
+@export var weapons: PlayerWeapons
+@export var angler: PlayerAngler
 
 var input := PlayerInput.new()
 var inventory := Inventory.new(SLOTS)
@@ -82,8 +84,7 @@ func burden_kg() -> float:
 
 
 func can_work() -> bool:
-	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep
-
+	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
 
 
 ## A torch burns down while it is held. Returns true when this was its end.
@@ -115,6 +116,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		actions.tick(delta)
 		builder.tick(delta)
+		weapons.tick(delta)
+		angler.tick(delta)
 	var depth := maxf(world.water_level_at(global_position.x, global_position.z) - global_position.y, 0.0)
 	_update_mode(depth)
 	match mode:
@@ -140,8 +143,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 	_update_crouch()
 	var wish := _wished_direction()
 	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg())
-	if actions.is_busy():
+	if actions.is_busy() or angler.is_casting():
 		speed = 0.0
+	speed = minf(speed, weapons.pace_limit())
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var pace := movement.air_acceleration
 	if is_on_floor():
@@ -149,7 +153,10 @@ func _move_on_land(delta: float, depth: float) -> void:
 	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
 	velocity.x = flat.x
 	velocity.z = flat.z
-	if wish.length() > 0.1 and speed > 0.0:
+	animator.is_backing = false
+	if weapons.is_aiming() or weapons.step == PlayerWeapons.Step.THROWING:
+		_stand_for_aim(wish, delta)
+	elif wish.length() > 0.1 and speed > 0.0:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-10.0 * delta))
 	if is_on_floor():
 		var wants_jump := input.jump and not _jump_was_held and not actions.is_busy()
@@ -162,6 +169,17 @@ func _move_on_land(delta: float, depth: float) -> void:
 	else:
 		velocity.y -= movement.gravity * delta
 	_jump_was_held = input.jump
+
+
+## Sideways to the target. The legs go forwards or backwards, whichever turns them less.
+func _stand_for_aim(wish: Vector3, delta: float) -> void:
+	var wanted := camera_rig.yaw - 0.55
+	if wish.length() > 0.1:
+		var ahead := angle_difference(wanted, atan2(-wish.x, -wish.z))
+		var back := angle_difference(wanted, atan2(wish.x, wish.z))
+		animator.is_backing = absf(back) < absf(ahead)
+		wanted += clampf(back if animator.is_backing else ahead, -0.9, 0.9)
+	_facing = lerp_angle(_facing, wanted, 1.0 - exp(-11.0 * delta))
 
 
 ## Lifts the body onto a low ledge in its way, such as a foundation, a threshold or a
@@ -291,5 +309,7 @@ func _refresh_held_item() -> void:
 
 func _on_died(cause: String) -> void:
 	actions.cancel()
+	weapons.cancel()
+	angler.stop()
 	animator.play_death()
 	died.emit(cause)

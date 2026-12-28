@@ -2,10 +2,10 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP }
 
 ## Open while the world goes on. Opening another one of them closes the first.
-const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING]
+const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP]
 
 const MOUSE_SPEED := 0.0024
 
@@ -21,6 +21,8 @@ var _crafting := CraftingPanel.new()
 var _building := BuildPanel.new()
 var _storage := StoragePanel.new()
 var _rest := RestPanel.new()
+var _trap := TrapPanel.new()
+var _map := MapPanel.new()
 var _sleep := SleepShade.new()
 ## The one that is being used, or null while crafting by hand.
 var _station: Station
@@ -51,20 +53,21 @@ func _ready() -> void:
 	_root.add_child(_shade)
 	_root.add_child(_inventory)
 	_root.add_child(_crafting)
-	for panel: Control in [_building, _storage]:
+	for panel: Control in [_building, _storage, _map]:
 		_root.add_child(panel)
-	for panel: Control in [_crafting, _building, _storage, _rest]:
+	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map]:
 		panel.visible = false
 	_building.closed.connect(func() -> void: open(Screen.NONE))
 	_storage.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.closed.connect(func() -> void: open(Screen.NONE))
+	_trap.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.sleep_wanted.connect(func(station: Station) -> void: game.fall_asleep(station))
 	_crafting.backpack_wanted.connect(func() -> void: open(Screen.INVENTORY))
 	_crafting.closed.connect(func() -> void: open(Screen.NONE))
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _slots, _dead, _rest]:
+	for panel: Control in [_pause, _settings, _slots, _dead, _rest, _trap]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
@@ -102,6 +105,8 @@ func open(wanted: Screen) -> void:
 	_building.visible = false
 	_storage.close()
 	_rest.visible = false
+	_trap.visible = false
+	_map.close()
 	_slots.visible = false
 	if _console != null:
 		_console.visible = false
@@ -120,6 +125,10 @@ func open(wanted: Screen) -> void:
 			_storage.open(_station)
 		Screen.RESTING:
 			_rest.open(_station)
+		Screen.TRAP:
+			_trap.open(_station)
+		Screen.MAP:
+			_map.open()
 		Screen.CONSOLE:
 			_console.open()
 		Screen.PAUSE:
@@ -145,6 +154,8 @@ func use_station(station: Station) -> void:
 	_station = station
 	if station.state.definition.comfort > 0.0:
 		open(Screen.RESTING)
+	elif not station.state.definition.catches.is_empty():
+		open(Screen.TRAP)
 	elif station.state.storage != null:
 		Sounds.play_at(&"chest_open", station.global_position)
 		open(Screen.STORAGE)
@@ -163,6 +174,8 @@ func open_building() -> void:
 func _notification(what: int) -> void:
 	# Alt-tabbing away or a phone call must not leave the player to the wolves.
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and (screen in AT_HAND or screen in [Screen.NONE, Screen.ASLEEP]):
+		# Nobody can pause half-way between two places.
+		game.traveller.end("", false)
 		open(Screen.PAUSE)
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
@@ -182,12 +195,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.sleeper.end("You get up")
 			get_viewport().set_input_as_handled()
 		return
+	if game.traveller.is_travelling:
+		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"map"):
+			game.traveller.end("You stop on the way", false)
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause") or (screen != Screen.NONE and event.is_action_pressed(&"ui_cancel")):
 		_go_back()
 	elif _console != null and event.is_action_pressed(&"debug_console") and screen in [Screen.NONE, Screen.CONSOLE]:
 		open(Screen.CONSOLE if screen == Screen.NONE else Screen.NONE)
 	elif event.is_action_pressed(&"inventory") and (screen == Screen.NONE or screen in AT_HAND):
 		open(Screen.NONE if screen == Screen.INVENTORY else Screen.INVENTORY)
+	elif event.is_action_pressed(&"map") and (screen == Screen.NONE or screen in AT_HAND):
+		open(Screen.NONE if screen == Screen.MAP else Screen.MAP)
+	elif event.is_action_pressed(&"mark_place") and screen == Screen.NONE:
+		game.mark_here()
 	elif event.is_action_pressed(&"build_menu") and (screen == Screen.NONE or screen == Screen.BUILDING):
 		if screen == Screen.BUILDING:
 			open(Screen.NONE)
@@ -224,7 +246,7 @@ func _go_back() -> void:
 	match screen:
 		Screen.NONE:
 			open(Screen.PAUSE)
-		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.PAUSE, Screen.CONSOLE:
+		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.PAUSE, Screen.CONSOLE:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.NONE)
 		Screen.SETTINGS, Screen.SLOTS:
@@ -239,7 +261,19 @@ func _on_ready_to_play() -> void:
 	_building.setup(game.player)
 	_storage.setup(game.player, game.stations)
 	_rest.setup(game.player, game.stations, game.sleeper)
+	_trap.setup(game.player, game.stations, game.traps)
+	_map.setup(game)
 	_sleep.setup(game.world.clock)
+	game.journey_ended.connect(func(reason: String) -> void:
+		if screen == Screen.MAP:
+			open(Screen.NONE)
+		_sleep.cover(false, false)
+		if not reason.is_empty():
+			_hud.show_message(reason, 4.0))
+	game.wildlife.person_bitten.connect(func(_kind: SpeciesDefinition, _from: Vector3) -> void:
+		# The sheet covers everything, so it has to go when something bites.
+		if screen == Screen.MAP:
+			open(Screen.NONE))
 	game.player.actions.station_opened.connect(use_station)
 	game.sleeper.began.connect(func() -> void:
 		open(Screen.ASLEEP)

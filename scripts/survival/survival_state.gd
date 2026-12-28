@@ -48,6 +48,14 @@ func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING, felt_c: 
 		rest = clampf(rest + change * step, 0.0, MAXIMUM)
 
 
+func hunger_cost(hours: float, exertion: Exertion) -> float:
+	return rules.hunger_loss_per_hour * _need_factor(exertion) * hours
+
+
+func thirst_cost(hours: float, exertion: Exertion) -> float:
+	return rules.thirst_loss_per_hour * _need_factor(exertion) * hours
+
+
 ## Stamina runs on real time because it follows the player's movements.
 func advance_stamina(seconds: float, exertion: Exertion) -> void:
 	if is_dead or seconds <= 0.0:

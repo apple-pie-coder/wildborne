@@ -8,13 +8,15 @@
 [ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="6"]
 
 [ext_resource type="Script" path="res://scripts/player/player_builder.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/player/player_weapons.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/player/player_angler.gd" id="9"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 resource_local_to_scene = true
 radius = 0.28
 height = 1.76
 
-[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("body_shape", "camera_rig", "animator", "actions", "builder")]
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("body_shape", "camera_rig", "animator", "actions", "builder", "weapons", "angler")]
 collision_layer = 4
 collision_mask = 3
 floor_max_angle = 0.8378
@@ -26,6 +28,8 @@ camera_rig = NodePath("CameraRig")
 animator = NodePath("Visual")
 actions = NodePath("Actions")
 builder = NodePath("Builder")
+weapons = NodePath("Weapons")
+angler = NodePath("Angler")
 
 [node name="Body" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
@@ -56,3 +60,9 @@ script = ExtResource("5")
 
 [node name="Builder" type="Node" parent="."]
 script = ExtResource("7")
+
+[node name="Weapons" type="Node" parent="."]
+script = ExtResource("8")
+
+[node name="Angler" type="Node3D" parent="."]
+script = ExtResource("9")

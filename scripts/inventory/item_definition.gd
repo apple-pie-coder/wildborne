@@ -22,6 +22,18 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 ## Uses before the tool breaks. Zero means it never wears out.
 @export_range(0, 10000) var max_durability: int = 0
 
+@export_group("Weapon")
+## Harm done by a blow, and how far it reaches.
+@export var damage: float = 0.0
+@export var reach_m: float = 1.9
+## Harm and speed of what leaves the hand or the bow. Zero cannot be thrown.
+@export var throw_damage: float = 0.0
+@export var throw_speed: float = 0.0
+## Item id a bow needs for each shot. Empty throws the thing itself.
+@export var shoots: StringName = &""
+## What it looks like on its way, tip upwards. Empty takes the ordinary look.
+@export var flies_as: VisualSource
+
 @export_group("Consumable")
 @export var restores_health: float = 0.0
 @export var restores_hunger: float = 0.0
@@ -71,6 +83,11 @@ func is_consumable() -> bool:
 
 func is_tool() -> bool:
 	return tool_tag != &""
+
+
+## Whether it can hurt an animal, near or from afar.
+func is_weapon() -> bool:
+	return damage > 0.0 or throw_damage > 0.0
 
 
 func is_clothing() -> bool:

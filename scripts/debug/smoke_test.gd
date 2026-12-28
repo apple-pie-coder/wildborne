@@ -59,8 +59,18 @@ func _play(game: Game) -> void:
 	var chest := game.stations.place(load("res://data/stations/chest.tres") as StationDefinition, hut.frame * Vector3(1.0, 0.0, 1.0), 0.0)
 	chest.state.storage.add(Session.catalogue.find(&"boards"), 7)
 	_check(game.buildings.room_at(hut.frame * Vector3(2.4, 0.1, 2.4)).value() > 0.7, "the hut keeps the weather out")
+	var deer := game.wildlife.summon(&"deer", player.global_position + Vector3(14.0, 0.0, 0.0), 3)
+	_check(deer != null and deer.members.size() == 3 and deer.members[0].kind != null, "deer came by")
+	var mark := game.atlas.markers.add(Vector2(player.global_position.x, player.global_position.z), "Smoke", &"home", 2)
+	game.atlas.markers.followed = null
+	game.atlas.survey.begin()
 	await get_tree().create_timer(4.0).timeout
 	await _draw_world(6)
+	var give_up := Time.get_ticks_msec() + 60000
+	while not game.atlas.survey.is_done and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	_check(game.atlas.survey.is_done, "the map was drawn")
+	_check(mark != null, "a place was marked")
 	_check(player.inventory.count_of(&"cord") >= 1, "a cord was made")
 	var picture := OS.get_cmdline_user_args()[-1]
 	if picture.ends_with(".png"):
@@ -75,6 +85,7 @@ func _play(game: Game) -> void:
 		await _draw_world(2)
 		_check(game.player.global_position.distance_to(saved_at) < 1.0, "the player is where they were")
 		_check(game.player.inventory.count_of(&"stick") == 5, "the backpack was kept")
+		_check(game.atlas.markers.all.size() == 1 and game.atlas.markers.all[0].title == "Smoke", "the map kept the mark")
 		_check(game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit), "the fire still burns")
 		_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "the hut still stands")
 		_check(game.stations.all().any(func(station: Station) -> bool:

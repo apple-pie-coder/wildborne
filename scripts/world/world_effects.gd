@@ -7,6 +7,7 @@ const FALL_SECONDS := 1.75
 @export var chips: GPUParticles3D
 @export var leaves: GPUParticles3D
 @export var shards: GPUParticles3D
+@export var blood: GPUParticles3D
 
 
 func show_hit(resource: PlacedResource, towards: Vector3) -> void:
@@ -15,6 +16,11 @@ func show_hit(resource: PlacedResource, towards: Vector3) -> void:
 	side.y = 0.0
 	burst.global_position = resource.focus_point() + side.normalized() * maxf(resource.definition.collider_radius, resource.bulk())
 	burst.restart()
+
+
+func show_wound(at: Vector3) -> void:
+	blood.global_position = at
+	blood.restart()
 
 
 ## The tree tips away from the player, lands and then sinks into the undergrowth.

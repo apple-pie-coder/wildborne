@@ -31,7 +31,15 @@ var _work_icon := TextureRect.new()
 var _work_name := WildTheme.over_world(WildTheme.label("", 20))
 var _work_bar := ProgressBar.new()
 var _build_card := BuildCard.new()
+var _compass := CompassBar.new()
+var _pin_ahead := WayPin.new()
 var _was_told_to_craft: bool = false
+var _aim := AimMark.new()
+var _hurt := ColorRect.new()
+var _hurt_look := ShaderMaterial.new()
+## How red the edges are, and the health seen last.
+var _pain: float = 0.0
+var _last_health: float = -1.0
 
 
 func setup(game: Game) -> void:
@@ -54,10 +62,18 @@ func setup(game: Game) -> void:
 	_refresh_quick_bar()
 	_show_target(null)
 	_pin(UpdateCard.new(UpdateCard.Place.PLAYING), Control.PRESET_TOP_LEFT, Vector2(28, 24))
+	_pin_ahead.setup(_player, _game.atlas.markers)
+	add_child(_pin_ahead)
+	move_child(_pin_ahead, 0)
+	_pin_ahead.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_compass.setup(_player, _game.atlas.markers)
+	_pin(_compass, Control.PRESET_CENTER_TOP, Vector2(0, 20))
 	_build_card.setup(_player)
 	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
 	_player.builder.view_changed.connect(_show_build_card)
 	_show_build_card()
+	add_child(_aim)
+	_aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 
 func _show_build_card() -> void:
@@ -68,6 +84,8 @@ func _show_build_card() -> void:
 func set_quiet(quiet: bool) -> void:
 	_bottom.visible = not quiet
 	_message.visible = not quiet
+	_compass.visible = not quiet and Settings.read(&"show_compass")
+	_pin_ahead.visible = _compass.visible
 	_show_build_card()
 	_prompt.visible = not quiet and _player.actions.target != null
 
@@ -100,6 +118,8 @@ func _process(_delta: float) -> void:
 	_needs[&"warmth"].set_value(body.warmth / 100.0)
 	_needs[&"rest"].set_value(body.rest / 100.0)
 	_show_work()
+	_show_pain(body)
+	_show_aim()
 	_stamina.value = body.stamina
 	var tired := body.stamina < 99.0
 	_stamina.modulate.a = move_toward(_stamina.modulate.a, 1.0 if tired else 0.0, 0.06)
@@ -116,7 +136,31 @@ func _process(_delta: float) -> void:
 				_show_held_name()
 
 
+## Slow losses such as hunger show on the gauge only. A wound shows at once.
+func _show_pain(body: SurvivalState) -> void:
+	if _last_health >= 0.0 and body.health < _last_health - 1.5:
+		_pain = clampf(_pain + (_last_health - body.health) / 22.0, 0.35, 1.0)
+	_last_health = body.health
+	_pain = move_toward(_pain, 0.0, get_process_delta_time() * 0.7)
+	_hurt.visible = _pain > 0.0
+	_hurt_look.set_shader_parameter(&"strength", _pain * 0.85)
+
+
+func _show_aim() -> void:
+	var is_aiming := _player.weapons.is_aiming() and _bottom.visible
+	if is_aiming != _aim.visible:
+		_aim.visible = is_aiming
+		_show_target(null if is_aiming else _player.actions.target)
+	_aim.tightness = _player.weapons.draw
+
+
 func _build() -> void:
+	_hurt_look.shader = preload("res://shaders/hurt_edge.gdshader")
+	_hurt.material = _hurt_look
+	_hurt.visible = false
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hurt)
+	_hurt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var needs := HBoxContainer.new()
 	needs.add_theme_constant_override("separation", 6)
 	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26))
@@ -163,7 +207,7 @@ func _build() -> void:
 	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, -30))
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.modulate.a = 0.0
-	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 96))
+	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 112))
 
 
 func _build_prompt() -> void:
@@ -236,7 +280,7 @@ func _hint_at_crafting() -> void:
 
 
 func _show_target(target: ActionTarget) -> void:
-	_prompt.visible = target != null
+	_prompt.visible = target != null and not _aim.visible
 	if target == null:
 		return
 	_prompt_key.text = InputActions.prompt(&"interact", _uses_gamepad)

@@ -294,6 +294,50 @@ func surface_below(point: Vector3) -> float:
 	return best
 
 
+## Whether a body as wide as `radius` is stopped by a wall, a closed door or the edge of a
+## floor on its way between two points of the grid. For animals, which have no colliders.
+func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
+	const STEP_UP := 0.5
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var low := BuildingGrid.cell_at(from.min(to) - Vector3.ONE * radius)
+	var high := BuildingGrid.cell_at(from.max(to) + Vector3.ONE * radius)
+	for z in range(low.y, high.y + 2):
+		for x in range(low.x, high.x + 2):
+			for placed: PlacedPart in _columns.get(Vector2i(x, z), []):
+				var part := placed.part
+				if part.layer == BuildingPart.Layer.EDGE:
+					var base := placed.transform().origin.y
+					if base + part.steps_high * BuildingGrid.STEP < from.y + 0.25 or base > from.y + tall + STEP_UP:
+						continue
+					var ends := BuildingGrid.ends(placed.at)
+					var left := Vector2(ends[0].x, ends[0].z) * BuildingGrid.CELL
+					var right := Vector2(ends[1].x, ends[1].z) * BuildingGrid.CELL
+					if part.has_opening and not _is_shut(placed):
+						# The jambs still stand on both sides of the way through.
+						var middle := (left + right) * 0.5
+						var way := (right - left).normalized() * 0.5
+						if _comes_near(a, b, left, middle - way, radius * 0.6) or _comes_near(a, b, middle + way, right, radius * 0.6):
+							return true
+					elif _comes_near(a, b, left, right, radius):
+						return true
+				elif part.layer == BuildingPart.Layer.FLOOR or part.is_slope:
+					var top := placed.at.y * BuildingGrid.STEP
+					if top > from.y + STEP_UP and top < from.y + tall and BuildingGrid.cell_at(to) == Vector2i(x, z) and part.layer == BuildingPart.Layer.FLOOR:
+						return true
+	return false
+
+
+func _is_shut(doorway: PlacedPart) -> bool:
+	var door := find(BuildingPart.Layer.DOOR, doorway.at)
+	return door != null and not door.is_open
+
+
+static func _comes_near(a: Vector2, b: Vector2, c: Vector2, d: Vector2, gap: float) -> bool:
+	var points := Geometry2D.get_closest_points_between_segments(a, b, c, d)
+	return points[0].distance_squared_to(points[1]) < gap * gap
+
+
 ## Radius around the frame that holds every part.
 func radius() -> float:
 	var most := 0.0

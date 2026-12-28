@@ -40,6 +40,12 @@ extends Resource
 ## Both needs must be above this for wounds to heal.
 @export_range(0.0, 100.0) var healing_threshold: float = 50.0
 
+@export_group("Animals")
+## How hard bites and blows of animals hit.
+@export var bite_factor: float = 1.0
+## Days from the start on which hunters leave the player alone.
+@export var quiet_days: int = 1
+
 @export_group("Stamina, per real second")
 @export var sprint_cost: float = 9.0
 @export var swim_cost: float = 3.5

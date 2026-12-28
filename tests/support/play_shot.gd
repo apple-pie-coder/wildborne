@@ -109,10 +109,17 @@ func _frames(count: int) -> void:
 
 ## After the clock jumped: the light the sky throws back is renewed over several drawn frames.
 func _renew_sky() -> void:
+	# The sky alone is enough for that, and drawn in a moment.
+	_game.world.visible = false
+	for near: Node3D in [_player, _game.wildlife, _game.buildings, _game.stations]:
+		near.visible = false
 	get_viewport().disable_3d = false
 	for i in 14:
 		await RenderingServer.frame_post_draw
 	get_viewport().disable_3d = true
+	_game.world.visible = true
+	for near: Node3D in [_player, _game.wildlife, _game.buildings, _game.stations]:
+		near.visible = true
 
 
 func _snap(title: String) -> void:
@@ -122,6 +129,13 @@ func _snap(title: String) -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().disable_3d = true
 	get_viewport().get_texture().get_image().save_jpg(_folder.path_join(title + ".jpg"), 0.9)
+
+
+## Only the interface, for screens that cover the world. Much faster.
+func _snap_flat(title: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [_folder, title], 0.92)
+	print("%d ms: %s" % [Time.get_ticks_msec(), title])
 
 
 func _nearest(kind: StringName) -> PlacedResource:
@@ -436,6 +450,22 @@ func _scene_menu() -> void:
 
 
 ## The largest interface size with every place in the queue taken and a tool missing.
+func _scene_credits() -> void:
+	var menu := (load(Session.MENU_SCENE) as PackedScene).instantiate() as MainMenu
+	get_tree().root.add_child(menu)
+	await _frames(3)
+	menu._open_credits()
+	await _frames(4)
+	await _snap_flat("credits_top")
+	menu._credits._text.scroll_to_line(400)
+	await _frames(3)
+	await _snap_flat("credits_far")
+	get_window().size = Vector2i(800, 600)
+	await _frames(4)
+	await _snap_flat("credits_small")
+	menu.queue_free()
+
+
 func _scene_full() -> void:
 	await _start()
 	get_window().content_scale_factor = 1.4
@@ -750,3 +780,412 @@ func _scene_ground() -> void:
 	_player.camera_rig.pitch = -0.4
 	await _frames(8)
 	await _snap("blocked")
+
+
+# ---- milestone 5
+
+
+## In open country near the start, looking at flat ground with room for animals.
+func _on_the_heath(hour: String = "9:30") -> void:
+	await _start()
+	_game.world.clock.advance_minutes(fposmod(hour.split(":")[0].to_int() * 60 + hour.split(":")[1].to_int() - _game.world.clock.hour() * 60.0, 1440.0))
+	_game.sleeper.is_asleep = false
+	# Flat and open, on the island of the seed that all pictures use.
+	var spot := Vector2(194.0943, 34.2543)
+	_player.place_at(Vector3(spot.x, _game.world.height_at(spot.x, spot.y) + 0.1, spot.y), 0.6)
+	_player.camera_rig.yaw = 0.6
+	_player.camera_rig.pitch = -0.1
+	_game.world.focus_on(_player.global_position)
+	_game.wildlife.start_afresh()
+	await _frames(10)
+	for herd in _game.wildlife.herds.duplicate():
+		_game.wildlife._hide(herd)
+	_game.wildlife._look_wait = 1e9
+	await _renew_sky()
+
+
+func _bring(id: StringName, ahead: float, side: float, size: int, turn: float = 1.2) -> Array[Animal]:
+	var at := _player.global_position + Basis(Vector3.UP, _player.camera_rig.yaw) * Vector3(side, 0.0, -ahead)
+	var herd := _game.wildlife.summon(id, at, size)
+	var i := 0
+	for animal in herd.members:
+		animal._yaw = _player.camera_rig.yaw + turn + sin(i * 2.7) * 0.8
+		i += 1
+	return herd.members
+
+
+func _take_only(id: StringName, more: Dictionary = {}) -> void:
+	for slot in _player.inventory.size():
+		_player.inventory.take(slot)
+	_player.inventory.add(Session.catalogue.find(id), 1)
+	for other: StringName in more:
+		_player.inventory.add(Session.catalogue.find(other), more[other])
+	_player.select_slot(0)
+	await _frames(6)
+
+
+func _scene_deer() -> void:
+	await _on_the_heath("8:00")
+	_game.wildlife.presence.is_dead = true
+	_bring(&"deer", 13.0, 1.5, 4)
+	await _frames(16)
+	await _snap("deer")
+
+
+func _scene_boars() -> void:
+	await _on_the_heath("18:00")
+	_bring(&"boar", 8.0, 0.8, 3, 0.6)
+	await _frames(14)
+	await _snap("boars")
+
+
+func _scene_bow() -> void:
+	await _on_the_heath("9:30")
+	await _take_only(&"bow", {&"arrow": 12})
+	var deer := _bring(&"deer", 17.0, 0.5, 2)
+	_player.input.crouch_pressed = false
+	_player.camera_rig.pitch = -0.04
+	await _snap("bow_carry")
+	_player.input.use_held = true
+	await _frames(16)
+	await _snap("bow_aim")
+	# The same from the side.
+	var camera := _side_camera(Vector3(2.0, 1.5, -0.9))
+	await _snap("bow_side")
+	camera.queue_free()
+	_player.camera_rig.camera.current = true
+	_player.input.use_held = false
+	await _frames(3)
+	await _snap("bow_shot")
+	print("arrows left ", _player.inventory.count_of(&"arrow"), " deer ", deer.size())
+
+
+func _side_camera(offset: Vector3) -> Camera3D:
+	var camera := Camera3D.new()
+	_game.add_child(camera)
+	var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
+	camera.fov = 50.0
+	camera.global_position = _player.global_position + turn * offset
+	camera.look_at(_player.global_position + Vector3.UP * 1.15)
+	camera.current = true
+	return camera
+
+
+## A look from close by, along the way the player faces.
+func _look_at(at: Vector3, offset: Vector3) -> Camera3D:
+	var camera := Camera3D.new()
+	_game.add_child(camera)
+	camera.fov = 45.0
+	camera.global_position = at + Basis(Vector3.UP, _player.camera_rig.yaw) * offset
+	camera.look_at(at)
+	camera.current = true
+	return camera
+
+
+## Animals and traps from close by, with the player out of the picture.
+func _scene_close() -> void:
+	await _on_the_heath("9:30")
+	await _take_only(&"stone_knife")
+	_game.wildlife.presence.is_dead = true
+	var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
+	var ground := func(side: float, ahead: float) -> Vector3:
+		var at := _player.global_position + turn * Vector3(side, 0.0, -ahead)
+		at.y = _game.world.height_at(at.x, at.z)
+		return at
+	var at: Vector3 = ground.call(9.0, 9.0)
+	var snare := _game.stations.place(load("res://data/stations/snare.tres") as StationDefinition, at, 0.4)
+	_game.traps._catch(snare, &"hare", RandomNumberGenerator.new())
+	await _close("close_snare", at, Vector3(0.5, 1.0, 1.7))
+	at = ground.call(6.2, 8.8)
+	var trails := _game.wildlife.trails
+	for kind in 3:
+		for i in 7:
+			trails.add(kind, ground.call(5.6 + kind * 0.55 + (0.09 if i % 2 == 0 else -0.09), 7.8 + i * 0.42), _player.camera_rig.yaw, [0.085, 0.115, 0.16][kind])
+	for i in 5:
+		trails.bleed(ground.call(7.4 + sin(i * 2.0) * 0.15, 7.9 + i * 0.5), 0.3 + 0.12 * i)
+	await _close("close_tracks", at + turn * Vector3(0.2, 0, 0), Vector3(0.0, 2.6, 2.2))
+	trails.set_attention(1.0)
+	await _close("close_tracks_crouched", at + turn * Vector3(0.2, 0, 0), Vector3(0.0, 1.9, 4.4))
+	trails.set_attention(0.0)
+	var deer := _bring(&"deer", 14.0, 0.0, 1)[0]
+	deer.arrows.append(&"arrow")
+	deer.die(true)
+	await _frames(26)
+	await _close("close_carcass", deer.global_position + Vector3.UP * 0.2, Vector3(1.6, 1.3, 2.6))
+	var boar := _bring(&"boar", 9.0, -5.0, 1, 1.9)[0]
+	await _frames(4)
+	await _close("close_boar", boar.global_position + Vector3.UP * 0.35, Vector3(0.6, 0.9, 3.0))
+
+
+func _scene_wolf_close() -> void:
+	await _on_the_heath("21:30")
+	await _take_only(&"torch")
+	_game.wildlife.presence.is_dead = true
+	var wolf := _bring(&"wolf", 5.0, 0.8, 2, 2.4)[0]
+	await _frames(4)
+	await _close("close_wolf", wolf.global_position + Vector3.UP * 0.4, Vector3(1.0, 0.9, 3.0))
+
+
+func _close(title: String, at: Vector3, offset: Vector3) -> void:
+	var camera := _look_at(at, offset)
+	await _snap(title)
+	camera.queue_free()
+	_player.camera_rig.camera.current = true
+
+
+func _scene_spear() -> void:
+	await _on_the_heath("9:30")
+	await _take_only(&"spear")
+	var camera := _side_camera(Vector3(2.4, 1.5, -1.2))
+	await _snap("spear_carry")
+	_player.input.use_held = true
+	await _frames(12)
+	await _snap("spear_aim")
+	_player.input.use_held = false
+	await _frames(2)
+	await _snap("spear_throw")
+	await _frames(12)
+	await _take_only(&"spear")
+	_player.input.use_held = true
+	await _frames(1)
+	_player.input.use_held = false
+	await _frames(3)
+	await _snap("spear_thrust")
+	camera.queue_free()
+
+
+func _scene_fishing() -> void:
+	await _start()
+	var sampler := _game.world.sampler
+	var from := sampler.spawn_point
+	var way := (sampler.lake_centre - Vector2(from.x, from.z)).normalized()
+	var spot := Vector2(from.x, from.z)
+	while _game.world.water_depth(spot.x + way.x * 1.2, spot.y + way.y * 1.2) < 0.05:
+		spot += way * 0.5
+	_player.place_at(Vector3(spot.x, _game.world.height_at(spot.x, spot.y) + 0.1, spot.y), atan2(-way.x, -way.y))
+	_player.camera_rig.yaw = atan2(-way.x, -way.y) + 0.25
+	_player.camera_rig.pitch = -0.2
+	_game.world.focus_on(_player.global_position)
+	await _take_only(&"fishing_rod")
+	await _renew_sky()
+	_player.input.use_held = true
+	await _frames(5)
+	_player.input.use_held = false
+	var camera := _side_camera(Vector3(2.6, 1.7, -1.2))
+	await _snap("fish_cast")
+	camera.queue_free()
+	_player.camera_rig.camera.current = true
+	await _frames(30)
+	var float_at := _player.angler.float_at
+	print("float ", float_at - _player.global_position)
+	camera = _look_at(float_at, Vector3(1.6, 1.1, 3.0))
+	await _snap("fish_wait")
+	camera.queue_free()
+	_player.camera_rig.camera.current = true
+	_player.angler._wait = 0.0
+	await _frames(4)
+	_player.input.use_held = true
+	await _frames(6)
+	_player.input.use_held = false
+	await _snap("fish_catch")
+	await _frames(20)
+	print("fish ", _player.inventory.count_of(&"raw_fish"))
+
+
+func _scene_wolves() -> void:
+	await _on_the_heath("22:30")
+	await _take_only(&"torch")
+	_game.wildlife.presence.is_spared = false
+	_bring(&"wolf", 9.0, 0.5, 3, PI * 0.9)
+	await _frames(12)
+	await _snap("wolves")
+
+
+func _scene_carcass() -> void:
+	await _on_the_heath("10:00")
+	await _take_only(&"stone_knife")
+	var deer := _bring(&"deer", 2.0, 0.3, 1)
+	var animal := deer[0]
+	animal.arrows.append(&"arrow")
+	animal.die(true)
+	await _frames(24)
+	await _snap("carcass")
+	_player.input.interact_held = true
+	await _frames(6)
+	await _snap("butcher")
+	_player.input.interact_held = false
+
+
+func _scene_tracks() -> void:
+	await _on_the_heath("9:30")
+	var trails := _game.wildlife.trails
+	var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
+	for kind in 3:
+		for i in 14:
+			var at := _player.global_position + turn * Vector3(-1.2 + kind * 1.1 + (0.09 if i % 2 == 0 else -0.09), 0.0, -0.6 - i * 0.42)
+			trails.add(kind, at, _player.camera_rig.yaw, [0.085, 0.115, 0.16][kind])
+	for i in 9:
+		trails.bleed(_player.global_position + turn * Vector3(2.0 + sin(i * 2.0) * 0.2, 0.0, -0.8 - i * 0.55), 0.3 + 0.07 * i)
+	_player.camera_rig.pitch = -0.6
+	await _frames(4)
+	await _snap("tracks")
+
+
+func _scene_traps() -> void:
+	await _on_the_heath("9:30")
+	var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
+	var at := _player.global_position + turn * Vector3(0.6, 0.0, -2.0)
+	at.y = _game.world.height_at(at.x, at.z)
+	var snare := _game.stations.place(load("res://data/stations/snare.tres") as StationDefinition, at, 0.4)
+	at += turn * Vector3(-1.5, 0.0, 0.2)
+	at.y = _game.world.height_at(at.x, at.z)
+	_game.stations.place(load("res://data/stations/basket_trap.tres") as StationDefinition, at, 0.4).state.output.add(Session.catalogue.find(&"raw_fish"), 2)
+	_player.camera_rig.pitch = -0.45
+	_player.actions.station_opened.emit(snare)
+	await _frames(4)
+	await _snap("trap_screen")
+	_ui.open(GameUI.Screen.NONE)
+	_game.traps._catch(snare, &"hare", RandomNumberGenerator.new())
+	await _frames(4)
+	await _snap("traps")
+
+
+func _mark_some() -> void:
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for entry: Array in [["Home by the lake", &"home", 0, Vector2(30, -60)], ["Good fishing", &"fish", 3, Vector2(-170, 90)], ["Deer on the heath", &"game", 2, Vector2(260, 190)],
+			["Flint", &"stone", 5, Vector2(-90, -240)], ["Wolves!", &"danger", 1, Vector2(420, -150)]]:
+		_game.atlas.markers.add(here + entry[3], entry[0], entry[1], entry[2])
+
+
+func _map_ready() -> void:
+	_game.atlas.survey.begin()
+	while not _game.atlas.survey.is_done:
+		await get_tree().process_frame
+
+
+func _scene_map() -> void:
+	await _start()
+	await _map_ready()
+	var began := Time.get_ticks_msec()
+	_ui.open(GameUI.Screen.MAP)
+	await _frames(3)
+	print("map opened in %d ms" % (Time.get_ticks_msec() - began))
+	await _snap_flat("map_new")
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for step in 40:
+		_game.atlas.explored.reveal(here + Vector2(sin(step * 0.31) * 260.0 + step * 14.0, step * -26.0 + 300.0), 190.0)
+	_mark_some()
+	_ui._map._refresh()
+	await _frames(3)
+	await _snap_flat("map_list")
+	_game.atlas.markers.followed = _game.atlas.markers.all[2]
+	_ui._map.choose(_game.atlas.markers.all[2])
+	await _frames(8)
+	await _snap_flat("map_card")
+	_ui._map.view.zoom(5.0)
+	await _frames(3)
+	await _snap_flat("map_far")
+	_ui._map.view.zoom(0.08)
+	await _frames(3)
+	await _snap_flat("map_near")
+	_game.atlas.explored.reveal(Vector2.ZERO, 9000.0)
+	_ui._map.choose(null)
+	_ui._map.view.zoom(100.0)
+	await _frames(3)
+	await _snap_flat("map_all")
+	_ui.open(GameUI.Screen.NONE)
+
+
+## The same with a journey going on, a name being typed, and in a narrow window.
+func _scene_map_more() -> void:
+	await _start()
+	await _map_ready()
+	_game.atlas.explored.reveal(Vector2.ZERO, 2600.0)
+	_mark_some()
+	_ui.open(GameUI.Screen.MAP)
+	_ui._map._mark(Vector2(_player.global_position.x + 330.0, _player.global_position.z + 40.0))
+	await _frames(4)
+	await _snap_flat("map_more_typing")
+	_player.survival.thirst = 22.0
+	_ui._map.choose(_game.atlas.markers.all[4])
+	await _frames(4)
+	await _snap_flat("map_more_thirsty")
+	_player.survival.thirst = 90.0
+	var wide := get_window().size
+	get_window().size = Vector2i(900, 900)
+	await _frames(6)
+	await _snap_flat("map_more_narrow")
+	get_window().size = wide
+	await _frames(4)
+	_ui._map._set_out()
+	await _frames(24)
+	await _snap_flat("map_more_journey")
+
+
+## The old small world of version 0.1.
+func _scene_map_valley() -> void:
+	Session.generator = 1
+	await _start()
+	await _map_ready()
+	_game.atlas.explored.reveal(Vector2(20, 20), 150.0)
+	_game.atlas.markers.add(Vector2(60, -40), "Old camp", &"fire", 1)
+	_ui.open(GameUI.Screen.MAP)
+	await _frames(4)
+	await _snap_flat("map_valley_new")
+	_ui._map.choose(_game.atlas.markers.all[0])
+	_ui._map.view.zoom(10.0)
+	await _frames(4)
+	await _snap_flat("map_valley_all")
+	_ui.open(GameUI.Screen.NONE)
+
+
+## The map as the player sees it, with the world behind it.
+func _scene_map_play() -> void:
+	await _start()
+	await _map_ready()
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for step in 60:
+		_game.atlas.explored.reveal(here + Vector2(sin(step * 0.31) * 300.0 + step * 12.0, step * -26.0 + 500.0), 210.0)
+	_mark_some()
+	_game.atlas.markers.followed = _game.atlas.markers.all[2]
+	_ui.open(GameUI.Screen.MAP)
+	_ui._map.choose(_game.atlas.markers.all[2])
+	_ui._map.view.zoom(1.3)
+	await _frames(6)
+	await _snap("map_play")
+
+
+func _scene_compass() -> void:
+	await _start()
+	if _game.atlas.markers.all.is_empty():
+		_mark_some()
+	_game.atlas.markers.followed = _game.atlas.markers.all[0]
+	var away := _game.atlas.markers.all[0].at - Vector2(_player.global_position.x, _player.global_position.z)
+	_player.camera_rig.yaw = atan2(-away.x, -away.y) + 0.25
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	_ui._hud.show_message("Marker 6 is on your map", 30.0)
+	await _frames(6)
+	await _snap("compass")
+	_player.camera_rig.yaw += 2.0
+	await _frames(6)
+	await _snap("compass_behind")
+
+
+func _scene_bitten() -> void:
+	await _on_the_heath("20:30")
+	_game.wildlife.presence.is_spared = false
+	await _take_only(&"spear")
+	var wolves := _bring(&"wolf", 2.3, 0.3, 2, PI)
+	for wolf in wolves:
+		wolf.facts.hunger = 1.0
+		wolf.facts.alarm = 1.0
+		wolf.hunts_person = true
+		wolf._enter(AnimalMind.State.ATTACK)
+	var health := _player.survival.health
+	for i in 60:
+		await _frames(1)
+		if _player.survival.health < health:
+			break
+	await _snap("bitten")
+

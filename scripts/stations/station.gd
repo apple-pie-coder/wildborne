@@ -28,6 +28,7 @@ func setup(p_state: StationState) -> void:
 	if state.definition.busy_visual != null:
 		_load = MeshInstance3D.new()
 		_load.mesh = state.definition.busy_visual.get_matt_mesh()
+		_load.transform = state.definition.busy_visual.local_transform()
 		_load.visibility_range_end = SEEN_TO
 		add_child(_load)
 		state.changed.connect(_show_load)
@@ -55,7 +56,14 @@ func heat_at(at: Vector3) -> float:
 
 ## What the player can do with it.
 func verb() -> String:
+	if has_catch():
+		return "Take the catch"
 	return "Tend" if state.is_lit else state.definition.verb
+
+
+## Something is caught in it.
+func has_catch() -> bool:
+	return not state.definition.catches.is_empty() and not state.output.is_empty()
 
 
 func focus_point() -> Vector3:

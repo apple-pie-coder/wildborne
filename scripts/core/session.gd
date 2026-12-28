@@ -27,6 +27,8 @@ func _ready() -> void:
 	recipes = RecipeBook.load_default(catalogue)
 	if OS.get_cmdline_user_args().has(SmokeTest.FLAG):
 		add_child(SmokeTest.new())
+	elif UpdateProbe.is_wanted():
+		add_child(UpdateProbe.new())
 
 
 func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String) -> void:

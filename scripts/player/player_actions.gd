@@ -16,6 +16,7 @@ signal tool_broke(item: ItemDefinition)
 signal station_opened(station: Station)
 signal station_placed(station: Station)
 signal door_used(door: PlacedPart, at: Vector3)
+signal carcass_cut(carcass: Animal, is_done: bool)
 
 const REACH := 2.5
 const LOOK_INTERVAL := 0.08
@@ -30,6 +31,7 @@ var target: ActionTarget
 var pickups: PickupField
 var stations: StationField
 var buildings: BuildingField
+var wildlife: Wildlife
 
 var _player: Player
 var _look_wait: float = 0.0
@@ -101,7 +103,10 @@ func start(on: ActionTarget) -> bool:
 		# Coming past with the button held down does not open anything.
 		if not _interact_was_held:
 			_player.face_towards(on.point)
-			station_opened.emit(on.station)
+			if on.station.has_catch():
+				_empty_trap(on.station)
+			else:
+				station_opened.emit(on.station)
 		return not _interact_was_held
 	if on.kind == ActionTarget.Kind.DOOR:
 		return not _interact_was_held and _use_door(on)
@@ -125,6 +130,8 @@ func start(on: ActionTarget) -> bool:
 				return false
 			_current_slot = take_in_hand(check["slot"])
 			clip = definition.animation
+		ActionTarget.Kind.CARCASS:
+			_current_slot = take_in_hand(ButcherRules.check(on.carcass.kind, _player.inventory, _player.held_slot)["slot"])
 	_player.face_towards(on.point)
 	_player.animator.play_action(clip)
 	return true
@@ -192,8 +199,13 @@ func _use_held_item(is_new_press: bool) -> void:
 	elif stack.item.tool_tag == PlayerBuilder.TOOL:
 		# Building has its own rules.
 		return
+	elif PlayerWeapons.handles(stack.item) or PlayerAngler.handles(stack.item):
+		# So have aiming and fishing.
+		return
 	elif stack.item.is_tool() and stack.item.light_range <= 0.0:
-		if target != null and target.kind == ActionTarget.Kind.RESOURCE and target.resource.definition.required_tool == stack.item.tool_tag:
+		if stack.item.damage > 0.0 and is_new_press and _player.weapons.animal_ahead(stack.item.reach_m) != null and _player.survival.spend_stamina(EMPTY_SWING_COST):
+			_swing_at_animal(stack.item)
+		elif target != null and target.kind == ActionTarget.Kind.RESOURCE and target.resource.definition.required_tool == stack.item.tool_tag:
 			start(target)
 		elif is_new_press and _player.survival.spend_stamina(EMPTY_SWING_COST):
 			_current = null
@@ -202,6 +214,18 @@ func _use_held_item(is_new_press: bool) -> void:
 			_effect = Callable()
 			_player.animator.play_action(&"chop")
 			swung.emit()
+
+
+## The blow lands with the animation, on whatever stands there then.
+func _swing_at_animal(item: ItemDefinition) -> void:
+	_current = null
+	_using = null
+	_placing = null
+	var slot := _player.held_slot
+	_effect = func() -> void: _player.weapons.strike(item, slot)
+	_player.face_towards(_player.weapons.animal_ahead(item.reach_m).global_position)
+	_player.animator.play_action(&"chop")
+	swung.emit()
 
 
 ## Moves a tool from the pack to the quick bar when it is needed.
@@ -236,6 +260,8 @@ func _on_action_hit() -> void:
 				_finish_pickup(_current.pickup)
 			ActionTarget.Kind.RESOURCE:
 				_work_on(_current.resource)
+			ActionTarget.Kind.CARCASS:
+				_cut_up(_current.carcass)
 	_current = null
 	_look_wait = 0.0
 
@@ -284,6 +310,16 @@ func _fill(result: ItemDefinition) -> void:
 			return
 
 
+func _empty_trap(trap: Station) -> void:
+	var taken := trap.state.collect(_player.inventory)
+	for item in taken:
+		collected.emit(item, taken[item])
+	if not taken.is_empty():
+		picked_up.emit()
+	if trap.has_catch():
+		notified.emit("Your pack is full")
+
+
 func _finish_pickup(pickup: ItemPickup) -> void:
 	if not is_instance_valid(pickup) or pickup.is_queued_for_deletion():
 		return
@@ -324,6 +360,24 @@ func _work_on(resource: PlacedResource) -> void:
 		_give(item, given[item], resource.transform.origin)
 
 
+func _cut_up(carcass: Animal) -> void:
+	if not is_instance_valid(carcass) or carcass.is_queued_for_deletion():
+		return
+	var check := ButcherRules.check(carcass.kind, _player.inventory, _current_slot)
+	if not check["allowed"]:
+		return
+	if check["slot"] != Inventory.NO_SLOT:
+		var tool_item := _player.inventory.stack_at(check["slot"]).item
+		if _player.inventory.wear(check["slot"], 1):
+			tool_broke.emit(tool_item)
+			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
+	var at := carcass.global_position
+	var given := wildlife.butcher(carcass, check["power"])
+	carcass_cut.emit(carcass, carcass.is_queued_for_deletion())
+	for item in given:
+		_give(item, given[item], at)
+
+
 ## Into the pack, or onto the ground when there is no room. Nothing gets lost.
 func give(item: ItemDefinition, amount: int, durability: int = -1) -> void:
 	_give(item, amount, _player.global_position + Vector3(0.0, 0.0, 0.7).rotated(Vector3.UP, _player.facing()), durability)
@@ -360,6 +414,12 @@ func _find_target() -> ActionTarget:
 			best.point = pickup.global_position
 			best.verb = "Take"
 			best.title = pickup.stack.item.display_name + (" ×%d" % pickup.stack.count if pickup.stack.count > 1 else "")
+	for carcass in wildlife.carcasses_near(_player.global_position, REACH):
+		var point := carcass.global_position + Vector3.UP * carcass.kind.height_m * 0.25
+		var score := _score(point)
+		if score < best_score:
+			best_score = score
+			best = _describe_carcass(carcass, point)
 	for station in stations.near(_player.global_position, REACH):
 		var point := station.focus_point()
 		var score := _score(point)
@@ -413,6 +473,20 @@ func _describe(resource: PlacedResource) -> ActionTarget:
 	found.allowed = check["allowed"]
 	found.reason = check["reason"]
 	found.progress = _player.world.changes.progress.get(resource.id, 0.0) / definition.work
+	return found
+
+
+func _describe_carcass(carcass: Animal, point: Vector3) -> ActionTarget:
+	var check := ButcherRules.check(carcass.kind, _player.inventory, _player.held_slot)
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.CARCASS
+	found.carcass = carcass
+	found.point = point
+	found.title = carcass.kind.display_name
+	found.verb = "Cut up" if carcass.kind.butcher_work > 0.0 else "Take"
+	found.allowed = check["allowed"]
+	found.reason = check["reason"]
+	found.progress = clampf(carcass.work_done / maxf(carcass.kind.butcher_work, 0.01), 0.0, 1.0)
 	return found
 
 

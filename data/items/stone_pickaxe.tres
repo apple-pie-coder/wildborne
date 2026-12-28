@@ -23,3 +23,4 @@ visual = SubResource("r1")
 tool_tag = &"pickaxe"
 tool_power = 1.0
 max_durability = 90
+damage = 15.0

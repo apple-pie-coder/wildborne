@@ -1,0 +1,53 @@
+# Publishes the game when a push to main brings a version number that is not out yet:
+# runs every test, exports for Linux, Windows and macOS, plays the Linux build, and only
+# then puts everything on the releases page. Downloaded games find it there by themselves.
+# A push that leaves the version in project.godot alone publishes nothing.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look whether this version is out already
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's|^config/version="\(.*\)"|\1|p' project.godot)"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then echo "Version $version is out already"; echo "is_new=false" >>"$GITHUB_OUTPUT"
+          else echo "Version $version is new"; echo "is_new=true" >>"$GITHUB_OUTPUT"; fi
+      - name: Fetch Godot
+        if: steps.version.outputs.is_new == 'true'
+        run: |
+          docker build -t wildborne-dev tools/docker
+          tools/get_templates.sh
+      - name: Import
+        if: steps.version.outputs.is_new == 'true'
+        run: sudo tools/wb import
+      - name: Test
+        if: steps.version.outputs.is_new == 'true'
+        run: sudo WB_LIMIT=300 tools/test.sh
+      - name: Export and play the Linux build
+        if: steps.version.outputs.is_new == 'true'
+        run: sudo tools/export.sh
+      - name: Pack
+        if: steps.version.outputs.is_new == 'true'
+        run: sudo tools/release.sh "$(git log -1 --format=%s)"
+      - name: Publish
+        if: steps.version.outputs.is_new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gh release create "v$version" builds/release/* --target "$GITHUB_SHA" --title "Wildborne $version" --notes-file docs/RELEASE_NOTES.md

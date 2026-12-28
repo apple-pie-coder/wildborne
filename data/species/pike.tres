@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/animals/pike.glb" id="m0"]
+[ext_resource type="Resource" path="res://data/items/raw_fish.tres" id="raw_fish"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_fish")
+minimum = 2
+maximum = 3
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"pike"
+display_name = "Pike"
+models = Array[PackedScene]([ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0")])
+medium = 2
+length_m = 0.75
+height_m = 0.18
+radius_m = 0.1
+health = 14.0
+walk_speed = 0.3
+trot_speed = 0.7
+run_speed = 3.6
+turn_speed = 1.8
+stamina = 6.0
+clip_speeds = Dictionary[StringName, float]({})
+sight_m = 9.0
+view_degrees = 300.0
+hearing = 0.4
+smell_m = 0.0
+night_sight = 0.5
+activity = PackedFloat32Array(0.4, 0.8, 1.0, 0.7, 0.5, 0.6, 1.0, 0.6)
+density_on_water = 230.0
+births_per_year = 2.0
+birth_seasons = Vector4(3.4, 0.6, 0.0, 0.0)
+deaths_per_year = 0.5
+roams = 0.06
+track = 3
+butcher_work = 0.0
