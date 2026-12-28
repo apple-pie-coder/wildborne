@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mallet"
+group = 0
+ingredients = Dictionary[StringName, int]({&"log": 1, &"stick": 1, &"cord": 1})
+results = Dictionary[StringName, int]({&"mallet": 1})
+minutes = 15.0
+order = 6
+tool = &"axe"

@@ -19,6 +19,29 @@ const VIEWS: Dictionary[String, Array] = {
 	"roasted_root": ["roasted_root", Vector3(34, 20, 8), 1.1], "nettle_leaves": ["nettle_leaves", Vector3(50, 10, 28), 1.04],
 	"reed_hat": ["reed_hat", Vector3(26, 0, 0), 1.06], "pack_basket": ["pack_basket", Vector3(16, 30, 0), 1.12],
 	"reed_cape": ["ReedCape", Vector3(4, 205, 0), 1.08],
+	"boards": ["board_stack", Vector3(26, 38, 0), 1.06], "cut_stone": ["cut_stone", Vector3(24, 34, 0), 1.12],
+	"mallet": ["mallet", Vector3(38, 90, 0), 1.06], "dried_berries": ["dried_berries", Vector3(34, 20, 0), 1.15],
+	"dried_nettles": ["dried_nettles", Vector3(44, 10, 24), 1.06], "nettle_tea": ["nettle_tea", Vector3(42, 0, 0), 1.12],
+	"workbench": ["workbench", Vector3(24, 32, 0), 1.06], "chest": ["chest", Vector3(24, 32, 0), 1.08],
+	"storage_basket": ["storage_basket", Vector3(24, 20, 0), 1.12], "drying_rack": ["drying_rack", Vector3(18, 34, 0), 1.06],
+	"reed_mat": ["reed_mat", Vector3(38, 50, 0), 1.06], "bed": ["bed", Vector3(28, 48, 0), 1.06],
+	"part_foundation": ["foundation", Vector3(26, 35, 0), 1.06],
+	"part_stone_foundation": ["stone_foundation", Vector3(26, 35, 0), 1.06],
+	"part_floor": ["floor", Vector3(34, 35, 0), 1.06],
+	"part_stairs": ["stairs", Vector3(22, 145, 0), 1.08],
+	"part_wall": ["wall", Vector3(14, 32, 0), 1.08],
+	"part_window_wall": ["window_wall", Vector3(14, 32, 0), 1.08],
+	"part_doorway": ["doorway", Vector3(14, 32, 0), 1.08],
+	"part_door": ["door", Vector3(14, 32, 0), 1.08],
+	"part_half_wall": ["half_wall", Vector3(14, 32, 0), 1.08],
+	"part_gable": ["gable", Vector3(14, 32, 0), 1.08],
+	"part_stone_wall": ["stone_wall", Vector3(14, 32, 0), 1.08],
+	"part_stone_window_wall": ["stone_window_wall", Vector3(14, 32, 0), 1.08],
+	"part_stone_doorway": ["stone_doorway", Vector3(14, 32, 0), 1.08],
+	"part_stone_half_wall": ["stone_half_wall", Vector3(14, 32, 0), 1.08],
+	"part_stone_gable": ["stone_gable", Vector3(14, 32, 0), 1.08],
+	"part_roof": ["roof", Vector3(24, 40, 0), 1.08],
+	"part_fence": ["fence", Vector3(14, 32, 0), 1.08],
 }
 const SIZE := 192
 
@@ -26,7 +49,7 @@ const SIZE := 192
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/characters/survivor.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()
@@ -35,7 +58,7 @@ func _ready() -> void:
 			continue
 		var found: Node
 		for source in sources:
-			found = found if found != null else source.find_child(VIEWS[item][0], true, false)
+			found = found if found != null else source.find_child(VIEWS[item][0], true, false) as MeshInstance3D
 		if found == null:
 			push_error("There is no model called %s" % VIEWS[item][0])
 			continue

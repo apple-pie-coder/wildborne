@@ -7,12 +7,16 @@ extends Node3D
 const BATCHES_PER_STEP := 8
 
 var resources: Array[PlacedResource] = []
+## Where something was built.
+var cover: GroundCover
 
 var _batches: Dictionary[String, ResourceBatch] = {}
 var _near: Dictionary[String, MultiMeshInstance3D] = {}
 var _far: Dictionary[String, MultiMeshInstance3D] = {}
 var _remains: Dictionary[StringName, MeshInstance3D] = {}
 var _depleted: Dictionary[StringName, bool] = {}
+## Depleted or built over.
+var _hidden: Dictionary[StringName, bool] = {}
 var _body: StaticBody3D
 var _shapes: ColliderShapes
 
@@ -40,30 +44,49 @@ func is_depleted(resource: PlacedResource) -> bool:
 func set_depleted(resource: PlacedResource, depleted: bool) -> void:
 	if is_depleted(resource) == depleted:
 		return
-	var key := ResourceBatch.key_of(resource)
-	var batch := _batches[key]
-	var variant := resource.definition.variants[resource.variant]
-	ResourceBatch.hide(batch.near, resource, variant.near, global_position, depleted)
-	if variant.far != null:
-		ResourceBatch.hide(batch.far, resource, variant.far, global_position, depleted)
-	if _near.has(key):
-		_near[key].multimesh.buffer = batch.near
-	if _far.has(key):
-		_far[key].multimesh.buffer = batch.far
 	if depleted:
 		_depleted[resource.id] = true
-		if variant.depleted != null:
-			var remains := MeshInstance3D.new()
-			remains.mesh = variant.depleted.get_mesh()
-			remains.visibility_range_end = 140.0
-			add_child(remains)
-			remains.global_transform = resource.transform * variant.depleted.local_transform()
-			_remains[resource.id] = remains
 	else:
 		_depleted.erase(resource.id)
-		if _remains.has(resource.id):
-			_remains[resource.id].queue_free()
-			_remains.erase(resource.id)
+	_show(resource)
+
+
+## Looks again at what is hidden under something that was built.
+func refresh_cover(area: Rect2) -> void:
+	for resource in resources:
+		if area.has_point(Vector2(resource.transform.origin.x, resource.transform.origin.z)):
+			_show(resource)
+
+
+func _show(resource: PlacedResource) -> void:
+	var covered := cover != null and cover.covers(Vector2(resource.transform.origin.x, resource.transform.origin.z))
+	var hidden := covered or is_depleted(resource)
+	var variant := resource.definition.variants[resource.variant]
+	if hidden != _hidden.has(resource.id):
+		var key := ResourceBatch.key_of(resource)
+		var batch := _batches[key]
+		ResourceBatch.hide(batch.near, resource, variant.near, global_position, hidden)
+		if variant.far != null:
+			ResourceBatch.hide(batch.far, resource, variant.far, global_position, hidden)
+		if _near.has(key):
+			_near[key].multimesh.buffer = batch.near
+		if _far.has(key):
+			_far[key].multimesh.buffer = batch.far
+		if hidden:
+			_hidden[resource.id] = true
+		else:
+			_hidden.erase(resource.id)
+	var leaves_remains := is_depleted(resource) and not covered and variant.depleted != null
+	if leaves_remains and not _remains.has(resource.id):
+		var remains := MeshInstance3D.new()
+		remains.mesh = variant.depleted.get_mesh()
+		remains.visibility_range_end = 140.0
+		add_child(remains)
+		remains.global_transform = resource.transform * variant.depleted.local_transform()
+		_remains[resource.id] = remains
+	elif not leaves_remains and _remains.has(resource.id):
+		_remains[resource.id].queue_free()
+		_remains.erase(resource.id)
 	if _body != null:
 		_update_collider(resource)
 
@@ -111,7 +134,7 @@ func _draw_batches(keys: Array) -> void:
 func _update_collider(resource: PlacedResource) -> void:
 	if not resource.definition.has_collider():
 		return
-	var wanted := not is_depleted(resource)
+	var wanted := not _hidden.has(resource.id)
 	if wanted and resource.shape_owner < 0:
 		resource.shape_owner = _body.create_shape_owner(_body)
 		var turned := Transform3D(resource.transform.basis.orthonormalized(), resource.transform.origin - global_position)

@@ -2,7 +2,7 @@ class_name ActionTarget
 extends RefCounted
 ## What the player is looking at and what can be done with it.
 
-enum Kind { RESOURCE, PICKUP, WATER, STATION }
+enum Kind { RESOURCE, PICKUP, WATER, STATION, DOOR }
 
 var kind: Kind
 var point: Vector3
@@ -13,6 +13,8 @@ var reason: String = ""
 var resource: PlacedResource
 var pickup: ItemPickup
 var station: Station
+var building: Building
+var door: PlacedPart
 ## What a vessel in the hand becomes at this water, or null to drink.
 var fills: ItemDefinition
 ## Share of the work already done, 0 to 1.
@@ -20,5 +22,5 @@ var progress: float = 0.0
 
 
 func is_same_as(other: ActionTarget) -> bool:
-	return other != null and other.kind == kind and other.resource == resource and other.pickup == pickup and other.station == station and other.fills == fills \
+	return other != null and other.kind == kind and other.resource == resource and other.pickup == pickup and other.station == station and other.door == door and other.fills == fills \
 		and other.allowed == allowed and is_equal_approx(other.progress, progress) and other.verb == verb

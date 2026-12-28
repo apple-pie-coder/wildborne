@@ -184,11 +184,11 @@ func test_the_crafting_screen() -> void:
 	var fire := await _make_fire()
 	ui.open_crafting(fire)
 	await tree.process_frame
-	check(panel._fire.visible and panel._rows.all(func(one: RecipeRow) -> bool: return one.recipe.station == &"campfire"), "a fire shows its own recipes")
+	check(panel._box.visible and panel._rows.all(func(one: RecipeRow) -> bool: return one.recipe.station == &"campfire"), "a fire shows its own recipes")
 	await seconds(1.5)
-	panel._fire._toggle_flame()
+	panel._box._toggle_flame()
 	check(not fire.state.is_lit, "put out")
-	panel._fire._take_apart()
+	panel._box._take_apart()
 	await tree.process_frame
 	check(game.stations.all().is_empty() and ui.screen == GameUI.Screen.NONE, "taken apart")
 	equal([player.inventory.count_of(&"firewood"), player.inventory.count_of(&"stone")], [3, 6], "whole pieces come back")

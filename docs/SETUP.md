@@ -50,6 +50,7 @@ The finished assets are part of the project, so this is only needed to change th
 tools/wb py tools/assets/fetch.py               Poly Haven sources, each checked by MD5
 tools/wb py tools/assets/fetch_character.py     MakeHuman sources, pinned
 tools/wb py tools/assets/build_nature.py        trees, plants, rocks, items, ground
+tools/wb py tools/assets/build_building.py      walls, roofs, furniture
 tools/wb py tools/assets/build_character.py     the survivor and all animations
 tools/wb py tools/assets/build_audio.py         every sound
 tools/wb import

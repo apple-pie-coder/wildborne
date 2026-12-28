@@ -1,0 +1,343 @@
+class_name Building
+extends RefCounted
+## Everything that stands on one grid. Knows what carries what, without any scene, so
+## that nothing can float, double or vanish.
+
+signal changed
+
+## Farther than anything can hold.
+const FALLS := 1000
+
+## From the grid to the world. Never leans.
+var frame := Transform3D.IDENTITY
+
+var _parts: Dictionary[Vector4i, PlacedPart] = {}
+## Distance of every part from what carries it.
+var _costs: Dictionary[Vector4i, int] = {}
+## The same parts by the column of cells they belong to.
+var _columns: Dictionary[Vector2i, Array] = {}
+
+
+func _init(at: Vector3 = Vector3.ZERO, turn: float = 0.0) -> void:
+	frame = Transform3D(Basis(Vector3.UP, turn), at)
+
+
+func parts() -> Array[PlacedPart]:
+	return _parts.values()
+
+
+func size() -> int:
+	return _parts.size()
+
+
+func find(layer: BuildingPart.Layer, at: Vector4i) -> PlacedPart:
+	return _parts.get(PlacedPart.key_of(layer, at))
+
+
+func floor_at(cell: Vector3i) -> PlacedPart:
+	return find(BuildingPart.Layer.FLOOR, Vector4i(cell.x, cell.y, cell.z, 0))
+
+
+func roof_at(cell: Vector3i) -> PlacedPart:
+	return find(BuildingPart.Layer.ROOF, Vector4i(cell.x, cell.y, cell.z, 0))
+
+
+## Why a part cannot stand at its place, or nothing when it can. The ground is checked
+## by whoever knows the world.
+func problem_with(wanted: PlacedPart) -> String:
+	var there: PlacedPart = _parts.get(wanted.key())
+	if there != null and there.part == wanted.part and there.turn == wanted.turn:
+		return "That is already there"
+	if there != null and not can_replace(there, wanted):
+		return "Something else depends on what is there"
+	if wanted.part.layer == BuildingPart.Layer.EDGE:
+		var overlap := _wall_across(wanted, there)
+		if overlap != null:
+			return "Another wall is in the way"
+	if not _holds(wanted):
+		return "It needs something to rest on"
+	return ""
+
+
+## Whether one part can take the place of another without anything coming down.
+func can_replace(old: PlacedPart, new: PlacedPart) -> bool:
+	if old.part.layer != new.part.layer:
+		return false
+	_parts[old.key()] = new
+	var fallen := _settle(old.key(), true)
+	_parts[old.key()] = old
+	return fallen.is_empty()
+
+
+## Puts a part in. Returns what stood there before, or null.
+func put(new: PlacedPart) -> PlacedPart:
+	var key := new.key()
+	var old: PlacedPart = _parts.get(key)
+	_add(new)
+	if old != null:
+		_column_of(old).erase(old)
+		_settle(key, false)
+	else:
+		_relax([new])
+	changed.emit()
+	return old
+
+
+## What would come down with a part, itself first.
+func falls_with(taken: PlacedPart) -> Array[PlacedPart]:
+	if _parts.get(taken.key()) != taken:
+		return []
+	_parts.erase(taken.key())
+	var fallen: Array[PlacedPart] = [taken]
+	fallen.append_array(_settle(taken.key(), true))
+	_parts[taken.key()] = taken
+	return fallen
+
+
+## Takes a part out together with everything that rested on it.
+func take(taken: PlacedPart) -> Array[PlacedPart]:
+	if _parts.get(taken.key()) != taken:
+		return []
+	_remove(taken)
+	var fallen: Array[PlacedPart] = [taken]
+	fallen.append_array(_settle(taken.key(), false))
+	for gone in fallen.slice(1):
+		_remove(gone)
+	changed.emit()
+	return fallen
+
+
+## `way` is the side it swings to, 1 or -1.
+func toggle_door(door: PlacedPart, way: int = 1) -> void:
+	door.swing = 0 if door.is_open else way
+	changed.emit()
+
+
+func _add(part: PlacedPart) -> void:
+	_parts[part.key()] = part
+	var column := Vector2i(part.at.x, part.at.z)
+	if not _columns.has(column):
+		_columns[column] = []
+	_columns[column].append(part)
+
+
+func _remove(part: PlacedPart) -> void:
+	_parts.erase(part.key())
+	_costs.erase(part.key())
+	_column_of(part).erase(part)
+
+
+func _column_of(part: PlacedPart) -> Array:
+	return _columns.get(Vector2i(part.at.x, part.at.z), [])
+
+
+## Works out what happens after the part at `key` was taken or exchanged, and returns what
+## nothing holds up any more. Only parts that hung on it are looked at. A trial leaves
+## everything as it was.
+func _settle(key: Vector4i, is_trial: bool) -> Array[PlacedPart]:
+	var before: Dictionary[Vector4i, int] = {}
+	var doubtful: Array[PlacedPart] = []
+	var here: PlacedPart = _parts.get(key)
+	before[key] = _costs.get(key, FALLS)
+	_costs.erase(key)
+	if here != null:
+		doubtful.append(here)
+	var waiting := _around(Vector3i(key.x, key.y, key.z))
+	while not waiting.is_empty():
+		var part: PlacedPart = waiting.pop_back()
+		var own := part.key()
+		if _parts.get(own) == part and _costs.has(own) and _best_support(part) > _costs[own]:
+			before[own] = _costs[own]
+			_costs.erase(own)
+			doubtful.append(part)
+			waiting.append_array(_around(part.cell()))
+	_relax(doubtful, before)
+	var fallen: Array[PlacedPart] = []
+	for part in doubtful:
+		if not _costs.has(part.key()):
+			fallen.append(part)
+	if is_trial:
+		for own in before:
+			if before[own] < FALLS:
+				_costs[own] = before[own]
+			else:
+				_costs.erase(own)
+	return fallen
+
+
+## Gives parts their distance from what carries them: 0 on the ground or on a wall, one
+## more for each part it hangs on. What is beyond its reach gets none.
+func _relax(some: Array[PlacedPart], before: Dictionary[Vector4i, int] = {}) -> void:
+	var waiting := some.duplicate()
+	var next := 0
+	while next < waiting.size():
+		var part: PlacedPart = waiting[next]
+		next += 1
+		var own := part.key()
+		if _parts.get(own) != part:
+			continue
+		var best := _best_support(part)
+		if best <= part.part.reach and best < _costs.get(own, FALLS):
+			if not before.has(own):
+				before[own] = _costs.get(own, FALLS)
+			_costs[own] = best
+			waiting.append_array(_around(part.cell()))
+
+
+## Parts close enough to rest on something in this cell.
+func _around(cell: Vector3i) -> Array[PlacedPart]:
+	var found: Array[PlacedPart] = []
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for part: PlacedPart in _columns.get(Vector2i(cell.x + dx, cell.z + dz), []):
+				if part.at.y >= cell.y - 1 and part.at.y <= cell.y + 2 and not part.part.on_ground:
+					found.append(part)
+	return found
+
+
+func _holds(wanted: PlacedPart) -> bool:
+	return _best_support(wanted) <= wanted.part.reach
+
+
+## The shortest way down for one part, given the ways of the others.
+func _best_support(wanted: PlacedPart) -> int:
+	if wanted.part.on_ground:
+		return 0
+	var cell := wanted.cell()
+	var best := FALLS
+	match wanted.part.layer:
+		BuildingPart.Layer.EDGE:
+			best = _edge_support(wanted.at)
+		BuildingPart.Layer.DOOR:
+			var frame_part := find(BuildingPart.Layer.EDGE, wanted.at)
+			if frame_part != null and frame_part.part.has_opening:
+				best = _costs.get(frame_part.key(), FALLS)
+		BuildingPart.Layer.FLOOR:
+			for way in 4:
+				best = mini(best, _wall_top(BuildingGrid.edge(cell, way)))
+				best = mini(best, _cost_of(floor_at(BuildingGrid.ahead(cell, way))) + 1)
+		BuildingPart.Layer.ROOF:
+			best = _roof_support(wanted)
+		BuildingPart.Layer.STAIRS:
+			best = _cost_of(floor_at(cell))
+			var top := BuildingGrid.ahead(cell, wanted.turn, 1)
+			best = mini(best, _cost_of(floor_at(top)))
+			best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP, wanted.turn)))
+			var below := BuildingGrid.ahead(cell, wanted.turn + 2, -1)
+			best = mini(best, _turned_cost(BuildingPart.Layer.STAIRS, below, wanted.turn) + 1)
+	return best
+
+
+func _roof_support(wanted: PlacedPart) -> int:
+	var cell := wanted.cell()
+	var best := FALLS
+	# Walls under the eaves and the sides, or a higher one at the top.
+	for way in [2, 1, 3]:
+		best = mini(best, _wall_top(BuildingGrid.edge(cell, wanted.turn + way)))
+	best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP, wanted.turn)))
+	# Other roofs: beside it, the course below, and the one that leans against it.
+	var roof := BuildingPart.Layer.ROOF
+	for way in [1, 3]:
+		best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn + way), wanted.turn) + 1)
+	best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn + 2, -1), wanted.turn) + 1)
+	best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn), wanted.turn + 2) + 1)
+	return best
+
+
+## A wall stands on a floor beside it or on the wall below.
+func _edge_support(at: Vector4i) -> int:
+	var best := _wall_top(at)
+	for cell in BuildingGrid.cells_beside(at):
+		best = mini(best, _cost_of(floor_at(cell)))
+	return best
+
+
+## The cost of a wall whose top ends at this edge.
+func _wall_top(at: Vector4i) -> int:
+	var best := FALLS
+	for high in [1, 2]:
+		var wall := find(BuildingPart.Layer.EDGE, at - Vector4i(0, high, 0, 0))
+		if wall != null and wall.part.carries and wall.part.steps_high == high:
+			best = mini(best, _cost_of(wall))
+	return best
+
+
+## A wall of two steps blocks the edge half way up as well.
+func _wall_across(wanted: PlacedPart, replaced: PlacedPart) -> PlacedPart:
+	for dy in range(-1, wanted.part.steps_high):
+		if dy == 0:
+			continue
+		var other := find(BuildingPart.Layer.EDGE, wanted.at + Vector4i(0, dy, 0, 0))
+		if other != null and other != replaced and (dy > 0 or other.part.steps_high > 1):
+			return other
+	return null
+
+
+func _turned_cost(layer: BuildingPart.Layer, cell: Vector3i, turn: int) -> int:
+	var other := find(layer, Vector4i(cell.x, cell.y, cell.z, 0))
+	return _cost_of(other) if other != null and other.turn == posmod(turn, 4) else FALLS
+
+
+func _cost_of(other: PlacedPart) -> int:
+	return _costs.get(other.key(), FALLS) if other != null and other.part.carries else FALLS
+
+
+## The highest walkable surface under a point of the grid, or -INF. A little above the
+## feet still counts.
+func surface_below(point: Vector3) -> float:
+	var where := BuildingGrid.cell_at(point)
+	var best := -INF
+	for y in range(floori((point.y + 0.3) / BuildingGrid.STEP), -8, -1):
+		if floor_at(Vector3i(where.x, y, where.y)) != null:
+			best = y * BuildingGrid.STEP
+			break
+	return best
+
+
+## Radius around the frame that holds every part.
+func radius() -> float:
+	var most := 0.0
+	for key in _parts:
+		most = maxf(most, Vector2((key.x + 0.5) * BuildingGrid.CELL, (key.z + 0.5) * BuildingGrid.CELL).length())
+	return most + BuildingGrid.CELL
+
+
+func to_data() -> Dictionary:
+	return {"at": [frame.origin.x, frame.origin.y, frame.origin.z], "turn": frame.basis.get_euler().y,
+		"parts": _parts.values().map(func(part: PlacedPart) -> Dictionary: return part.to_data())}
+
+
+## Returns what was paid for parts that no longer exist or can no longer stand.
+func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Array[Dictionary]:
+	_parts.clear()
+	_costs.clear()
+	_columns.clear()
+	var returned: Array[Dictionary] = []
+	if data is Array:
+		for entry: Variant in data:
+			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 4:
+				continue
+			var paid: Dictionary[StringName, int] = {}
+			if entry.get("paid") is Dictionary:
+				for id: Variant in entry["paid"]:
+					paid[StringName(str(id))] = maxi(int(entry["paid"][id]), 0)
+			var kind: BuildingPart = book.get(StringName(str(entry.get("part", ""))))
+			if kind == null:
+				returned.append(paid)
+				continue
+			var where: Array = entry["at"]
+			var part := PlacedPart.new(kind, Vector4i(int(where[0]), int(where[1]), int(where[2]), clampi(int(where[3]), 0, 1)), int(entry.get("turn", 0)))
+			part.paid = paid
+			part.swing = clampi(int(entry.get("open", 0)), -1, 1)
+			if entry.get("ends") is Array and (entry["ends"] as Array).size() == 2:
+				part.ends = Vector2(entry["ends"][0], entry["ends"][1])
+			if _parts.has(part.key()):
+				returned.append(paid)
+			else:
+				_add(part)
+	_relax(parts())
+	for loose in parts().filter(func(part: PlacedPart) -> bool: return not _costs.has(part.key())):
+		_remove(loose)
+		returned.append(loose.paid)
+	changed.emit()
+	return returned

@@ -13,6 +13,11 @@ extends Resource
 @export var walking_need_factor: float = 1.15
 @export var running_need_factor: float = 1.6
 @export var sprinting_need_factor: float = 2.4
+## A day awake uses up all rest.
+@export var rest_loss_per_hour: float = 4.2
+## In a good bed.
+@export var rest_gain_per_hour: float = 12.0
+@export var sleeping_need_factor: float = 0.6
 ## Below this value a need starts to weaken the player.
 @export_range(0.0, 100.0) var weakness_threshold: float = 25.0
 

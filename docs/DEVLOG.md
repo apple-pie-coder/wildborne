@@ -1,5 +1,39 @@
 # Development log
 
+## 28 December 2026: milestone 4, version 0.4.0
+
+**Built.** Seventeen building parts in timber and stone on a grid per building, with support, a preview that says why
+something does not fit, a warning before other parts fall, full refunds and stone in the place of timber; doors that
+open away from you; shelter measured from the parts, and rooms warmed by a fire; chest, storage basket, workbench,
+drying rack, reed mat and bed; rest as a fifth need and sleep through the night; boards, cut stone, dried berries and nettles, nettle tea; a mallet;
+new sounds; brighter rooms by day; steps up to 45 cm without a jump; save version 4.
+
+**Last test run, `tools/test.sh`:** 142 tests passed, 0 failed.
+
+| Suite | Tests |
+| --- | --- |
+| unit | 89 |
+| test_building | 11 |
+| test_crafting | 9 |
+| test_player | 6 |
+| test_gathering | 8 |
+| test_saving | 5 |
+| test_screens | 9 |
+| test_streaming | 5 |
+
+**Exports.** Linux, Windows and macOS were exported. The Linux release build passed the smoke test, which now also
+builds a hut, fills a chest and finds both after loading. The other two were not started.
+
+**Problems worth remembering**
+
+- Searching only the cells near the end of the view misses what one looks at. The planner follows the whole line of sight.
+- Floors level with the tops of walls flicker. The boards are drawn 12 mm higher.
+- Things under a roof must not mirror the sky, or they shine blue.
+- The engine's figure for physics time is the longest step of the last second, so a measurement has to wait first.
+- The smoke test printed PASS and "took too long" together, and the export script saw only the first. Any FAIL now counts.
+- An exported game compiles its shaders again in an empty home folder, which takes two minutes in software. The smoke
+  test keeps that cache between runs.
+
 ## 28 December 2026: milestone 3, version 0.3.0
 
 **Built.** Eighteen recipes as data and a queue for hands and stations; stone knife, axe and pickaxe; campfire with

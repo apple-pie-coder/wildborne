@@ -1,6 +1,6 @@
-class_name FireBox
+class_name StationBox
 extends VBoxContainer
-## Fuel, flames and finished food of one campfire.
+## The right side of any station: what is ready there, and fuel and flames if it burns.
 
 signal removed
 
@@ -13,6 +13,8 @@ var _stations: StationField
 var _status := WildTheme.label("", 20)
 var _bar := ProgressBar.new()
 var _feed: Array[Button] = []
+## Only shown for things that burn.
+var _fire_parts: Array[Control] = []
 var _flame: Button
 var _ready_grid := HBoxContainer.new()
 var _ready_slots: Array[ItemSlot] = []
@@ -46,12 +48,13 @@ func setup(player: Player, stations: StationField) -> void:
 		_feed.append(button)
 	_flame = WildTheme.button("", _toggle_flame)
 	add_child(_flame)
+	_fire_parts = [_status, _bar, row, _flame]
 	add_child(WildTheme.label("Ready", 18, WildTheme.MUTED))
 	_ready_grid.add_theme_constant_override("separation", 5)
 	add_child(_ready_grid)
 	_collect = WildTheme.button("Take all", _take_all)
 	add_child(_collect)
-	_apart = WildTheme.button("Take the fire apart", _take_apart)
+	_apart = WildTheme.button("", _take_apart)
 	add_child(_apart)
 	_player.inventory.changed.connect(refresh)
 
@@ -64,6 +67,9 @@ func show_station(shown: Station) -> void:
 	if station == null:
 		return
 	station.state.changed.connect(refresh)
+	for part in _fire_parts:
+		part.visible = station.state.definition.burns
+	_apart.text = "Take the fire apart" if station.state.definition.burns else "Pack up"
 	for slot in _ready_slots:
 		slot.queue_free()
 	_ready_slots.clear()
@@ -136,15 +142,8 @@ func _take_all() -> void:
 
 
 func _take_apart() -> void:
-	if not station.state.is_empty():
-		return
-	for id in station.state.definition.salvage:
-		_player.actions.give(Session.catalogue.find(id), station.state.definition.salvage[id])
-	for id in station.state.unburnt(Session.catalogue):
-		_player.actions.give(Session.catalogue.find(id), 1)
-	_stations.remove(station)
-	Sounds.play_flat(&"place")
-	removed.emit()
+	if _stations.pack_up(station, _player):
+		removed.emit()
 
 
 static func _hours(minutes: float) -> String:

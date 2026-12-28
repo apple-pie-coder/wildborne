@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "chest"
+
+[resource]
+script = ExtResource("1")
+id = &"chest"
+display_name = "Chest"
+visual = SubResource("r1")
+collider_radius = 0.47
+collider_height = 0.55
+collider_box = Vector3(0.95, 0.55, 0.5)
+room = 0.3
+salvage = Dictionary[StringName, int]({&"chest": 1})
+storage_slots = 24

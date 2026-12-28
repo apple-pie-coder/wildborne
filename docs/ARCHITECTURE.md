@@ -7,6 +7,7 @@
  core/ player/                  play            connects input, body, world and time
  world/ survival/ inventory/    simulation      rules and state, usable without a screen
  gathering/ crafting/ stations/
+ building/
  persistence/                   storage         turns state into files and back
  platform/                      device          input table, settings, graphics levels
  data/*.tres                    definitions     every item, resource and number
@@ -45,6 +46,14 @@ Three autoloads exist. `Sounds` plays sounds from pooled players, `Settings` hol
 | `RecipeBook`, `RecipeDefinition` | Every recipe, from `data/recipes/` |
 | `CraftingQueue` | Jobs in order. The same class serves bare hands and stations |
 | `StationState`, `Station`, `StationField` | A fire as numbers, its body in the world, and all of them together |
+| `BuildingPart` | What a part is, costs and carries, from `data/building/` |
+| `Building`, `PlacedPart`, `BuildingGrid` | One building as numbers: what stands where, what holds it, what falls |
+| `Shelter` | How well the room around a point is roofed and closed |
+| `BuildPlanner`, `BuildPlan` | Where the chosen part would go along the line of sight, and why it does not fit |
+| `BuildingField`, `BuildingView`, `BuildPreview` | All buildings in the world, their drawing and colliders, and the preview |
+| `PlayerBuilder` | Building and taking down with a mallet in the hand |
+| `Sleeper` | Lets a night pass quickly, with needs running on |
+| `GroundCover` | Where grass and plants must give way |
 | `Equipment` | What is worn, with its warmth and carrying help |
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
@@ -62,7 +71,19 @@ clock instead, however far it jumps, so a fire burns down and food gets done whi
 keeps a list of the real pieces laid on it, so taking it apart gives back only what has not burnt.
 
 Warmth is worked out in one place. `Game` adds air, clothes, wetness and fires into one felt temperature and hands
-it to `SurvivalState`. Weather and shelter will only have to change that number.
+it to `SurvivalState`. Shelter is part of that sum already; weather will only have to change it.
+
+## Building
+
+A building is a set of parts on its own grid, without scenes or physics. Support is a distance: ground is 0, each part
+adds its own, and what is farther than its reach falls. Placing or removing a part updates only what depends on it, so
+asking what would fall is cheap enough to do before it happens. Each part remembers what was paid for it.
+
+`BuildingField` draws a building within 320 m of the player, in batches per model, and gives it colliders within 60 m.
+Shelter is found by walking the grid from the player's cell until walls close it in. Chests, benches, racks and beds
+are ordinary stations: a chest is a station with storage, a bed one with comfort.
+
+Indoors the picture is brightened and the light from the sky reduced (`DayNight.indoors`), as eyes would do.
 
 ## Saves
 
@@ -97,12 +118,16 @@ add a test with an old save.
 | 17 | Ingredients are paid when a job starts | Nothing can be spent twice, and a queue can be saved | Material is locked while a job waits |
 | 18 | Stations run on the clock, hands on the player | Fires and pots behave the same near and far | Two ways of advancing one queue class |
 | 19 | Clothes are parts of the survivor's model, shown and hidden | They bend with the body without extra skeletons | Each new garment needs the character script |
+| 20 | Building parts on a grid per building, support as a sum | Exact, testable without a scene, the same on every computer. Physics would let houses wobble | No free placing or slanted walls |
+| 21 | Taking down gives everything back | Trying things out should cost only time | Material is never lost, so balance must come from gathering |
+| 22 | Chests, beds and benches are stations | Placing, saving, packing up and reach exist once | `StationDefinition` has fields many stations leave empty |
 
 ## Adding things
 
 - **An item:** a new `ItemDefinition` in `data/items/`. It is found automatically.
 - **A recipe:** a new `RecipeDefinition` in `data/recipes/`. A test fails if it cannot be reached from the start.
 - **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
+- **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.

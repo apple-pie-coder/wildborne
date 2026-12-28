@@ -17,6 +17,7 @@ const SLOTS := 32
 @export var camera_rig: PlayerCamera
 @export var animator: PlayerAnimator
 @export var actions: PlayerActions
+@export var builder: PlayerBuilder
 
 var input := PlayerInput.new()
 var inventory := Inventory.new(SLOTS)
@@ -29,6 +30,7 @@ var world: GameWorld
 var reads_devices: bool = true
 var mode := PlayerMovement.Mode.GROUND
 var is_crouching: bool = false
+var is_asleep: bool = false
 var exertion := SurvivalState.Exertion.RESTING
 var held_slot: int = 0:
 	set = select_slot
@@ -80,7 +82,8 @@ func burden_kg() -> float:
 
 
 func can_work() -> bool:
-	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy()
+	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep
+
 
 
 ## A torch burns down while it is held. Returns true when this was its end.
@@ -107,9 +110,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if reads_devices:
 		input.read_devices()
-	if survival.is_dead:
+	if survival.is_dead or is_asleep:
 		input.clear()
-	actions.tick(delta)
+	else:
+		actions.tick(delta)
+		builder.tick(delta)
 	var depth := maxf(world.water_level_at(global_position.x, global_position.z) - global_position.y, 0.0)
 	_update_mode(depth)
 	match mode:
@@ -119,6 +124,7 @@ func _physics_process(delta: float) -> void:
 			_move_on_land(delta, depth)
 	var fall_speed := -velocity.y
 	var was_airborne := mode == PlayerMovement.Mode.AIR
+	_climb_step(delta)
 	move_and_slide()
 	if mode != PlayerMovement.Mode.SWIMMING:
 		mode = PlayerMovement.Mode.GROUND if is_on_floor() else PlayerMovement.Mode.AIR
@@ -156,6 +162,26 @@ func _move_on_land(delta: float, depth: float) -> void:
 	else:
 		velocity.y -= movement.gravity * delta
 	_jump_was_held = input.jump
+
+
+## Lifts the body onto a low ledge in its way, such as a foundation, a threshold or a
+## flat stone. A capsule alone would stop at them.
+func _climb_step(delta: float) -> void:
+	var ahead := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if not is_on_floor() or ahead.length() < 0.004:
+		return
+	# Far enough for the round end of the capsule to rest on the edge.
+	ahead = ahead.normalized() * maxf(ahead.length(), 0.12)
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform, ahead, hit) or hit.get_normal().y > cos(floor_max_angle):
+		return
+	var raised := global_transform.translated(Vector3.UP * movement.step_height)
+	if test_move(global_transform, Vector3.UP * movement.step_height) or test_move(raised, ahead):
+		return
+	if test_move(raised.translated(ahead), Vector3.DOWN * movement.step_height, hit) and hit.get_normal().y > cos(floor_max_angle):
+		var rise := movement.step_height + hit.get_travel().y
+		if rise > 0.02:
+			global_position += Vector3.UP * (rise + 0.005) + ahead
 
 
 func _swim(delta: float) -> void:

@@ -3,15 +3,35 @@ extends Node3D
 ## All items lying in the world.
 
 var world: GameWorld
+var buildings: BuildingField
 
 
 func drop(stack: ItemStack, at: Vector3, turn: float = 0.0) -> ItemPickup:
 	var pickup := ItemPickup.new()
 	add_child(pickup)
 	pickup.setup(stack)
-	pickup.global_position = Vector3(at.x, maxf(world.height_at(at.x, at.z), world.water_level_at(at.x, at.z) - 0.02), at.z)
+	pickup.global_position = _resting_place(at)
 	pickup.rotation.y = turn
 	return pickup
+
+
+## Any amount, in as many stacks as it takes.
+func drop_all(item: ItemDefinition, amount: int, at: Vector3, durability: int = -1) -> void:
+	var left := amount
+	while left > 0:
+		var piece := mini(left, item.max_stack)
+		drop(ItemStack.new(item, piece, durability), at + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
+		left -= piece
+
+
+## Lets things fall whose floor was taken away, and lifts those that were built over.
+func settle_around(at: Vector3, reach: float, lift: float = 0.0) -> void:
+	for pickup in near(at, reach):
+		pickup.global_position = _resting_place(pickup.global_position + Vector3.UP * lift)
+
+
+func _resting_place(at: Vector3) -> Vector3:
+	return Vector3(at.x, maxf(buildings.ground_at(at), world.water_level_at(at.x, at.z) - 0.02), at.z)
 
 
 func near(at: Vector3, reach: float) -> Array[ItemPickup]:

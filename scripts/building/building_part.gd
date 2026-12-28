@@ -1,0 +1,78 @@
+class_name BuildingPart
+extends Resource
+## One kind of wall, floor or roof: where it goes, what it costs and what it does.
+
+## What a place in the grid can hold. Two parts of the same layer cannot share a place.
+enum Layer { FLOOR, EDGE, DOOR, ROOF, STAIRS }
+enum Group { BASE, WALLS }
+
+@export var id: StringName
+@export var display_name: String = ""
+@export_multiline var description: String = ""
+@export var group := Group.BASE
+@export var order: int = 0
+@export var icon: Texture2D
+## Item id to amount.
+@export var cost: Dictionary[StringName, int] = {}
+
+@export_group("Place")
+@export var layer := Layer.FLOOR
+## Height in grid steps of 1.2 m. Walls carry whatever rests at their top.
+@export var steps_high: int = 0
+## Stands on the ground by itself.
+@export var on_ground: bool = false
+## Each end follows the ground, like a fence does.
+@export var follows_ground: bool = false
+## Others may rest on it.
+@export var carries: bool = true
+## How many parts away from a wall or the ground it can still hold.
+@export var reach: int = 99
+## Different ways round: 1, 2 or 4.
+@export_enum("1:1", "2:2", "4:4") var turns: int = 1
+## Takes a door.
+@export var has_opening: bool = false
+@export var is_gable: bool = false
+
+@export_group("Shelter")
+## How much of the wind a wall keeps out, from 0 to 1.
+@export_range(0.0, 1.0, 0.01) var closes: float = 0.0
+## Keeps rain and cold off whoever is below.
+@export var covers: bool = false
+
+@export_group("Look")
+@export var visual: VisualSource
+## Drawn once at every end of a wall, so that corners are closed.
+@export var post: VisualSource
+## No post where one wall runs straight on into the next.
+@export var post_ends_only: bool = false
+## Drawn at the sides of a roof that no other roof continues.
+@export var side_trim: VisualSource
+## Drawn at the top of a roof that goes no higher.
+@export var top_trim: VisualSource
+@export var sound: StringName = &"build"
+## What feet sound like on it.
+@export var step_sound: StringName = &"step_wood"
+
+@export_group("Collision")
+## Boxes as pairs of centre and size, in the part's own space.
+@export var solids: PackedVector3Array = []
+## A ramp or roof that rises one step from its low edge at +Z to its high edge at -Z.
+@export var is_slope: bool = false
+@export var slope_thickness: float = 0.12
+
+
+func validation_errors() -> PackedStringArray:
+	var errors: PackedStringArray = []
+	if id == &"" or display_name.is_empty():
+		errors.append("a building part has no id or name")
+	if cost.is_empty() or cost.values().any(func(amount: int) -> bool: return amount <= 0):
+		errors.append("%s has no sensible cost" % id)
+	if visual == null or visual.get_mesh() == null:
+		errors.append("%s has no model" % id)
+	if solids.is_empty() and not is_slope:
+		errors.append("%s is not solid" % id)
+	if solids.size() % 2 != 0:
+		errors.append("%s has half a box" % id)
+	if turns not in [1, 2, 4]:
+		errors.append("%s cannot turn %d ways" % [id, turns])
+	return errors

@@ -10,6 +10,8 @@ var jump: bool = false
 var crouch_pressed: bool = false
 var use_held: bool = false
 var interact_held: bool = false
+var turn_pressed: bool = false
+var take_down_pressed: bool = false
 
 
 func read_devices() -> void:
@@ -21,6 +23,10 @@ func read_devices() -> void:
 	interact_held = Input.is_action_pressed(&"interact")
 	if Input.is_action_just_pressed(&"crouch"):
 		crouch_pressed = true
+	if Input.is_action_just_pressed(&"turn_part"):
+		turn_pressed = true
+	if Input.is_action_just_pressed(&"take_down"):
+		take_down_pressed = true
 
 
 func clear() -> void:
@@ -31,3 +37,5 @@ func clear() -> void:
 	crouch_pressed = false
 	use_held = false
 	interact_held = false
+	turn_pressed = false
+	take_down_pressed = false

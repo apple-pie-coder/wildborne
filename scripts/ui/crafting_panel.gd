@@ -1,6 +1,6 @@
 class_name CraftingPanel
 extends ScreenCentre
-## Recipes on the left, the chosen one in the middle, work and fire on the right.
+## Recipes on the left, the chosen one in the middle, work and what is ready on the right.
 ## Works for bare hands and for any station.
 
 signal backpack_wanted
@@ -8,7 +8,7 @@ signal closed
 
 const GROUP_NAMES: Dictionary[RecipeDefinition.Group, String] = {
 	RecipeDefinition.Group.TOOLS: "Tools", RecipeDefinition.Group.FIRE: "Fire and light", RecipeDefinition.Group.CLOTHING: "Clothing",
-	RecipeDefinition.Group.MATERIALS: "Materials", RecipeDefinition.Group.FOOD: "Cooking",
+	RecipeDefinition.Group.MATERIALS: "Materials", RecipeDefinition.Group.FOOD: "Cooking", RecipeDefinition.Group.FURNITURE: "Furniture",
 }
 const HEIGHT := 610.0
 const LEAST_HEIGHT := 440.0
@@ -34,15 +34,15 @@ var _make: Button
 var _problem := WildTheme.label("", 18, WildTheme.EMBER)
 var _jobs := VBoxContainer.new()
 var _jobs_note := WildTheme.label("", 18, WildTheme.MUTED)
-var _fire := FireBox.new()
+var _box := StationBox.new()
 var _backpack: Button
 
 
 func setup(player: Player, stations: StationField) -> void:
 	_player = player
 	_build()
-	_fire.setup(player, stations)
-	_fire.removed.connect(closed.emit)
+	_box.setup(player, stations)
+	_box.removed.connect(closed.emit)
 	_player.inventory.changed.connect(_refresh)
 	get_parent_control().resized.connect(_use_height)
 
@@ -51,12 +51,12 @@ func setup(player: Player, stations: StationField) -> void:
 func open(station: Station) -> void:
 	_station = station
 	_use_queue(station.state.queue if station != null else _player.crafting)
-	_use_height()
 	visible = true
 	_title.text = station.state.definition.display_name if station != null else "Crafting"
 	_backpack.visible = station == null
-	_fire.show_station(station)
+	_box.show_station(station)
 	_fill_list(station.state.definition.id if station != null else &"")
+	_use_height()
 	_refresh_jobs()
 	_rows[0].grab_focus()
 	_scroll.scroll_vertical = 0
@@ -65,13 +65,16 @@ func open(station: Station) -> void:
 ## Lists get shorter before anything has to be drawn smaller.
 func _use_height() -> void:
 	var height := clampf(get_parent_control().size.y - AROUND, LEAST_HEIGHT, HEIGHT)
+	# A bench with three recipes does not need the whole window.
+	if _station != null and not _station.state.definition.burns:
+		height = clampf(_list.get_combined_minimum_size().y, LEAST_HEIGHT, height)
 	_scroll.custom_minimum_size.y = height
 	_picture.custom_minimum_size = Vector2.ONE * (128.0 if height > 540.0 else 72.0)
 
 
 func close() -> void:
 	visible = false
-	_fire.show_station(null)
+	_box.show_station(null)
 
 
 func _use_queue(queue: CraftingQueue) -> void:
@@ -109,7 +112,7 @@ func _build() -> void:
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 320
 	columns.add_child(right)
-	right.add_child(_fire)
+	right.add_child(_box)
 	right.add_child(WildTheme.label("In work", 18, WildTheme.MUTED))
 	_jobs_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_jobs_note.custom_minimum_size.x = 320
@@ -220,7 +223,7 @@ func _refresh() -> void:
 		child.free()
 	for id in _chosen.ingredients:
 		var needed := _chosen.ingredients[id] * _amount
-		_needs.add_child(_need_line(Session.catalogue.find(id), pack.count_of(id), needed))
+		_needs.add_child(need_line(Session.catalogue.find(id), pack.count_of(id), needed))
 	if _chosen.tool != &"":
 		var has_tool := pack.find_tool(_chosen.tool) != Inventory.NO_SLOT
 		_needs.add_child(WildTheme.label("With %s %s" % ["an" if String(_chosen.tool)[0] in "aeiou" else "a", _chosen.tool], 19, WildTheme.TEXT if has_tool else WildTheme.EMBER))
@@ -231,7 +234,7 @@ func _refresh() -> void:
 	_make.disabled = not problem.is_empty()
 
 
-func _need_line(item: ItemDefinition, have: int, needed: int) -> HBoxContainer:
+static func need_line(item: ItemDefinition, have: int, needed: int) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	var icon := TextureRect.new()
 	icon.texture = item.icon
@@ -264,7 +267,7 @@ func _refresh_jobs() -> void:
 	elif _queue.jobs.is_empty():
 		_jobs_note.text = "Nothing yet"
 	elif _station != null:
-		_jobs_note.text = "Cooks while the fire burns"
+		_jobs_note.text = "Cooks while the fire burns" if _station.state.definition.burns else "Goes on while you are away"
 	else:
 		_jobs_note.text = "Goes on while you walk"
 	_jobs_note.add_theme_color_override("font_color", WildTheme.EMBER if not _queue.waiting_for.is_empty() else WildTheme.MUTED)

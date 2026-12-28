@@ -11,28 +11,34 @@ and draws in software. Processor costs below are real measurements; frame rate t
 | Laptop, integrated graphics, Low or Medium, 1080p | 30 or more | Not measured |
 | Android, mid-range phone, Low | 30 | Not exported |
 
-## Measured, version 0.3.0
+## Measured, version 0.4.0
 
 On a server with 4 processor cores and no graphics card, 28 December 2026.
 
 | What | Result |
 | --- | --- |
 | Starting a game, without drawing | about 2 s |
-| Starting a game with distant land, High | 7.8 s |
+| Starting a game with distant land, High | 7.3 s |
 | Planning an island | about 0.35 s |
 | Computing one terrain chunk (on worker threads) | 26 ms |
 | Placing one chunk's resources (on worker threads) | 13 ms |
-| **Walking 2 km in a straight line at 30 m/s, High** | half of all frames below 0.15 ms, 99% below 2.6 ms, longest 6.0 ms, always ground underfoot |
-| Memory during that walk | 212–221 MB, without graphics memory |
+| **Walking 1.2 km in a straight line at 40 m/s, High** | half of all frames below 0.04 ms, 99% below 1.75 ms, longest 4.5 ms, always ground underfoot |
+| Memory during that walk | 224–230 MB, without graphics memory |
+| **House of 315 parts:** putting one in | mean 2.1 ms, longest 3.2 ms |
+| Taking one down | mean 2.1 ms, longest 3.1 ms |
+| Planning a foundation (other parts below 0.5 ms) | mean 2.5 ms, longest 4.4 ms |
+| Measuring the room | 0.45 ms, only after a change |
+| Drawing the house for the first time, making it solid | 3.4 ms and 1.1 ms |
+| A physics step beside it | no difference: longest 3.4 ms with the house, 4.4 ms without |
 | One physics step, player included | about 1.0–1.2 ms, longest 4.1 ms |
 | Grass while standing still | under 0.01 ms per frame |
 | Grass, planting one new tile | about 1 ms |
 | Following the player, colliders included | about 1.1 ms per 9 m |
 
 The walk is measured with `tests/support/walk_profile.tscn`. It times the game's own work for the world on the main
-thread, with graphics uploads but without drawing. The numbers are higher than those noted for 0.2.0 (longest 4.3 ms),
-but both versions run in turn on the same day gave the same: longest 4.0 and 4.3 ms before, 4.3 and 5.5 ms now, over 1 km. The rows below the memory were measured
-for 0.1.0 and 0.2.0 and not repeated.
+thread, with graphics uploads but without drawing. The house is measured with `tests/support/building_profile.tscn`,
+standing beside it, with the colliders in place. The rows below the house were measured for 0.1.0 and 0.2.0 and
+not repeated.
 
 A burning fire adds one shadow-casting light, three small particle systems and roughly 100 draw calls near it. With software drawing it
 made no clear difference to the time of a frame. That says little about a real graphics card.
@@ -51,9 +57,9 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 149 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | Yes, 176 MB | No | Not run |
-| macOS, Intel and Apple silicon | Yes, 128 MB zip | No | Not run |
+| Linux x86-64 | Yes, 175 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | Yes, 202 MB | No | Not run |
+| macOS, Intel and Apple silicon | Yes, 154 MB zip | No | Not run |
 | Android arm64 | No, preset only | No | Not run |
 
 Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`

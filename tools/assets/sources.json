@@ -23,7 +23,9 @@
     "bark_brown_02",
     "aerial_rocks_02",
     "burned_ground_01",
-    "raw_plank_wall"
+    "raw_plank_wall",
+    "rustic_stone_wall_02",
+    "thatch_roof_angled"
   ],
   "resolution": "1k"
 }

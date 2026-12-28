@@ -1,4 +1,4 @@
-# Known limitations of version 0.3.0
+# Known limitations of version 0.4.0
 
 ## Not proven yet
 
@@ -13,17 +13,27 @@
 - One island per world, about 7 km across. No ruins, camps or caves yet, so exploring brings landscapes only.
 - The sea holds nothing yet.
 - Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
-- The campfire is the only station. Cooked food is always the same quality and never burns.
+- Cooked food is always the same quality and never burns.
 - Meat comes only from the starting pack until there is hunting, so the stew cannot be made again after that.
 - Known recipes are all open from the start. Learning them comes with milestone 7.
-- No sleep, injuries, nutrition or spoilage yet. Lake water is always safe, so hot water only warms and quenches better.
-- Fires cannot spread, and rain does not exist yet to put them out. Nothing shelters from the cold yet except clothes and fire.
+- No injuries, nutrition or spoilage yet. Lake water is always safe, so hot water only warms and quenches better.
+- Fires cannot spread, and rain does not exist yet to put them out. A fire on a timber floor does no harm.
 - Clothes do not wear out. There are three pieces: hat, cape and pack basket.
 - Felled trees never grow back.
-- No animals, weather, seasons or building yet. Birds and crickets are only heard.
+- No animals, weather or seasons yet. Birds and crickets are only heard.
 - One character appearance.
 
+- Buildings never wear out, and nothing attacks them.
+- Buildings follow one grid each. Two buildings cannot be joined, and there are no curved or slanted walls.
+- A foundation lifts its floor at most 1.8 m above falling ground. On steeper slopes nothing can be built.
+- Shelter is one number for a room. A single hole matters little, and draughts have no direction.
+
 ## Look and sound
+
+- Asleep, the screen goes dark and the survivor is not seen lying down.
+- Building uses the movement of chopping, and no hammer blows are seen on the part itself.
+- Smoke passes through roofs. There are no chimneys or hearths yet.
+- Light in a room is an estimate. In software drawing, thin lines of daylight show at some wall joints.
 
 - Standing, walking, running and sprinting are recorded from people. Chopping, breaking stone, gathering, eating, jumping,
   swimming and falling are still made by hand and look plainer. Feet do not adapt to slopes yet.

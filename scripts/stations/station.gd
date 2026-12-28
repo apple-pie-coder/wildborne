@@ -7,6 +7,7 @@ const SEEN_TO := 120.0
 var state: StationState
 
 var _fire: FireView
+var _load: MeshInstance3D
 
 
 func setup(p_state: StationState) -> void:
@@ -16,17 +17,21 @@ func setup(p_state: StationState) -> void:
 	collision_mask = 0
 	var look := state.definition.visual
 	var model := MeshInstance3D.new()
-	model.mesh = look.get_mesh()
+	model.mesh = look.get_matt_mesh()
 	model.transform = look.local_transform()
 	model.visibility_range_end = SEEN_TO
 	add_child(model)
-	var outline := CylinderShape3D.new()
-	outline.radius = state.definition.collider_radius
-	outline.height = state.definition.collider_height
 	var shape := CollisionShape3D.new()
-	shape.shape = outline
-	shape.position.y = outline.height * 0.5
+	shape.shape = state.definition.make_shape()
+	shape.position.y = state.definition.collider_height * 0.5
 	add_child(shape)
+	if state.definition.busy_visual != null:
+		_load = MeshInstance3D.new()
+		_load.mesh = state.definition.busy_visual.get_matt_mesh()
+		_load.visibility_range_end = SEEN_TO
+		add_child(_load)
+		state.changed.connect(_show_load)
+		_show_load()
 	if state.definition.burns:
 		_fire = FireView.new()
 		add_child(_fire)
@@ -46,6 +51,19 @@ func heat_at(at: Vector3) -> float:
 		return 0.0
 	var gap := global_position.distance_to(at)
 	return state.definition.warmth_c * (1.0 - smoothstep(1.2, state.definition.warmth_radius, gap))
+
+
+## What the player can do with it.
+func verb() -> String:
+	return "Tend" if state.is_lit else state.definition.verb
+
+
+func focus_point() -> Vector3:
+	return global_position + Vector3.UP * maxf(state.definition.collider_height * 0.6, 0.2)
+
+
+func _show_load() -> void:
+	_load.visible = state.is_busy()
 
 
 func _show_fire() -> void:

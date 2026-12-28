@@ -22,7 +22,9 @@ export_one() {
 jobs=(); for t in "${targets[@]}"; do export_one "$t" & jobs+=($!); done
 failed=0; for j in "${jobs[@]}"; do wait "$j" || failed=1; done; [ "$failed" = 0 ] || exit 1
 if [[ " ${targets[*]} " == *" linux "* ]]; then
-  docker run -t --rm --init -v "$PWD/builds:/builds" -e HOME=/tmp/home wildborne-dev timeout 170 xvfb-run -a -s "-screen 0 1920x1080x24" \
+  # Compiling shaders in software takes most of a first run, so their cache is kept. Saves are deleted by the test.
+  mkdir -p .cache/smoke_home
+  docker run -t --rm --init -v "$PWD/builds:/builds" -v "$PWD/.cache/smoke_home:/tmp/home" -e HOME=/tmp/home wildborne-dev timeout 260 xvfb-run -a -s "-screen 0 1920x1080x24" \
     /builds/linux/Wildborne.x86_64 --audio-driver Dummy --resolution 320x180 -- --smoke-test /builds/linux-smoke.png 2>&1 | grep -E "smoke:|ERROR" | tee builds/linux-smoke.txt
-  grep -q "smoke: PASS" builds/linux-smoke.txt
+  grep -q "smoke: PASS" builds/linux-smoke.txt && ! grep -q "FAIL" builds/linux-smoke.txt
 fi

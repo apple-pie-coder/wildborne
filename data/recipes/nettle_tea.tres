@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nettle_tea"
+group = 4
+ingredients = Dictionary[StringName, int]({&"bowl_of_water": 1, &"dried_nettles": 1})
+results = Dictionary[StringName, int]({&"nettle_tea": 1})
+minutes = 10.0
+order = 6
+station = &"campfire"

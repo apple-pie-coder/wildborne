@@ -4,11 +4,13 @@ A single-player, offline wilderness survival simulation for desktop and, later, 
 You start alone beside a mountain lake with a worn hatchet, a little dried meat and two bandages.
 
 ![The first morning](docs/pictures/start.jpg)
+![A hut by the lake](docs/pictures/hut.jpg)
+![The same hut at night](docs/pictures/home.jpg)
 ![A fire at night](docs/pictures/fire.jpg)
 ![A river](docs/pictures/river.jpg)
 
-**State:** version 0.3.0, milestone 3 of 9. The island is about seven kilometres wide, with five kinds of country. You can make stone tools,
-clothes and a campfire, cook, and keep warm. What works, what does not and what comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
+**State:** version 0.4.0, milestone 4 of 9. The island is about seven kilometres wide, with five kinds of country. You can make stone tools,
+clothes and a campfire, cook, build a house of timber or stone, store things and sleep. What works, what does not and what comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Play it
 
@@ -16,7 +18,7 @@ Open the folder in **Godot 4.8** and press F5, or run `godot --path .`.
 The first start imports the assets, which takes about a minute.
 
 The controls are in [docs/CONTROLS.md](docs/CONTROLS.md). The short version: WASD to move, mouse to look,
-Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, Esc to pause.
+Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, Esc to pause.
 
 ## Work on it
 
@@ -24,7 +26,7 @@ Everything can also run in Docker, without installing Godot. See [docs/SETUP.md]
 
 ```
 tools/wb import     import assets and check scripts
-tools/test.sh       run every test, about a minute
+tools/test.sh       run every test, about a minute and a half
 tools/photos.sh start,pack    play the game and photograph it
 tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
 ```
@@ -34,8 +36,8 @@ tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
 | Folder | Contents |
 | --- | --- |
 | `scenes/` | The game, wilderness, player and screens |
-| `scripts/` | Code by area: world, survival, inventory, crafting, stations, gathering, player, persistence, ui, audio, platform, debug |
-| `data/` | Items, recipes, stations, resources, difficulty and movement numbers, editable in the inspector |
+| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, gathering, player, persistence, ui, audio, platform, debug |
+| `data/` | Items, recipes, stations, building parts, resources, difficulty and movement numbers, editable in the inspector |
 | `assets/`, `materials/`, `shaders/` | Everything seen and heard |
 | `tests/` | Unit and integration tests, and development scenes in `tests/support/` |
 | `tools/` | Docker image, test, export and asset build scripts |

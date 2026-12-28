@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drying_rack"
+group = 5
+ingredients = Dictionary[StringName, int]({&"stick": 8, &"cord": 4})
+results = Dictionary[StringName, int]({&"drying_rack": 1})
+minutes = 25.0
+order = 4
+tool = &"knife"

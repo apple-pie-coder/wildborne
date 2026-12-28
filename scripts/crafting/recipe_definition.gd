@@ -2,7 +2,7 @@ class_name RecipeDefinition
 extends Resource
 ## How something is made. Item ids are looked up in the catalogue.
 
-enum Group { TOOLS, FIRE, CLOTHING, MATERIALS, FOOD }
+enum Group { TOOLS, FIRE, CLOTHING, MATERIALS, FOOD, FURNITURE }
 
 @export var id: StringName
 @export var group: Group = Group.MATERIALS

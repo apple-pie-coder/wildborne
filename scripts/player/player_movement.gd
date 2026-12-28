@@ -18,6 +18,8 @@ enum Mode { GROUND, AIR, SWIMMING }
 ## How far the feet hang below the surface while swimming.
 @export var float_depth: float = 1.42
 @export var carry_limit_kg: float = 35.0
+## Highest ledge that is climbed without a jump.
+@export var step_height: float = 0.45
 
 
 ## Wading and heavy loads slow the player down.

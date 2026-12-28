@@ -168,6 +168,38 @@ func move(from: int, to: int) -> bool:
 	return true
 
 
+## Like `move`, but into a slot of another inventory.
+func move_to(from: int, other: Inventory, to: int) -> bool:
+	if other == self or not _is_valid(from) or not other._is_valid(to) or _slots[from] == null:
+		return false
+	var source := _slots[from]
+	var target := other._slots[to]
+	if source.can_merge_with(target) and target.free_space() > 0:
+		var moved := mini(source.count, target.free_space())
+		target.count += moved
+		source.count -= moved
+		if source.count == 0:
+			_slots[from] = null
+	else:
+		_slots[from] = target
+		other._slots[to] = source
+	changed.emit()
+	other.changed.emit()
+	return true
+
+
+## Hands over as many as fit, wherever there is room. Returns how many went.
+func send_to(from: int, other: Inventory, amount: int) -> int:
+	var stack := stack_at(from)
+	if stack == null or other == self or amount <= 0:
+		return 0
+	var wanted := mini(amount, stack.count)
+	var moved := wanted - other.add(stack.item, wanted, stack.durability)
+	if moved > 0:
+		take(from, moved)
+	return moved
+
+
 ## Moves part of a stack to an empty slot (the first free one by default).
 func split(from: int, amount: int, to: int = NO_SLOT) -> bool:
 	var stack := stack_at(from)

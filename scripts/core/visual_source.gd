@@ -36,6 +36,17 @@ func get_mesh() -> Mesh:
 	return _mesh
 
 
+## For things that stand under a roof. The sky does not shine there, so they may not
+## mirror it.
+func get_matt_mesh() -> Mesh:
+	var mesh := get_mesh()
+	for i in mesh.get_surface_count():
+		var look := mesh.surface_get_material(i) as BaseMaterial3D
+		if look != null:
+			look.metallic_specular = 0.12
+	return mesh
+
+
 func local_transform() -> Transform3D:
 	var basis := Basis.from_euler(rotation_degrees * (PI / 180.0)).scaled(Vector3.ONE * scale)
 	return Transform3D(basis, offset)

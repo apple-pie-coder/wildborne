@@ -458,6 +458,273 @@ func _scene_full() -> void:
 	get_window().content_scale_factor = 1.0
 
 
+func _hold(id: StringName) -> void:
+	_have({id: 1})
+	for slot in Player.QUICK_SLOTS:
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.id == id:
+			_player.select_slot(slot)
+
+
+## A free camera at a place in the first building's own grid.
+func _film(eye: Camera3D, from: Vector3, to: Vector3) -> void:
+	var frame := _game.buildings.buildings[0].frame
+	eye.global_position = frame * from
+	eye.look_at(frame * to)
+	eye.make_current()
+
+
+## In open ground, with a hut of the given kind.
+func _raise(kind: String) -> void:
+	await _start()
+	_game.world.clock.total_minutes = 9.5 * 60.0
+	DebugCommands.new(_game).run("build " + kind)
+	await _frames(8)
+
+
+func _scene_hut() -> void:
+	await _hut_views("hut")
+
+
+## Wall seams from close by.
+func _scene_seam() -> void:
+	await _raise("stone_hut")
+	var eye := Camera3D.new()
+	add_child(eye)
+	_ui.visible = false
+	_film(eye, Vector3(4.2, 2.0, -3.0), Vector3(2.4, 1.4, 0.0))
+	await _frames(3)
+	await _snap("seam")
+	_film(eye, Vector3(7.2, 1.4, 6.2), Vector3(4.6, 1.0, 4.2))
+	await _frames(3)
+	await _snap("seam_corner")
+
+
+## Holding the mallet: a plan that fits, one that does not, and what would fall.
+func _scene_build() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 9.5 * 60.0
+	_hold(&"mallet")
+	_have({&"log": 5, &"stone": 14, &"boards": 26, &"stick": 14, &"reed": 20, &"cord": 6})
+	_player.camera_rig.pitch = -0.35
+	_player.camera_rig.yaw += PI * 0.6
+	await _frames(20)
+	await _snap("build")
+	_player.builder.build()
+	await _frames(24)
+	_player.builder.choose(_game.buildings.find_part(&"wall"))
+	await _frames(10)
+	await _snap("build_wall")
+	_ui.open_building()
+	await _frames(5)
+	await _snap("build_menu")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+
+
+func _scene_doomed() -> void:
+	await _raise("hut")
+	_have({&"cut_stone": 9})
+	_hold(&"mallet")
+	_player.builder.choose(_game.buildings.find_part(&"stone_wall"))
+	_player.camera_rig.yaw = _player.facing() - 0.22
+	_player.camera_rig.pitch = -0.05
+	_player.place_at(_player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(0, 0.2, -1.6), _player.facing())
+	await _frames(12)
+	await _snap("doomed_before")
+	var ahead := Basis(Vector3.UP, _player.facing())
+	_game.buildings.load_data([])
+	var spot := _player.global_position + ahead * Vector3(-1.2, 0.3, -4.6)
+	var frame := Building.new(spot, _player.facing())
+	for part: Array in [[&"foundation", 0, 0, 0, 0], [&"wall", 0, 0, 1, 0], [&"floor", 0, 2, 0, 0], [&"half_wall", 0, 2, 1, 0], [&"half_wall", 0, 2, 0, 1]]:
+		Huts.add(frame, part[0], part[1], part[2], part[3], part[4])
+	_game.buildings.add(frame)
+	_game.buildings.focus_on(_player.global_position)
+	_player.camera_rig.yaw = _player.facing()
+	await _frames(8)
+	_player.builder.take_down()
+	await _frames(4)
+	await _snap("doomed")
+
+
+## Stairs, an upper floor, fences and open doors, with the player walking through.
+func _scene_tower() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	var tower := Building.new(_player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(-3.6, 0.35, -8.0), _player.facing())
+	var parts: Array[Array] = []
+	for x in 3:
+		for z in 2:
+			parts.append([&"stone_foundation", x, 0, z, 0])
+	for x in 3:
+		parts.append([&"stone_wall" if x != 1 else &"stone_doorway", x, 0, 2, 0])
+		parts.append([&"stone_wall", x, 0, 0, 0])
+	for z in 2:
+		parts.append([&"stone_wall", 0, 0, z, 1])
+		parts.append([&"stone_window_wall", 3, 0, z, 1])
+	parts.append([&"door", 1, 0, 2, 0])
+	parts.append([&"stairs", 0, 0, 0, 0, 3])
+	parts.append([&"stairs", 1, 1, 0, 0, 3])
+	for cell: Array in [[2, 0], [0, 1], [1, 1], [2, 1]]:
+		parts.append([&"floor", cell[0], 2, cell[1], 0])
+	for x in 3:
+		parts.append([&"half_wall", x, 2, 0, 0])
+	for z in 2:
+		parts.append([&"half_wall", 3, 2, z, 1])
+	for step in parts:
+		var problem := Huts.add(tower, step[0], step[1], step[2], step[3], step[4], step[5] if step.size() > 5 else 0)
+		if not problem.is_empty():
+			print("%s ms: %s" % [step, problem])
+	_game.buildings.add(tower)
+	_game.buildings.focus_on(_player.global_position)
+	for x in 3:
+		var plan := _player.builder._planner.plan(_game.buildings.find_part(&"fence"), tower.frame * Vector3(1.2 + 2.4 * x, 1.6, 9.5), Vector3(0, -1, 0), _player.global_position, 0)
+		if plan.problem.is_empty():
+			_game.buildings.place(plan)
+		else:
+			print("fence ms: " + plan.problem)
+	await _frames(4)
+	var door := tower.parts().filter(func(placed: PlacedPart) -> bool: return placed.part.id == &"door")[0] as PlacedPart
+	_game.buildings.toggle_door(tower, door, tower.frame * Vector3(3.6, 1.0, 8.0))
+	await _frames(14)
+	var eye := Camera3D.new()
+	add_child(eye)
+	_film(eye, Vector3(9.5, 3.4, 12.0), Vector3(3.4, 1.4, 3.0))
+	var key := InputEventJoypadButton.new()
+	key.button_index = JOY_BUTTON_LEFT_SHOULDER
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _frames(3)
+	_hold(&"mallet")
+	await _frames(4)
+	await _snap("tower")
+	_film(eye, Vector3(4.6, 1.7, 7.4), Vector3(3.2, 1.1, 3.0))
+	await _snap("tower_door")
+	# From the foot of the stairs to the top.
+	var across := _player.facing() - PI * 0.5
+	_player.place_at(tower.frame * Vector3(0.35, 0.1, 1.2), across)
+	_player.camera_rig.yaw = across
+	_player.input.move = Vector2(0, -1)
+	await _frames(24)
+	_player.input.clear()
+	await _frames(6)
+	print("after the stairs, ms: %s" % (tower.frame.affine_inverse() * _player.global_position))
+	_ui.visible = false
+	_film(eye, Vector3(6.6, 4.6, 6.4), Vector3(1.6, 2.2, 1.0))
+	await _snap("tower_top")
+	_film(eye, Vector3(4.6, 1.7, 4.2), Vector3(0.6, 1.2, 1.0))
+	await _snap("tower_stairs")
+	_film(eye, Vector3(5.6, 4.2, 3.6), Vector3(4.4, 2.4, 1.6))
+	await _snap("tower_hole")
+	_film(eye, Vector3(8.0, 2.4, 13.0), Vector3(3.6, 0.6, 9.0))
+	await _snap("tower_fence")
+
+
+func _scene_stone_hut() -> void:
+	await _hut_views("stone_hut")
+
+
+func _hut_views(kind: String) -> void:
+	await _raise(kind)
+	await _snap(kind)
+	var eye := Camera3D.new()
+	add_child(eye)
+	_ui.visible = false
+	for view: Array in [["_front", Vector3(-2.6, 2.0, 9.5), Vector3(2.2, 1.6, 2.4)], ["_back", Vector3(8.5, 3.2, -4.5), Vector3(2.2, 1.6, 2.4)], ["_roof", Vector3(6.6, 5.6, 6.6), Vector3(2.4, 2.6, 2.4)], ["_inside", Vector3(4.4, 1.6, 4.4), Vector3(0.6, 1.3, 0.8)]]:
+		_film(eye, view[1], view[2])
+		await _frames(3)
+		await _snap(kind + view[0])
+	eye.queue_free()
+	_player.camera_rig.camera.make_current()
+	_ui.visible = true
+
+
+## Everyday life in a hut: the furniture, its screens and the night.
+func _scene_home() -> void:
+	await _furnish()
+	var eye := Camera3D.new()
+	add_child(eye)
+	_ui.visible = false
+	_player.visible = false
+	_player.place_at(_game.buildings.buildings[0].frame * Vector3(1.4, 0.1, 3.4), 0.0)
+	await _frames(30)
+	_film(eye, Vector3(4.45, 1.75, 4.4), Vector3(0.9, 0.5, 0.9))
+	await _frames(3)
+	await _snap("home_day")
+	_film(eye, Vector3(0.4, 1.75, 0.4), Vector3(4.0, 0.6, 4.0))
+	await _frames(3)
+	await _snap("home_day_b")
+	_game.world.clock.total_minutes = 23.0 * 60.0
+	_game.stations.advance()
+	for station in _game.stations.all():
+		if station.state.definition.burns:
+			station.state.fuel_minutes = 300.0
+			station.state.light()
+			station.settle()
+	await _frames(8)
+	await _renew_sky()
+	_film(eye, Vector3(4.45, 1.75, 4.4), Vector3(0.9, 0.5, 0.9))
+	await _frames(3)
+	await _snap("home_night")
+	_film(eye, Vector3(-3.0, 1.9, 9.0), Vector3(2.2, 1.4, 2.4))
+	await _frames(3)
+	await _snap("home_night_out")
+	eye.queue_free()
+
+
+func _furnish() -> void:
+	await _raise("hut")
+	var hut := _game.buildings.buildings[0]
+	for thing: Array in [["bed", 0.75, 1.35, 0.0], ["chest", 2.2, 0.5, 0.0], ["workbench", 3.6, 0.55, 0.0], ["storage_basket", 4.3, 1.5, 0.3], ["drying_rack", 4.3, 3.3, PI * 0.5], ["campfire", 2.5, 2.5, 0.0]]:
+		var station := _game.stations.place(load("res://data/stations/%s.tres" % thing[0]) as StationDefinition, hut.frame * Vector3(thing[1], 0.0, thing[2]), hut.frame.basis.get_euler().y + thing[3])
+		if thing[0] == "drying_rack":
+			_have({&"wild_berries": 10})
+			station.state.queue.add(Session.recipes.find(&"dried_berries"), 1, _player.inventory)
+	await _frames(4)
+
+
+func _scene_home_screens() -> void:
+	await _furnish()
+	_have({&"stick": 9, &"stone": 8, &"boards": 14, &"cord": 6, &"log": 3, &"reed": 25, &"stone_axe": 1})
+	for station in _game.stations.all():
+		var id := station.state.definition.id
+		if id not in [&"chest", &"workbench", &"bed", &"drying_rack"]:
+			continue
+		if id == &"chest":
+			for pair: Array in [[&"stone", 33], [&"cut_stone", 12], [&"dried_berries", 9], [&"nettle_tea", 2], [&"boards", 41], [&"torch", 1]]:
+				station.state.storage.add(Session.catalogue.find(pair[0]), pair[1])
+		if id == &"bed":
+			_player.survival.rest = 34.0
+			_game.world.clock.total_minutes = 22.0 * 60.0
+		_ui.use_station(station)
+		await _frames(4)
+		if id == &"chest":
+			_ui._storage._on_chosen(StoragePanel.CHEST)
+			await _frames(2)
+		await _snap("screen_" + id)
+	_ui.open(GameUI.Screen.NONE)
+	_game.sleeper.begin(1.0)
+	await _frames(16)
+	await _snap("screen_asleep")
+
+
+## The building card and the largest interface size.
+func _scene_big() -> void:
+	await _raise("hut")
+	get_window().content_scale_factor = 1.4
+	_hold(&"mallet")
+	_player.builder.choose(_game.buildings.find_part(&"stone_window_wall"))
+	await _frames(12)
+	await _snap("big_card")
+	_ui.open(GameUI.Screen.BUILDING)
+	await _frames(4)
+	await _snap("big_build")
+	_ui._station = _game.stations.place(load("res://data/stations/chest.tres") as StationDefinition, _player.actions.placement_spot(), 0.0)
+	_ui.open(GameUI.Screen.STORAGE)
+	await _frames(4)
+	await _snap("big_chest")
+	get_window().content_scale_factor = 1.0
+
+
 ## Everything new lying on the ground, then a place where nothing can stand.
 func _scene_ground() -> void:
 	await _start()

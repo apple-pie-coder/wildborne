@@ -17,6 +17,8 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 @export var player: Player
 @export var pickups: PickupField
 @export var stations: StationField
+@export var buildings: BuildingField
+@export var sleeper: Sleeper
 @export var effects: WorldEffects
 @export var ambience: Ambience
 @export var day_night: DayNight
@@ -30,6 +32,8 @@ var felt_c: float = 10.0
 
 var _autosave_wait: float = AUTOSAVE_SECONDS
 var _focus_wait: float = 0.0
+## How much of the player's room has a roof.
+var _roofed: float = 0.0
 var _region: String = ""
 var _region_seconds: float = 0.0
 
@@ -40,11 +44,16 @@ func _ready() -> void:
 	GraphicsQuality.apply(Settings.read(&"quality"), world)
 	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending))
 	pickups.world = world
+	pickups.buildings = buildings
 	grass.world = world
-	stations.setup(world, Session.recipes)
+	buildings.setup(world)
+	stations.setup(world, Session.recipes, buildings)
 	player.actions.pickups = pickups
 	player.actions.stations = stations
+	player.actions.buildings = buildings
 	player.setup(world, Session.rules())
+	player.builder.setup(player, buildings, stations, pickups)
+	sleeper.setup(player.survival, world.clock)
 	if Session.pending.is_empty():
 		_start_fresh()
 	else:
@@ -56,8 +65,10 @@ func _ready() -> void:
 	apply_settings()
 	Settings.changed.connect(apply_settings)
 	world.focus_on(player.global_position)
+	buildings.focus_on(player.global_position)
 	day_night.show_time(world.clock.hour())
 	grass.update_around(player.global_position, true)
+	world.cover.changed.connect(grass.replant)
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	_feel_climate()
@@ -70,19 +81,29 @@ func _process(delta: float) -> void:
 	if not is_running:
 		return
 	played_seconds += delta
-	var hours := world.clock.advance(delta)
+	var hours := 0.0
+	if sleeper.is_asleep:
+		hours = sleeper.hours(delta)
+		world.clock.advance_minutes(hours * 60.0)
+	else:
+		hours = world.clock.advance(delta)
 	stations.advance()
-	player.survival.advance_needs(hours, player.exertion, felt_c)
+	player.survival.advance_needs(hours, SurvivalState.Exertion.SLEEPING if sleeper.is_asleep else player.exertion, felt_c)
+	if sleeper.is_asleep:
+		_feel_climate()
+		sleeper.watch(hours)
 	if player.can_work():
 		player.crafting.advance(hours * 60.0, player.inventory, player.inventory)
 	if player.burn_light(hours * 60.0):
 		notified.emit("Your torch has burned out")
+	day_night.indoors = move_toward(day_night.indoors, _roofed, delta * 0.7)
 	day_night.show_time(world.clock.hour())
 	grass.update_around(player.global_position)
 	_focus_wait -= delta
 	if _focus_wait <= 0.0:
 		_focus_wait = 0.25
 		world.focus_on(player.global_position, true)
+		buildings.focus_on(player.global_position)
 		_watch_region(0.25)
 		_feel_climate()
 	_autosave_wait -= delta
@@ -99,14 +120,19 @@ func apply_settings() -> void:
 
 ## Not while dying, falling or swimming: loading there would be unfair.
 func is_safe_to_save() -> bool:
-	return is_running and not player.survival.is_dead and player.mode == PlayerMovement.Mode.GROUND
+	return is_running and not player.survival.is_dead and player.mode == PlayerMovement.Mode.GROUND and not sleeper.is_asleep
+
+
+## Lies down until morning, or until something is wrong.
+func fall_asleep(station: Station) -> bool:
+	return is_running and sleeper.begin(station.state.definition.comfort)
 
 
 ## Returns an empty string on success, otherwise what went wrong.
 func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead:
 		return "The game cannot be saved right now"
-	var data := GameSnapshot.capture(world, player, pickups, stations, {
+	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, {
 		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
@@ -128,7 +154,7 @@ func _start_fresh() -> void:
 
 
 func _resume(data: Dictionary) -> void:
-	for problem in GameSnapshot.apply(data, world, player, pickups, stations, Session.catalogue):
+	for problem in GameSnapshot.apply(data, world, player, pickups, stations, buildings, Session.catalogue):
 		push_warning("Loading: " + problem)
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
@@ -138,7 +164,10 @@ func _resume(data: Dictionary) -> void:
 func _feel_climate() -> void:
 	var at := player.global_position
 	air_c = Climate.air_c(world.sampler, at, world.clock.hour())
-	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at))
+	var room := buildings.room_at(at)
+	# An open porch is as bright as the open air.
+	_roofed = room.cover * smoothstep(0.35, 0.8, room.closed)
+	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at, room), room.value())
 
 
 func _watch_region(passed: float) -> void:
@@ -168,6 +197,19 @@ func _connect_feedback() -> void:
 		if item.use_sound != &"":
 			Sounds.play_flat(item.use_sound))
 	actions.station_placed.connect(func(station: Station) -> void: Sounds.play_at(&"place", station.global_position))
+	actions.door_used.connect(func(door: PlacedPart, at: Vector3) -> void: Sounds.play_at(&"door_open" if door.is_open else &"door_close", at))
+	buildings.built.connect(func(placed: PlacedPart, at: Vector3) -> void:
+		Sounds.play_at(placed.part.sound, at)
+		_feel_climate())
+	buildings.taken_down.connect(func(fallen: Array[PlacedPart], at: Vector3) -> void:
+		Sounds.play_at(&"take_down" if fallen.size() < 3 else &"collapse", at)
+		_feel_climate())
+	sleeper.began.connect(func() -> void: player.is_asleep = true)
+	sleeper.ended.connect(func(_reason: String) -> void:
+		player.is_asleep = false
+		# A night is long. Losing it to a crash would hurt.
+		if is_safe_to_save():
+			save_game())
 	player.equipment.changed.connect(func() -> void: Sounds.play_flat(&"cloth"))
 	player.crafting.finished.connect(func(_recipe: RecipeDefinition) -> void: Sounds.play_flat(&"craft_done", -4.0))
 	player.crafting.tool_broke.connect(func(item: ItemDefinition) -> void: actions.tool_broke.emit(item))
@@ -190,6 +232,7 @@ func _connect_feedback() -> void:
 func _on_footstep() -> void:
 	var at := player.global_position
 	var wading := at.y < world.water_level_at(at.x, at.z) - 0.06
-	var surface := StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
+	var base := buildings.part_below(at)
+	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
 	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
 	Sounds.play_at(surface, at, loudness)

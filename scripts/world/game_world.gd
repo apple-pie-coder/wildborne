@@ -23,6 +23,7 @@ const READY_DISTANCE := 150.0
 var sampler: TerrainSampler
 var clock := WorldClock.new()
 var changes := WorldChanges.new()
+var cover := GroundCover.new()
 ## How far full detail reaches, in metres.
 var view_distance: float = 256.0:
 	set(value):
@@ -50,6 +51,7 @@ static func load_definitions() -> Array[ResourceDefinition]:
 
 
 func _ready() -> void:
+	cover.changed.connect(_on_cover_changed)
 	# Nothing here moves between physics steps, so there is nothing to interpolate.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	clock.hour_passed.connect(func(_day: int, _hour: int) -> void: regrow())
@@ -198,7 +200,8 @@ func _resources_near(at: Vector3, reach: float, wanted: Callable) -> Array[Place
 			for resource in chunk.resources:
 				var gap := reach + resource.bulk()
 				if resource.transform.origin.distance_squared_to(at) < gap * gap \
-						and wanted.call(resource.definition) and not is_harvested(resource):
+						and wanted.call(resource.definition) and not is_harvested(resource) \
+						and not cover.covers(Vector2(resource.transform.origin.x, resource.transform.origin.z)):
 					found.append(resource)
 	return found
 
@@ -277,6 +280,7 @@ func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
 			chunk.global_position = _terrain[at].global_position
 			var batches: Dictionary[String, ResourceBatch] = data["batches"]
 			var placed: Array[PlacedResource] = data["resources"]
+			chunk.cover = cover
 			chunk.setup(placed, batches, _shapes)
 			_apply_changes_to(chunk)
 			_chunks[at] = chunk,
@@ -299,11 +303,22 @@ func _has_chunk(at: Vector2i) -> bool:
 
 
 func _apply_changes_to(chunk: ResourceChunk) -> void:
-	if changes.harvested.is_empty():
-		return
-	for resource in chunk.resources:
-		if changes.harvested.has(resource.id):
-			chunk.set_depleted(resource, true)
+	if not changes.harvested.is_empty():
+		for resource in chunk.resources:
+			if changes.harvested.has(resource.id):
+				chunk.set_depleted(resource, true)
+	var middle := chunk.global_position + Vector3(0.5, 0.0, 0.5) * TerrainChunk.SIZE
+	if not cover.near(Vector2(middle.x, middle.z), TerrainChunk.SIZE).is_empty():
+		chunk.refresh_cover(Rect2(chunk.global_position.x, chunk.global_position.z, TerrainChunk.SIZE, TerrainChunk.SIZE))
+
+
+func _on_cover_changed(area: Rect2) -> void:
+	var low := _chunk_coordinates(area.position.x, area.position.y)
+	var high := _chunk_coordinates(area.end.x, area.end.y)
+	for cz in range(low.y, high.y + 1):
+		for cx in range(low.x, high.x + 1):
+			if _chunks.has(Vector2i(cx, cz)):
+				_chunks[Vector2i(cx, cz)].refresh_cover(area)
 
 
 func _add_sea() -> void:

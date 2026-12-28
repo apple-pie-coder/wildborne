@@ -29,6 +29,15 @@ func configure(p_density: float, p_radius: int) -> void:
 	_planted_around = Vector2i.MAX
 
 
+## Plants again where something was built or taken down.
+func replant(area: Rect2) -> void:
+	for coordinates: Vector2i in _tiles.keys():
+		if area.intersects(Rect2(Vector2(coordinates) * TILE, Vector2.ONE * TILE)):
+			var fresh := _plant(coordinates)
+			_release(_tiles[coordinates])
+			_tiles[coordinates] = fresh
+
+
 func update_around(at: Vector3, everything: bool = false) -> void:
 	if world == null or density <= 0.0:
 		return
@@ -63,6 +72,7 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 	var origin := Vector3(coordinates.x * TILE, 0.0, coordinates.y * TILE)
 	var buffer := PackedFloat32Array()
 	buffer.resize(tile.multimesh.instance_count * FLOATS_PER_TUFT)
+	var built := world.cover.near(Vector2(origin.x + TILE * 0.5, origin.z + TILE * 0.5), TILE)
 	var count := 0
 	var lowest := INF
 	var highest := -INF
@@ -79,6 +89,8 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 		var size := random.randf_range(0.65, 1.35)
 		var above := chunk.above_water_at(local.x, local.y)
 		if above < 0.45 or not world.sampler.is_inside(x, z) or luck > chunk.cover_at(local.x, local.y).a * smoothstep(0.45, 1.5, above):
+			continue
+		if not built.is_empty() and built.any(func(patch: GroundCover.Patch) -> bool: return patch.covers(Vector2(x, z))):
 			continue
 		var slope := Vector3(world.height_at(x - 0.5, z) - world.height_at(x + 0.5, z), 1.0, world.height_at(x, z - 0.5) - world.height_at(x, z + 0.5)).normalized()
 		if slope.y < 0.8:

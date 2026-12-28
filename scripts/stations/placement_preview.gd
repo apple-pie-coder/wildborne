@@ -37,4 +37,4 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = CHECK_INTERVAL
-		_look.albedo_color = FITS if stations.problem_at(wanted, spot).is_empty() else BLOCKED
+		_look.albedo_color = FITS if stations.problem_at(wanted, spot, player.facing()).is_empty() else BLOCKED

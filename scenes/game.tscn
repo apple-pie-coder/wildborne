@@ -10,6 +10,10 @@
 [ext_resource type="Script" path="res://scripts/stations/station_field.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/stations/placement_preview.gd" id="9"]
 
+[ext_resource type="Script" path="res://scripts/building/building_field.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/building/build_preview.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/survival/sleeper.gd" id="12"]
+
 [sub_resource type="ParticleProcessMaterial" id="chip_motion"]
 emission_shape = 1
 emission_sphere_radius = 0.08
@@ -47,12 +51,14 @@ roughness = 0.95
 material = SubResource("shard_look")
 size = Vector3(0.03, 0.016, 0.022)
 
-[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "stations", "effects", "ambience", "day_night", "grass")]
+[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "stations", "buildings", "sleeper", "effects", "ambience", "day_night", "grass")]
 script = ExtResource("1")
 world = NodePath("Wilderness")
 player = NodePath("Player")
 pickups = NodePath("Pickups")
 stations = NodePath("Stations")
+buildings = NodePath("Buildings")
+sleeper = NodePath("Sleeper")
 effects = NodePath("Effects")
 ambience = NodePath("Ambience")
 day_night = NodePath("Wilderness/DayNight")
@@ -65,6 +71,16 @@ script = ExtResource("4")
 
 [node name="Stations" type="Node3D" parent="."]
 script = ExtResource("8")
+
+[node name="Buildings" type="Node3D" parent="."]
+script = ExtResource("10")
+
+[node name="BuildPreview" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("11")
+player = NodePath("../Player")
+
+[node name="Sleeper" type="Node" parent="."]
+script = ExtResource("12")
 
 [node name="PlacementPreview" type="MeshInstance3D" parent="." node_paths=PackedStringArray("player", "stations")]
 script = ExtResource("9")

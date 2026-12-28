@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_roof.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof"
+
+[sub_resource type="Resource" id="s"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_side"
+
+[sub_resource type="Resource" id="t"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_ridge"
+
+[resource]
+script = ExtResource("1")
+id = &"roof"
+display_name = "Thatched Roof"
+description = "Reeds laid thick enough to shed the rain. Rests on walls and leans against the roof opposite."
+group = 0
+order = 5
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"reed": 6, &"stick": 4, &"cord": 1})
+layer = 3
+reach = 3
+turns = 4
+covers = true
+is_slope = true
+slope_thickness = 0.2
+visual = SubResource("v")
+side_trim = SubResource("s")
+top_trim = SubResource("t")

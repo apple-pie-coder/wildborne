@@ -6,13 +6,17 @@ extends Node
 
 const FLAG := "--smoke-test"
 const FOLDER := "user://smoke_test"
+const HUT_PARTS := 21
 
 var _failures: int = 0
+var _is_over: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().create_timer(150.0, true, false, true).timeout.connect(func() -> void:
+	get_tree().create_timer(240.0, true, false, true).timeout.connect(func() -> void:
+		if _is_over:
+			return
 		print("smoke: FAIL took too long")
 		get_tree().quit(1))
 	Session.store = SaveStore.new(FOLDER)
@@ -25,6 +29,7 @@ func _ready() -> void:
 	var game := await _wait_for_game()
 	if game != null:
 		await _play(game)
+	_is_over = true
 	Session.store.delete(1)
 	print("smoke: %s" % ("PASS" if _failures == 0 else "FAIL"))
 	get_tree().quit(mini(_failures, 1))
@@ -46,6 +51,14 @@ func _play(game: Game) -> void:
 	var fire := game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, player.actions.placement_spot(), 0.0)
 	fire.state.fuel_minutes = 300.0
 	_check(fire.state.light(), "a fire was lit")
+	DebugCommands.new(game).run("build hut")
+	_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "a hut was built")
+	if _failures > 0:
+		return
+	var hut := game.buildings.buildings[0]
+	var chest := game.stations.place(load("res://data/stations/chest.tres") as StationDefinition, hut.frame * Vector3(1.0, 0.0, 1.0), 0.0)
+	chest.state.storage.add(Session.catalogue.find(&"boards"), 7)
+	_check(game.buildings.room_at(hut.frame * Vector3(2.4, 0.1, 2.4)).value() > 0.7, "the hut keeps the weather out")
 	await get_tree().create_timer(4.0).timeout
 	await _draw_world(6)
 	_check(player.inventory.count_of(&"cord") >= 1, "a cord was made")
@@ -62,7 +75,10 @@ func _play(game: Game) -> void:
 		await _draw_world(2)
 		_check(game.player.global_position.distance_to(saved_at) < 1.0, "the player is where they were")
 		_check(game.player.inventory.count_of(&"stick") == 5, "the backpack was kept")
-		_check(game.stations.all().size() == 1 and game.stations.all()[0].state.is_lit, "the fire still burns")
+		_check(game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit), "the fire still burns")
+		_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "the hut still stands")
+		_check(game.stations.all().any(func(station: Station) -> bool:
+			return station.state.storage != null and station.state.storage.count_of(&"boards") == 7), "the chest kept what was in it")
 
 
 ## Really draws the wilderness, fire and all, and counts what was on the screen.
@@ -87,5 +103,5 @@ func _wait_for_game() -> Game:
 
 
 func _check(passed: bool, what: String) -> void:
-	print("smoke: %s %s" % ["ok  " if passed else "FAIL", what])
+	print("smoke: %s %s (%.0f s)" % ["ok  " if passed else "FAIL", what, Time.get_ticks_msec() / 1000.0])
 	_failures += int(not passed)

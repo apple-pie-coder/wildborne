@@ -3,7 +3,7 @@ extends RefCounted
 ## Development commands, one line of text in and one answer out. They only use
 ## the same public functions as the game itself.
 
-const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · regrow · info"
+const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · build hut · sleep · regrow · info"
 
 var _game: Game
 
@@ -30,6 +30,8 @@ func run(line: String) -> String:
 		"go": return _go(rest)
 		"find": return _find(rest)
 		"fire": return _fire()
+		"build": return _build(rest)
+		"sleep": return _sleep()
 		"regrow": return _regrow()
 		"info": return _info()
 	return "There is no command '%s'. Try help." % words[0]
@@ -85,8 +87,8 @@ func _empty() -> String:
 
 
 func _set_need(words: PackedStringArray) -> String:
-	if words.size() != 2 or words[0] not in ["health", "hunger", "thirst", "stamina", "warmth"] or not words[1].is_valid_float():
-		return "Use: set hunger 40 (health, hunger, thirst, stamina or warmth)"
+	if words.size() != 2 or words[0] not in ["health", "hunger", "thirst", "stamina", "warmth", "rest"] or not words[1].is_valid_float():
+		return "Use: set hunger 40 (health, hunger, thirst, stamina, warmth or rest)"
 	var value := clampf(words[1].to_float(), 1.0 if words[0] == "health" else 0.0, SurvivalState.MAXIMUM)
 	_game.player.survival.set(words[0], value)
 	return "%s is now %d" % [words[0].capitalize(), roundi(value)]
@@ -103,7 +105,7 @@ func _heal() -> String:
 	var body := _game.player.survival
 	if body.is_dead:
 		return "Too late"
-	for need: String in ["health", "hunger", "thirst", "warmth", "stamina"]:
+	for need: String in ["health", "hunger", "thirst", "warmth", "rest", "stamina"]:
 		body.set(need, SurvivalState.MAXIMUM)
 	return "All needs are full"
 
@@ -153,6 +155,36 @@ func _fire() -> String:
 	station.state.fuel_minutes = 360.0
 	station.state.light()
 	return "A fire burns in front of you"
+
+
+func _build(words: PackedStringArray) -> String:
+	var kind := words[0] if words.size() == 1 else ""
+	if kind not in ["hut", "stone_hut", "hall"]:
+		return "Use: build hut, build stone_hut or build hall"
+	var player := _game.player
+	var building := Building.new(Vector3.ZERO, player.facing())
+	if kind == "hall":
+		Huts.hall(building, 300)
+	else:
+		Huts.hut(building, "stone_" if kind == "stone_hut" else "")
+	# In front of the player, with its door towards them.
+	var ahead := Basis(Vector3.UP, player.facing())
+	var middle := player.global_position + ahead * Vector3(0.0, 0.0, -4.5 - BuildingGrid.CELL)
+	var origin := middle - ahead * Vector3(BuildingGrid.CELL, 0.0, BuildingGrid.CELL)
+	origin.y = -INF
+	for placed in building.parts():
+		if placed.part.on_ground:
+			for i in 9:
+				var spot := building.frame.basis * (placed.transform().origin + Vector3(i % 3 - 1.0, 0.0, floorf(i / 3.0) - 1.0) * BuildingGrid.CELL * 0.5) + origin * Vector3(1, 0, 1)
+				origin.y = maxf(origin.y, _game.world.height_at(spot.x, spot.z) + 0.12)
+	building.frame.origin = origin
+	_game.buildings.add(building)
+	_game.buildings.focus_on(player.global_position)
+	return "%d parts were put up" % building.size()
+
+
+func _sleep() -> String:
+	return "You lie down" if _game.sleeper.begin(1.0) else _game.sleeper.problem()
 
 
 func _regrow() -> String:

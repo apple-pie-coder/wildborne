@@ -1,0 +1,240 @@
+class_name BuildingField
+extends Node3D
+## Everything the player built. All buildings are known all the time; only those near the
+## player are drawn and solid.
+
+signal built(placed: PlacedPart, at: Vector3)
+signal taken_down(fallen: Array[PlacedPart], at: Vector3)
+signal door_moved(door: PlacedPart, at: Vector3)
+
+const FOLDER := "res://data/building"
+const DRAWN_WITHIN := 320.0
+const SOLID_WITHIN := 60.0
+## A fire warms its whole room, but less than whoever sits beside it.
+const ROOM_FIRE_C := 13.0
+
+var world: GameWorld
+var buildings: Array[Building] = []
+
+var _book: Dictionary[StringName, BuildingPart] = {}
+var _views: Dictionary[Building, BuildingView] = {}
+var _next_id: int = 1
+var _ids: Dictionary[Building, int] = {}
+## The last room that was asked for, until someone builds or opens a door.
+var _room: Shelter
+var _room_building: Building
+var _room_cell := Vector3i.MAX
+
+
+static func load_parts() -> Array[BuildingPart]:
+	var found: Array[BuildingPart] = []
+	for file in ResourceLoader.list_directory(FOLDER):
+		if file.ends_with(".tres"):
+			found.append(load(FOLDER.path_join(file)) as BuildingPart)
+	found.sort_custom(func(a: BuildingPart, b: BuildingPart) -> bool: return a.group * 100 + a.order < b.group * 100 + b.order)
+	return found
+
+
+func setup(p_world: GameWorld) -> void:
+	world = p_world
+	for part in load_parts():
+		_book[part.id] = part
+
+
+func parts() -> Array[BuildingPart]:
+	return _book.values()
+
+
+func find_part(id: StringName) -> BuildingPart:
+	return _book.get(id)
+
+
+func view_of(building: Building) -> BuildingView:
+	return _views.get(building)
+
+
+## Shows and hides buildings around a point.
+func focus_on(at: Vector3) -> void:
+	for building in buildings:
+		var gap := _gap(building, at)
+		if gap < DRAWN_WITHIN and not _views.has(building):
+			_show(building)
+		elif gap > DRAWN_WITHIN + 30.0 and _views.has(building):
+			_views[building].queue_free()
+			_views.erase(building)
+		if _views.has(building):
+			_views[building].set_solid(gap < SOLID_WITHIN)
+
+
+func near(at: Vector3, reach: float) -> Array[Building]:
+	return buildings.filter(func(building: Building) -> bool: return _gap(building, at) < reach)
+
+
+## Height of what one would stand on here: the highest floor below, or the ground.
+func ground_at(at: Vector3) -> float:
+	var best := world.height_at(at.x, at.z)
+	for building in near(at, 0.5):
+		var height := building.surface_below(building.frame.affine_inverse() * at)
+		if height > -INF:
+			best = maxf(best, building.frame.origin.y + height)
+	return best
+
+
+## The floor right under a point, or null where there is only ground.
+func part_below(at: Vector3) -> PlacedPart:
+	for building in near(at, 0.5):
+		var local := building.frame.affine_inverse() * at
+		var height := building.surface_below(local)
+		if height > -INF and local.y - height < 0.35:
+			var cell := BuildingGrid.cell_at(local)
+			return building.floor_at(Vector3i(cell.x, roundi(height / BuildingGrid.STEP), cell.y))
+	return null
+
+
+## Puts a planned part in place. Returns what stood there before, or null.
+func place(plan: BuildPlan) -> PlacedPart:
+	var building := plan.building
+	if building == null:
+		building = Building.new(plan.frame.origin, plan.frame.basis.get_euler().y)
+		_adopt(building)
+	var old := building.put(plan.placed)
+	if not _views.has(building):
+		_show(building)
+		_views[building].set_solid(true)
+	built.emit(plan.placed, building.frame * plan.placed.centre())
+	return old
+
+
+## Takes a part down with everything that rested on it.
+func take_down(building: Building, placed: PlacedPart) -> Array[PlacedPart]:
+	if not _ids.has(building):
+		return []
+	var at := building.frame * placed.centre()
+	var fallen := building.take(placed)
+	if building.size() == 0:
+		_forget(building)
+	if not fallen.is_empty():
+		taken_down.emit(fallen, at)
+	return fallen
+
+
+## Opens a door away from whoever stands at `from`, or closes it.
+func toggle_door(building: Building, door: PlacedPart, from: Vector3) -> void:
+	var side := ((building.frame * door.transform()).affine_inverse() * from).z
+	building.toggle_door(door, 1 if side < 0.0 else -1)
+	door_moved.emit(door, building.frame * door.centre())
+
+
+## Doors within reach, each with its building and where its handle is.
+func doors_near(at: Vector3, reach: float) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for building in near(at, reach):
+		for placed in building.parts():
+			if placed.part.layer == BuildingPart.Layer.DOOR:
+				var handle := building.frame * (placed.transform() * Vector3(0.25, 1.0, 0.0))
+				if handle.distance_to(at + Vector3.UP) < reach:
+					found.append({"building": building, "door": placed, "at": handle})
+	return found
+
+
+## The part a ray meets first, as {"building", "placed", "at"}, or empty.
+func aimed_at(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, GameLayers.SOLID)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	for building: Building in _views:
+		var placed := _views[building].part_of(hit["collider"], hit["shape"])
+		if placed != null:
+			return {"building": building, "placed": placed, "at": hit["position"]}
+	return {}
+
+
+## The room around a point. In the open it is worth nothing.
+func room_at(at: Vector3) -> Shelter:
+	for building in near(at, 0.5):
+		var point := building.frame.affine_inverse() * at
+		var cell := Shelter.cell_of(building, point)
+		if cell == Vector3i.MAX:
+			continue
+		if building != _room_building or cell != _room_cell or _room == null:
+			_room = Shelter.measure(building, point)
+			_room_building = building
+			_room_cell = cell
+		return _room
+	return Shelter.new()
+
+
+## Whether two points are in the same room.
+func share_room(room: Shelter, at: Vector3) -> bool:
+	if room.cells.is_empty() or room != _room:
+		return false
+	return room.holds(Shelter.cell_of(_room_building, _room_building.frame.affine_inverse() * at))
+
+
+func to_data() -> Array:
+	return buildings.map(func(building: Building) -> Dictionary: return building.to_data())
+
+
+## Returns what was paid for parts that cannot stand any more, with where they belong.
+func load_data(data: Variant) -> Array[Dictionary]:
+	var loose: Array[Dictionary] = []
+	for building: Building in buildings.duplicate():
+		_forget(building)
+	if data is Array:
+		for entry: Variant in data:
+			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 3:
+				continue
+			var building := Building.new(Vector3(entry["at"][0], entry["at"][1], entry["at"][2]), float(entry.get("turn", 0.0)))
+			for paid: Dictionary in building.load_data(entry.get("parts"), _book):
+				loose.append({"paid": paid, "at": building.frame.origin})
+			if building.size() > 0:
+				_adopt(building)
+	return loose
+
+
+## Takes in a building that was put together elsewhere.
+func add(building: Building) -> void:
+	_adopt(building)
+
+
+func _adopt(building: Building) -> void:
+	buildings.append(building)
+	_ids[building] = _next_id
+	_next_id += 1
+	building.changed.connect(_on_changed.bind(building))
+	_on_changed(building)
+
+
+func _forget(building: Building) -> void:
+	buildings.erase(building)
+	if _views.has(building):
+		_views[building].queue_free()
+		_views.erase(building)
+	world.cover.set_patch(_ids[building], Transform2D.IDENTITY, {}, 1.0)
+	_ids.erase(building)
+	_room = null
+	_room_building = null
+
+
+func _show(building: Building) -> void:
+	var view := BuildingView.new()
+	add_child(view)
+	view.setup(building)
+	_views[building] = view
+
+
+func _on_changed(building: Building) -> void:
+	_room = null
+	var cells: Dictionary[Vector2i, bool] = {}
+	for placed in building.parts():
+		if placed.part.on_ground and placed.part.layer == BuildingPart.Layer.FLOOR:
+			cells[Vector2i(placed.at.x, placed.at.z)] = true
+	var x := building.frame.basis.x
+	var z := building.frame.basis.z
+	var place := Transform2D(Vector2(x.x, x.z), Vector2(z.x, z.z), Vector2(building.frame.origin.x, building.frame.origin.z))
+	world.cover.set_patch(_ids[building], place, cells, BuildingGrid.CELL)
+
+
+func _gap(building: Building, at: Vector3) -> float:
+	return maxf(Vector2(building.frame.origin.x - at.x, building.frame.origin.z - at.z).length() - building.radius(), 0.0)

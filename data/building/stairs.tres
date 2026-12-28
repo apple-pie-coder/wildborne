@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_stairs.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "stairs"
+
+[resource]
+script = ExtResource("1")
+id = &"stairs"
+display_name = "Stairs"
+description = "Leads up half a storey. Leads down to the ground as well when it is set against a floor."
+group = 0
+order = 4
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 4, &"log": 1})
+layer = 4
+reach = 1
+turns = 4
+is_slope = true
+slope_thickness = 0.1
+visual = SubResource("v")

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "storage_basket"
+
+[resource]
+script = ExtResource("1")
+id = &"storage_basket"
+display_name = "Reed Basket"
+visual = SubResource("r1")
+collider_radius = 0.28
+collider_height = 0.5
+collider_box = Vector3(0.56, 0.5, 0.56)
+room = 0.25
+salvage = Dictionary[StringName, int]({&"storage_basket": 1})
+storage_slots = 12

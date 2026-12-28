@@ -54,6 +54,24 @@ func test_move_merges_swaps_and_never_duplicates() -> void:
 	equal([bag.count_of(&"wood"), bag.count_of(&"stone")], [14, 2], "totals")
 
 
+func test_moving_to_another_inventory_keeps_the_sum() -> void:
+	var one := Inventory.new(3)
+	var other := Inventory.new(2)
+	var catalogue := ItemCatalogue.load_default()
+	one.add(catalogue.find(&"stone"), 45)
+	other.add(catalogue.find(&"stone"), 15)
+	other.add(catalogue.find(&"stone_axe"), 1, 40)
+	check(one.move_to(0, other, 0), "tops up")
+	equal([one.count_of(&"stone"), other.count_of(&"stone")], [40, 20], "as far as it goes")
+	check(one.move_to(0, other, 1), "or changes places")
+	equal(one.stack_at(0).durability, 40, "with its wear")
+	equal(one.send_to(1, other, 20), 5, "only what fits")
+	equal(one.send_to(1, other, 20), 0, "a full one takes nothing")
+	equal(other.send_to(0, one, 7), 7, "and only as many as asked for")
+	equal(one.count_of(&"stone") + other.count_of(&"stone"), 60, "nothing lost")
+	check(not one.move_to(0, one, 1) and not one.move_to(9, other, 0), "nonsense is refused")
+
+
 func test_split() -> void:
 	bag.add(wood, 9)
 	check(bag.split(0, 4), "split works")

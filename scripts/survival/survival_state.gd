@@ -5,7 +5,7 @@ extends RefCounted
 
 signal died(cause: String)
 
-enum Exertion { RESTING, WALKING, RUNNING, SPRINTING, SWIMMING }
+enum Exertion { RESTING, WALKING, RUNNING, SPRINTING, SWIMMING, SLEEPING }
 
 const MAXIMUM := 100.0
 ## Long jumps in time are cut into pieces this big so needs still interact.
@@ -18,6 +18,10 @@ var thirst: float = MAXIMUM
 var stamina: float = MAXIMUM
 ## Heat of the body, not of the air.
 var warmth: float = MAXIMUM
+## Falls while awake and comes back with sleep.
+var rest: float = MAXIMUM
+## How well the place to sleep suits, while sleeping.
+var comfort: float = 1.0
 ## 0 is dry, 1 is soaked.
 var wetness: float = 0.0
 var is_exhausted: bool = false
@@ -40,6 +44,8 @@ func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING, felt_c: 
 		left -= step
 		_advance_warmth(step, felt_c + _own_heat(exertion))
 		_advance_step(step, _need_factor(exertion))
+		var change := rules.rest_gain_per_hour * comfort if exertion == Exertion.SLEEPING else -rules.rest_loss_per_hour
+		rest = clampf(rest + change * step, 0.0, MAXIMUM)
 
 
 ## Stamina runs on real time because it follows the player's movements.
@@ -81,11 +87,11 @@ func can_sprint() -> bool:
 
 ## 0 when a need is empty, 1 when neither is low enough to matter.
 func condition() -> float:
-	var lowest := minf(minf(hunger, thirst), warmth)
+	var lowest := minf(minf(hunger, thirst), minf(warmth, rest))
 	return clampf(lowest / maxf(rules.weakness_threshold, 0.001), 0.0, 1.0)
 
 
-## Being starved or parched also lowers how much stamina there is to recover.
+## Being starved, parched or worn out also lowers how much stamina there is to recover.
 func stamina_limit() -> float:
 	return MAXIMUM * lerpf(0.4, 1.0, condition())
 
@@ -133,7 +139,7 @@ func would_benefit_from(item: ItemDefinition) -> bool:
 
 func to_data() -> Dictionary:
 	return {"health": health, "hunger": hunger, "thirst": thirst, "stamina": stamina,
-		"warmth": warmth, "wetness": wetness, "exhausted": is_exhausted}
+		"warmth": warmth, "rest": rest, "wetness": wetness, "exhausted": is_exhausted}
 
 
 func load_data(data: Dictionary) -> void:
@@ -141,6 +147,7 @@ func load_data(data: Dictionary) -> void:
 	hunger = _read(data, "hunger")
 	thirst = _read(data, "thirst")
 	warmth = _read(data, "warmth")
+	rest = _read(data, "rest")
 	wetness = clampf(float(data.get("wetness", 0.0)), 0.0, 1.0) if data.get("wetness", 0.0) is float else 0.0
 	stamina = minf(_read(data, "stamina"), stamina_limit())
 	is_exhausted = bool(data.get("exhausted", false))
@@ -192,6 +199,8 @@ func _need_factor(exertion: Exertion) -> float:
 			return rules.running_need_factor
 		Exertion.SPRINTING:
 			return rules.sprinting_need_factor
+		Exertion.SLEEPING:
+			return rules.sleeping_need_factor
 	return 1.0
 
 

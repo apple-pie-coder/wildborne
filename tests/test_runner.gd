@@ -1,6 +1,7 @@
 extends Node
 ## Runs the tests and quits with code 1 if any failed.
 ## godot --headless res://tests/test_runner.tscn -- [unit|integration] [name filter]
+## A filter that begins with ! runs everything else.
 
 
 func _ready() -> void:
@@ -17,7 +18,7 @@ func _ready() -> void:
 	for suite in suites:
 		var folder := "res://tests/%s" % suite
 		for file in ResourceLoader.list_directory(folder):
-			if not (file.begins_with("test_") and file.ends_with(".gd") and (filter.is_empty() or filter in file)):
+			if not (file.begins_with("test_") and file.ends_with(".gd") and (filter.is_empty() or (filter in file if not filter.begins_with("!") else filter.substr(1) not in file))):
 				continue
 			var script := load(folder.path_join(file)) as GDScript
 			if script == null or not script.can_instantiate():

@@ -67,6 +67,20 @@ func test_low_needs_weaken_stamina() -> void:
 	near(body.stamina, 40.0, "capped")
 
 
+func test_rest_falls_awake_and_comes_back_asleep() -> void:
+	var body := SurvivalState.new(SurvivalRules.new())
+	body.advance_needs(16.0)
+	check(body.rest > 25.0 and body.rest < 40.0, "tired after a day: %.0f" % body.rest)
+	var mat := SurvivalState.new(body.rules)
+	mat.rest = body.rest
+	mat.comfort = 0.7
+	body.advance_needs(5.0, SurvivalState.Exertion.SLEEPING)
+	mat.advance_needs(5.0, SurvivalState.Exertion.SLEEPING)
+	check(body.rest > 85.0 and mat.rest < body.rest - 10.0, "a bed is better than a mat: %.0f, %.0f" % [body.rest, mat.rest])
+	body.rest = 0.0
+	check(body.stamina_limit() < 50.0 and not body.is_dead, "worn out, but alive")
+
+
 func test_swimming_exhausted_drowns() -> void:
 	for i in 600:
 		body.advance_stamina(0.1, SurvivalState.Exertion.SWIMMING)

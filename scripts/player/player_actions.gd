@@ -15,6 +15,7 @@ signal swung
 signal tool_broke(item: ItemDefinition)
 signal station_opened(station: Station)
 signal station_placed(station: Station)
+signal door_used(door: PlacedPart, at: Vector3)
 
 const REACH := 2.5
 const LOOK_INTERVAL := 0.08
@@ -28,6 +29,7 @@ const PLACE_DISTANCE := 1.35
 var target: ActionTarget
 var pickups: PickupField
 var stations: StationField
+var buildings: BuildingField
 
 var _player: Player
 var _look_wait: float = 0.0
@@ -37,6 +39,8 @@ var _using: ItemDefinition
 var _use_was_held: bool = false
 var _interact_was_held: bool = false
 var _placing: StationDefinition
+## Something else that happens when the animation lands, for example building.
+var _effect := Callable()
 
 
 func setup(player: Player) -> void:
@@ -52,6 +56,7 @@ func cancel() -> void:
 	_current = null
 	_using = null
 	_placing = null
+	_effect = Callable()
 	_player.animator.cancel_action()
 	_set_target(null)
 
@@ -72,6 +77,18 @@ func tick(delta: float) -> void:
 	_interact_was_held = _player.input.interact_held
 
 
+## Plays an animation and calls `effect` when it lands.
+func perform(clip: StringName, effect: Callable) -> bool:
+	if is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
+		return false
+	_current = null
+	_using = null
+	_placing = null
+	_effect = effect
+	_player.animator.play_action(clip)
+	return true
+
+
 ## Begins working on a target. The effect follows when the animation lands.
 func start(on: ActionTarget) -> bool:
 	if on == null or is_busy():
@@ -86,6 +103,9 @@ func start(on: ActionTarget) -> bool:
 			_player.face_towards(on.point)
 			station_opened.emit(on.station)
 		return not _interact_was_held
+	if on.kind == ActionTarget.Kind.DOOR:
+		return not _interact_was_held and _use_door(on)
+	_effect = Callable()
 	_using = null
 	_placing = null
 	_current = on
@@ -103,7 +123,7 @@ func start(on: ActionTarget) -> bool:
 				notified.emit("You need to catch your breath")
 				_current = null
 				return false
-			_current_slot = _take_in_hand(check["slot"])
+			_current_slot = take_in_hand(check["slot"])
 			clip = definition.animation
 	_player.face_towards(on.point)
 	_player.animator.play_action(clip)
@@ -122,6 +142,7 @@ func use_slot(slot: int) -> bool:
 		notified.emit("You do not need that right now")
 		return false
 	_using = stack.item
+	_effect = Callable()
 	_current = null
 	_placing = null
 	_current_slot = slot
@@ -134,11 +155,12 @@ func place_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
 	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
 		return false
-	var problem := stations.problem_at(stack.item.places, placement_spot())
+	var problem := stations.problem_at(stack.item.places, placement_spot(), _player.facing())
 	if not problem.is_empty():
 		notified.emit(problem)
 		return false
 	_placing = stack.item.places
+	_effect = Callable()
 	_using = null
 	_current = null
 	_current_slot = slot
@@ -148,7 +170,7 @@ func place_slot(slot: int) -> bool:
 
 func placement_spot() -> Vector3:
 	var spot := _player.global_position - Vector3(sin(_player.facing()), 0.0, cos(_player.facing())) * PLACE_DISTANCE
-	return Vector3(spot.x, _player.world.height_at(spot.x, spot.z), spot.z)
+	return Vector3(spot.x, buildings.ground_at(spot + Vector3.UP * 0.3), spot.z)
 
 
 func drop_slot(slot: int, amount: int = -1) -> void:
@@ -167,6 +189,9 @@ func _use_held_item(is_new_press: bool) -> void:
 	elif stack.item.places != null or stack.item.is_clothing():
 		if is_new_press:
 			use_slot(_player.held_slot)
+	elif stack.item.tool_tag == PlayerBuilder.TOOL:
+		# Building has its own rules.
+		return
 	elif stack.item.is_tool() and stack.item.light_range <= 0.0:
 		if target != null and target.kind == ActionTarget.Kind.RESOURCE and target.resource.definition.required_tool == stack.item.tool_tag:
 			start(target)
@@ -174,12 +199,13 @@ func _use_held_item(is_new_press: bool) -> void:
 			_current = null
 			_using = null
 			_placing = null
+			_effect = Callable()
 			_player.animator.play_action(&"chop")
 			swung.emit()
 
 
 ## Moves a tool from the pack to the quick bar when it is needed.
-func _take_in_hand(slot: int) -> int:
+func take_in_hand(slot: int) -> int:
 	if slot == Inventory.NO_SLOT:
 		return slot
 	if slot >= Player.QUICK_SLOTS:
@@ -190,7 +216,11 @@ func _take_in_hand(slot: int) -> int:
 
 
 func _on_action_hit() -> void:
-	if _using != null:
+	if _effect.is_valid():
+		var effect := _effect
+		_effect = Callable()
+		effect.call()
+	elif _using != null:
 		_finish_using()
 	elif _placing != null:
 		_finish_placing()
@@ -210,6 +240,18 @@ func _on_action_hit() -> void:
 	_look_wait = 0.0
 
 
+func _use_door(on: ActionTarget) -> bool:
+	var doorway := on.building.frame * on.door.transform().origin
+	if on.door.is_open and Vector2(doorway.x - _player.global_position.x, doorway.z - _player.global_position.z).length() < 0.6:
+		notified.emit("You are standing in the doorway")
+		return false
+	_player.face_towards(on.point)
+	buildings.toggle_door(on.building, on.door, _player.global_position)
+	door_used.emit(on.door, doorway)
+	_look_wait = 0.0
+	return true
+
+
 func _finish_using() -> void:
 	var stack := _player.inventory.stack_at(_current_slot)
 	# The slot may have been rearranged while the animation was running.
@@ -224,7 +266,7 @@ func _finish_using() -> void:
 func _finish_placing() -> void:
 	var stack := _player.inventory.stack_at(_current_slot)
 	var spot := placement_spot()
-	if stack != null and stack.item.places == _placing and stations.problem_at(_placing, spot).is_empty():
+	if stack != null and stack.item.places == _placing and stations.problem_at(_placing, spot, _player.facing()).is_empty():
 		_player.inventory.take(_current_slot, 1)
 		station_placed.emit(stations.place(_placing, spot, _player.facing()))
 	_placing = null
@@ -293,10 +335,7 @@ func _give(item: ItemDefinition, amount: int, from: Vector3, durability: int = -
 		collected.emit(item, amount - left)
 	if left > 0:
 		notified.emit("Your pack is full")
-	while left > 0:
-		var piece := mini(left, item.max_stack)
-		pickups.drop(ItemStack.new(item, piece, durability), from.lerp(_player.global_position, 0.6) + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
-		left -= piece
+		pickups.drop_all(item, left, from.lerp(_player.global_position, 0.6) + Vector3.UP * 0.3, durability)
 
 
 func _set_target(found: ActionTarget) -> void:
@@ -322,7 +361,7 @@ func _find_target() -> ActionTarget:
 			best.verb = "Take"
 			best.title = pickup.stack.item.display_name + (" ×%d" % pickup.stack.count if pickup.stack.count > 1 else "")
 	for station in stations.near(_player.global_position, REACH):
-		var point := station.global_position + Vector3.UP * 0.2
+		var point := station.focus_point()
 		var score := _score(point)
 		if score < best_score:
 			best_score = score
@@ -330,8 +369,19 @@ func _find_target() -> ActionTarget:
 			best.kind = ActionTarget.Kind.STATION
 			best.station = station
 			best.point = point
-			best.verb = "Tend" if station.state.is_lit else "Open"
+			best.verb = station.verb()
 			best.title = station.state.definition.display_name
+	for found in buildings.doors_near(_player.global_position, REACH):
+		var score := _score(found["at"])
+		if score < best_score:
+			best_score = score
+			best = ActionTarget.new()
+			best.kind = ActionTarget.Kind.DOOR
+			best.building = found["building"]
+			best.door = found["door"]
+			best.point = found["at"]
+			best.verb = "Close" if best.door.is_open else "Open"
+			best.title = best.door.part.display_name
 	for resource in _player.world.harvestable_near(_player.global_position, REACH):
 		var score := _score(resource.focus_point())
 		if score < best_score:

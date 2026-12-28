@@ -67,4 +67,16 @@ for i in range(3):
 n = sec(1.7); save("rock_break", band(noise(n), 40, 260)*env(n, .004, .22)*3+band(noise(n), 500, 4000)*env(n, .002, .09)*1.3+1.3*grains(n, 60, 300, 2600, .022, .03, .75, 1.5), .9)
 n = sec(.55); save("craft_done", tone(196, n, .05)*.9+band(noise(n), 500, 3200)*env(n, .002, .03)+np.roll(tone(262, n, .07)*.7+band(noise(n), 700, 3600)*env(n, .002, .025)*.7, sec(.13)), .45); n = sec(.7); save("place", thud_like(n, 1)*1.4+grains(n, 50, 600, 4200, .014, .0, .7, 1.3), .6)
 for i in range(2): n = sec(.45); save(f"cloth_{i+1}", band(noise(n), 600, 5200)*np.hanning(n)**2*slow(n, .06, .2, 1)+.5*grains(n, 40, 1500, 6500, .008, .05, .8, 1.), .4)
+# ---- added in version 0.4
+def knock(n, f, at=0.): return np.roll(band(noise(n), 350, 2600)*env(n, .001, .03)*1.5+tone(f, n, .06)+.6*tone(f*2.35, n, .035), sec(at))
+for i in range(3):
+    n = sec(.6); save(f"build_{i+1}", knock(n, 205+i*17)+.35*knock(n, 235+i*13, .11)+.2*grains(n, 14, 1200, 5000, .007, .05, .5), .8)
+    n = sec(.7); save(f"build_stone_{i+1}", band(noise(n), 900, 6000)*env(n, .001, .022)*1.3+tone(900+i*90, n, .03)*.5+1.1*thud_like(n, i)+.5*grains(n, 30, 700, 4200, .016, .06, .6), .8)
+    n = sec(.9); save(f"take_down_{i+1}", knock(n, 180+i*15)+.7*knock(n, 260+i*20, .16)+.8*grains(n, 34, 400, 3000, .02, .1, .7, 1.2), .75)
+n = sec(2.0); save("collapse", band(noise(n), 40, 260)*env(n, .02, .5)*2.4+sum(knock(n, rng.uniform(140, 320), rng.uniform(.02, .9))*rng.uniform(.4, 1) for _ in range(12))+grains(n, 90, 400, 3400, .022, .02, .7, 1.2)*1.3, .9)
+def creak(n, f0, f1): t = np.linspace(0, 1, n); f = f0+(f1-f0)*t+6*np.sin(2*np.pi*3.1*t); p = 2*np.pi*np.cumsum(f)/SR; return band(np.sign(np.sin(p))*np.clip(np.sin(p*.5), 0, 1)**6+.2*noise(n), 300, 2600)*np.hanning(n)*slow(n, .05, .3, 1)
+n = sec(.75); save("door_open", creak(n, 70, 118)*.8+.5*knock(n, 300)*.5, .4); n = sec(.8); save("door_close", creak(n, 112, 80)*.45+np.roll(thud_like(n, 2)*1.3+knock(n, 190)*.8, sec(.38)), .55)
+n = sec(.6); save("chest_open", creak(n, 95, 150)*.6+.6*knock(n, 240)*.6, .45)
+for i in range(4):
+    n = sec(.3); save(f"step_wood_{i+1}", band(noise(n), 90, 420)*env(n, .003, .05)*1.2+tone(128+i*11, n, .05)*.8+.35*band(noise(n), 900, 3200)*env(n, .002, .018), .5)
 print(len(os.listdir(OUT)), "sounds,", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT))//1024, "KB")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_door.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "door"
+
+[resource]
+script = ExtResource("1")
+id = &"door"
+display_name = "Door"
+description = "Opens and closes. Needs a doorway."
+group = 1
+order = 4
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 3, &"cord": 2})
+layer = 2
+turns = 2
+closes = 1.0
+carries = false
+visual = SubResource("v")
+solids = PackedVector3Array(0.5, 1.015, 0.0, 0.99, 2.0, 0.06)

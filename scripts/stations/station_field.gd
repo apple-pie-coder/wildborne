@@ -11,6 +11,7 @@ const FOLDER := "res://data/stations"
 const DRY := 0.12
 
 var world: GameWorld
+var buildings: BuildingField
 var book: RecipeBook
 
 var _definitions: Dictionary[StringName, StationDefinition] = {}
@@ -25,8 +26,9 @@ static func load_definitions() -> Array[StationDefinition]:
 	return found
 
 
-func setup(p_world: GameWorld, p_book: RecipeBook) -> void:
+func setup(p_world: GameWorld, p_book: RecipeBook, p_buildings: BuildingField) -> void:
 	world = p_world
+	buildings = p_buildings
 	book = p_book
 	for definition in load_definitions():
 		_definitions[definition.id] = definition
@@ -59,14 +61,21 @@ func near(at: Vector3, reach: float) -> Array[Station]:
 
 
 ## Why something cannot stand here, or nothing when it can.
-func problem_at(definition: StationDefinition, at: Vector3) -> String:
-	if world.water_level_at(at.x, at.z) > at.y - DRY:
+func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -> String:
+	var base := buildings.part_below(at)
+	if base != null:
+		# On a floor the ground below does not matter any more.
+		if definition.burns and not base.part.on_ground:
+			return "A fire would burn through this floor"
+	elif world.water_level_at(at.x, at.z) > at.y - DRY:
 		return "The ground is too wet"
-	if world.sampler.normal(at.x, at.z).y < definition.min_flatness:
+	elif world.sampler.normal(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"
 	for station in all():
 		if station.global_position.distance_to(at) < station.state.definition.room + definition.room:
 			return "Something stands in the way"
+	if _is_blocked(definition, at, turn):
+		return "There is not enough room"
 	for resource in world.solid_resources_near(at, 4.0):
 		var gap := Vector2(resource.transform.origin.x - at.x, resource.transform.origin.z - at.z).length()
 		if gap < definition.collider_radius + resource.definition.footprint * resource.scale * (1.0 if resource.definition.collides_as_mesh else 0.35):
@@ -74,20 +83,60 @@ func problem_at(definition: StationDefinition, at: Vector3) -> String:
 	return ""
 
 
+## Whether a wall, a roof or anything else solid takes up its space.
+func _is_blocked(definition: StationDefinition, at: Vector3, turn: float) -> bool:
+	const FEET := 0.12
+	var query := PhysicsShapeQueryParameters3D.new()
+	var space := BoxShape3D.new()
+	var size := definition.collider_box if definition.collider_box != Vector3.ZERO else Vector3(definition.collider_radius * 2.0, definition.collider_height, definition.collider_radius * 2.0)
+	space.size = Vector3(size.x, maxf(size.y - FEET, 0.1), size.z)
+	query.shape = space
+	query.collision_mask = GameLayers.SCENERY
+	query.transform = Transform3D(Basis(Vector3.UP, turn), at + Vector3.UP * (FEET + space.size.y * 0.5))
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 func place(definition: StationDefinition, at: Vector3, turn: float) -> Station:
 	return _add(StationState.new(definition, book), at, turn)
+
+
+## Back into the pack, once it is empty and cold.
+func pack_up(station: Station, player: Player) -> bool:
+	if not is_instance_valid(station) or station.is_queued_for_deletion() or not station.state.is_empty():
+		return false
+	for id in station.state.definition.salvage:
+		player.actions.give(Session.catalogue.find(id), station.state.definition.salvage[id])
+	for id in station.state.unburnt(Session.catalogue):
+		player.actions.give(Session.catalogue.find(id), 1)
+	remove(station)
+	Sounds.play_flat(&"place")
+	return true
 
 
 func remove(station: Station) -> void:
 	station.queue_free()
 
 
-## Degrees gained from every fire around.
-func heat_at(at: Vector3) -> float:
+## Degrees gained from every fire around. A fire in the same room warms all of it.
+func heat_at(at: Vector3, room: Shelter = null) -> float:
 	var most := 0.0
 	for station in all():
 		most = maxf(most, station.heat_at(at))
+		if room != null and station.state.is_lit and buildings.share_room(room, station.global_position):
+			most = maxf(most, BuildingField.ROOM_FIRE_C * room.value())
 	return most
+
+
+## What stands on one floor or foundation of a building.
+func standing_on(building: Building, placed: PlacedPart) -> Station:
+	if placed.part.layer != BuildingPart.Layer.FLOOR:
+		return null
+	for station in all():
+		var local := building.frame.affine_inverse() * station.global_position
+		var cell := BuildingGrid.cell_at(local)
+		if cell == Vector2i(placed.at.x, placed.at.z) and absf(local.y - placed.at.y * BuildingGrid.STEP) < 0.3:
+			return station
+	return null
 
 
 func to_data() -> Array:

@@ -9,6 +9,14 @@ const SUNSET := 20.0
 @export var moon: DirectionalLight3D
 @export var world_environment: WorldEnvironment
 
+## How far the player is under a roof, from 0 to 1. Eyes get used to the dark, and the
+## light in a room comes off the walls more than from the sky.
+var indoors: float = 0.0
+
+const EXPOSURE := 1.05
+const INDOOR_EXPOSURE := 2.1
+const ROOM_LIGHT := Color(0.46, 0.38, 0.28)
+
 var _sky: ShaderMaterial
 
 ## Sun height (-1 to 1) to colours. Keys must stay in ascending order.
@@ -66,6 +74,10 @@ func show_time(hour: float) -> void:
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
 	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0))
+	var inside := indoors * day
+	environment.tonemap_exposure = EXPOSURE * lerpf(1.0, INDOOR_EXPOSURE, inside)
+	environment.ambient_light_color = ROOM_LIGHT
+	environment.ambient_light_sky_contribution = 1.0 - 0.6 * inside
 	environment.fog_light_color = horizon.lerp(zenith, 0.25)
 	environment.fog_light_energy = lerpf(0.75, 0.85, day)
 	environment.fog_sun_scatter = lerpf(0.30, 0.10, smoothstep(0.0, 0.4, height)) * up

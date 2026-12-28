@@ -297,3 +297,7 @@ func test_old_saves_get_the_new_parts() -> void:
 		equal([payload["player"]["worn"], payload["player"]["crafting"], payload["world"]["stations"]], [[], [], []], "version %d has the new parts" % version)
 		equal(payload["player"]["needs"]["warmth"], 100.0, "and starts warm")
 		store.delete(version)
+	DirAccess.copy_absolute("res://tests/fixtures/version_3.save", store.slot_path(3))
+	var third: Dictionary = store.read(3)["payload"]
+	equal([third["world"]["buildings"], third["player"]["needs"]["rest"], third["world"]["stations"].size()], [[], 100.0, 1], "version 3 has nothing built and is rested")
+	store.delete(3)

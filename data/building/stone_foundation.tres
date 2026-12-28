@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_stone_foundation.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "stone_foundation"
+
+[resource]
+script = ExtResource("1")
+id = &"stone_foundation"
+display_name = "Stone Foundation"
+description = "Flat stones that never rot."
+group = 0
+order = 2
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"cut_stone": 6})
+layer = 0
+on_ground = true
+reach = 0
+covers = true
+visual = SubResource("v")
+solids = PackedVector3Array(0.0, -0.95, 0.0, 2.4, 1.9, 2.4)
+sound = &"build_stone"
+step_sound = &"step_stone"

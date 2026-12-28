@@ -30,6 +30,7 @@ var _work := HBoxContainer.new()
 var _work_icon := TextureRect.new()
 var _work_name := WildTheme.over_world(WildTheme.label("", 20))
 var _work_bar := ProgressBar.new()
+var _build_card := BuildCard.new()
 var _was_told_to_craft: bool = false
 
 
@@ -52,12 +53,21 @@ func setup(game: Game) -> void:
 	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
+	_build_card.setup(_player)
+	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
+	_player.builder.view_changed.connect(_show_build_card)
+	_show_build_card()
+
+
+func _show_build_card() -> void:
+	_build_card.visible = _bottom.visible and _player.builder.plan != null
 
 
 ## With the backpack open only the needs and the clock stay: the rest is in the pack.
 func set_quiet(quiet: bool) -> void:
 	_bottom.visible = not quiet
 	_message.visible = not quiet
+	_show_build_card()
 	_prompt.visible = not quiet and _player.actions.target != null
 
 
@@ -76,6 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pad != _uses_gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
 		_uses_gamepad = pad
 		_show_target(_player.actions.target)
+		_build_card.use_gamepad(pad)
 
 
 func _process(_delta: float) -> void:
@@ -86,6 +97,7 @@ func _process(_delta: float) -> void:
 	_needs[&"hunger"].set_value(body.hunger / 100.0)
 	_needs[&"thirst"].set_value(body.thirst / 100.0)
 	_needs[&"warmth"].set_value(body.warmth / 100.0)
+	_needs[&"rest"].set_value(body.rest / 100.0)
 	_show_work()
 	_stamina.value = body.stamina
 	var tired := body.stamina < 99.0
@@ -108,7 +120,7 @@ func _build() -> void:
 	needs.add_theme_constant_override("separation", 6)
 	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26))
 	resized.connect(_fit_quick_bar.bind(needs))
-	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"], [&"warmth", Color("dcb25a"), "Warmth"]]:
+	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"], [&"warmth", Color("dcb25a"), "Warmth"], [&"rest", Color("b3a5d6"), "Rest"]]:
 		_needs[need[0]] = NeedGauge.new(load("res://assets/ui/%s.svg" % need[0]), need[1], need[2])
 		needs.add_child(_needs[need[0]])
 	_bottom.add_theme_constant_override("separation", 8)

@@ -10,6 +10,8 @@ const TINDER := &"plant_fibre"
 var definition: StationDefinition
 var queue: CraftingQueue
 var output: Inventory
+## What the player put in, for chests and baskets. Null when it holds nothing.
+var storage: Inventory
 var is_lit: bool = false
 var fuel_minutes: float = 0.0
 ## What was laid on, the oldest first.
@@ -20,6 +22,9 @@ func _init(p_definition: StationDefinition, book: RecipeBook) -> void:
 	definition = p_definition
 	queue = CraftingQueue.new(book)
 	output = Inventory.new(definition.output_slots)
+	if definition.storage_slots > 0:
+		storage = Inventory.new(definition.storage_slots)
+		storage.changed.connect(changed.emit)
 	queue.changed.connect(changed.emit)
 	output.changed.connect(changed.emit)
 
@@ -96,7 +101,11 @@ func collect(into: Inventory) -> Dictionary[ItemDefinition, int]:
 
 ## Whether it can be taken apart without losing anything.
 func is_empty() -> bool:
-	return not is_lit and queue.jobs.is_empty() and output.is_empty()
+	return not is_lit and queue.jobs.is_empty() and output.is_empty() and (storage == null or storage.is_empty())
+
+
+func is_busy() -> bool:
+	return not queue.jobs.is_empty() or not output.is_empty()
 
 
 ## Pieces of wood the fire has not reached yet. The oldest burn first.
@@ -112,8 +121,14 @@ func unburnt(catalogue: ItemCatalogue) -> Array[StringName]:
 
 
 func to_data() -> Dictionary:
-	return {"kind": String(definition.id), "lit": is_lit, "fuel": fuel_minutes,
-		"pile": pile.map(func(id: StringName) -> String: return String(id)), "queue": queue.to_data(), "output": output.to_data()}
+	var data := {"kind": String(definition.id), "queue": queue.to_data(), "output": output.to_data()}
+	if definition.burns:
+		data["lit"] = is_lit
+		data["fuel"] = fuel_minutes
+		data["pile"] = pile.map(func(id: StringName) -> String: return String(id))
+	if storage != null:
+		data["storage"] = storage.to_data()
+	return data
 
 
 ## Returns stacks that have no place any more.
@@ -127,4 +142,7 @@ func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 				pile.append(StringName(str(id)))
 	var ready: Variant = data.get("output")
 	output.load_data(ready if ready is Array else [], catalogue)
+	var kept: Variant = data.get("storage")
+	if storage != null:
+		storage.load_data(kept if kept is Array else [], catalogue)
 	return queue.load_data(data.get("queue"))

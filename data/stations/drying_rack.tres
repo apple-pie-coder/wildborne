@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "drying_rack"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "rack_load"
+
+[resource]
+script = ExtResource("1")
+id = &"drying_rack"
+display_name = "Drying Rack"
+visual = SubResource("r1")
+busy_visual = SubResource("r2")
+collider_radius = 0.75
+collider_height = 1.3
+collider_box = Vector3(1.5, 1.3, 0.6)
+room = 0.45
+salvage = Dictionary[StringName, int]({&"drying_rack": 1})
+verb = "Use"

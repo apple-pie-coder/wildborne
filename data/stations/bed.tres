@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bed"
+
+[resource]
+script = ExtResource("1")
+id = &"bed"
+display_name = "Bed"
+visual = SubResource("r1")
+collider_radius = 1.02
+collider_height = 0.5
+collider_box = Vector3(1.0, 0.5, 2.05)
+room = 0.5
+salvage = Dictionary[StringName, int]({&"bed": 1})
+verb = "Rest"
+comfort = 1.0

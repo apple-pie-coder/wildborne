@@ -6,8 +6,8 @@
 | 1 | First playable slice | Done, 28 December 2026, with the open points below |
 | 2 | Terrain, biomes, streaming, lasting changes | Done, 28 December 2026 |
 | 3 | Inventory, equipment, tools, crafting, cooking | Done, 28 December 2026 |
-| 4 | Building, shelter, storage, workstations | Next |
-| 5 | Wildlife and ecosystem | |
+| 4 | Building, shelter, storage, workstations | Done, 28 December 2026 |
+| 5 | Wildlife and ecosystem | Next |
 | 6 | Weather, seasons, farming, water, food | |
 | 7 | Exploration, caves, progression | |
 | 8 | Art, animation, audio, interface, accessibility | |
@@ -76,18 +76,41 @@ unique, so the list is simpler and regrowth works for places that are not loaded
 | [x] Crafting works in an exported build | Linux smoke test |
 | [ ] Played by a person on real hardware, with a real controller | Open |
 
-## Milestone 4: plan
+## Milestone 4: acceptance criteria
 
-1. Building parts as data: foundation, wall, doorway, window, floor, roof, stairs, door, fence. Wood first, stone later.
-2. Placing with a preview: snapping to other parts, turning, uneven ground, and a clear reason when it does not fit.
-3. Support: a part needs ground or another part under it. Removing one shows what would fall before it does.
-4. Taking parts down gives material back, never more than was paid. Upgrading keeps the part's place.
-5. Shelter: a roof and walls keep out cold and rain, measured from the parts themselves. A fire warms the room.
-6. Storage: chests and baskets with their own space, using the same exchange rules as the backpack.
-7. Workstations: workbench and drying rack, on the existing station code. A bed to sleep in, with needs running on.
-8. Buildings are kept with the world, load and unload with the land, and version 3 saves are migrated.
+| Criterion | Checked by |
+| --- | --- |
+| [x] A small hut can be built from gathered material | `test_building` (integration): built by aiming, part by part |
+| [x] It keeps its owner warm through a night | `test_building` (integration), with a fire |
+| [x] Parts never float, double or vanish through saving, unloading or cancelling | `test_building`, both, with 900 random steps |
+| [x] What would fall is shown before it does | `test_building` (integration), pictures |
+| [x] Taking down gives back what was paid, never more; stone can replace timber in place | `test_building`, both |
+| [x] Things in chests survive distance and saving, by the same rules as the backpack | `test_building`, `test_inventory` |
+| [x] Shelter is measured from roof and walls | `test_building` (unit) |
+| [x] Beds and mats, with needs running on while asleep | `test_survival`, `test_building` |
+| [x] A house of 300 parts causes no processor spike above 8 ms on the development machine | `building_profile`: longest 4.4 ms with 315 parts |
+| [x] Version 1 to 3 saves still open | `test_streaming`, `test_crafting`, `test_building`, with real old saves |
+| [x] New screens fit the window at every interface size | `test_screens` |
+| [x] Building works in an exported build | Linux smoke test |
+| [ ] Played by a person on real hardware, with a real controller | Open |
 
-**Accepted when:** a small hut can be built from gathered material and keeps its owner warm through a night; parts
-never float, double or vanish through saving, unloading or cancelling; things in chests survive everything the
-backpack survives; a hut of 300 parts adds no processor spike above 8 ms on the development machine; saves of
-versions 1 to 3 still open; and all earlier tests pass.
+## Milestone 5: plan
+
+1. Species as data: size, speed, senses, food, herd, activity by hour, biome and season. First hare, deer, boar, wolf,
+   fox, duck and a lake fish.
+2. Bodies and movement: original or openly licensed models, walking, grazing, fleeing, resting; feet that do not slide.
+3. Senses: sight with cover and light, hearing by how loud the player moves, smell with the wind.
+4. Behaviour as small, testable states: graze, wander, watch, flee, stalk, attack, rest, drink. Animals find their way
+   around trees, water and buildings.
+5. Hunting: spear and bow, hits by place, tracks and blood to follow, carcasses that give meat, hide and bone.
+6. Fishing with a line and with a basket trap. Traps for small animals.
+7. Populations per region as numbers: births, deaths, moving, hunger. Animals near the player are taken from them and
+   given back, so a region can be hunted empty and recovers.
+8. Predators threaten the player, fear fire and are kept out by walls.
+9. Populations, carcasses and traps are saved; version 4 saves are migrated.
+
+**Accepted when:** each species can be found where it should live and behaves believably in pictures and tests; numbers
+stay bounded over 100 simulated years and recover from hunting; the same region gives the same numbers whether it was
+near or far; 30 animals near the player add less than 2 ms per frame on the development machine; animals neither pass
+through walls nor get stuck; the stew can be made without the starting pack; saves of versions 1 to 4 still open; and
+all earlier tests pass.

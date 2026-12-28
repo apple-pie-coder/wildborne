@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_half_wall.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "half_wall"
+
+[sub_resource type="Resource" id="p"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "timber_post"
+
+[resource]
+script = ExtResource("1")
+id = &"half_wall"
+display_name = "Low Wall"
+description = "Half as high. A railing, or the start of a higher roof."
+group = 1
+order = 5
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 2, &"stick": 1})
+layer = 1
+steps_high = 1
+turns = 2
+closes = 0.9
+visual = SubResource("v")
+post = SubResource("p")
+solids = PackedVector3Array(0.0, 0.6, 0.0, 2.4, 1.2, 0.14)

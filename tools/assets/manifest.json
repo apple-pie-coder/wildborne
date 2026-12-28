@@ -564,6 +564,36 @@
   "md5": "5de4c0669f19304230fa550a8f3ac0f4"
  },
  {
+  "path": "rustic_stone_wall_02/ao.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_ao_1k.jpg",
+  "size": 688437,
+  "md5": "3eeca4be016d8684be4851fb88723726"
+ },
+ {
+  "path": "rustic_stone_wall_02/diffuse.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_diff_1k.jpg",
+  "size": 794327,
+  "md5": "9ca81a5ea589ea55a547bccc43c9df85"
+ },
+ {
+  "path": "rustic_stone_wall_02/displacement.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_disp_1k.jpg",
+  "size": 356509,
+  "md5": "bce106708b717cceb89a9c7652e2b5ed"
+ },
+ {
+  "path": "rustic_stone_wall_02/nor_gl.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_nor_gl_1k.jpg",
+  "size": 1191033,
+  "md5": "9612e01f923facfdd420fd7b811269b0"
+ },
+ {
+  "path": "rustic_stone_wall_02/rough.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rustic_stone_wall_02/rustic_stone_wall_02_rough_1k.jpg",
+  "size": 517126,
+  "md5": "d5fad1c25c7bc87dd697d8491e43f9fc"
+ },
+ {
   "path": "shrub_03/shrub_03.bin",
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
   "size": 238684,
@@ -622,6 +652,36 @@
   "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_nor_gl_1k.jpg",
   "size": 617315,
   "md5": "9432aeb9bf8cc3b1677419e4839657ea"
+ },
+ {
+  "path": "thatch_roof_angled/ao.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/thatch_roof_angled/thatch_roof_angled_ao_1k.jpg",
+  "size": 856859,
+  "md5": "0343b34607d6d91074a5f5b64a5a3a85"
+ },
+ {
+  "path": "thatch_roof_angled/diffuse.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/thatch_roof_angled/thatch_roof_angled_diff_1k.jpg",
+  "size": 860319,
+  "md5": "645a32cd470a4b14aa033793d0e7aa83"
+ },
+ {
+  "path": "thatch_roof_angled/displacement.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/thatch_roof_angled/thatch_roof_angled_disp_1k.jpg",
+  "size": 432893,
+  "md5": "1e44541229af25111f72cd16978a3d00"
+ },
+ {
+  "path": "thatch_roof_angled/nor_gl.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/thatch_roof_angled/thatch_roof_angled_nor_gl_1k.jpg",
+  "size": 1278796,
+  "md5": "eaa0da45ad5ce3fdb664be4202943fdf"
+ },
+ {
+  "path": "thatch_roof_angled/rough.jpg",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/thatch_roof_angled/thatch_roof_angled_rough_1k.jpg",
+  "size": 588100,
+  "md5": "6368f0014bf7411f38950d5dc23bd2e2"
  },
  {
   "path": "wicker_basket_02/textures/wicker_basket_02_arm_1k.jpg",

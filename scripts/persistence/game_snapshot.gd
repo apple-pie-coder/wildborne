@@ -4,7 +4,7 @@ extends RefCounted
 ## Changing this shape means raising SaveMigrator.CURRENT_VERSION.
 
 
-static func capture(world: GameWorld, player: Player, pickups: PickupField, stations: StationField, facts: Dictionary) -> Dictionary:
+static func capture(world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, facts: Dictionary) -> Dictionary:
 	var at := player.global_position
 	return {
 		"summary": {
@@ -16,7 +16,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
-			"stations": stations.to_data(),
+			"stations": stations.to_data(), "buildings": buildings.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
@@ -28,21 +28,28 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 
 
 ## World time and changes must be in place before the player is.
-static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, stations: StationField, catalogue: ItemCatalogue) -> PackedStringArray:
+static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: PickupField, stations: StationField, buildings: BuildingField, catalogue: ItemCatalogue) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	var world_data := _dictionary(data, "world")
 	world.clock.total_minutes = maxf(_number(world_data.get("minutes"), WorldClock.FIRST_MORNING), 0.0)
 	world.changes.load_data(_dictionary(world_data, "changes"))
 	world.apply_changes()
+	# Floors come first, because other things stand on them.
+	var refunds := buildings.load_data(world_data.get("buildings"))
 	pickups.load_data(world_data.get("pickups"), catalogue)
 	for loose in stations.load_data(world_data.get("stations"), catalogue):
 		pickups.drop(loose["stack"], loose["at"] + Vector3(0.0, 0.0, 0.9))
+	for refund in refunds:
+		for id: StringName in refund["paid"]:
+			if catalogue.has(id) and refund["paid"][id] > 0:
+				pickups.drop_all(catalogue.find(id), refund["paid"][id], refund["at"])
 	var body := _dictionary(data, "player")
 	var at: Variant = position_in(data)
 	if at is Vector3:
 		player.place_at(Vector3(at.x, maxf(at.y, world.height_at(at.x, at.z)), at.z), _number(body.get("facing"), 0.0))
 	else:
 		problems.append("the player's position was missing")
+	buildings.focus_on(player.global_position)
 	var look: Variant = body.get("look")
 	if look is Array and (look as Array).size() == 2:
 		player.camera_rig.yaw = _number(look[0], 0.0)
