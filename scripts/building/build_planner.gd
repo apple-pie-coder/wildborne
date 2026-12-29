@@ -19,6 +19,15 @@ const ON_TOP := -1.0
 const DEEPEST := 1.8
 const CLEARANCE := 0.06
 const MOST_LIFT := 0.6
+## The deck of a jetty is this high above the water, and as low as this it still stays dry.
+const OVER_WATER := 0.42
+const LEAST_OVER_WATER := 0.16
+## More than this is a bridge that nobody gets onto.
+const MOST_OVER_WATER := 1.7
+## How deep the bed may be below the deck, a little less than its posts are long.
+const POSTS := 4.9
+## The first piece of a jetty reaches back to a shore that is no further than this.
+const SHORE_WITHIN := 4.2
 ## Turning a new building, in steps of this.
 const FREE_TURN := PI / 12.0
 
@@ -41,6 +50,8 @@ func _init(field: BuildingField, stations: StationField) -> void:
 ## `turns` counts how often the player pressed the turn button.
 func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns: int) -> BuildPlan:
 	var aim := _aim_point(eye, view, body)
+	if part.over_water:
+		aim = _on_the_water(aim, eye)
 	var best: BuildPlan
 	var tries: Array[Dictionary] = []
 	for building in _field.near(aim, 3.0):
@@ -92,6 +103,14 @@ func _aim_point(eye: Vector3, view: Vector3, body: Vector3) -> Vector3:
 	if flat.length() > REACH:
 		at = eye.lerp(at, REACH / flat.length())
 	return at
+
+
+## Who looks at the bed through the water means the spot on the surface.
+func _on_the_water(aim: Vector3, eye: Vector3) -> Vector3:
+	var level := _field.world.water_level_at(aim.x, aim.z)
+	if aim.y >= level or eye.y <= level + 0.05:
+		return aim
+	return eye.lerp(aim, (eye.y - level) / (eye.y - aim.y))
 
 
 ## Who looks at a wall with another one like it in the hand wants it on top.
@@ -242,6 +261,13 @@ func _fitted(building: Building, part: BuildingPart, at: Vector4i, view: Vector3
 
 func _natural_turn(building: Building, part: BuildingPart, at: Vector4i, way: Vector3) -> int:
 	var cell := Vector3i(at.x, at.y, at.z)
+	if part.over_water:
+		# What stands there already only turns when the player asks for it.
+		var there := building.find(part.layer, at)
+		if there != null and there.part == part:
+			return there.turn
+		# A jetty goes the way one looks.
+		return 1 if absf(way.x) > absf(way.z) else 0
 	match part.layer:
 		BuildingPart.Layer.EDGE:
 			if part.is_gable:
@@ -355,7 +381,10 @@ func _free_place(part: BuildingPart, aim: Vector3, view: Vector3, turns: int) ->
 	fresh.frame = Transform3D(Basis(Vector3.UP, turn), Vector3(aim.x, 0.0, aim.z))
 	var middle := fresh.placed.transform().origin
 	fresh.frame.origin -= fresh.frame.basis * middle
-	if part.follows_ground:
+	if part.over_water:
+		fresh.frame.origin -= _way_to_the_shore(fresh.place(), view)
+		fresh.frame.origin.y = _water_under(fresh.place()).y + OVER_WATER
+	elif part.follows_ground:
 		fresh.frame.origin.y = _field.world.height_at(aim.x, aim.z)
 		fresh.placed.ends = _ground_at_ends(fresh.frame, Vector4i.ZERO)
 	else:
@@ -364,6 +393,20 @@ func _free_place(part: BuildingPart, aim: Vector3, view: Vector3, turns: int) ->
 		var around := _ground_under(fresh.place(), 3.0).y
 		fresh.frame.origin.y = maxf(own, minf(around, own + MOST_LIFT)) + CLEARANCE + 0.05
 	return fresh
+
+
+## How far a jetty that would begin in the water comes back, so that one steps onto it with
+## dry feet. Nothing when the shore is too far.
+func _way_to_the_shore(place: Transform3D, view: Vector3) -> Vector3:
+	var way := (view * Vector3(1, 0, 1)).normalized()
+	var near_edge := place.origin - way * BuildingGrid.CELL * 0.5
+	var back := 0.0
+	while back <= SHORE_WITHIN:
+		var spot := near_edge - way * back
+		if _field.world.height_at(spot.x, spot.z) > _field.world.water_level_at(spot.x, spot.z) - 0.02:
+			return way * back
+		back += 0.1
+	return Vector3.ZERO
 
 
 func _ground_at_ends(frame: Transform3D, at: Vector4i) -> Vector2:
@@ -387,6 +430,33 @@ func _ground_under(place: Transform3D, cells: float = 1.0) -> Vector2:
 	return range_
 
 
+## Lowest and highest water around a cell. Rivers fall.
+func _water_under(place: Transform3D) -> Vector2:
+	var range_ := Vector2(INF, -INF)
+	for corner: Vector3 in [Vector3.ZERO, Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(0.5, 0, 0.5)]:
+		var spot := place * (corner * BuildingGrid.CELL)
+		var level := _field.world.water_level_at(spot.x, spot.z)
+		range_ = Vector2(minf(range_.x, level), maxf(range_.y, level))
+	return range_
+
+
+## Why a piece of a jetty cannot be here, or nothing.
+func _problem_over_water(option: BuildPlan) -> String:
+	var place := option.place()
+	var deck := place.origin.y
+	var ground := _ground_under(place)
+	var water := _water_under(place)
+	if ground.x > water.y + 0.1:
+		return "A jetty begins at the edge of the water"
+	if ground.y > deck - 0.03:
+		return "The ground is too high here"
+	if deck < water.y + LEAST_OVER_WATER or deck > water.x + MOST_OVER_WATER:
+		return "The water is at another height here. Look a little further to begin a new one"
+	if ground.x < deck - POSTS:
+		return "The water is too deep for posts"
+	return ""
+
+
 func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	var part := option.placed.part
 	var place := option.place()
@@ -397,7 +467,11 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	var taken := world.places.taken_by(Vector2(middle.x, middle.z), 1.4)
 	if taken != null:
 		return "%s is in the way" % taken.definition.display_name
-	if part.on_ground:
+	if part.over_water:
+		var problem := _problem_over_water(option)
+		if not problem.is_empty():
+			return problem
+	elif part.on_ground:
 		if world.water_level_at(middle.x, middle.z) > world.height_at(middle.x, middle.z) - 0.05:
 			return "The ground is too wet"
 		if part.follows_ground:

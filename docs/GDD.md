@@ -55,6 +55,7 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 | From a barrel or a well, by hand, bowl or skin | 20 | 0 | Always safe |
 | Boiled, hot | 26 | 0 | Always safe, and warms |
 | Through a sand filter | 20 | 0 | Always safe, without a fire |
+| A bucket of river or lake water | 18 | 9 | Eight drinks, or eight times water for a bed |
 | Sea | | | Cannot be drunk; a clay pot of it boils down to 3 salt |
 
 - *Taint* leaves the body at 1.5 per lived hour. From 35 the stomach turns, from 60 one is ill for 8 hours: thirst runs 1.7 times and
@@ -247,6 +248,14 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | 3 sand | 2 stones | Mallet | 12 | For the filter |
 | Sand filter | 6 boards, 6 sticks, 3 cords, 6 sand, 2 charcoal | | 35 | Cleans river and lake water |
 | 3 salt | 1 pot of sea water | At a fire | 45 | Keeps meat and fish |
+| Shell knife | 2 mussel shells, 1 stick, 1 cord | | 8 | Cuts at 0.8 of a stone knife, 30 uses |
+| Fishing rod | 2 sticks, 2 cords, 1 mussel shell | Knife | 18 | The same rod, without a bone |
+| Bucket | 3 boards, 2 cords, 2 resin | Knife | 25 | Eight drinks or eight times water for a bed |
+| Paddle | 1 board, 2 sticks, 1 cord | Knife | 14 | Moves a raft |
+| Raft | 8 logs, 4 boards, 8 cords, 4 resin | Axe | 90 | See *On the water* |
+| Roasted mussels, and 3 shells | 3 mussels | At a fire | 6 | Hunger 20 |
+| 2 dried seaweed | 3 seaweed | Drying rack | 90 | Hunger 8, keeps for good |
+| 1 compost | 5 seaweed | Compost heap | 240 | |
 
 These have to be learnt first, from a page or by getting better at something (see *Skills and knowledge*):
 
@@ -385,6 +394,18 @@ shows them as not known yet and says both ways. There is no order to follow.
 ### Journal
 
 K opens it: skills, the pages found so far, the kinds of places, and a sheet for notes of one's own.
+
+### On the water
+
+The shore is a third way to begin, beside the forest and the hunt. Driftwood saves trees, mussels feed whoever has no weapon yet, and their shells replace the bone of the first fish hook.
+
+- **What grows where.** Driftwood lies up to a metre above lakes and the sea, mussels in 25 to 80 cm of water, seaweed in half a metre to 1.4 m of the sea. Everything below the water can be reached
+  by somebody who stands. All of it comes back after 3 or 4 days. A felled fir gives 1 or 2 resin.
+- **The jetty** costs 2 logs, 4 boards and 2 cords a piece. Its first piece reaches back to dry land by itself, the deck lies 42 cm above the water, and posts reach 4.9 m down. It carries whatever a floor
+  carries, and is not a foundation: nothing holds in the air behind its end.
+- **The raft** swims in 24 cm of water. Paddled it makes 2.6 m a second, 3.9 with all one's strength, and turns like something heavy: it needs a second to gather way and a few to lose it. A shore turns it
+  aside. Rivers carry it along while somebody paddles. It never drifts off alone, because a raft that is gone after a night would be a punishment for sleeping.
+- **Climbing out** works at anything flat up to 85 cm above the water. Nobody can be trapped beside a jetty they fell from.
 
 ### Signs of the wild
 

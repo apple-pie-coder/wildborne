@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"raft"
+group = 5
+ingredients = Dictionary[StringName, int]({&"log": 8, &"boards": 4, &"cord": 8, &"resin": 4})
+results = Dictionary[StringName, int]({&"raft": 1})
+minutes = 90.0
+order = 25
+tool = &"axe"

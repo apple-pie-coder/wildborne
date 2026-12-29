@@ -65,6 +65,7 @@ tools/wb py tools/assets/build_nature.py        trees, plants, rocks, ground
 tools/wb py tools/assets/build_crafted.py       tools, fire, bowls and meals
 tools/wb py tools/assets/build_building.py      walls, roofs, furniture
 tools/wb py tools/assets/build_home.py          lights, hearth, shutters, kept food
+tools/wb py tools/assets/build_shore.py         driftwood, mussels, seaweed, bucket, jetty, raft
 tools/wb py tools/assets/build_garden.py        beds and crops
 tools/wb py tools/assets/build_water.py         barrel, well, waterskin
 tools/wb py tools/assets/build_care.py          splint, poultice, spoiled food

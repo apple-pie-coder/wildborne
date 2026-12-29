@@ -51,9 +51,12 @@ func place(area: Rect2) -> Array[PlacedResource]:
 
 func _try_spot(definition: ResourceDefinition, x: float, z: float, here: Vector3, random: RandomNumberGenerator, taken: Dictionary[Vector2i, PackedVector3Array]) -> PlacedResource:
 	var ground := here.x
-	var above_water := ground - here.z
+	# Beside a river the land counts from its level. What grows below the water needs some there.
+	var above_water := ground - (here.y if definition.is_under_water() else here.z)
 	if above_water < definition.min_height or above_water > definition.max_above_water \
 			or not _sampler.allows_altitude(definition, ground) or not _sampler.is_inside(x, z):
+		return null
+	if definition.only_in_the_sea and not _sampler.is_salt_water(x, z):
 		return null
 	var normal := _sampler.normal(x, z)
 	if normal.y < definition.min_flatness or (definition.is_tree() and not _stands_firm(x, z, ground)):

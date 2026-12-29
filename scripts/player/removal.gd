@@ -11,6 +11,8 @@ var at: Vector3
 var falling: Array[PlacedPart] = []
 ## Why furniture has to stay for now, as it was when it was found.
 var kept_by: String = ""
+## A raft one stands on. Nothing worth offering all the time.
+var is_under_foot: bool = false
 
 
 static func of_part(p_building: Building, p_placed: PlacedPart, p_at: Vector3) -> Removal:
@@ -21,11 +23,15 @@ static func of_part(p_building: Building, p_placed: PlacedPart, p_at: Vector3) -
 	return found
 
 
-static func of_station(p_station: Station) -> Removal:
+## Nobody packs up the raft that these feet stand on.
+static func of_station(p_station: Station, feet: Vector3) -> Removal:
 	var found := Removal.new()
 	found.station = p_station
 	found.at = p_station.focus_point()
 	found.kept_by = p_station.state.kept_by()
+	if found.kept_by.is_empty() and p_station is Raft and (p_station as Raft).carries(feet):
+		found.kept_by = "Step ashore first"
+		found.is_under_foot = true
 	return found
 
 

@@ -128,3 +128,36 @@ func _scene_sky_winter() -> void:
 func _scene_sky_storm() -> void:
 	await _clean()
 	await _under_the_sky("promo_storm", "summer", "storm", 5)
+
+
+## Out on the lake in the evening, a chest on board.
+func _scene_raft() -> void:
+	await _clean()
+	_game.world.clock.total_minutes = 18.1 * 60.0
+	await _renew_sky()
+	var lake := _game.world.sampler.lake_centre
+	var from := Vector2(_player.global_position.x, _player.global_position.z)
+	var way := (lake - from).normalized()
+	var spot := from
+	while _game.world.water_depth(spot.x, spot.y) < 1.2:
+		spot += way
+	spot += way * 30.0
+	var raft := _game.stations.place(load("res://data/stations/raft.tres"), Vector3(spot.x, _game.world.water_level_at(spot.x, spot.y), spot.y), atan2(-way.x, -way.y)) as Raft
+	_player.place_at(raft.to_global(Vector3(-0.5, Raft.DECK + 0.03, 0.6)), raft.rotation.y)
+	_player.inventory.add(load("res://data/items/paddle.tres"), 1)
+	await _frames(12)
+	_player.sailor.take_paddle(raft)
+	_player.input.move = Vector2(0.0, -1.0)
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.fov = 42.0
+	var number := 0
+	for view: Array in [[Vector3(-7.5, 1.7, -7.0), 11], [Vector3(8.0, 1.5, -5.5), 4], [Vector3(6.5, 2.2, 8.5), 4], [Vector3(-9.0, 1.6, 4.5), 4]]:
+		await _frames(view[1])
+		eye.global_position = raft.to_global(view[0])
+		eye.look_at(raft.to_global(Vector3(0.0, 1.15, 0.0)))
+		eye.current = true
+		await _snap("promo_raft_%d" % number)
+		number += 1
+	_player.input.clear()
+	eye.queue_free()

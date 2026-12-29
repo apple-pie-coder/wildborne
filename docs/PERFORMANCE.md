@@ -14,15 +14,15 @@ and draws in software. Processor costs below are real measurements; frame rate t
 ### What a level may cost
 
 A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
-visits a start, a forest, a wetland, a river, a height and a home with fire, deer and wolves, looks into all four directions, and fails when
-a level draws or stores more than its budget. Measured for 1.0:
+visits a start, a forest, a wetland, a river, a height, the seashore and a home with fire, deer and wolves, looks into all four directions, and fails when
+a level draws or stores more than its budget. Measured for 1.1.0, Ultra for 1.0:
 
 | Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
 | --- | --- | --- | --- | --- |
-| Low, phone, 1200×540 | 1133 of 1500 | 0.77 of 1.0 | 368 of 400 MB | 15 of 20 MB |
-| Medium, phone, 1200×540 | 1266 of 2200 | 1.27 of 2.0 | 375 of 470 MB | 15 of 20 MB |
-| Medium, computer, 1080p | 1658 of 2200 | 1.44 of 2.0 | 444 of 470 MB | 93 of 120 MB |
-| High, computer, 1080p | 2060 of 2800 | 2.08 of 3.0 | 494 of 560 MB | 110 of 120 MB |
+| Low, phone, 1200×540 | 1149 of 1500 | 0.79 of 1.0 | 379 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1299 of 2200 | 1.26 of 2.0 | 384 of 470 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1724 of 2200 | 1.57 of 2.0 | 453 of 470 MB | 92 of 120 MB |
+| High, computer, 1080p | 2149 of 2800 | 2.19 of 3.0 | 504 of 560 MB | 109 of 120 MB |
 | Ultra, computer, 1080p | 2769 of 3800 | 3.41 of 4.5 | 613 of 760 MB | 110 of 120 MB |
 
 Shared pictures, smaller coats for wolf and fox and a smaller shadow sheet for fires took 68 MB from Low. Of what is left there, about

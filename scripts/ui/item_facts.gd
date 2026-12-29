@@ -45,6 +45,10 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 		return InputActions.fill("{Hold} %s to aim, {let go} to shoot", gamepad) % use
 	if PlayerWeapons.handles(item):
 		return InputActions.fill("%s to aim, {let go} to throw. Close to an animal it thrusts" if Settings.read(&"switch_work") else "%s: thrust. Hold it to aim, let go to throw", gamepad) % use
+	if item.tool_tag == PlayerSailor.TOOL:
+		return "Go aboard a raft and press %s" % InputActions.prompt(&"interact", gamepad)
+	if item.places != null and item.places.floats:
+		return "%s at the edge of the water: launch it" % use
 	if item.places != null:
 		return ("%s: hang it on the wall you look at" if item.places.hangs_on_wall else ("%s: set it up. Near a wall it moves against it" if item.places.backs_to_wall else "%s: set it up")) % use
 	if item.is_clothing():

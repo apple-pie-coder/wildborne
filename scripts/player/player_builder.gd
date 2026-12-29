@@ -192,7 +192,7 @@ func take_down() -> bool:
 
 ## Furniture, fires, traps and beds of soil. That needs no tool.
 func _take_away(station: Station) -> bool:
-	var problem := station.state.kept_by()
+	var problem := Removal.of_station(station, _player.global_position).kept_by
 	if not problem.is_empty():
 		_player.actions.notified.emit(problem)
 		return false
@@ -309,14 +309,14 @@ func _removal_in_view() -> Removal:
 	if hit.is_empty() or (hit["position"] as Vector3).distance_to(_player.global_position + Vector3.UP) > TAKE_REACH:
 		return null
 	if hit["collider"] is Station:
-		return Removal.of_station(hit["collider"])
+		return Removal.of_station(hit["collider"], _player.global_position)
 	return buildings.part_hit(hit)
 
 
 ## The station that the player would open, even when it is not quite in the middle.
 func _removal_by_hand() -> Removal:
 	var near := _player.actions.target
-	return Removal.of_station(near.station) if near != null and is_instance_valid(near.station) else null
+	return Removal.of_station(near.station, _player.global_position) if near != null and is_instance_valid(near.station) else null
 
 
 func _set_removal(found: Removal) -> void:

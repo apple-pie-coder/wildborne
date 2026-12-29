@@ -19,19 +19,6 @@ func _slot(id: StringName) -> int:
 	return Inventory.NO_SLOT
 
 
-## To the edge of the lake at the start, looking at the water.
-func _go_to_the_lake() -> void:
-	CheatCommands.new(game).run("go start")
-	var lake := game.world.sampler.lake_centre
-	var spot := Vector2(player.global_position.x, player.global_position.z)
-	var way := (lake - spot).normalized()
-	while game.world.water_depth(spot.x + way.x, spot.y + way.y) < 0.1:
-		spot += way * 0.5
-	player.place_at(Vector3(spot.x, game.world.height_at(spot.x, spot.y) + 0.05, spot.y), 0.0)
-	look_at_point(Vector3(lake.x, player.global_position.y, lake.y))
-	game.world.focus_on(player.global_position)
-
-
 func test_still_water_upsets_the_stomach_and_says_so() -> void:
 	await _go_to_the_lake()
 	player.survival.thirst = 5.0

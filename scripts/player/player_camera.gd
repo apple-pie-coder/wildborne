@@ -44,6 +44,8 @@ var _player: Player
 ## 0 follows, 1 looks over the shoulder along an arrow.
 var _aim: float = 0.0
 var _reach: float = 3.6
+## Farther away on a raft, which is large.
+var _back: float = 0.0
 var _height: float = 1.55
 var _probe := SphereShape3D.new()
 var _eye_probe := SphereShape3D.new()
@@ -96,7 +98,8 @@ func _follow(delta: float) -> void:
 	var free := _clear_distance(pivot, side)
 	if free < 1.0:
 		side = pivot.lerp(side, free)
-	var far := lerpf(distance, 2.6 if is_calm else 1.9, _aim)
+	_back = lerpf(_back, PlayerSailor.VIEW_BACK if _player.sailor.is_steering() else 0.0, 1.0 - exp(-2.5 * delta))
+	var far := lerpf(distance + _back, 2.6 if is_calm else 1.9, _aim)
 	var wanted := far * _clear_distance(side, side + turn.z * far)
 	# Pull in at once, ease back out.
 	_reach = minf(wanted, _reach) if wanted < _reach else lerpf(_reach, wanted, 1.0 - exp(-5.0 * delta))

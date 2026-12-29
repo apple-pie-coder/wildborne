@@ -64,6 +64,7 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Presence`, `PlayerPresence` | The player as animals notice them |
 | `Footing` | Where a body may step, between trees, walls and water |
 | `TrailField` | Tracks and blood, drawn in one batch |
+| `Raft`, `PlayerSailor`, `Ledge` | A raft on the water; paddling it; pulling oneself up out of the water |
 | `PlayerWeapons`, `MissileField`, `PlayerAngler`, `TrapKeeper` | Aiming and striking; arrows in flight; the rod; traps |
 | `ExploredLand`, `MapMarkers` | What the player has seen, as bits, and what they marked |
 | `MapSurvey` | Measures the whole land once in the background and keeps it in `user://maps` |
@@ -253,6 +254,10 @@ add a test with an old save.
 | 55 | The console is in every build, and tests type the same commands | One way to do things, and it is tested every day | Players can break their own story, if they want to |
 | 56 | Every value out of a save goes through `Saved`, which knows only values of the right kind and size | A faulty entry costs that entry, not the game; one place to get right instead of forty | New loading code has to use it; `test_nonsense_saves` finds what does not |
 | 57 | Models built here share their pictures in `assets/shared`, named after their contents | The same wood lay in seven models and seven times in graphics memory: 75 pictures and 33 MB less | One more step after building models, `share_pictures.py`; a model alone is no longer complete |
+| 58 | A raft is a station that floats (`Raft` extends `Station`) | Launching, its chest, saving, packing up and prompts were there already | `StationField` asks in five places whether something floats |
+| 59 | A raft is moved by hand, with a box that must be free and ground that must be deep enough, not by the physics engine | It cannot tip, sink, push people through walls or behave differently at another frame rate | No collisions with weight; waves would have to be drawn, not felt |
+| 60 | Whoever paddles is carried by `PlayerSailor` and keeps the mode of somebody on foot | Nothing else had to learn a new mode | Everything that uses the hands asks `can_work()` |
+| 61 | What lies on the shores since 1.1.0 is placed last (`placement_order`), and built spots of older saves are kept free | Older worlds get it, and everything else in them stays where it was | A save remembers a few more spots |
 
 ## Adding things
 

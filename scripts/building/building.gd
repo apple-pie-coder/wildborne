@@ -77,7 +77,7 @@ func problem_with(wanted: PlacedPart) -> String:
 func is_sunk(at: Vector4i) -> bool:
 	return BuildingGrid.cells_beside(at).any(func(cell: Vector3i) -> bool:
 		var higher := floor_at(cell + Vector3i.UP)
-		return higher != null and higher.part.on_ground)
+		return higher != null and higher.part.on_ground and not higher.part.over_water)
 
 
 ## The sunken wall that makes way for one on the foundation it hides in, or null.

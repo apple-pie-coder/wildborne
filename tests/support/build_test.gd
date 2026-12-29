@@ -18,6 +18,10 @@ func _hold_mallet() -> void:
 ## Clear, fairly level ground near the start.
 func _go_to_open_ground() -> Vector3:
 	var start := game.world.sampler.spawn_point
+	# Whoever builds picks up the driftwood first.
+	for lying in game.world.all_resources():
+		if lying.definition.id == &"driftwood":
+			game.world.mark_harvested(lying)
 	for i in 400:
 		var at := Vector2(start.x, start.z) + Vector2.from_angle(i * 2.4) * sqrt(i) * 3.0
 		var level := game.world.height_at(at.x, at.y)
@@ -81,3 +85,16 @@ func _build_at(id: StringName, from: Vector3, spot: Vector3, wanted: Vector4i) -
 	check(player.builder.build(), "%s begins" % id)
 	await wait_until(func() -> bool: return not player.actions.is_busy(), 3.0)
 	return game.buildings.buildings.reduce(func(sum: int, one: Building) -> int: return sum + one.size(), 0) == before + 1
+
+
+## To the edge of the lake at the start, looking at the water.
+func _go_to_the_lake() -> void:
+	CheatCommands.new(game).run("go start")
+	var lake := game.world.sampler.lake_centre
+	var spot := Vector2(player.global_position.x, player.global_position.z)
+	var way := (lake - spot).normalized()
+	while game.world.water_depth(spot.x + way.x, spot.y + way.y) < 0.1:
+		spot += way * 0.5
+	player.place_at(Vector3(spot.x, game.world.height_at(spot.x, spot.y) + 0.05, spot.y), 0.0)
+	look_at_point(Vector3(lake.x, player.global_position.y, lake.y))
+	game.world.focus_on(player.global_position)

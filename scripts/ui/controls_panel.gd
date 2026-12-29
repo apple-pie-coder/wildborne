@@ -51,6 +51,11 @@ const GROUPS: Array[Dictionary] = [
 		["Turn it", ["@turn_part"], ["@turn_part"]],
 		["Take down what you look at", ["@take_down"], ["@take_down"]],
 	]},
+	{"title": "On the water", "rows": [
+		["Climb out, climb aboard", ["@interact"], ["@interact"]],
+		["Take the paddle, put it away", ["@interact"], ["@interact"]],
+		["Paddle and turn", ["@move_forward", "@move_left", "@move_back", "@move_right"], ["@move_forward"]],
+	]},
 ]
 ## The same for fingers: what it does and the button, or how the finger moves.
 const TOUCH_GROUPS: Array[Dictionary] = [
@@ -73,6 +78,9 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "Building, with a mallet", "rows": [
 		["Choose a part", ["@build_menu"]], ["Put it up", ["@use_item"]], ["Turn it", ["@turn_part"]], ["Take down what you look at", ["@take_down"]],
+	]},
+	{"title": "On the water", "rows": [
+		["Climb out, climb aboard", ["@interact"]], ["Take the paddle, put it away", ["@interact"]], ["Paddle and turn", ["Left thumb"]],
 	]},
 ]
 const COLUMN := 430.0
@@ -184,7 +192,7 @@ func _make_list(gamepad: bool) -> Control:
 	both.add_theme_constant_override("separation", 48)
 	var by_finger := InputActions.by_touch and not gamepad
 	var groups := TOUCH_GROUPS if by_finger else GROUPS
-	for side: Array in [[0, 1], [2, 3, 4]]:
+	for side: Array in [[0, 1, 5], [2, 3, 4]]:
 		var column := VBoxContainer.new()
 		column.custom_minimum_size.x = COLUMN
 		column.add_theme_constant_override("separation", 7)

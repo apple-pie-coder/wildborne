@@ -46,11 +46,15 @@ const CHIMNEY_PIECE := 0.6
 ## Moves with its back against a wall that is close by.
 @export var backs_to_wall: bool = false
 
+@export_group("Water")
+## Lies on the water and can be paddled, see Raft.
+@export var floats: bool = false
+
 @export_group("Garden")
 ## A bed of soil that crops grow in.
 @export var grows: bool = false
 
-@export_group("Water")
+@export_group("Drinks")
 ## Drinks of clean water it holds. Zero holds none.
 @export var most_water: int = 0
 ## Fills when rain falls into it.
@@ -161,7 +165,7 @@ func way_apart() -> String:
 
 ## Mats and garden beds lie flat enough to walk over. Everything else is walked around.
 func stands_in_the_way() -> bool:
-	return not hangs_on_wall and solid_height() > WALKED_OVER
+	return not hangs_on_wall and not floats and solid_height() > WALKED_OVER
 
 
 ## Width and depth of what it covers.

@@ -28,6 +28,8 @@ signal door_refused(at: Vector3)
 
 ## Above this nobody needs a drink, and the water is offered for the bowl.
 const QUENCHED := 92.0
+## Who looks down this far from a raft means the water beside it.
+const LOOKS_DOWN := -0.5
 const REACH := 2.5
 ## Room that a door needs to swing past somebody, and the length of an arm to its handle.
 const DOOR_SWEEP := 1.2
@@ -107,10 +109,12 @@ func tick(delta: float) -> void:
 	if _look_wait <= 0.0:
 		_look_wait = LOOK_INTERVAL
 		_set_target(_find_target())
+	if _player.ledge != null:
+		return
 	var can_start := not is_busy() and _player.mode == PlayerMovement.Mode.GROUND
-	if can_start and _player.input.interact_held and target != null:
+	if (can_start or (target != null and (target.ledge != null or target.task == &"board") and not is_busy())) and _player.input.interact_held and target != null:
 		start(target)
-	elif can_start and _player.input.use_held:
+	elif can_start and _player.input.use_held and not _player.sailor.is_steering():
 		_use_held_item(not _use_was_held)
 	_use_was_held = _player.input.use_held
 	_interact_was_held = _player.input.interact_held
@@ -136,6 +140,10 @@ func start(on: ActionTarget) -> bool:
 		if not _use_was_held:
 			notified.emit(on.reason)
 		return false
+	if on.kind == ActionTarget.Kind.LEDGE:
+		return not _interact_was_held and _player.climb(Ledge.ahead_of(_player))
+	if on.task != &"":
+		return not _interact_was_held and _use_raft(on)
 	if on.kind == ActionTarget.Kind.STATION:
 		# Coming past with the button held down does not open anything.
 		if not _interact_was_held:
@@ -180,8 +188,32 @@ func start(on: ActionTarget) -> bool:
 	return true
 
 
+## Goes aboard, takes the paddle or puts it away again.
+func _use_raft(on: ActionTarget) -> bool:
+	var raft := on.station as Raft
+	if not is_instance_valid(raft):
+		return false
+	match on.task:
+		&"put_away":
+			_player.sailor.stop()
+		&"paddle":
+			_player.sailor.take_paddle(raft)
+		&"board":
+			var goal := raft.boarding_spot(_player.global_position)
+			var onto := Ledge.onto(_player, raft.nearest_to(_player.global_position), goal)
+			if onto == null:
+				notified.emit("There is no room to stand on it")
+				return false
+			_player.climb(onto)
+	_look_wait = 0.0
+	return true
+
+
 func use_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
+	if _player.sailor.is_steering():
+		notified.emit("Put the paddle away first")
+		return false
 	if stack != null and stack.item.places != null:
 		return place_slot(slot)
 	if stack != null and stack.item.is_clothing():
@@ -203,7 +235,7 @@ func use_slot(slot: int) -> bool:
 ## Sets something up on the ground ahead. The effect follows with the animation.
 func place_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
-	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
+	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND or _player.sailor.is_steering():
 		return false
 	var spot := spot_for(stack.item.places)
 	if not spot.fits():
@@ -236,7 +268,14 @@ func placement_spot() -> Vector3:
 func drop_slot(slot: int, amount: int = -1) -> void:
 	var stack := _player.inventory.take(slot, amount)
 	if stack != null:
-		pickups.drop(stack, _player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(0.0, 0.0, -0.9), _player.facing())
+		var ahead := _player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(0.0, 0.0, -0.9)
+		pickups.drop(stack, _overboard(ahead), _player.facing())
+
+
+## What falls onto a raft would stay behind when it moves on, so it goes into the water beside it.
+func _overboard(at: Vector3) -> Vector3:
+	var raft := stations.raft_under(_player.global_position)
+	return raft.beside(at) if raft != null else at
 
 
 func _use_held_item(is_new_press: bool) -> void:
@@ -254,6 +293,10 @@ func _use_held_item(is_new_press: bool) -> void:
 	elif stack.item.places != null or stack.item.is_clothing():
 		if is_new_press:
 			use_slot(_player.held_slot)
+	elif stack.item.tool_tag == PlayerSailor.TOOL:
+		var raft := stations.raft_under(_player.global_position)
+		if is_new_press and (raft == null or not _player.sailor.take_paddle(raft)):
+			notified.emit("Stand on a raft to paddle")
 	elif stack.item.tool_tag == PlayerBuilder.TOOL:
 		# Building has its own rules.
 		return
@@ -582,12 +625,16 @@ func water(bed: Station) -> String:
 			var item := stack.item
 			if not bed.state.garden.water(item.waters):
 				return "The soil is wet enough"
-			_player.inventory.take(slot, 1)
-			if item.leaves_behind != &"":
-				give(Session.catalogue.find(item.leaves_behind), 1)
+			var empty := Session.catalogue.find(item.leaves_behind) if item.leaves_behind != &"" else null
+			if item.max_durability > 0:
+				# A bucket waters several beds.
+				if _player.inventory.wear(slot, 1) and empty != null:
+					_player.inventory.put(slot, ItemStack.new(empty))
+			elif _player.inventory.take(slot, 1) != null and empty != null:
+				give(empty, 1)
 			gardened.emit(&"watered", bed.state.garden.crop)
 			return ""
-	return "You need a bowl of water"
+	return "You need a bowl or a bucket of water"
 
 
 func feed(bed: Station) -> String:
@@ -697,7 +744,7 @@ func _give(item: ItemDefinition, amount: int, from: Vector3, durability: int = -
 		collected.emit(item, amount - left)
 	if left > 0:
 		notified.emit("Your pack is full")
-		pickups.drop_all(item, left, from.lerp(_player.global_position, 0.6) + Vector3.UP * 0.3, durability)
+		pickups.drop_all(item, left, _overboard(from.lerp(_player.global_position, 0.6) + Vector3.UP * 0.3), durability)
 
 
 func _set_target(found: ActionTarget) -> void:
@@ -708,6 +755,10 @@ func _set_target(found: ActionTarget) -> void:
 
 
 func _find_target() -> ActionTarget:
+	if _player.sailor.is_steering():
+		return _describe_raft(_player.sailor.raft, _player.sailor.raft.focus_point())
+	if _player.mode == PlayerMovement.Mode.SWIMMING:
+		return _find_way_out()
 	if _player.mode != PlayerMovement.Mode.GROUND:
 		return null
 	var best: ActionTarget
@@ -730,10 +781,19 @@ func _find_target() -> ActionTarget:
 			best = _describe_carcass(carcass, point)
 	for station in stations.near(_player.global_position, REACH):
 		var point := station.focus_point()
+		if station is Raft and (station as Raft).carries(_player.global_position) and not _is_meant(point):
+			continue
 		var score := _score(point)
 		if score < best_score:
 			best_score = score
 			best = _describe_station(station, point)
+		if station is Raft and not (station as Raft).carries(_player.global_position):
+			# It is long, so it counts by its nearest side as well as by its crate.
+			var side := (station as Raft).nearest_to(_player.global_position)
+			score = _score(side) + 0.15
+			if score < best_score:
+				best_score = score
+				best = _describe_raft(station as Raft, side)
 	for found in buildings.doors_near(_player.global_position, REACH):
 		var score := _score(found["at"])
 		if score < best_score:
@@ -768,7 +828,55 @@ func _find_target() -> ActionTarget:
 		if score < best_score:
 			best_score = score
 			best = _describe(resource)
-	return best if best != null else _find_water()
+	if best == null:
+		best = _find_way_out()
+	var raft := stations.raft_under(_player.global_position) if best == null else null
+	if raft != null and _player.camera_rig.pitch > LOOKS_DOWN:
+		return _describe_raft(raft, raft.to_global(Raft.PLACE + Vector3.UP * 0.4))
+	if best == null:
+		best = _find_water()
+	return best if best != null or raft == null else _describe_raft(raft, raft.to_global(Raft.PLACE + Vector3.UP * 0.4))
+
+
+## A raft or a ledge that somebody in the water gets out at.
+func _find_way_out() -> ActionTarget:
+	if _player.mode == PlayerMovement.Mode.SWIMMING:
+		for raft in stations.rafts():
+			var side := raft.nearest_to(_player.global_position)
+			if raft.gap_to(_player.global_position + Vector3.UP * _player.movement.float_depth) < REACH - 0.8 and _score(side) < INF:
+				return _describe_raft(raft, side)
+	var ledge := Ledge.ahead_of(_player)
+	if ledge == null:
+		return null
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.LEDGE
+	found.ledge = ledge
+	found.point = ledge.edge
+	found.verb = "Climb out"
+	var part := buildings.part_below(ledge.top + Vector3.UP * 0.05)
+	found.title = part.part.display_name if part != null else "Out of the water"
+	return found
+
+
+func _describe_raft(raft: Raft, point: Vector3) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.STATION
+	found.station = raft
+	found.point = point
+	found.title = raft.title()
+	if _player.sailor.raft == raft:
+		found.task = &"put_away"
+		found.verb = "Put the paddle away"
+		found.title = "Steer with {steer}"
+	elif raft.carries(_player.global_position):
+		found.task = &"paddle"
+		found.verb = "Paddle"
+		found.reason = _player.sailor.problem()
+		found.allowed = found.reason.is_empty()
+	else:
+		found.task = &"board"
+		found.verb = "Climb aboard"
+	return found
 
 
 ## Lower is better. INF when it is behind the player's view.
@@ -780,6 +888,13 @@ func _score(point: Vector3) -> float:
 		return INF
 	var from_eye := (point - _player.camera_rig.camera.global_position).normalized()
 	return flat.length() + (1.0 - from_eye.dot(view)) * AIM_WEIGHT * 10.0
+
+
+## Whether somebody turns to a thing, and does not just have it in view.
+func _is_meant(point: Vector3) -> bool:
+	var view := _player.camera_rig.forward()
+	var way := Vector2(point.x - _player.global_position.x, point.z - _player.global_position.z)
+	return way.length() < 0.7 or absf(way.angle_to(Vector2(view.x, view.z))) < 0.3
 
 
 func _describe(resource: PlacedResource) -> ActionTarget:
@@ -898,6 +1013,9 @@ func _find_water() -> ActionTarget:
 	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.0
 	var level := _player.world.water_level_around(ahead)
 	if _player.world.water_depth_around(ahead) < 0.04 or _player.global_position.y > level + 0.9:
+		return null
+	# Boards lie between who walks along a jetty and the water.
+	if buildings.part_below(Vector3(ahead.x, _player.global_position.y + 0.3, ahead.z)) != null or stations.raft_under(Vector3(ahead.x, _player.global_position.y, ahead.z)) != null:
 		return null
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.WATER

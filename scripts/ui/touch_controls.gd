@@ -102,7 +102,7 @@ func _wanted_buttons() -> Array[StringName]:
 	if _player.held_stack() != null:
 		wanted.append(&"use_item")
 	var builder := _player.builder
-	if builder.removal != null and not builder.is_removing:
+	if builder.removal != null and not builder.is_removing and not builder.removal.is_under_foot:
 		wanted.append(&"take_down")
 	if builder.plan != null or builder.is_removing:
 		wanted.append(&"build_menu")

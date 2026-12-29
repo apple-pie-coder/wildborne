@@ -12,7 +12,8 @@
 | 7 | Exploration, places, caves, skills, copper and leather | Done, 29 December 2026, with the open points below |
 | 8 | Art, animation, audio, interface, accessibility | Done, 29 December 2026, with the open points below |
 | – | Home, tools and food, and a cheat console, version 0.10.0, asked for before milestone 9 | Done, 29 December 2026 |
-| 9 | Android, performance, exports, regression, packaging, version 1.0 | Done here, 29 December 2026; the checks on GitHub are open |
+| 9 | Android, performance, exports, regression, packaging, version 1.0 | Done, 29 December 2026, with the open points below |
+| 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done here, 30 December 2026 |
 
 ## Milestone 0
 
@@ -196,15 +197,32 @@ Added on the way: the survivor lies down and gets up, a leap while running, name
 | Point | State | Checked by |
 | --- | --- | --- |
 | [x] Android: export with a key of its own, controls for fingers that can be moved, a layout for small screens | Done | `test_touch`, pictures at the size of a phone |
-| [ ] The Android build plays from the menu to a saved game in an emulator | Not yet seen to pass | `tools/emulator_check.sh` on GitHub |
+| [x] The Android build plays from the menu to a saved game in an emulator | Passed with 1.0.1 | `tools/emulator_check.sh` on GitHub |
 | [x] Speed: every level has a budget for draw calls, triangles and graphics memory, and keeps to it | Done | `budget_profile.tscn`, table in PERFORMANCE.md |
 | [x] Less memory | Low from 451 to 383 MB, the game file from 221 to 175 MB | `memory_profile.tscn` |
 | [x] Updates load only what changed | Done | `tools/download_test.sh` with Linux builds and with Windows builds under Wine; `tools/update_check.sh` on a Windows computer of GitHub |
 | [x] Long games | Four islands, 24 days each, no growing memory | `tools/long_play.sh` |
 | [x] Damaged saves | Done | `test_nonsense_saves`, `test_saves` |
 | [x] Licences | Every source is in ASSETS.md and in the credits of the game | Read through |
-| [ ] Every platform started once | Linux, and Windows on a computer of GitHub, passed. Open: macOS, no computer free there yet, and Android | `tools/start_check.sh` |
+| [x] Every platform started once | Linux, Windows, macOS on an Intel chip and an emulated Android phone passed with 1.0.1. Open: a Mac with an Apple chip, and real phones | `tools/start_check.sh` |
 | [x] The oldest save still opens | Done | `test_streaming`, version 1 |
 
 Needs the owner: a phone to try it on, a Windows computer, a decision about paid signing for Windows and macOS, the two secrets for Android's key
 ([DEPLOYMENT.md](DEPLOYMENT.md)), and what people who play report.
+
+## Milestone 10: on the water, version 1.1.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Driftwood, mussels and seaweed lie only where they belong and can be reached | `unit/test_shore` over the shores of two islands, `integration/test_shore` |
+| [x] Everything new is good for something and can be made from the start | `unit/test_shore`, `test_crafting` |
+| [x] A bucket waters eight times, fills at a lake and pours into a filter | `integration/test_shore` |
+| [x] A jetty begins on dry land, goes out piece by piece, carries walls and survives a save | `integration/test_shore`, pictures |
+| [x] A raft can be launched, boarded, paddled and packed up | `integration/test_on_the_water`, pictures |
+| [x] It never runs aground, goes under a jetty or loses its player | `integration/test_on_the_water`: 52 seconds at full speed into every shore |
+| [x] It is where it was after loading, with its chest and whoever stood on it | `integration/test_on_the_water` |
+| [x] One can climb out of the water | both tests, pictures |
+| [x] Older worlds open, get the new things, and nothing lies in what was built | `unit/test_shore`, `test_streaming`, `test_nonsense_saves` |
+| [x] The guide, the controls, the mini map and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |
+
+Offered for a second round, not decided: a fishing net with new kinds of fish, a still that makes sea water drinkable, and diving.

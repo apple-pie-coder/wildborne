@@ -15,6 +15,7 @@ const COLOURS: Dictionary[StringName, Color] = {
 	&"loose_stone": Color("a9adb3"), &"boulder": Color("6f757d"), &"fallen_branch": Color("c08a4d"), &"shrub": Color("8c7a3c"),
 	&"berry_bush": Color("e8a5b4"), &"nettles": Color("86c25a"), &"reeds": Color("d8c873"), &"fern": Color("4f8f4a"),
 	&"copper_vein": Color("4fae8c"), &"clay_bank": Color("b9a184"),
+	&"driftwood": Color("e9dcc0"), &"mussel_bed": Color("6c7fc4"), &"seaweed": Color("a3a83a"),
 }
 const TREE := Color("2f4a28")
 const DEAD_TREE := Color("7a4f2a")
@@ -197,7 +198,7 @@ func _draw_marks() -> void:
 			_draw_kind(_marks, resource.definition, at)
 		elif icons.size() < MOST_ICONS:
 			var kind := resource.definition
-			if not icons.any(func(other: Array) -> bool: return other[1].distance_to(at) < room * (1.0 if other[0] == kind else 0.6)):
+			if not icons.any(func(other: Array) -> bool: return other[1].distance_to(at) < room * (_apart(kind) if other[0] == kind else 0.6)):
 				icons.append([kind, at])
 	# The nearest lie on top.
 	icons.reverse()
@@ -217,6 +218,11 @@ func _draw_marks() -> void:
 	_draw_rim(middle)
 	_draw_goals(middle, inside)
 	_draw_player(middle)
+
+
+## Seaweed grows by the hundred. A few signs tell where.
+static func _apart(kind: ResourceDefinition) -> float:
+	return 2.6 if kind.only_in_the_sea else 1.0
 
 
 func _draw_kind(on: Control, kind: ResourceDefinition, at: Vector2, is_small: bool = false) -> void:

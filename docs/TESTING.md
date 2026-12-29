@@ -56,6 +56,8 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_downloads` | Against a small server that plays GitHub: whole, cut off, damaged and hostile answers |
 | `integration/test_updates` | With real Git folders: a push is prepared and put in place; own changes, broken pushes and a missing network leave the game alone |
 | `integration/test_water` | Drinking by hand, barrel, well, skin, boiling, food ageing in pack and chest, tracks in rain and snow, limping |
+| `integration/test_shore`, `unit/test_shore` | Where driftwood, mussels and seaweed lie, gathering in the water, the bucket, a jetty from the shore and back, climbing out, version 10 saves |
+| `integration/test_on_the_water` | A raft launched, boarded, paddled, stopped by shores and jetties, tied up, saved in the middle of a lake and packed up |
 | `integration/test_caves` | Walks to every spot of every cave and out again |
 | `integration/test_exploring` | Finding, searching, reading, learning, climbing a tower, breaking copper, animals beside walls, the guide, notes, version 7 saves |
 | `integration/test_moving` | Feet on slopes and stairs, room for a swing, lying down and getting up |

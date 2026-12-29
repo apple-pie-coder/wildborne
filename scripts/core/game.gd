@@ -239,7 +239,7 @@ func ground_problem() -> String:
 	var at := player.global_position
 	if not is_running or player.survival.is_dead or sleeper.is_asleep or traveller.is_travelling:
 		return "Not now"
-	if world.water_depth_around(at) > 0.05:
+	if world.water_depth_around(at) > 0.05 and at.y < world.water_level_around(at) + 0.03:
 		return "You cannot lie down in the water"
 	if not player.is_on_floor():
 		return "You need firm ground to lie down"
@@ -361,7 +361,8 @@ func _on_journey_ended(reason: String, _has_arrived: bool) -> void:
 func _feel_climate() -> void:
 	var at := _whereabouts()
 	air_c = world.weather.air_c(at)
-	player.snow_depth = world.weather.ground.snow_at(world.weather.warmth_of(at)) if buildings.part_below(at) == null else 0.0
+	var is_bare := buildings.part_below(at) != null or stations.raft_under(at) != null
+	player.snow_depth = 0.0 if is_bare else world.weather.ground.snow_at(world.weather.warmth_of(at))
 	var room := buildings.room_at(at) if not traveller.is_travelling else Shelter.new()
 	var cave := world.places.cave_at(at) if not traveller.is_travelling else null
 	# An open porch is as bright as the open air.
@@ -462,6 +463,7 @@ func _connect_feedback() -> void:
 		if is_safe_to_save():
 			save_game())
 	traveller.began.connect(func(_marker: MapMarker) -> void:
+		player.sailor.stop()
 		player.actions.cancel()
 		player.weapons.cancel()
 		player.angler.stop()
@@ -523,6 +525,15 @@ func _connect_feedback() -> void:
 	_connect_wildlife()
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
+	player.climbed_out.connect(func(at: Vector3) -> void: Sounds.play_at(&"climb_out", at, -4.0))
+	player.sailor.dipped.connect(func(at: Vector3) -> void:
+		Sounds.play_at(&"paddle", at, -5.0)
+		effects.show_splash(at))
+	player.sailor.bumped.connect(func(at: Vector3) -> void: Sounds.play_at(&"raft_bump", at))
+	player.sailor.put_paddle_away.connect(func(raft: Raft) -> void:
+		var is_tied := stations.tie_up(raft)
+		Sounds.play_at(&"cloth" if is_tied else &"float_splash", raft.global_position)
+		notified.emit("You tie the raft to the jetty" if is_tied else "You drop the anchor stone"))
 	player.landed.connect(func(impact: float) -> void:
 		if impact > 3.0:
 			Sounds.play_at(&"land", player.global_position, clampf(impact - 9.0, -8.0, 3.0))
@@ -597,7 +608,9 @@ func _on_footstep() -> void:
 	var wading := at.y < world.water_level_around(at) - 0.06
 	var base := buildings.part_below(at)
 	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
-	if base == null and not wading and world.places.cave_at(at) != null:
+	if stations.raft_under(at) != null:
+		surface = &"step_wood"
+	elif base == null and not wading and world.places.cave_at(at) != null:
 		surface = &"step_stone"
 	elif base == null and not wading and player.snow_depth > 0.10:
 		surface = &"step_snow"

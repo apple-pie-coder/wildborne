@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/shore.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_jetty.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "jetty"
+
+[resource]
+script = ExtResource("1")
+id = &"jetty"
+display_name = "Jetty"
+description = "Boards on posts that go down into the bed. Begins at the edge of a lake, a river or the sea and goes on over the water. Walls can stand on it, and a raft ties up at it."
+group = 0
+order = 5
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"log": 2, &"boards": 4, &"cord": 2})
+layer = 0
+on_ground = true
+over_water = true
+reach = 0
+turns = 2
+covers = true
+visual = SubResource("v")
+solids = PackedVector3Array(0, -0.1, 0, 2.4, 0.2, 2.4)

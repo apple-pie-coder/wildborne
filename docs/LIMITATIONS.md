@@ -1,4 +1,4 @@
-# Known limitations of version 1.0.1
+# Known limitations of version 1.1.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. The macOS build has not passed a check yet, because GitHub had no Mac free. Android builds are for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. The macOS build of 1.0.1 passed on a Mac with an Intel chip; GitHub had none with an Apple chip free. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -24,7 +24,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Chests and sacks are emptied once and never fill again. Copper veins do not grow back.
 - Mines, caves, camps and the other places never change, burn or fall down, and no animal lives in a cave.
 - The old valley of version 0.1.0 has no places.
-- The sea holds nothing; fish live in lakes and rivers. There are no boats or rafts, so the island cannot be left.
+- The sea holds seaweed, but no fish; those live in lakes and rivers. A raft goes along the coast, but there is no other island to reach.
+- There are no waves that lift or drive a raft, and wind does not move it. It only rocks a little.
 - Weather is the same for the whole island at a time. Rivers, lakes and barrels do not freeze. Fields and houses are not damaged by storms, and lightning strikes nothing.
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
 - Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
@@ -42,7 +43,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
 - Only wolves come for people, nearly always at night. Falls and bites are all that wounds.
 - Swimming is on the surface only. There is no diving.
-- There is no climbing, except up stairs. Ledges up to 45 cm are stepped onto, higher ones need a jump.
+- There is no climbing, except up stairs and out of the water. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
 - Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
 
@@ -53,6 +54,18 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - `nowear` does not reach fires and lamps that were set up; they still burn wood and tallow. `stoptime` stops that too.
 - Parts and things that cost nothing give nothing back, also after the cheat is switched off.
 - What a cheat has already given stays after `off`: things, learnt recipes, skills, known places, finished houses.
+
+## Raft and jetty
+
+- A raft carries the player and a chest. Nothing can be set up on its deck, no fire, lamp or bed, and animals do not come aboard.
+- Whoever paddles has both hands full: a torch neither burns nor lights the way meanwhile, and nothing can be made, eaten or thrown.
+- A raft needs water about up to the knee under all of it, so it does not go up narrow or shallow rivers. Current pushes it only while somebody paddles; at anchor it lies still in any river.
+- What is dropped from a raft falls into the water beside it and stays there.
+- Swimmers cannot push or tow a raft.
+- A jetty stands in up to about 4.5 m of water. There are no steps down to the water, and the posts are the same in lakes, rivers and the sea.
+- Climbing out has one movement for every edge up to 85 cm above the water. Steep banks and boulders that lean over cannot be climbed.
+- Mussels and seaweed grow only as deep as somebody can stand. Under water nothing else can be reached.
+- A bucket is not for sea water. Salt still takes a clay pot.
 
 ## Items, crafting and cooking
 
@@ -156,7 +169,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - The Windows build is not signed and the macOS build is not notarised by Apple. Both systems will warn before opening them (9).
 - There is no installer or store page (9).
-- Updating a downloaded game has been tried on Linux and Windows, by reloading and by quitting. On macOS nobody has seen it yet. Games from a Git clone were only updated on Linux.
+- Updating a downloaded game has been tried on Linux and Windows, by reloading and by quitting. On a Mac with an Intel chip it worked by quitting; by reloading it could not be tried there. Games from a Git clone were only updated on Linux.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
 - An update of a downloaded game loads only the pieces that changed, but a version older than 0.10.0 still loads the whole file, about 175 MB, once.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say

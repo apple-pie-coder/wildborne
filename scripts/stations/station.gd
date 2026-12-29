@@ -157,6 +157,11 @@ func heat_at(at: Vector3) -> float:
 	return state.definition.warmth_c * (1.0 - smoothstep(1.2, state.definition.warmth_radius, gap))
 
 
+## How far somebody is from it.
+func gap_to(at: Vector3) -> float:
+	return global_position.distance_to(at)
+
+
 ## The space it takes up, as circles for animals to go round: x and z of the middle, and the
 ## radius. Something long is a row of them.
 func rounds() -> PackedVector3Array:

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/shore.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/seaweed.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "seaweed"
+
+[resource]
+script = ExtResource("1")
+id = &"seaweed"
+display_name = "Seaweed"
+description = "Leathery and salty. Dried it keeps, and a compost heap makes good soil of it."
+category = 1
+icon = ExtResource("4")
+max_stack = 30
+weight_kg = 0.1
+visual = SubResource("r1")
+restores_hunger = 2.0
+taints = 2.0
+use_sound = &"eat"
+food_kinds = 2
+keeps_days = 3.0
+spoils_into = ExtResource("5")

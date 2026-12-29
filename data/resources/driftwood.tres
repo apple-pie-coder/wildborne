@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/shore.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/driftwood.tres" id="i0"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "driftwood_a"
+
+[sub_resource type="Resource" id="k0"]
+script = ExtResource("4")
+near = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "driftwood_b"
+
+[sub_resource type="Resource" id="k1"]
+script = ExtResource("4")
+near = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "driftwood_c"
+
+[sub_resource type="Resource" id="k2"]
+script = ExtResource("4")
+near = SubResource("v2")
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("5")
+item = ExtResource("i0")
+minimum = 1
+maximum = 2
+
+[resource]
+script = ExtResource("1")
+id = &"driftwood"
+display_name = "Driftwood"
+variants = Array[ExtResource("4")]([SubResource("k0"), SubResource("k1"), SubResource("k2")])
+yields = Array[ExtResource("5")]([SubResource("y0")])
+action_name = "Gather"
+work = 2.0
+stamina_cost = 2.0
+regrow_days = 4.0
+placement_order = 23
+cell_size = 8.0
+min_height = -0.15
+max_above_water = 1.1
+min_flatness = 0.8
+min_scale = 0.8
+max_scale = 1.15
+footprint = 1.0
+collides_as_mesh = true
+follows_slope = true
+near_distance = 110.0
+focus_height = 0.2

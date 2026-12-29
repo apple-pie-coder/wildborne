@@ -93,15 +93,27 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"filter", "title": "Let sand clean your water", "how": "Pour lake or river water into a sand filter. It drips out clean, without a fire.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"sand_filter", "done": ["stands:sand_filter", "did:placed:sand_filter"]},
 		{"id": &"label", "title": "Name a chest", "how": "Open a chest and press Name it. The name shows when you look at the chest.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:chest", "done": ["did:named"]},
 	]},
+	{"id": &"shore", "title": "On the water", "about": "What the shore gives, and how to get across a lake.", "steps": [
+		{"id": &"driftwood", "title": "Pick up driftwood", "how": "It lies along lakes and beaches. It does wherever a log would, and no tree has to fall.", "keys": ["@interact"], "pad": ["@interact"], "seek": "driftwood", "done": ["did:got:driftwood", "has:driftwood"]},
+		{"id": &"mussels", "title": "Gather mussels", "how": "They sit on the bottom where you can still stand. Roast them, and keep the shells: they make a knife and fish hooks.", "keys": ["@interact"], "pad": ["@interact"], "seek": "mussel_bed", "done": ["did:got:mussels", "has:mussels"]},
+		{"id": &"resin", "title": "Get resin from a fir tree", "how": "Fell a fir tree and you find some in its bark. Resin makes wood watertight.", "keys": ["@interact"], "pad": ["@interact"], "seek": "fir", "done": ["did:got:resin", "has:resin"]},
+		{"id": &"bucket", "title": "Make a bucket", "how": "Fill it like a bowl. One bucket waters a garden bed eight times, or holds eight drinks.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"bucket", "done": ["did:made:bucket", "has:bucket", "has:bucket_raw", "has:bucket_clean"]},
+		{"id": &"jetty", "title": "Build a jetty", "how": "Take a mallet in your hand, choose the jetty and look at the edge of the water. Then build on, piece by piece, as far as posts reach the bottom.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"jetty": 1}, "done": ["built:jetty:1"]},
+		{"id": &"raft", "title": "Build a raft and launch it", "how": "Look at the water from its edge with the raft in your hand and {click}. It needs water up to your knees.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"raft", "done": ["stands:raft", "did:placed:raft"]},
+		{"id": &"paddle", "title": "Carve a paddle", "how": "Have it with you when you go aboard. It need not be in your hand.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"paddle", "done": ["did:made:paddle", "has:paddle"]},
+		{"id": &"sail", "title": "Paddle", "how": "Look at the raft and press {interact} to climb aboard, and {interact} again to take the paddle. Then steer with {steer}.", "keys": ["@interact", "@move_forward"], "pad": ["@interact", "@move_forward"], "seek": "station:raft", "done": ["did:paddled"]},
+		{"id": &"moor", "title": "Tie up at your jetty", "how": "Come alongside and press {interact} to put the paddle away. Anywhere else you drop an anchor stone, so the raft never drifts off.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:moored"]},
+	]},
 ]
 ## Plants and stones that give an item.
 const SOURCES: Dictionary[StringName, Array] = {
-	&"stick": [&"fallen_branch", &"shrub"], &"plant_fibre": [&"nettles"], &"nettle_leaves": [&"nettles"], &"stone": [&"loose_stone"], &"log": [&"dead_tree", &"fir", &"alder"],
+	&"stick": [&"fallen_branch", &"shrub"], &"plant_fibre": [&"nettles"], &"nettle_leaves": [&"nettles"], &"stone": [&"loose_stone"], &"log": [&"dead_tree", &"driftwood", &"fir", &"alder"],
 	&"reed": [&"reeds"], &"reed_root": [&"reeds"], &"wild_berries": [&"berry_bush"], &"bowl_of_water": [&"water"],
 	&"clay": [&"clay_bank"], &"alder_bark": [&"alder"], &"copper_ore": [&"copper_vein"],
+	&"driftwood": [&"driftwood"], &"mussels": [&"mussel_bed"], &"seaweed": [&"seaweed"], &"resin": [&"fir"],
 }
 ## Where the rest comes from, in words.
-const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold {interact}"}
+const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold {interact}", &"mussel_shells": "Roast mussels over a fire and keep the shells", &"resin": "Fell a fir tree. There is resin in its bark"}
 
 
 ## What to do, with the player's own keys or buttons in the sentence.

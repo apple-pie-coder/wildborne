@@ -4,7 +4,7 @@ extends SkeletonModifier3D
 ## whatever the legs do. Hands are placed by solving the arm, so they really touch what
 ## they hold. Everything is in the space of the skeleton: x to the left hand, y up, z ahead.
 
-enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH }
+enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH, PADDLE, HAUL }
 
 ## Every change of pose is blended over this time.
 ## How much of looking up and down the hands go along with.
@@ -15,6 +15,10 @@ const STRING_REST := 0.128
 const STRING_DRAWN := 0.56
 ## Turn of the chest away from the target, and how much of an aim up or down the back takes.
 const TWIST: Dictionary[Style, float] = {Style.BOW: -0.62, Style.THROW: -0.55, Style.THRUST: -0.5, Style.CAST: -0.15}
+## Share of a stroke in which the blade is pulled through the water, and the metres between
+## the hands on the shaft.
+const PULL := 0.56
+const HANDS_ON_PADDLE := 0.52
 const BACK: Array[String] = ["Spine", "Chest", "UpperChest"]
 
 var style := Style.NONE
@@ -28,6 +32,10 @@ var string_at := Vector3.ZERO
 var aim_way := Vector3.BACK
 ## A spear is turned round in the hand before it is thrown: 0 thumb to the tip, 1 thumb to the end.
 var turned: float = 0.0
+## A paddle slides through the hand: 0 held in the middle, 1 at its upper end.
+var slid: float = 0.0
+## How much of a stroke the arms make, 0 to 1. `share` is where in it they are.
+var effort: float = 0.0
 ## What a hand reaches for, in the space of the skeleton, and which hand it is.
 var reach_at := Vector3.ZERO
 var is_left: bool = false
@@ -71,7 +79,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_from = _last.duplicate()
 		_change = 1.0
 	_change = move_toward(_change, 0.0, delta / SECONDS)
-	turned = move_toward(turned, 1.0 if _shown == Style.THROW else 0.0, delta / SECONDS)
+	turned = move_toward(turned, 1.0 if _shown in [Style.THROW, Style.PADDLE] else 0.0, delta / SECONDS)
+	slid = move_toward(slid, 1.0 if _shown == Style.PADDLE else 0.0, delta / SECONDS)
 	var weight := 1.0
 	match _shown:
 		Style.CARRY_BOW:
@@ -94,6 +103,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			_carry_tool(skeleton, weight)
 		Style.CARRY_LIGHT:
 			_carry_light(skeleton, weight)
+		Style.PADDLE:
+			_paddle(skeleton, weight)
+		Style.HAUL:
+			_haul(skeleton, weight)
 		Style.REACH:
 			_reach(skeleton, weight)
 			if is_left and keeps == Style.CARRY_TOOL:
@@ -207,6 +220,38 @@ func _reach(skeleton: Skeleton3D, weight: float) -> void:
 	var way := (reach_at - shoulder) * Vector3(1.0, 0.0, 1.0)
 	way = way.normalized() if way.length() > 0.05 else Vector3.BACK
 	_place(skeleton, arm, reach_at, Vector3(0.12 * arm.side, 1.0, 0.0), way, weight)
+
+
+## Standing up, over the left side: into the water ahead, back along the raft, out and ahead again.
+func _paddle(skeleton: Skeleton3D, weight: float) -> void:
+	var pull := smoothstep(0.0, PULL, share)
+	var ahead := smoothstep(PULL, 1.0, share)
+	var swing := lerpf(lerpf(0.50, -0.34, pull), 0.50, ahead)
+	# Out of the water, and well over the edge of the raft.
+	var lift := sin(clampf((share - PULL + 0.06) / (1.0 - PULL), 0.0, 1.0) * PI)
+	var out := lerpf(0.42, 0.98, lift)
+	# At rest it lies across, its blade clear of the water.
+	swing = lerpf(0.25, swing, effort)
+	out = lerpf(0.95, out, effort)
+	_lean_back(skeleton, Vector2(lerpf(0.05, lerpf(0.26, 0.06, pull), effort), 0.05 + 0.09 * effort * (1.0 - lift)), lerpf(0.0, 0.20 - 0.40 * pull + 0.40 * ahead, effort))
+	var way := Vector3(tan(out), -1.0, tan(swing)).normalized()
+	var top := _beside(skeleton, Vector3(-0.03, -0.17 + 0.07 * lift * effort, 0.34 + 0.10 * sin(swing) * effort))
+	_place(skeleton, _right, top, -way, Vector3.RIGHT + Vector3.BACK * 0.15, weight, Vector3(-0.9, -0.5, -0.2))
+	_place(skeleton, _left, top + way * HANDS_ON_PADDLE, -way, Vector3(0.25, 0.0, 1.0), weight, Vector3(0.9, -0.8, -0.3))
+
+
+## Both palms on the edge of whatever one pulls oneself up on.
+func _haul(skeleton: Skeleton3D, weight: float) -> void:
+	for arm: Arm in [_left, _right]:
+		_place(skeleton, arm, reach_at + Vector3(0.21 * arm.side, 0.05, 0.05), Vector3(-arm.side, 0.12, 0.1), Vector3(0.0, -0.35, 1.0), weight, Vector3(0.8 * arm.side, 0.1, -0.7))
+
+
+## Bends the upper body: x forwards, y to the left, and turns it.
+func _lean_back(skeleton: Skeleton3D, lean: Vector2, twist: float) -> void:
+	for bone in BACK:
+		var i := skeleton.find_bone(bone)
+		var turn := Basis(Vector3.UP, twist / BACK.size()) * Basis(Vector3.RIGHT, lean.x / BACK.size()) * Basis(Vector3.BACK, -lean.y / BACK.size())
+		_set_basis(skeleton, i, turn * skeleton.get_bone_global_pose(i).basis.orthonormalized(), 1.0)
 
 
 ## Turns the back so that the shoulders stand right for the aim, and keeps the eyes on it.

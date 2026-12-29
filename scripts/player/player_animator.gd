@@ -36,6 +36,10 @@ const TOOL_HOLD_POINT := Vector3(0.0, 0.11, -0.044)
 ## With both hands on the handle, the right one holds this much further up.
 const TWO_HANDED: Array[StringName] = [&"chop", &"mine"]
 const HANDS_APART := 0.24
+## From the middle of a paddle, where it is carried, to its upper end.
+const PADDLE_TOP := -1.09
+## Share of pulling oneself up after which the hands let go of the edge.
+const LETS_GO := 0.72
 ## While these play, the feet are nowhere near the ground, or the body lies on it.
 const OFF_THE_FEET: Array[StringName] = [&"jump", &"leap", &"lie_down", &"get_up"]
 
@@ -227,7 +231,8 @@ func show_movement(body: Player) -> void:
 	_pick_pose(body)
 	_watch_one_shot()
 	# In the air there is nothing to walk on.
-	var speed := 0.0 if body.can_fly else Vector2(body.velocity.x, body.velocity.z).length()
+	var is_carried := body.can_fly or body.ledge != null or body.sailor.is_steering()
+	var speed := 0.0 if is_carried else Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
 	_shift_to_bed()
 	if _held_model != null and (_is_lying or is_rising()):
@@ -247,8 +252,10 @@ func show_movement(body: Player) -> void:
 				clip = &"sprint"
 			elif speed > 2.6:
 				clip = &"run"
-			elif speed > 0.25 or body.is_turning_feet:
+			elif speed > 0.25 or (body.is_turning_feet and not is_carried):
 				clip = &"walk"
+	if body.ledge != null:
+		clip = &"swim_idle" if body.ledge.progress < Ledge.KNEELS else &"crouch_idle"
 	if clip == &"":
 		clip = &"idle"
 	_switch(clip)
@@ -259,7 +266,7 @@ func show_movement(body: Player) -> void:
 	var lift := 0.42 if clip == &"swim" else 0.0
 	model.position.y = lerpf(model.position.y, lift, 0.12)
 	if _held_model != null:
-		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))
+		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and body.ledge == null and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))
 	_watch_steps(clip)
 
 
@@ -430,6 +437,15 @@ func _pick_pose(body: Player) -> void:
 		elif PlayerAngler.handles(_held_item):
 			style = WeaponPose.Style.CAST if body.angler.is_casting() else WeaponPose.Style.CARRY_ROD
 			pose.share = body.angler.cast_share()
+		elif _held_item.tool_tag == PlayerSailor.TOOL:
+			style = WeaponPose.Style.CARRY_SPEAR
+			if body.sailor.is_steering():
+				style = WeaponPose.Style.PADDLE
+				pose.share = body.sailor.stroke
+				pose.effort = body.sailor.effort
+	if body.ledge != null and body.ledge.progress < LETS_GO:
+		style = WeaponPose.Style.HAUL
+		pose.reach_at = _skeleton.global_transform.affine_inverse() * body.ledge.edge
 	var making := _making(body)
 	if making != null:
 		style = WeaponPose.Style.WORK
@@ -457,7 +473,7 @@ func _making(body: Player) -> RecipeDefinition:
 	var queue := body.crafting
 	if queue == null or queue.jobs.is_empty() or not queue.waiting_for.is_empty() or _dead or _one_shot != &"" or _flame != null or body.is_crouching:
 		return null
-	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
+	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or body.ledge != null or body.sailor.is_steering() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
 		return null
 	return queue.jobs[0].recipe
 
@@ -492,7 +508,7 @@ func _turn_held() -> void:
 		_held_model.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), at + Vector3.DOWN * (_held_model.mesh.get_aabb().end.y - 0.012))
 	elif _held_model != null:
 		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, pose.turned if _bow == null else 0.0))
-		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * HANDS_APART * smoothstep(0.0, 1.0, _both_hands)))
+		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * (HANDS_APART * smoothstep(0.0, 1.0, _both_hands) + PADDLE_TOP * smoothstep(0.0, 1.0, pose.slid))))
 
 
 ## Pulls the string to the fingers once the arms stand where they belong.

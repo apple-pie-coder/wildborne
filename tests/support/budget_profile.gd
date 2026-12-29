@@ -14,7 +14,7 @@ const BUDGETS: Array[Vector3] = [Vector3(1500, 1.0, 400), Vector3(2200, 2.0, 470
 ## MB for the picture itself and its effects, on a phone and in full HD on a computer.
 const PICTURE_BUDGET := {&"mobile": 20.0, &"forward_plus": 120.0}
 const COARSE := 0.25
-const SPOTS: PackedStringArray = ["start", "forest", "wetland", "river", "height", "home"]
+const SPOTS: PackedStringArray = ["start", "forest", "wetland", "river", "height", "coast", "home"]
 
 ## What the buffers of a full picture need beyond those of a coarse one. Below 0 until known.
 var _picture_mb: float = -1.0
@@ -63,6 +63,12 @@ func _cost_of(spot: String) -> Vector3:
 				_game.wildlife.summon(kind, _player.global_position + Vector3(12.0, 0.0, 6.0), 4)
 		"start":
 			_player.place_at(Vector3(at.x, _game.world.height_at(at.x, at.z) + 0.05, at.z), 0.0)
+			_game.world.focus_on(_player.global_position)
+		"coast":
+			var beach := Vector2(at.x, at.z)
+			while island.height(beach.x, beach.y) > -0.3 or not island.is_salt_water(beach.x, beach.y):
+				beach.y += 3.0
+			_player.place_at(Vector3(beach.x, island.height(beach.x, beach.y - 6.0) + 0.1, beach.y - 6.0), PI)
 			_game.world.focus_on(_player.global_position)
 		_:
 			await _place(spot)

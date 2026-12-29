@@ -103,15 +103,15 @@ func _refresh() -> void:
 	_clear.text = "Clear the bed" if garden.is_dead() else "Pull it all out"
 	_remove.disabled = not garden.is_empty()
 	_remove.text = "Give up this bed" if garden.is_empty() else "Give up this bed: clear it first"
-	var bowls := 0
+	var times := 0
 	var compost := 0
 	for slot in _player.inventory.size():
 		var stack := _player.inventory.stack_at(slot)
 		if stack != null:
-			bowls += stack.count if stack.item.waters > 0.0 else 0
+			times += maxi(stack.durability, stack.count) if stack.item.waters > 0.0 else 0
 			compost += stack.count if stack.item.is_compost else 0
-	_water.text = "Water it  ·  %d %s" % [bowls, "bowl" if bowls == 1 else "bowls"] if bowls > 0 else "Water it  ·  bring a bowl of water"
-	_water.disabled = bowls == 0
+	_water.text = "Water it  ·  %s" % ("enough for once" if times == 1 else "enough for %d times" % times) if times > 0 else "Water it  ·  bring a bowl or a bucket of water"
+	_water.disabled = times == 0
 	_feed.text = "Spread compost  ·  %d" % compost
 	_feed.visible = compost > 0
 	_show_state()

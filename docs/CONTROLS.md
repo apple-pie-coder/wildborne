@@ -17,6 +17,9 @@ already taken swaps places, so nothing is ever left without one.
 | Bow and spear: aim, then shoot or throw | Hold the left mouse button, let go | Hold the right trigger, let go |
 | Spear: thrust | Tap the left mouse button | Tap the right trigger |
 | Fishing rod: cast, and pull when the float goes under | Left mouse button | Right trigger |
+| Climb out of the water, or aboard a raft | E, or Space while swimming | X, or A while swimming |
+| Take the paddle, and put it away again | E | X |
+| Raft: ahead, back, turn; faster | WASD; Shift | Left stick; press it |
 | Map | M | View (Back) |
 | Mark the place where you stand | N | On the map |
 | Mini map: nearer, further, off | V | In the settings |
@@ -64,6 +67,12 @@ hearth moves against the wall by itself and shows where its chimney will be.
 To mend a tool: choose it in the backpack and press *Mend*. Beside a workbench it is as good as new. To name a chest: open it and press *Name it*.
 
 Inside a house you look through the eyes of the survivor. *Settings* has a switch to keep the view from behind.
+
+To cross the water: craft a raft and a paddle. Take the raft in the hand, look at the water from its edge and use it. Press E at the raft to climb aboard, E again to take the paddle, and
+steer. It needs water about up to the knee. Putting the paddle away beside a jetty ties the raft up there; anywhere else an anchor stone holds it. To pack it up, empty its chest and stand
+ashore.
+
+For a jetty: choose it with the mallet and look at the edge of the water. The next pieces go wherever you look from the one you stand on.
 
 For a roof: stand inside, choose the roof and look up. The whole roof of the house shows, and every click lays one piece. R changes its shape: with gables,
 sloping to all sides, or to one side. The gables at its ends are closed with the part *Gable*.

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dried_seaweed"
+group = 4
+ingredients = Dictionary[StringName, int]({&"seaweed": 3})
+results = Dictionary[StringName, int]({&"dried_seaweed": 2})
+minutes = 90.0
+order = 3
+station = &"drying_rack"

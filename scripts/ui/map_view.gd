@@ -30,6 +30,8 @@ var route := PackedVector2Array():
 var walker: Variant = null
 ## Shown while a controller moves the map.
 var has_cross: bool = false
+## Where rafts lie, so that nobody has to remember. Null leaves them out.
+var stations: StationField
 
 var centre := Vector2.ZERO
 var metres_per_pixel: float = 1.6
@@ -268,6 +270,8 @@ func _release(pixel: Vector2) -> void:
 func _draw_marks() -> void:
 	for building in _buildings.buildings:
 		_draw_building(building)
+	for raft: Raft in stations.rafts() if stations != null else []:
+		_draw_raft(raft)
 	for place in landmarks():
 		_draw_landmark(place)
 	var followed := _atlas.markers.followed
@@ -316,9 +320,31 @@ func _draw_building(building: Building) -> void:
 	var side := clampf(6.0 / metres_per_pixel, 7.0, 26.0)
 	var box := Rect2(-Vector2.ONE * side * 0.5, Vector2.ONE * side)
 	_marks.draw_set_transform(middle, -building.frame.basis.get_euler().y)
+	if building.parts().all(func(placed: PlacedPart) -> bool: return placed.part.over_water):
+		# A jetty is no house: planks, seen from above.
+		for i in 4:
+			_marks.draw_rect(Rect2(Vector2(-0.28, -0.5 + i * 0.26) * side, Vector2(0.56, 0.2) * side), INK)
+		_marks.draw_set_transform(Vector2.ZERO)
+		return
 	_marks.draw_rect(box, Color(INK, 0.35))
 	_marks.draw_rect(box, INK, false, 1.8)
 	_marks.draw_line(box.position + Vector2(0, side * 0.5), box.position + Vector2(side, side * 0.5), INK, 1.4)
+	_marks.draw_set_transform(Vector2.ZERO)
+
+
+## Trunks side by side, with the bow where it points.
+func _draw_raft(raft: Raft) -> void:
+	var at := pixel_of(Vector2(raft.global_position.x, raft.global_position.z))
+	if not Rect2(Vector2.ZERO, size).grow(20.0).has_point(at):
+		return
+	var side := clampf(6.0 / metres_per_pixel, 15.0, 26.0)
+	_marks.draw_circle(at, side * 0.78, Color(PAPER, 0.92), true, -1.0, true)
+	_marks.draw_arc(at, side * 0.78, 0.0, TAU, 40, INK, 1.8, true)
+	_marks.draw_set_transform(at, -raft.global_rotation.y)
+	for i in 4:
+		_marks.draw_rect(Rect2(Vector2(-0.36 + i * 0.19, -0.46 + 0.05 * (i % 2)) * side, Vector2(0.15, 0.9) * side), INK)
+	_marks.draw_rect(Rect2(Vector2(-0.42, -0.24) * side, Vector2(0.84, 0.09) * side), PAPER)
+	_marks.draw_rect(Rect2(Vector2(-0.42, 0.18) * side, Vector2(0.84, 0.09) * side), PAPER)
 	_marks.draw_set_transform(Vector2.ZERO)
 
 

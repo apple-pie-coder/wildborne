@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/shore.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/bucket_raw.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bucket_water"
+
+[resource]
+script = ExtResource("1")
+id = &"bucket_raw"
+display_name = "Bucket of Raw Water"
+description = "Water from a lake or a river, for the garden or a sand filter. Much of it upsets the stomach."
+category = 1
+icon = ExtResource("4")
+max_stack = 1
+weight_kg = 4.6
+visual = SubResource("r1")
+max_durability = 8
+restores_thirst = 18.0
+taints = 9.0
+leaves_behind = &"bucket"
+fills_into = &"bucket_raw"
+use_sound = &"drink"
+is_raw_water = true
+waters = 0.35

@@ -190,6 +190,21 @@ func doors_near(at: Vector3, reach: float) -> Array[Dictionary]:
 	return found
 
 
+## Where a rope would go around the nearest post of a jetty, or null without one.
+func mooring_near(at: Vector3, reach: float) -> Variant:
+	const POSTS: Array[Vector3] = [Vector3(-0.96, -0.12, 0.0), Vector3(0.96, -0.12, 0.0)]
+	var best: Variant = null
+	for building in near(at, reach):
+		for placed in building.parts():
+			if not placed.part.over_water:
+				continue
+			for post in POSTS:
+				var spot := building.frame * placed.transform() * post
+				if spot.distance_to(at) < reach and (best == null or spot.distance_to(at) < (best as Vector3).distance_to(at)):
+					best = spot
+	return best
+
+
 ## The part that a ray met, or null when it was something else.
 func part_hit(hit: Dictionary) -> Removal:
 	for building: Building in _views:

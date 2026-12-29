@@ -141,3 +141,8 @@ n = sec(1.1); save("door_scratch", sum(np.roll(band(noise(n), 700, 4200)*slow(n,
 n = sec(.55); save("door_bar", band(noise(n), 260, 1500)*slow(n, .02, .3, 1)*env(n, .05, .12)*.7+np.roll(knock(n, 165)*1.2+thud_like(n, 0)*.9, sec(.17)), .55)
 n = sec(.8); save("shutter", creak(n, 130, 185)*.5+np.roll(knock(n, 270)*.7+.5*knock(n, 330, .07), sec(.42)), .42)
 n = sec(1.0); save("mend", sum(np.roll(band(noise(n), 900, 5200)*np.hanning(n)**30, sec(at))*.8 for at in (-.38, -.16))+np.roll(knock(n, 420)*.8, sec(.52))+np.roll(knock(n, 390), sec(.74)), .45)
+# On the water: the blade goes in and pulls, logs meet a bank, somebody climbs out dripping.
+for i in range(3):
+    n = sec(1.1); t = np.arange(n)/SR; dip = band(noise(n), 350, 2600)*env(n, .012, .07); pull = band(noise(n), 160, 900)*np.exp(-((t-.34-.03*i)/.16)**2)*slow(n, .03, .5, 1); save(f"paddle_{i+1}", dip*.9+pull*1.1+np.roll(drops(n, 7, 520, 1700, .3), sec(.62))*.16, .5)
+n = sec(.9); save("raft_bump", knock(n, 128)*1.2+tone(61, n, .11)*.8+np.roll(knock(n, 176)*.45, sec(.07))+.25*creak(n, 70, 120)*np.hanning(n)+.2*band(noise(n), 300, 1600)*env(n, .02, .16), .7)
+n = sec(1.3); t = np.arange(n)/SR; save("climb_out", band(noise(n), 300, 3200)*np.exp(-((t-.16)/.13)**2)+np.roll(drops(n, 22, 500, 2100, .5), sec(.28))*.30+np.roll(knock(n, 150)*.5, sec(.62)), .55)

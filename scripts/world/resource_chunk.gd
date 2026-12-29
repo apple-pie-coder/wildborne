@@ -90,7 +90,7 @@ func _show(resource: PlacedResource) -> void:
 	var leaves_remains := is_bare and not covered and variant.depleted != null
 	if leaves_remains and not _remains.has(resource.id):
 		var remains := MeshInstance3D.new()
-		remains.mesh = Weathered.of(variant.depleted.get_mesh())
+		remains.mesh = _outdoors(resource.definition, variant.depleted.get_mesh())
 		remains.visibility_range_end = 140.0
 		add_child(remains)
 		remains.global_transform = resource.transform * variant.depleted.local_transform()
@@ -130,7 +130,7 @@ func _draw_batches(keys: Array) -> void:
 		var batch := _batches[key]
 		var definition := batch.definition
 		var variant := definition.variants[batch.variant]
-		_near[key] = ResourceBatch.instance(batch.near, Weathered.of(variant.near.get_mesh()))
+		_near[key] = ResourceBatch.instance(batch.near, _outdoors(definition, variant.near.get_mesh()))
 		_near[key].visibility_range_end = definition.near_distance
 		_near[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if definition.casts_shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,6 +140,11 @@ func _draw_batches(keys: Array) -> void:
 			_far[key].visibility_range_begin = definition.near_distance
 			_far[key].visibility_range_end = definition.far_distance
 			add_child(_far[key])
+
+
+## Rain and snow do not reach what grows under water.
+static func _outdoors(definition: ResourceDefinition, mesh: Mesh) -> Mesh:
+	return mesh if definition.is_under_water() else Weathered.of(mesh)
 
 
 func _update_collider(resource: PlacedResource) -> void:

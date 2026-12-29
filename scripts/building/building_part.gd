@@ -21,6 +21,8 @@ enum Group { BASE, WALLS }
 @export var steps_high: int = 0
 ## Stands on the ground by itself.
 @export var on_ground: bool = false
+## Stands on posts in the water, a little above it. The ground below may be deep.
+@export var over_water: bool = false
 ## Each end follows the ground, like a fence does.
 @export var follows_ground: bool = false
 ## Others may rest on it.

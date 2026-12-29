@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/shore.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/bucket_clean.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bucket_clean"
+
+[resource]
+script = ExtResource("1")
+id = &"bucket_clean"
+display_name = "Bucket of Clean Water"
+description = "Eight safe drinks."
+category = 1
+icon = ExtResource("4")
+max_stack = 1
+weight_kg = 4.6
+visual = SubResource("r1")
+max_durability = 8
+restores_thirst = 20.0
+leaves_behind = &"bucket"
+fills_clean_into = &"bucket_clean"
+use_sound = &"drink"
+waters = 0.35

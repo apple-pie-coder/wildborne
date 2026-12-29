@@ -33,24 +33,13 @@ static func make_room(data: Dictionary, world: GameWorld) -> void:
 	var world_data := Saved.table(data, "world")
 	var places := Saved.table(world_data, "places")
 	if not places.has("closed"):
-		var spots := _built_spots(world_data)
+		var spots := Discoveries.built_spots(world_data)
 		if position_in(data) is Vector3:
 			spots.append(Vector2(position_in(data).x, position_in(data).z))
 		places.merge(Discoveries.make_room(spots, world.places))
 		world_data["places"] = places
 	world.places.close(places["closed"] if places["closed"] is Array else [])
 	world.kept_free = Discoveries.spots_in(places.get("free"))
-
-
-static func _built_spots(world_data: Dictionary) -> PackedVector2Array:
-	var spots := PackedVector2Array()
-	for key: String in ["stations", "buildings"]:
-		var list: Variant = world_data.get(key)
-		for entry: Variant in list if list is Array else []:
-			var at: Variant = entry.get("at") if entry is Dictionary else null
-			if at is Array and (at as Array).size() == 3 and at.all(func(part: Variant) -> bool: return (part is float or part is int) and is_finite(part)):
-				spots.append(Vector2(at[0], at[2]))
-	return spots
 
 
 ## World time and changes must be in place before the player is.

@@ -38,6 +38,8 @@ const LATE := 20
 ## Above the nearest water.
 @export var min_height: float = 0.8
 @export var max_above_water: float = 1000.0
+## Not in lakes and rivers.
+@export var only_in_the_sea: bool = false
 ## Only for the first generator.
 @export var max_height: float = 60.0
 @export_range(0.0, 1.0, 0.01) var min_flatness: float = 0.8
@@ -66,6 +68,11 @@ func is_harvestable() -> bool:
 ## Whether there is nothing on it at this time of the year.
 func is_bare_in(season: int) -> bool:
 	return is_harvestable() and yields.all(func(given: HarvestYield) -> bool: return given.share_in(season) <= 0.0)
+
+
+## Whether it grows below the surface, where no snow lies.
+func is_under_water() -> bool:
+	return max_above_water < 0.0
 
 
 func has_collider() -> bool:

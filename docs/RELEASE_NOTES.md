@@ -1,4 +1,21 @@
-# Wildborne 1.0.1
+# Wildborne 1.1.0
+
+**On the water.** Build a raft, launch it from the shore and paddle across the lake or along the coast. It carries you and a chest for 16 stacks, slides along a shore instead of running
+aground, and stays where you leave it: you drop an anchor stone, or tie it up at your jetty.
+
+**A jetty of your own.** Choose it with the mallet and look at the edge of the water. It grows piece by piece, as far as posts reach the bottom, and carries walls, fences and roofs like any
+floor.
+
+**Climb out.** Swim up to a raft, a jetty or a low rock and pull yourself up, with E or with a jump.
+
+**What the shore gives.** Driftwood lies along lakes and beaches and does wherever a log would, so no tree has to fall. Mussels sit on the bottom where you can still stand: roast them, and make
+knives and fish hooks of their shells. Seaweed grows in the sea. Dried it is food for the winter, and the compost heap takes it too. Fir trees now give resin, which makes wood watertight.
+
+**A bucket.** It waters a garden bed eight times before you walk to the lake again, or holds eight drinks.
+
+**The guide has a new chapter, *On the water*,** from the first driftwood to the raft at your jetty. Worlds you already play get all of this too. Nothing new lies in what you have built.
+
+## New since 1.0.0
 
 **Walls go where you look.** Look at a wall with another one in your hand, and it goes on top. Look at the floor beside an edge, and it goes on that edge. Until now it often ended up beside you or behind you.
 
@@ -61,9 +78,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.0.1-windows.zip` |
-| macOS | `Wildborne-1.0.1-macos.zip` |
-| Linux | `Wildborne-1.0.1-linux.tar.gz` |
+| Windows | `Wildborne-1.1.0-windows.zip` |
+| macOS | `Wildborne-1.1.0-macos.zip` |
+| Linux | `Wildborne-1.1.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

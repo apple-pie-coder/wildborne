@@ -1,5 +1,25 @@
 # Development log
 
+## 30 December 2026: on the water, version 1.1.0
+
+**Built.** Driftwood, mussel beds and seaweed along the shores, resin from firs. A bucket. A jetty that is built with the mallet like any other part. A raft with a chest, a paddle to move it, a rope
+to tie it to the jetty, and a way to climb out of the water. New sounds, a chapter in the guide, a group in the controls, and the raft on the map.
+
+**Decided.** A raft is a station that floats, so launching, its chest, packing up and saving were there already. It is moved by hand and not by the physics engine: before every step the game asks whether there is
+water under all of it and room above, and lets it slide along if not. So it cannot tip, sink or run aground, and it behaves the same on every computer. It never drifts away alone.
+
+**Found on the way.**
+
+- **Seaweed on dry land.** Beside a river the land counts from the level of the river, also where it lies lower than that beyond the bank. For what grows below the water, only real water counts now. A test looks at a
+  thousand of them along the shores of two islands.
+- The first piece of a jetty ended up to three metres from the shore, wherever one looked. Now it reaches back to dry land by itself.
+- Whoever stood on a jetty was offered to drink through its boards.
+- Seaweed was meant to grow down to 2.2 m, where nobody who stands can reach it. It ends at 1.4 m.
+- On the pictures, seaweed looked like a few stiff leaves. It has twice as many blades now, narrower and bent over at the top. On the mini map its signs keep further apart, because it grows by the hundred.
+
+**Last test run, `tools/test.sh`:** 495 tests in 70 parts, 60,877 checks, no failures. The exported Linux build of 1.1.0 passed its check with a picture,
+and so did the Windows build under Wine. The macOS build was made, and has not been started on a Mac. All measured levels keep to their budgets.
+
 ## 29 December 2026: walls where one looks, version 1.0.1
 
 Reported from play: walls sink into the ground, and nothing can be put on top of the upper ones.

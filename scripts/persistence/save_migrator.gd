@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 10
+const CURRENT_VERSION := 11
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -20,6 +20,7 @@ func _init() -> void:
 	steps[7] = _add_places
 	steps[8] = _add_tuning
 	steps[9] = _add_home
+	steps[10] = _add_shore
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -37,6 +38,18 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 11 knows rafts and jetties, and there are new things on the shores. None of them
+## may lie in what somebody has built, so the world leaves room around all of it.
+static func _add_shore(data: Dictionary) -> Dictionary:
+	if data.get("world") is Dictionary and data["world"].get("places") is Dictionary and data["world"]["places"].has("closed"):
+		var places: Dictionary = data["world"]["places"]
+		var free: Array = places["free"] if places.get("free") is Array else []
+		for spot in Discoveries.built_spots(data["world"]):
+			free.append([spot.x, spot.y])
+		places["free"] = free
+	return data
 
 
 ## Version 10 knows lights on walls, hearths, barred doors, shutters, filters and named

@@ -31,7 +31,13 @@ by itself. Hang lamps and torches on the walls, close the shutters and bar the d
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry, salt or smoke meat for the winter. There are 86 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 94 things to make, from a stone knife to copper tools.
+
+## Take to the water
+
+![A raft on the lake in the evening](docs/pictures/promo_raft.jpg)
+
+Collect driftwood, mussels and seaweed along the shore. Build a jetty, tie logs into a raft and paddle across the lake with a chest on board.
 
 ## An island with a past
 
@@ -61,7 +67,7 @@ Rain puts out fires, fog hides the shore, and winter covers the island in snow. 
 
 ## Download and start
 
-Get the file for your computer from the **[download page](https://github.com/apple-pie-coder/wildborne/releases/latest)**, under *Assets*. It is about 290 MB.
+Get the file for your computer from the **[download page](https://github.com/apple-pie-coder/wildborne/releases/latest)**, under *Assets*. It is about 200 MB.
 
 | Your computer | The file | How to start it |
 | --- | --- | --- |

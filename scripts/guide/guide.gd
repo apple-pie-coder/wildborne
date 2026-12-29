@@ -274,6 +274,11 @@ func _listen() -> void:
 	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
 	actions.mended.connect(func(_item: ItemDefinition) -> void: note(&"mended"))
+	_player.sailor.dipped.connect(func(_at: Vector3) -> void: note(&"paddled"))
+	_player.climbed_out.connect(func(_at: Vector3) -> void: note(&"climbed_out"))
+	_player.sailor.put_paddle_away.connect(func(raft: Raft) -> void:
+		if _game.stations.tie_up(raft):
+			note(&"moored"))
 	_player.angler.caught.connect(func(_kind: SpeciesDefinition) -> void: note(&"fished"))
 	_game.wildlife.died.connect(func(_animal: Animal, by_person: bool) -> void:
 		if by_person:
@@ -411,7 +416,9 @@ func _seek_any(kinds: Array) -> void:
 ## the player, a few spots each time, so that nothing stutters. Returns whether it knows.
 func _seek_land(kind: StringName) -> bool:
 	var sampler := _game.world.sampler
-	var lowland := (load("res://data/resources/%s.tres" % kind) as ResourceDefinition).max_above_water
+	var plant := load("res://data/resources/%s.tres" % kind) as ResourceDefinition
+	var lowland := plant.max_above_water
+	var depth: float = -plant.min_height if plant.is_under_water() else 0.3
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	if _lands.get(kind) is Vector3:
 		target = _lands[kind]
@@ -435,7 +442,7 @@ func _seek_land(kind: StringName) -> bool:
 			if not sampler.is_inside(at.x, at.y):
 				continue
 			var land := sampler.sample(at.x, at.y)
-			if land.x < land.y - 0.3 or land.x - land.z > lowland:
+			if land.x < land.y - depth or land.x - land.z > lowland or (plant.only_in_the_sea and not sampler.is_salt_water(at.x, at.y)):
 				continue
 			var biome := sampler.biome_at(at.x, at.y)
 			if biome != null and biome.resource_chances.get(kind, 0.0) >= 0.3:

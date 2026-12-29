@@ -6,6 +6,8 @@ extends CharacterBody3D
 signal landed(impact_speed: float)
 signal entered_water
 signal died(cause: String)
+## Out of the water, onto a jetty or a raft.
+signal climbed_out(at: Vector3)
 
 const STAND_HEIGHT := 1.76
 const CROUCH_HEIGHT := 1.18
@@ -37,6 +39,9 @@ const FEET_TURN_SPEED := 4.2
 @export var angler: PlayerAngler
 
 var input := PlayerInput.new()
+var sailor := PlayerSailor.new()
+## The edge one is pulling oneself up on right now, or null.
+var ledge: Ledge
 var inventory := Inventory.new(SLOTS)
 var equipment := Equipment.new()
 ## Work done by hand. It goes on while walking.
@@ -84,6 +89,9 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	_use_skills()
 	inventory.changed.connect(_refresh_held_item)
 	equipment.changed.connect(func() -> void: animator.show_worn(equipment))
+	sailor.setup(self)
+	sailor.took_paddle.connect(func(_raft: Raft) -> void: _refresh_held_item())
+	sailor.put_paddle_away.connect(func(_raft: Raft) -> void: _refresh_held_item())
 	actions.setup(self)
 	camera_rig.setup(self)
 	_refresh_held_item()
@@ -95,6 +103,8 @@ func take_rules(rules: SurvivalRules) -> void:
 
 
 func place_at(at: Vector3, yaw: float) -> void:
+	sailor.stop()
+	ledge = null
 	global_position = at
 	velocity = Vector3.ZERO
 	# Not standing anywhere until the ground there was really touched.
@@ -114,6 +124,12 @@ func face_towards(target: Vector3) -> void:
 		_facing = atan2(-away.x, -away.z)
 
 
+## Turns the body at once, with what it stands on.
+func face_along(yaw: float) -> void:
+	animator.rotation.y += angle_difference(_facing, yaw) if sailor.is_steering() else 0.0
+	_facing = yaw
+
+
 func held_stack() -> ItemStack:
 	return inventory.stack_at(held_slot)
 
@@ -126,13 +142,13 @@ func burden_kg() -> float:
 
 
 func can_work() -> bool:
-	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
+	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and ledge == null and not sailor.is_steering() and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
 
 
 ## A light burns down while it is held, faster in the rain. Returns what has just gone out, or null.
 func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 	var stack := held_stack()
-	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING or Session.cheats.is_on(&"nowear"):
+	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING or sailor.is_steering() or Session.cheats.is_on(&"nowear"):
 		return null
 	var light := stack.item
 	_light_used += minutes * (1.0 if light.sheds_rain else 1.0 + rain)
@@ -147,6 +163,7 @@ func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 
 ## Lies down to sleep, right here or on a bed.
 func lie_down(bed: Station = null) -> void:
+	sailor.stop()
 	is_asleep = true
 	is_crouching = false
 	_apply_height(STAND_HEIGHT)
@@ -189,13 +206,23 @@ func _physics_process(delta: float) -> void:
 		input.read_devices(delta)
 	if survival.is_dead or is_asleep:
 		input.clear()
+	elif sailor.is_steering() or ledge != null:
+		actions.tick(delta)
 	else:
 		actions.tick(delta)
 		builder.tick(delta)
 		weapons.tick(delta)
 		angler.tick(delta)
 	if can_fly and not survival.is_dead:
+		sailor.stop()
+		ledge = null
 		_fly(delta)
+		return
+	if ledge != null:
+		_pull_up(delta)
+		return
+	if sailor.is_steering():
+		_sail(delta)
 		return
 	var depth := maxf(world.water_level_around(global_position) - global_position.y, 0.0)
 	_update_mode(depth)
@@ -294,6 +321,49 @@ func _stand_by_view(wish: Vector3, delta: float) -> void:
 func step_aside(way: Vector3, length: float) -> void:
 	_back_way = (way * Vector3(1, 0, 1)).normalized()
 	_step_back = length
+
+
+## Paddling: the raft moves, and the body goes along.
+func _sail(delta: float) -> void:
+	mode = PlayerMovement.Mode.GROUND
+	is_crouching = false
+	input.crouch_pressed = false
+	_apply_height(STAND_HEIGHT)
+	sailor.advance(delta)
+	_jump_was_held = input.jump
+	survival.advance_stamina(delta, exertion)
+	survival.soak(0.0)
+	animator.show_movement(self)
+
+
+## Begins to pull oneself up. Returns whether there is anything to get onto.
+func climb(onto: Ledge) -> bool:
+	if onto == null or ledge != null or survival.is_dead:
+		return false
+	actions.cancel()
+	weapons.cancel()
+	angler.stop()
+	is_crouching = false
+	_apply_height(STAND_HEIGHT)
+	ledge = onto
+	velocity = Vector3.ZERO
+	face_towards(onto.edge)
+	return true
+
+
+func _pull_up(delta: float) -> void:
+	ledge.progress += delta / Ledge.SECONDS
+	global_position = ledge.at(minf(ledge.progress, 1.0))
+	animator.rotation.y = lerp_angle(animator.rotation.y, _facing, 1.0 - exp(-12.0 * delta))
+	exertion = SurvivalState.Exertion.RUNNING
+	survival.advance_stamina(delta, exertion)
+	if ledge.is_done() or survival.is_dead:
+		var top := ledge.top
+		ledge = null
+		velocity = Vector3.ZERO
+		mode = PlayerMovement.Mode.GROUND
+		climbed_out.emit(top)
+	animator.show_movement(self)
 
 
 ## Lifts the body onto a low ledge in its way, such as a foundation, a threshold or a
@@ -403,6 +473,8 @@ func _swim(delta: float) -> void:
 	if wish.length() > 0.1:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-5.0 * delta))
 	exertion = SurvivalState.Exertion.SWIMMING
+	if input.jump and not _jump_was_held:
+		climb(Ledge.ahead_of(self))
 	_jump_was_held = input.jump
 
 
@@ -510,10 +582,14 @@ func _use_skills() -> void:
 
 func _refresh_held_item() -> void:
 	var stack := held_stack()
-	animator.show_held_item(stack.item if stack != null else null)
+	var item := stack.item if stack != null else null
+	# Both hands belong to the paddle, whatever else was in them.
+	animator.show_held_item(Session.catalogue.find(PlayerSailor.TOOL) if sailor.is_steering() else item)
 
 
 func _on_died(cause: String) -> void:
+	sailor.stop()
+	ledge = null
 	actions.cancel()
 	weapons.cancel()
 	angler.stop()

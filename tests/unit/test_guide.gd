@@ -45,4 +45,4 @@ func test_sources_really_give_the_item() -> void:
 			if kind == &"water":
 				continue
 			var definition := load("res://data/resources/%s.tres" % kind) as ResourceDefinition
-			check(definition.yields.any(func(given: HarvestYield) -> bool: return given.item.id == id), "%s gives %s" % [kind, id])
+			check(definition.yields.any(func(given: HarvestYield) -> bool: return given.item.id == id or given.item.counts_as == id), "%s gives %s" % [kind, id])

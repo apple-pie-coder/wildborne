@@ -159,9 +159,20 @@ static func fill(text: String, gamepad: bool) -> String:
 	text = text.replace("{click}", "click" if is_click else "press %s" % use).replace("{Click}", "Click" if is_click else "Press %s" % use)
 	text = text.replace("{hold}", "press" if once else "hold").replace("{Hold}", "Press" if once else "Hold")
 	text = text.replace("{let go}", "press again" if once else "let go")
+	if "{steer}" in text:
+		text = text.replace("{steer}", steering(gamepad))
 	for action in LABELS:
 		text = text.replace("{%s}" % action, prompt(action, gamepad))
 	return text
+
+
+## What one walks and paddles with, in a few words.
+static func steering(gamepad: bool) -> String:
+	if gamepad:
+		return "the stick"
+	if by_touch:
+		return "your left thumb"
+	return " ".join([prompt(&"move_forward", false), prompt(&"move_left", false), prompt(&"move_back", false), prompt(&"move_right", false)])
 
 
 static func name_of(event: InputEvent) -> String:

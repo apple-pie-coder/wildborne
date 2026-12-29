@@ -36,6 +36,8 @@ const HEARTH_REACH := 3.0
 const HEARTH_ROOM := 0.45
 ## A chimney ends this far above the roof it goes through.
 const CHIMNEY_CLEAR := 0.75
+## How far out from the shore a raft is launched.
+const LAUNCH_REACH := Vector2(1.7, 7.0)
 
 var world: GameWorld
 var buildings: BuildingField
@@ -64,8 +66,12 @@ func setup(p_world: GameWorld, p_book: RecipeBook, p_buildings: BuildingField) -
 	for definition in load_definitions():
 		_definitions[definition.id] = definition
 	_remember_time()
-	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: _look_up())
-	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: _look_up())
+	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void:
+		_look_up()
+		_tie_rafts())
+	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void:
+		_look_up()
+		_tie_rafts())
 
 
 ## Follows the clock, however far it has moved since the last call.
@@ -73,6 +79,8 @@ func advance() -> void:
 	var minutes := world.clock.total_minutes - _last_minute
 	var lived := world.clock.lived_minutes() - _last_lived
 	_remember_time()
+	for raft in rafts():
+		raft.wind = world.weather.now.wind
 	if minutes <= 0.0:
 		return
 	# A long jump is taken in pieces, each with the weather of its time.
@@ -148,7 +156,40 @@ func all() -> Array[Station]:
 
 
 func near(at: Vector3, reach: float) -> Array[Station]:
-	return all().filter(func(station: Station) -> bool: return station.global_position.distance_to(at) < reach)
+	return all().filter(func(station: Station) -> bool: return station.gap_to(at) < reach)
+
+
+func rafts() -> Array[Raft]:
+	var found: Array[Raft] = []
+	for station in all():
+		if station is Raft:
+			found.append(station as Raft)
+	return found
+
+
+## The raft these feet stand on, or null.
+func raft_under(feet: Vector3) -> Raft:
+	for raft in rafts():
+		if raft.carries(feet):
+			return raft
+	return null
+
+
+## Ties a raft that lies still to a jetty close by. Returns whether there is one.
+func tie_up(raft: Raft) -> bool:
+	var post: Variant = buildings.mooring_near(raft.global_position, Raft.SIZE.y * 0.5 + Raft.ROPE)
+	var reach := INF
+	if post is Vector3:
+		for end in Raft.BEAM_ENDS:
+			reach = minf(reach, raft.to_global(end).distance_to(post))
+	raft.tie_to(post if reach < Raft.ROPE else Vector3.INF)
+	return reach < Raft.ROPE
+
+
+func _tie_rafts() -> void:
+	for raft in rafts():
+		if not raft.is_steered:
+			tie_up(raft)
 
 
 ## Where somebody at `body` who looks along `view` would set something up. `ahead` is the
@@ -156,6 +197,8 @@ func near(at: Vector3, reach: float) -> Array[Station]:
 func spot_for(definition: StationDefinition, body: Vector3, eye: Vector3, view: Vector3, ahead: Vector3, facing: float) -> StationSpot:
 	if definition.hangs_on_wall:
 		return _spot_on_wall(definition, body, eye, view)
+	if definition.floats:
+		return _spot_on_water(definition, body, view)
 	var spot := StationSpot.new(ahead, facing)
 	if definition.backs_to_wall:
 		_move_to_wall(definition, spot, body)
@@ -208,6 +251,27 @@ func _spot_on_wall(definition: StationDefinition, body: Vector3, eye: Vector3, v
 	return spot
 
 
+## The nearest water ahead that carries it, with its long side to the shore if possible.
+func _spot_on_water(definition: StationDefinition, body: Vector3, view: Vector3) -> StationSpot:
+	var way := (view * Vector3(1, 0, 1)).normalized()
+	var facing := atan2(-way.x, -way.z)
+	var worst := StationSpot.new(body + way * 3.0, facing, "Look at a lake, a river or the sea, from its edge")
+	worst.at.y = world.surface_height_at(worst.at.x, worst.at.z)
+	var out := LAUNCH_REACH.x
+	while out <= LAUNCH_REACH.y:
+		var at := body + way * out
+		out += 0.35
+		at.y = world.water_level_at(at.x, at.z)
+		if at.y - world.height_at(at.x, at.z) < Raft.DRAUGHT or absf(at.y - body.y) > 2.0:
+			continue
+		for turn: float in [facing + PI * 0.5, facing]:
+			var problem := problem_at(definition, at, turn)
+			if problem.is_empty():
+				return StationSpot.new(at, turn)
+			worst = StationSpot.new(at, turn, problem)
+	return worst
+
+
 static func spot_side(out: Vector3) -> Vector3:
 	return out.cross(Vector3.UP).normalized()
 
@@ -236,6 +300,9 @@ func _move_to_wall(definition: StationDefinition, spot: StationSpot, body: Vecto
 
 ## Why something cannot stand here, or nothing when it can.
 func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -> String:
+	if definition.floats:
+		var shallow := Raft.problem_at(world, Transform3D(Basis(Vector3.UP, turn), at))
+		return shallow if not shallow.is_empty() or not _is_blocked(definition, at, turn) else "There is not enough room"
 	var base := buildings.part_below(at)
 	var depth := world.water_level_around(at) - at.y
 	var is_deep := world.is_underground(at)
@@ -252,7 +319,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return "A well has to go into the ground"
 	elif base != null:
 		# On a floor the ground below does not matter any more.
-		if definition.burns and not definition.guards_floor and not base.part.on_ground:
+		if definition.burns and not definition.guards_floor and (not base.part.on_ground or base.part.over_water):
 			return "A fire would burn through this floor"
 	elif depth > -DRY:
 		return "The ground is too wet"
@@ -298,6 +365,8 @@ func _is_blocked(definition: StationDefinition, at: Vector3, turn: float) -> boo
 	var size := definition.collider_box if definition.collider_box != Vector3.ZERO else Vector3(definition.collider_radius * 2.0, definition.collider_height, definition.collider_radius * 2.0)
 	if definition.chimney != null:
 		size.y = minf(size.y, ROOM_HEIGHT)
+	if definition.floats:
+		size.y = Raft.DECK + Raft.HEADROOM
 	space.size = Vector3(size.x, maxf(size.y - FEET, 0.1), size.z)
 	query.shape = space
 	query.collision_mask = GameLayers.SCENERY
@@ -422,7 +491,7 @@ func _patch_of(station: Station) -> int:
 
 
 func _add(state: StationState, at: Vector3, turn: float) -> Station:
-	var station := Station.new()
+	var station := Raft.new() if state.definition.floats else Station.new()
 	add_child(station)
 	station.global_position = at
 	station.rotation.y = turn
@@ -433,6 +502,9 @@ func _add(state: StationState, at: Vector3, turn: float) -> Station:
 		state.garden.haste = float(Calendar.USUAL_SEASON_DAYS) / world.clock.season_days
 		# No grass between the crops.
 		_bare_ground(station, Vector2i(4, 3))
+	elif station is Raft:
+		(station as Raft).world = world
+		tie_up(station as Raft)
 	elif not state.definition.hangs_on_wall:
 		# Nor through a tub or a fire.
 		_bare_ground(station, Vector2i((state.definition.footprint() * 0.5 / BARE_SQUARE).ceil()))

@@ -421,7 +421,7 @@ func _refresh_prompt() -> void:
 func _show_removal() -> void:
 	var builder := _player.builder
 	var removal := builder.removal
-	_prompt_halves[1].visible = removal != null and removal.is_there(builder.buildings)
+	_prompt_halves[1].visible = removal != null and removal.is_there(builder.buildings) and (builder.is_removing or not removal.is_under_foot)
 	if _prompt_halves[1].visible:
 		_name_key(_apart_key, _apart_picture, &"use_item" if builder.is_removing else &"take_down")
 		_apart_verb.text = removal.verb()
@@ -462,7 +462,8 @@ func _show_target(target: ActionTarget) -> void:
 	_name_key(_prompt_key, _prompt_picture, &"interact")
 	_prompt_key.get_parent_control().modulate.a = 1.0 if target.allowed else 0.35
 	_prompt_verb.text = target.verb
-	_prompt_title.text = target.title if target.allowed else "%s · %s" % [target.title, target.reason]
+	var title := InputActions.fill(target.title, _uses_gamepad)
+	_prompt_title.text = title if target.allowed else "%s · %s" % [title, target.reason]
 	_prompt_title.add_theme_color_override("font_color", WildTheme.shown(WildTheme.MUTED if target.allowed else WildTheme.EMBER))
 	_prompt_work.visible = target.progress > 0.0
 	_prompt_work.value = target.progress
