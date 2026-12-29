@@ -251,7 +251,7 @@ func _land() -> void:
 	_wildlife.population.take_one(_kind, _wildlife.habitat.square_at(float_at.x, float_at.z))
 	for part in Wildlife.roll_yields(kind, _random):
 		_player.actions.give(part[0], part[1])
-	if _player.inventory.wear(_slot, 1):
+	if _player.inventory.wear_tool(_slot, 1):
 		_player.actions.tool_broke.emit(stack.item)
 		notified.emit("Your %s broke" % stack.item.display_name.to_lower())
 	caught.emit(kind)

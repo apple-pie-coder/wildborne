@@ -2,7 +2,6 @@ class_name PlaceView
 extends Node3D
 ## Draws one place with what can be found there.
 
-const CONTAINER_HEIGHT := 0.8
 ## Middle of the pictures over the floor of a cave.
 const PAINTED_AT := 1.45
 const CAVES := "res://assets/places/caves.glb"
@@ -17,6 +16,7 @@ var place: Place
 
 var _field: PlaceField
 var _body: StaticBody3D
+var _barrier: StaticBody3D
 var _finds: Dictionary[PlacedFind, MeshInstance3D] = {}
 static var _shapes: Dictionary[String, Shape3D] = {}
 static var _models: Dictionary[String, Mesh] = {}
@@ -50,10 +50,13 @@ func set_solid(solid: bool) -> bool:
 	if not solid:
 		_body.queue_free()
 		_body = null
+		_barrier.queue_free()
+		_barrier = null
 		return true
 	_body = StaticBody3D.new()
 	_body.collision_layer = GameLayers.SCENERY
 	_body.collision_mask = 0
+	_barrier = Barrier.body()
 	var cave := place.definition.cave
 	if cave != null:
 		_add_shape(solid_in(CAVES, cave.id), place.frame)
@@ -63,10 +66,19 @@ func set_solid(solid: bool) -> bool:
 		_add_shape(solid_in(PLACES, piece.model), _piece_at(piece))
 	for placed in _field.finds_at(place):
 		if placed.find.kind == PlaceFind.Kind.CONTAINER and placed.find.is_solid:
-			_add_shape(_box_around(model_in(PLACES, placed.find.closed.mesh_name)), placed.transform)
+			var around := model_in(PLACES, placed.find.closed.mesh_name).get_aabb()
+			var middle := placed.transform * Transform3D(Basis.IDENTITY, Vector3(around.get_center().x, 0.0, around.get_center().z))
+			var box := BoxShape3D.new()
+			box.size = around.size
+			_add_shape(box, middle.translated_local(Vector3.UP * around.get_center().y))
+			var outline := CollisionShape3D.new()
+			outline.shape = Barrier.over_box(Vector2(around.size.x, around.size.z))
+			outline.transform = middle
+			_barrier.add_child(outline)
 		elif placed.resource != null:
 			_add_shape(solid_in(PLACES, placed.find.resource.variants[0].near.mesh_name), placed.transform)
 	add_child(_body)
+	add_child(_barrier)
 	return true
 
 
@@ -189,18 +201,6 @@ static func model_in(file: String, model: String) -> Mesh:
 			_models[file + "/" + String(child.name)] = (child as MeshInstance3D).mesh
 		root.free()
 	return _models.get(key)
-
-
-## Chests and sacks are low enough to step onto. That is no way to treat them.
-static func _box_around(mesh: Mesh) -> Shape3D:
-	var around := mesh.get_aabb()
-	var points := PackedVector3Array()
-	for corner in 8:
-		var at := around.get_endpoint(corner)
-		points.append(Vector3(at.x, 0.0 if corner & 2 == 0 else CONTAINER_HEIGHT, at.z))
-	var box := ConvexPolygonShape3D.new()
-	box.points = points
-	return box
 
 
 ## What the feet touch: a simpler model made for it, or the model itself.

@@ -68,7 +68,7 @@ func part_of(body: Object, shape: int) -> PlacedPart:
 func assemble(placed: PlacedPart) -> void:
 	if DisplayServer.get_name() == "headless" or placed.part.visual == null or placed.part.layer == BuildingPart.Layer.DOOR:
 		return
-	var rising := Assembling.create(placed.part.visual.get_matt_mesh(), placed.transform() * placed.part.visual.local_transform())
+	var rising := Assembling.create(placed.visual().get_matt_mesh(), placed.transform() * placed.visual().local_transform())
 	_rising[placed] = rising
 	add_child(rising)
 	rising.done.connect(func() -> void:
@@ -89,7 +89,7 @@ func refresh() -> void:
 		var roofing: Dictionary[VisualSource, bool] = {}
 		for placed in building.parts():
 			if placed.part.layer == BuildingPart.Layer.ROOF:
-				for source: VisualSource in [placed.part.visual, placed.part.side_trim, placed.part.top_trim]:
+				for source: VisualSource in [placed.visual(), placed.part.side_trim, placed.part.top_trim, placed.part.top_end, placed.part.peak_trim]:
 					roofing[source] = true
 		for source: VisualSource in _batches.keys():
 			if not wanted.has(source):
@@ -116,7 +116,7 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 			continue
 		var at := placed.transform()
 		if not _rising.has(placed):
-			_want(wanted, part.visual, at)
+			_want(wanted, placed.visual(), at)
 		if part.post != null:
 			for i in 2:
 				var end := BuildingGrid.corner(BuildingGrid.ends(placed.at)[i]) + Vector3.UP * (placed.ends[i] if part.follows_ground else 0.0)
@@ -129,14 +129,40 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 						posts[spot] = true
 						_want(wanted, part.post, Transform3D(Basis.IDENTITY, spot))
 		if part.layer == BuildingPart.Layer.ROOF:
-			for way: int in [1, 3]:
-				var beside := building.roof_at(BuildingGrid.ahead(placed.cell(), placed.turn + way))
-				if part.side_trim != null and (beside == null or beside.turn != placed.turn):
-					_want(wanted, part.side_trim, at * Transform3D(Basis.IDENTITY, Vector3((-1.0 if way == 1 else 1.0) * (BuildingGrid.CELL * 0.5 + 0.11), 0.0, 0.0)))
-			var above := building.roof_at(BuildingGrid.ahead(placed.cell(), placed.turn, 1))
-			if part.top_trim != null and (above == null or above.turn != placed.turn):
-				_want(wanted, part.top_trim, at)
+			_want_trims(wanted, placed)
 	return wanted
+
+
+## Finishes a roof wherever no other one goes on: at its sides and along its top.
+func _want_trims(wanted: Dictionary[VisualSource, Array], placed: PlacedPart) -> void:
+	var part := placed.part
+	var form := placed.form()
+	var middle := BuildingGrid.cell_centre(placed.cell())
+	for way in 4:
+		var look := RoofForm.edge(form, way)
+		if look == RoofForm.Edge.LOW:
+			continue
+		if look == RoofForm.Edge.HIGH:
+			var above := building.roof_at(BuildingGrid.ahead(placed.cell(), way, 1))
+			if part.top_trim != null and (above == null or RoofForm.edge(above.form(), way + 2) != RoofForm.Edge.LOW):
+				var turn := Basis(Vector3.UP, way * PI * 0.5)
+				_want(wanted, part.top_trim, Transform3D(turn, middle))
+				for side: int in [way + 1, way + 3]:
+					var next := building.roof_at(BuildingGrid.ahead(placed.cell(), side % 4))
+					if part.top_end != null and RoofForm.edge(form, side) != RoofForm.Edge.LOW and (next == null or not RoofForm.meets(form, side % 4, next.form())):
+						var past := BuildingGrid.DIRECTIONS[side % 4]
+						_want(wanted, part.top_end, Transform3D(turn, middle + Vector3(past.x, 0.0, past.y) * (BuildingGrid.CELL * 0.5 + 0.11)))
+			continue
+		var beside := building.roof_at(BuildingGrid.ahead(placed.cell(), way))
+		if beside != null and RoofForm.meets(form, way, beside.form()):
+			continue
+		var out := BuildingGrid.DIRECTIONS[way]
+		var at := middle + Vector3(out.x, 0.0, out.y) * (BuildingGrid.CELL * 0.5 + 0.11)
+		if look == RoofForm.Edge.PEAK:
+			if part.peak_trim != null:
+				_want(wanted, part.peak_trim, Transform3D(Basis(Vector3.UP, (way + 1) * PI * 0.5), at))
+		elif part.side_trim != null:
+			_want(wanted, part.side_trim, Transform3D(Basis(Vector3.UP, (way + (1 if look == RoofForm.Edge.RISING else 3)) * PI * 0.5), at))
 
 
 ## The directions in which walls lead away from every spot a post could stand at.
@@ -182,9 +208,9 @@ func _match_solids() -> void:
 		if not _owners.has(placed) and placed.part.layer != BuildingPart.Layer.DOOR:
 			var ids := PackedInt32Array()
 			# Each box has its own place, so each gets its own owner.
-			for shape: Array in PartShapes.of(placed.part):
+			for shape: Array in PartShapes.at_place(placed):
 				var id := _body.create_shape_owner(_body)
-				_body.shape_owner_set_transform(id, placed.transform() * (shape[1] as Transform3D))
+				_body.shape_owner_set_transform(id, shape[1])
 				_body.shape_owner_add_shape(id, shape[0])
 				_parts_by_owner[id] = placed
 				ids.append(id)

@@ -27,6 +27,7 @@ chance = 1.0
 
 [resource]
 script = ExtResource("1")
+animation = &"pick"
 id = &"shrub"
 display_name = "Scrub"
 variants = Array[ExtResource("4")]([SubResource("r2")])

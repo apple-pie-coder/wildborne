@@ -3,6 +3,8 @@ extends ColorRect
 ## Darkness over the world while sleeping, with the hour going by.
 
 const FADE := 0.7
+## Seconds to lie down before it gets dark.
+const LYING_DOWN := 1.7
 
 var _clock: WorldClock
 var _hour := WildTheme.heading("", 54)
@@ -38,6 +40,8 @@ func cover(dark: bool, sleeping: bool = true) -> void:
 	visible = true
 	modulate.a = 0.0 if dark else 1.0
 	_tween = create_tween()
+	if dark and sleeping:
+		_tween.tween_interval(LYING_DOWN)
 	_tween.tween_property(self, "modulate:a", 1.0 if dark else 0.0, FADE if dark else FADE * 1.6)
 	if not dark:
 		_tween.tween_callback(hide)

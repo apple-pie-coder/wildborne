@@ -1,4 +1,4 @@
-# Known limitations of version 0.8.0
+# Known limitations of version 0.9.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -8,7 +8,9 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
 - The Windows build has never been started, and how the macOS build runs has not been confirmed yet. Android has not been exported (9).
 - Real controllers, high refresh rate screens and very wide screens.
-- Nobody has listened to the sounds or their balance; the development machine has no speakers.
+- Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
+  clicks, even loudness.
+- Text size, contrast, colour help, captions and names for screen readers have not been tried by people who need them.
 - Feel, pace and difficulty need more real play. The year of needs was worked out by a test, not lived by a person.
 - The cost of rain, snow and fog on a real graphics card.
 
@@ -42,7 +44,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Swimming is on the surface only. There is no diving.
 - There is no climbing, except up stairs. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
-- Difficulty is chosen when a game begins, from three levels, and cannot be changed or adjusted in detail later.
+- Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
 
 ## Items, crafting and cooking
 
@@ -64,13 +66,16 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Seventeen parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
 - Each building has its own grid. Two buildings cannot be joined, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground. On steeper slopes nothing can be built.
+- A roof follows the walls of the whole house, and all of it is one shape. Parts of a house with different heights each get a roof of their own. Two roofs cannot share a cell.
 - Buildings never wear out. Animals walk around them and do not attack them.
+- Wells, chests, beds, fires and other furniture cannot be climbed or used as a step, not even with a jump.
 - Doors have no locks, and windows cannot be closed.
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a fire on a timber floor does no harm. Smoke passes through roofs; there are no chimneys or hearths.
 - Five kinds of workplace: campfire, workbench, drying rack, compost heap and kiln.
-- A chest, bench or fire has to be emptied before it can be packed up. Chests cannot be named or searched.
+- A chest or bench has to be emptied and a fire put out before it can be packed up. Chests cannot be named or searched.
+- A garden bed that is given up gives nothing back.
 
 ## Animals
 
@@ -97,34 +102,36 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Look and animation
 
 - One survivor. Looks, body and voice cannot be chosen.
-- Standing, walking, running, sprinting and the crouched walk are recorded from people. Chopping, breaking stone,
-  gathering, eating, jumping, swimming and falling are made by hand and look plainer (8).
-- Building uses the movement of chopping. Crafting has one movement of the hands for everything, and only while standing still.
+- Most movements are recorded from people. Standing crouched, falling, treading water and dying are made by hand and look plainer.
+- Crafting has one movement of the hands for everything, and only while standing still.
 - Doors, garden beds and what is taken down appear and vanish without an animation.
-- Asleep, the screen goes dark and the survivor is not seen lying down.
-- Feet do not adapt to slopes or stairs yet (8).
+- The survivor lies down on top of a bed, not under a blanket. On a slope the body lies level.
 - Bowls are eaten from without a spoon or a visible change of what is inside.
 - Close up, fir branches look stylised. Trees change to their simpler model without a blend.
 - Rivers narrower than about 16 m cannot be seen from afar. They appear when the land around them loads.
 - Steep rock stretches its surface picture a little.
+- One walks through ferns, reeds, berry bushes and low shrubs. Trees, trunks, boulders, clay and everything built are solid.
+- The tip of an axe can show a few centimetres through a thin wall when one stands right against it.
 - Clouds drift but cast no shadows. At night, water has only a faint, even sheen and mirrors no stars, moon or fires.
 - Light in a room is an estimate. In software drawing, thin lines of daylight show at some wall joints.
 
 ## Sound
 
-- No music (8). The settings show no music control, because it would do nothing.
-- All sounds are made by the computer; there are no recordings. The survivor has no voice.
-- Houses hardly change how things sound: only rain, storm and wind are softer inside. Caves echo.
+- Ten pieces of music, made by the computer like all sounds. Weather and seasons do not change them.
+- There are no recordings. The survivor has no voice.
+- In a house, wind, rain, water, birds and thunder are muffled. Animals nearby are not. All houses sound alike, whether of timber or stone.
 
 ## Controls and interface
 
-- Keys and buttons cannot be changed (8).
+- Keys for closing a screen (Esc), for moving through menus (arrows, Enter) and inside the map cannot be changed. Each action has one own key and one own button.
 - Touch controls do not exist (9).
 - Notes in the journal are one plain sheet of up to 12,000 characters, without pictures or chapters.
 - With a controller, notes need a keyboard.
 - The camera always looks from behind the survivor. There is no first-person view or photo mode.
 - English only.
-- No screen reader support, colour options, or choice of toggling instead of holding a button (8).
+- Moving is always by keys or stick; only going straight on works without holding. The world itself is not described to a screen reader, only screens and their controls are.
+- Captions name about two dozen sounds that matter, not every one.
+- The help with colours changes the whole picture, menus included.
 
 ## Saves
 
@@ -143,7 +150,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There is no installer or store page (9).
 - Updating has been tried on Linux only, not on Windows or macOS, for games from a Git clone and for downloaded ones alike.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
-- Every update of a downloaded game loads the whole game file, about 225 MB, even for a small change.
+- Every update of a downloaded game loads the whole game file, about 235 MB, even for a small change.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say
   that there is a new version.
 - An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.

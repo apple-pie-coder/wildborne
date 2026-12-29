@@ -188,7 +188,7 @@ func test_taking_down_asks_before_others_fall() -> void:
 	await seconds(0.1)
 	await _look_from(at, building.frame * Vector3(1.2, 1.0, 2.4))
 	var wall := building.find(BuildingPart.Layer.EDGE, Vector4i(0, 0, 1, 0))
-	equal(player.builder.aimed.get("placed"), wall, "looking at the wall")
+	equal(player.builder.removal.placed, wall, "looking at the wall")
 	check(not player.builder.take_down(), "asks first")
 	equal(player.builder.doomed.size(), 3, "and shows the wall, the floor and the railing")
 	await seconds(PlayerBuilder.CONFIRM_SECONDS + 0.3)

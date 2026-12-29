@@ -40,6 +40,6 @@ func open(shown: Station) -> void:
 	_title.text = station.state.definition.display_name
 	var outlook := _traps.outlook(station)
 	_place.text = outlook[0]
-	_place.add_theme_color_override("font_color", WildTheme.TEXT if outlook[1] else WildTheme.EMBER)
+	_place.add_theme_color_override("font_color", WildTheme.shown(WildTheme.TEXT if outlook[1] else WildTheme.EMBER))
 	_advice.text = "Nothing is caught yet. Animals stay away while you are near, so come back later."
 	_back.grab_focus()

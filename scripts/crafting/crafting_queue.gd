@@ -182,7 +182,7 @@ func advance(minutes: float, into: Inventory, tools: Inventory) -> void:
 			into.add(item, results[item])
 		if tool_slot != Inventory.NO_SLOT:
 			var tool_item := tools.stack_at(tool_slot).item
-			if tools.wear(tool_slot, job.recipe.tool_wear):
+			if tools.wear_tool(tool_slot, job.recipe.tool_wear):
 				tool_broke.emit(tool_item)
 		job.progress = 0.0
 		job.count -= 1

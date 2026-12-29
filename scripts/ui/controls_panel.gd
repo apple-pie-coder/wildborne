@@ -3,6 +3,7 @@ extends PanelContainer
 ## Every key and button in one place, and what to do on the first day.
 
 signal closed
+signal change_wanted
 
 enum Page { KEYBOARD, CONTROLLER, FIRST_DAY }
 
@@ -10,24 +11,27 @@ enum Page { KEYBOARD, CONTROLLER, FIRST_DAY }
 ## with @ is an action and shows the key it really has.
 const GROUPS: Array[Dictionary] = [
 	{"title": "Moving", "rows": [
-		["Move", ["@move_forward", "@move_left", "@move_back", "@move_right"], ["Left stick"]],
-		["Look around", ["Mouse"], ["Right stick"]],
-		["Sprint", ["@sprint"], ["Press left stick"]],
-		["Walk slowly", ["@walk"], ["Tilt left stick a little"]],
+		["Move", ["@move_forward", "@move_left", "@move_back", "@move_right"], ["@move_forward"]],
+		["Walk on by itself", ["@keep_walking"], ["@keep_walking"]],
+		["Look around", ["Mouse"], ["@look_left"]],
+		["Sprint", ["@sprint"], ["@sprint"]],
+		["Walk slowly", ["@walk"], ["Tilt", "@move_forward"]],
 		["Jump", ["@jump"], ["@jump"]],
 		["Crouch", ["@crouch"], ["@crouch"]],
 	]},
 	{"title": "Hands", "rows": [
 		["Gather, chop, drink, open", ["@interact"], ["@interact"]],
-		["Use what you hold", ["Left click"], ["Right trigger"]],
-		["Choose what to hold", ["1", "–", "8", "Wheel"], ["Shoulder buttons"]],
+		["Use what you hold", ["@use_item"], ["@use_item"]],
+		["Choose what to hold", ["@quick_1", "–", "@quick_8"], ["@quick_next"]],
+		["The one before", ["@quick_previous"], ["@quick_previous"]],
 		["Lie down to sleep", ["@lie_down"], ["Start, Lie down"]],
 		["Drop what you hold", ["@drop_item"], ["@drop_item"]],
+		["Pack up what you set down", ["@take_down"], ["@take_down"]],
 	]},
 	{"title": "Hunting and fishing", "rows": [
-		["Aim, let go to shoot", ["Hold left click"], ["Hold right trigger"]],
-		["Thrust the spear", ["Left click"], ["Right trigger"]],
-		["Cast, pull when it bites", ["Left click"], ["Right trigger"]],
+		["Aim, {let go} to shoot", ["{Hold}", "@use_item"], ["{Hold}", "@use_item"]],
+		["Thrust the spear", ["@use_item"], ["@use_item"]],
+		["Cast, pull when it bites", ["@use_item"], ["@use_item"]],
 	]},
 	{"title": "Screens", "rows": [
 		["Backpack", ["@inventory"], ["@inventory"]],
@@ -42,17 +46,20 @@ const GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "Building, with a mallet", "rows": [
 		["Choose a part", ["@build_menu"], ["@build_menu"]],
-		["Put it up", ["Left click"], ["Right trigger"]],
+		["Put it up", ["@use_item"], ["@use_item"]],
 		["Turn it", ["@turn_part"], ["@turn_part"]],
-		["Take a part down", ["@take_down"], ["Press right stick"]],
+		["Take down what you look at", ["@take_down"], ["@take_down"]],
 	]},
 ]
 const COLUMN := 430.0
+## Words beside the caps, not keys.
+const QUIET: PackedStringArray = ["–", "Hold", "Press", "Tilt"]
 
 var _page := Page.KEYBOARD
 var _tabs: Array[Button] = []
 var _pages: Array[Control] = []
 var _back: Button
+var _stage := MarginContainer.new()
 
 
 func _ready() -> void:
@@ -67,21 +74,34 @@ func _ready() -> void:
 		tab.toggle_mode = true
 		tabs.add_child(tab)
 		_tabs.append(tab)
-	# One on top of the other, so the panel keeps its size.
-	var stage := MarginContainer.new()
-	column.add_child(stage)
-	for page: Control in [_make_list(false), _make_list(true), _make_first_day()]:
-		stage.add_child(page)
-		_pages.append(page)
-	for page in _pages:
-		stage.custom_minimum_size = stage.custom_minimum_size.max(page.get_combined_minimum_size())
+	column.add_child(_stage)
+	_fill()
+	var tools := HBoxContainer.new()
+	column.add_child(tools)
 	_back = WildTheme.button("Back", func() -> void: closed.emit())
-	column.add_child(_back)
+	tools.add_child(_back)
+	tools.add_child(WildTheme.button("Change keys and buttons", func() -> void: change_wanted.emit()))
 	show_page(Page.KEYBOARD)
+
+
+## Every page is made anew, because keys and the size of the text can change.
+func _fill() -> void:
+	for page in _pages:
+		_stage.remove_child(page)
+		page.queue_free()
+	_pages.clear()
+	_stage.custom_minimum_size = Vector2.ZERO
+	for page: Control in [_make_list(false), _make_list(true), _make_first_day()]:
+		_stage.add_child(page)
+		_pages.append(page)
+	# One on top of the other, so the panel keeps its size.
+	for page in _pages:
+		_stage.custom_minimum_size = _stage.custom_minimum_size.max(page.get_combined_minimum_size())
 
 
 func open(gamepad: bool = false) -> void:
 	visible = true
+	_fill()
 	show_page(Page.CONTROLLER if gamepad else Page.KEYBOARD)
 	_back.grab_focus()
 
@@ -97,14 +117,14 @@ func show_page(page: Page) -> void:
 static func caps(keys: Array, gamepad: bool) -> PackedStringArray:
 	var names: PackedStringArray = []
 	for key: String in keys:
-		names.append(InputActions.prompt(StringName(key.trim_prefix("@")), gamepad) if key.begins_with("@") else key)
+		names.append(InputActions.prompt(StringName(key.trim_prefix("@")), gamepad) if key.begins_with("@") else InputActions.fill(key, gamepad))
 	return names
 
 
 func _make_list(gamepad: bool) -> Control:
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 48)
-	for side: Array in [[0, 1, 2], [3, 4]]:
+	for side: Array in [[0, 1], [2, 3, 4]]:
 		var column := VBoxContainer.new()
 		column.custom_minimum_size.x = COLUMN
 		column.add_theme_constant_override("separation", 7)
@@ -115,7 +135,7 @@ func _make_list(gamepad: bool) -> Control:
 			title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			column.add_child(title)
 			for row: Array in GROUPS[index]["rows"]:
-				column.add_child(_make_row(row[0], caps(row[2] if gamepad else row[1], gamepad)))
+				column.add_child(_make_row(InputActions.fill(row[0], gamepad), caps(row[2] if gamepad else row[1], gamepad)))
 	return both
 
 
@@ -126,7 +146,7 @@ func _make_row(text: String, keys: PackedStringArray) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	for key in keys:
-		row.add_child(WildTheme.label(key, 18, WildTheme.MUTED) if key == "–" else WildTheme.key_cap(key))
+		row.add_child(WildTheme.label(key, 18, WildTheme.MUTED) if key in QUIET else WildTheme.key_cap(key))
 	return row
 
 
@@ -139,7 +159,7 @@ func _make_first_day() -> Control:
 		["Look for berries, nettles, stones and fallen branches", "Walk up to one and hold %s. The nettles give fibre as well as leaves." % take],
 		["Drink at the lake", "Stand at the edge, look at the water and press %s." % take],
 		["Make tools", "Press %s. What you can make already is at the top. Begin with cord and stone tools." % make],
-		["Make a fire before dark", "Make a campfire, take it in your hand and click to set it up. Press %s at the fire, add wood and light it." % take],
+		["Make a fire before dark", "Make a campfire, take it in your hand and %s to set it up. Press %s at the fire, add wood and light it." % [InputActions.fill("{click}", false), take]],
 		["Cook and stay warm", "The screen of the fire has the recipes too. The rings at the bottom left show health, food, water, warmth and rest."],
 		["Sleep", "Press %s to lie down anywhere. A reed mat beside a fire is far more restful: set it up and press %s. The game saves by itself." % [InputActions.prompt(&"lie_down", false), take]],
 	]:

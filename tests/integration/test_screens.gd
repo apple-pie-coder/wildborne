@@ -137,12 +137,12 @@ func test_what_lies_in_the_hand_says_how_it_is_used() -> void:
 func test_every_screen_opens_alone() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var chest := _set_up("chest")
-	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.JOURNAL, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
+	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.DIFFICULTY, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.JOURNAL, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
 		ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
 		ui.open(wanted)
 		await tree.process_frame
 		var shown := 0
-		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide, ui._journal]:
+		for panel: Control in [ui._settings, ui._difficulty, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide, ui._journal]:
 			shown += int(panel.is_visible_in_tree())
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
@@ -196,15 +196,17 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 		game.places.discoveries.read.append(page.id)
 	for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(2400, 1080), Vector2i(1024, 768)]:
 		for factor: float in [0.8, 1.0, 1.4]:
+			# The largest interface with the biggest text is the tightest.
+			Settings.write(&"text_size", 2 if factor > 1.0 else 0)
 			window.size = size
 			window.content_scale_factor = factor
-			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.TRAP, GameUI.Screen.CONTROLS, GameUI.Screen.MAP]:
+			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.DIFFICULTY, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.TRAP, GameUI.Screen.CONTROLS, GameUI.Screen.MAP]:
 				ui._station = null if wanted == GameUI.Screen.CRAFTING else (snare if wanted == GameUI.Screen.TRAP else chest)
 				ui.open(wanted)
 				for i in 2:
 					await tree.process_frame
 				var panel: Control = {GameUI.Screen.INVENTORY: ui._inventory, GameUI.Screen.CRAFTING: ui._crafting, GameUI.Screen.BUILDING: ui._building, GameUI.Screen.STORAGE: ui._storage}.get(wanted, null)
-				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.CONTROLS: ui._controls, GameUI.Screen.RESTING: ui._rest, GameUI.Screen.TRAP: ui._trap, GameUI.Screen.MAP: ui._map}[wanted] as Control
+				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.DIFFICULTY: ui._difficulty, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.CONTROLS: ui._controls, GameUI.Screen.RESTING: ui._rest, GameUI.Screen.TRAP: ui._trap, GameUI.Screen.MAP: ui._map}[wanted] as Control
 				var whole := ui._root.get_global_rect()
 				if wanted == GameUI.Screen.MAP:
 					for state in 2:
@@ -224,6 +226,7 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 				for i in 2:
 					await tree.process_frame
 				check(ui._root.get_global_rect().encloses(ui._journal.get_global_rect()), "journal, tab %d at %s, size %.1f: %s" % [tab, size, factor, ui._journal.get_global_rect()])
+	Settings.write(&"text_size", 0)
 	ui.open(GameUI.Screen.NONE)
 	window.content_scale_factor = 1.0
 	window.size = usual

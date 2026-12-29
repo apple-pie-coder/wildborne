@@ -182,7 +182,7 @@ func _place(skeleton: Skeleton3D, arm: Arm, palm: Vector3, handle: Vector3, blad
 	var hand := _frame(handle, blade) * _frame(PlayerAnimator.GRIP_HANDLE * mirror, PlayerAnimator.GRIP_BLADE * mirror).inverse()
 	var wrist := palm - hand * (PlayerAnimator.GRIP_POINT * mirror)
 	var shoulder := skeleton.get_bone_global_pose(arm.upper).origin
-	var bend := _elbow(shoulder, wrist, arm.length, Vector3(elbow.x * (1.0 if arm.side < 0.0 or elbow != Vector3(-0.35, -1.0, -0.45) else -1.0), elbow.y, elbow.z))
+	var bend := joint_between(shoulder, wrist, arm.length, Vector3(elbow.x * (1.0 if arm.side < 0.0 or elbow != Vector3(-0.35, -1.0, -0.45) else -1.0), elbow.y, elbow.z))
 	_set_basis(skeleton, arm.upper, _towards(skeleton.get_bone_rest(arm.lower).origin, bend - shoulder), weight)
 	var joint := skeleton.get_bone_global_pose(arm.lower).origin
 	_set_basis(skeleton, arm.lower, _towards(skeleton.get_bone_rest(arm.hand).origin, wrist - joint), weight)
@@ -200,7 +200,8 @@ func _beside(skeleton: Skeleton3D, offset: Vector3) -> Vector3:
 	return chest.origin + Vector3.UP * 0.10 + Basis(Vector3.UP, chest.basis.get_euler().y) * offset
 
 
-static func _elbow(from: Vector3, to: Vector3, length: Vector2, pole: Vector3) -> Vector3:
+## Where the elbow or the knee between two points goes.
+static func joint_between(from: Vector3, to: Vector3, length: Vector2, pole: Vector3) -> Vector3:
 	var way := to - from
 	var gap := clampf(way.length(), absf(length.x - length.y) + 0.01, length.x + length.y - 0.002)
 	way = way.normalized()

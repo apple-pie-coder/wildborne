@@ -65,6 +65,12 @@ func use_gamepad(gamepad: bool) -> void:
 		refresh()
 
 
+## After a change in the settings, such as another key.
+func rewrite() -> void:
+	_shown_step = &""
+	refresh()
+
+
 func refresh() -> void:
 	visible = _guide.is_wanted() or _praise_left > 0.0
 	if not visible or _praise_left > 0.0:
@@ -77,9 +83,9 @@ func refresh() -> void:
 	if _shown_step != step["id"]:
 		_shown_step = step["id"]
 		_seen_needs = ""
-		_title.add_theme_color_override("font_color", WildTheme.TEXT)
+		_title.add_theme_color_override("font_color", WildTheme.shown(WildTheme.TEXT))
 		_title.text = step["title"]
-		_how.text = step["how"]
+		_how.text = InputActions.fill(step["how"], _uses_gamepad)
 		_how.visible = true
 		_fill_keys(_keys, step["pad"] if _uses_gamepad else step["keys"])
 		_fill_footer()
@@ -170,7 +176,7 @@ func _fill_keys(row: HBoxContainer, keys: Array) -> void:
 		row.remove_child(child)
 		child.queue_free()
 	for key in ControlsPanel.caps(keys, _uses_gamepad):
-		row.add_child(WildTheme.key_cap(key, 17))
+		row.add_child(WildTheme.label(key, 17, WildTheme.MUTED) if key in ControlsPanel.QUIET else WildTheme.key_cap(key, 17))
 	row.visible = true
 
 

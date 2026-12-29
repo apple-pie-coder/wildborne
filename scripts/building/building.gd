@@ -5,6 +5,9 @@ extends RefCounted
 
 signal changed
 
+## Goes up with every change, so that others know when what they worked out is old.
+var revision: int = 0
+
 ## Farther than anything can hold.
 const FALLS := 1000
 
@@ -46,7 +49,7 @@ func roof_at(cell: Vector3i) -> PlacedPart:
 ## by whoever knows the world.
 func problem_with(wanted: PlacedPart) -> String:
 	var there: PlacedPart = _parts.get(wanted.key())
-	if there != null and there.part == wanted.part and there.turn == wanted.turn:
+	if there != null and there.part == wanted.part and there.turn == wanted.turn and there.shape == wanted.shape:
 		return "That is already there"
 	if there != null and not can_replace(there, wanted):
 		return "Something else depends on what is there"
@@ -55,8 +58,36 @@ func problem_with(wanted: PlacedPart) -> String:
 		if overlap != null:
 			return "Another wall is in the way"
 	if not _holds(wanted):
-		return "It needs something to rest on"
+		return "Put a low wall under it first" if wanted.part.is_gable else "It needs something to rest on"
+	if wanted.part.layer == BuildingPart.Layer.ROOF:
+		for other in roofs_across(wanted):
+			if falls_with(other).size() > 1:
+				return "Take down the old roof here first"
 	return ""
+
+
+## Roofs over the same cell at another height. There is only one between two floors, so they
+## make way for a new one.
+func roofs_across(wanted: PlacedPart) -> Array[PlacedPart]:
+	var found: Array[PlacedPart] = []
+	for side: int in [-1, 1]:
+		for up in range(1, RoofPlan.HIGHEST):
+			var cell := wanted.cell() + Vector3i.UP * up * side
+			if _is_floored_between(wanted.cell(), side, up):
+				break
+			var other := roof_at(cell)
+			if other != null:
+				found.append(other)
+	return found
+
+
+func _is_floored_between(cell: Vector3i, side: int, up: int) -> bool:
+	return floor_at(cell + Vector3i.UP * (up if side > 0 else 1 - up)) != null
+
+
+## Whether the top of a wall lies along an edge.
+func wall_top_at(at: Vector4i) -> bool:
+	return _wall_top(at) < FALLS
 
 
 ## Whether one part can take the place of another without anything coming down.
@@ -79,6 +110,7 @@ func put(new: PlacedPart) -> PlacedPart:
 		_settle(key, false)
 	else:
 		_relax([new])
+	revision += 1
 	changed.emit()
 	return old
 
@@ -103,6 +135,7 @@ func take(taken: PlacedPart) -> Array[PlacedPart]:
 	fallen.append_array(_settle(taken.key(), false))
 	for gone in fallen.slice(1):
 		_remove(gone)
+	revision += 1
 	changed.emit()
 	return fallen
 
@@ -110,6 +143,7 @@ func take(taken: PlacedPart) -> Array[PlacedPart]:
 ## `way` is the side it swings to, 1 or -1.
 func toggle_door(door: PlacedPart, way: int = 1) -> void:
 	door.swing = 0 if door.is_open else way
+	revision += 1
 	changed.emit()
 
 
@@ -230,18 +264,29 @@ func _best_support(wanted: PlacedPart) -> int:
 
 func _roof_support(wanted: PlacedPart) -> int:
 	var cell := wanted.cell()
+	var form := wanted.form()
 	var best := FALLS
-	# Walls under the eaves and the sides, or a higher one at the top.
-	for way in [2, 1, 3]:
-		best = mini(best, _wall_top(BuildingGrid.edge(cell, wanted.turn + way)))
-	best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP, wanted.turn)))
-	# Other roofs: beside it, the course below, and the one that leans against it.
-	var roof := BuildingPart.Layer.ROOF
-	for way in [1, 3]:
-		best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn + way), wanted.turn) + 1)
-	best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn + 2, -1), wanted.turn) + 1)
-	best = mini(best, _turned_cost(roof, BuildingGrid.ahead(cell, wanted.turn), wanted.turn + 2) + 1)
+	for way in 4:
+		var is_high := RoofForm.edge(form, way) == RoofForm.Edge.HIGH
+		# Walls under the eaves and the sides, or a higher one at the top.
+		best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP * int(is_high), way)))
+		# Other roofs: beside it or leaning against it, the course above, and the one below.
+		best = mini(best, _roof_cost(BuildingGrid.ahead(cell, way), form, way) + 1)
+		if is_high:
+			best = mini(best, _roof_cost_if(BuildingGrid.ahead(cell, way, 1), way + 2, RoofForm.Edge.LOW) + 1)
+		elif RoofForm.edge(form, way) == RoofForm.Edge.LOW:
+			best = mini(best, _roof_cost_if(BuildingGrid.ahead(cell, way, -1), way + 2, RoofForm.Edge.HIGH) + 1)
 	return best
+
+
+func _roof_cost(cell: Vector3i, form: int, way: int) -> int:
+	var other := roof_at(cell)
+	return _cost_of(other) if other != null and RoofForm.meets(form, way, other.form()) else FALLS
+
+
+func _roof_cost_if(cell: Vector3i, way: int, wanted: RoofForm.Edge) -> int:
+	var other := roof_at(cell)
+	return _cost_of(other) if other != null and RoofForm.edge(other.form(), way) == wanted else FALLS
 
 
 ## A wall stands on a floor beside it or on the wall below.
@@ -371,6 +416,10 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 				continue
 			var where: Array = entry["at"]
 			var part := PlacedPart.new(kind, Vector4i(int(where[0]), int(where[1]), int(where[2]), clampi(int(where[3]), 0, 1)), int(entry.get("turn", 0)))
+			# A form without a model comes from a newer version and becomes a plain one.
+			if entry.has("shape") and kind.looks.has(int(entry["shape"])):
+				part.shape = int(entry["shape"])
+			part.style = clampi(int(entry.get("style", -1)), -1, 11)
 			part.paid = paid
 			part.swing = clampi(int(entry.get("open", 0)), -1, 1)
 			if entry.get("ends") is Array and (entry["ends"] as Array).size() == 2:
@@ -383,5 +432,6 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 	for loose in parts().filter(func(part: PlacedPart) -> bool: return not _costs.has(part.key())):
 		_remove(loose)
 		returned.append(loose.paid)
+	revision += 1
 	changed.emit()
 	return returned

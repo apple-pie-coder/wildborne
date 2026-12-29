@@ -8,6 +8,10 @@ var placed: PlacedPart
 var frame := Transform3D.IDENTITY
 ## Why it cannot be built here, or nothing.
 var problem: String = ""
+## The other pieces of the same roof that are still missing.
+var others: Array[PlacedPart] = []
+## What the turn button chose, in words, or nothing.
+var way: String = ""
 
 
 func place() -> Transform3D:

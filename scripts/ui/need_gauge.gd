@@ -11,18 +11,25 @@ const WARNING := 0.25
 var _shown: float = 1.0
 var _value: float = 1.0
 var _time: float = 0.0
+## What a screen reader was told last, in steps of five.
+var _told: int = -1
 
 
 func _init(p_icon: Texture2D = null, p_colour: Color = Color.WHITE, title: String = "") -> void:
 	icon = p_icon
 	colour = p_colour
 	tooltip_text = title
+	accessibility_name = title
 	custom_minimum_size = Vector2.ONE * (RADIUS * 2.0 + 8.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func set_value(value: float) -> void:
 	_value = clampf(value, 0.0, 1.0)
+	var percent := roundi(_value * 20.0) * 5
+	if percent != _told:
+		_told = percent
+		accessibility_description = "%d percent" % percent
 
 
 func _process(delta: float) -> void:

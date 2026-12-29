@@ -67,7 +67,7 @@ func _init(p_recipe: RecipeDefinition, item: ItemDefinition, place: String = "")
 func show_state(state: State, pack: Inventory) -> void:
 	_edge.color = COLOURS[state]
 	var is_dim := state == State.MISSING or state == State.UNKNOWN
-	_title.add_theme_color_override("font_color", Color(WildTheme.MUTED, 0.85 if state == State.MISSING else 0.6) if is_dim else WildTheme.TEXT)
+	_title.add_theme_color_override("font_color", WildTheme.shown(Color(WildTheme.MUTED, 0.85 if state == State.MISSING else 0.6) if is_dim else WildTheme.TEXT))
 	# Only the outline of what nobody has explained yet.
 	_icon.modulate = Color(0.32, 0.32, 0.32, 0.8) if state == State.UNKNOWN else Color(1, 1, 1, 0.6 if is_dim else 1.0)
 	for id in _amounts:

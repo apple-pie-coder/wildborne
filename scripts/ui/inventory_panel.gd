@@ -175,7 +175,7 @@ func _refresh() -> void:
 	var load_kg := _player.inventory.total_weight() + _player.equipment.total_weight()
 	var limit := _player.movement.carry_limit_kg + _player.equipment.carry_bonus_kg()
 	_weight.text = "%.1f / %.0f kg" % [load_kg, limit]
-	_weight.add_theme_color_override("font_color", WildTheme.DANGER if load_kg > limit else WildTheme.MUTED)
+	_weight.add_theme_color_override("font_color", WildTheme.shown(WildTheme.DANGER if load_kg > limit else WildTheme.MUTED))
 	var stack := _stack_in(_picked)
 	_picture.texture = stack.item.icon if stack != null else null
 	_title.text = stack.item.display_name if stack != null else "Nothing selected"

@@ -110,6 +110,10 @@ func biome_at(x: float, z: float) -> BiomeDefinition:
 	return biomes[best]
 
 
+func biome_id(x: float, z: float) -> StringName:
+	return biome_at(x, z).id
+
+
 func region_name(x: float, z: float) -> String:
 	return biome_at(x, z).display_name
 

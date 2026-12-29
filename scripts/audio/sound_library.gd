@@ -2,10 +2,17 @@ extends Node
 ## Autoload "Sounds". Plays effects by name from a fixed pool of players, so a
 ## busy scene can never pile up audio nodes.
 
+## Something begins to sound. `has_place` is false for what sounds everywhere.
+signal heard(sound: StringName, at: Vector3, has_place: bool)
+
 const FOLDER := "res://assets/audio"
 const POOL_3D := 14
 const POOL_FLAT := 6
-const BUSES: Array[StringName] = [&"Music", &"Ambience", &"Effects"]
+## Outside is all of nature that walls keep out, and goes on into Ambience.
+const BUSES: Dictionary[StringName, StringName] = {&"Music": &"Master", &"Ambience": &"Master", &"Effects": &"Master", &"Outside": &"Ambience"}
+## What a wall lets through of the outside, in hertz.
+const BEHIND_WALLS := 620.0
+const OPEN_AIR := 20000.0
 
 var _streams: Dictionary[StringName, Array] = {}
 var _pool_3d: Array[AudioStreamPlayer3D] = []
@@ -13,6 +20,7 @@ var _pool_flat: Array[AudioStreamPlayer] = []
 var _next_3d: int = 0
 var _next_flat: int = 0
 var _echo := AudioEffectReverb.new()
+var _walls := AudioEffectLowPassFilter.new()
 
 
 func _ready() -> void:
@@ -21,12 +29,10 @@ func _ready() -> void:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
-	_echo.room_size = 0.72
-	_echo.damping = 0.45
-	_echo.wet = 0.0
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, BUSES[bus])
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Effects"), _echo)
-	set_echo(0.0)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Outside"), _walls)
+	set_space(0.0, 0.0)
 	for file in ResourceLoader.list_directory(FOLDER):
 		if not file.ends_with(".wav"):
 			continue
@@ -51,11 +57,16 @@ func _ready() -> void:
 		_pool_flat.append(player)
 
 
-## How much the rock around throws every sound back, 0 to 1.
-func set_echo(amount: float) -> void:
-	var bus := AudioServer.get_bus_index(&"Effects")
-	_echo.wet = 0.34 * amount
-	AudioServer.set_bus_effect_enabled(bus, 0, amount > 0.03)
+## How the surroundings sound, both from 0 to 1. Rock throws everything back for long. A
+## closed room answers short and dry, and keeps the high tones of the outside out.
+func set_space(rock: float, room: float) -> void:
+	var is_rock := rock >= room
+	_echo.room_size = 0.72 if is_rock else 0.2
+	_echo.damping = 0.45 if is_rock else 0.8
+	_echo.wet = 0.34 * rock if is_rock else 0.15 * room
+	_walls.cutoff_hz = OPEN_AIR * pow(BEHIND_WALLS / OPEN_AIR, room)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(&"Effects"), 0, maxf(rock, room) > 0.03)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(&"Outside"), 0, room > 0.03)
 
 
 func has_sound(sound: StringName) -> bool:
@@ -74,17 +85,20 @@ func play_at(sound: StringName, at: Vector3, volume_db: float = 0.0, spread: flo
 	player.pitch_scale = randf_range(1.0 - spread, 1.0 + spread)
 	player.global_position = at
 	player.play()
+	heard.emit(sound, at, true)
 
 
-func play_flat(sound: StringName, volume_db: float = 0.0) -> void:
+func play_flat(sound: StringName, volume_db: float = 0.0, bus: StringName = &"Effects") -> void:
 	if not _streams.has(sound):
 		push_warning("There is no sound called '%s'" % sound)
 		return
 	var player := _pool_flat[_next_flat]
 	_next_flat = (_next_flat + 1) % POOL_FLAT
 	player.stream = _streams[sound].pick_random()
+	player.bus = bus
 	player.volume_db = volume_db
 	player.play()
+	heard.emit(sound, Vector3.ZERO, false)
 
 
 ## A looping copy of a sound, for ambience.

@@ -85,6 +85,7 @@ func refresh() -> void:
 		button.add_theme_stylebox_override("normal", WildTheme.box(Color(1, 1, 1, 0.045), 4, WildTheme.LINE, 4))
 		button.add_theme_stylebox_override("hover", WildTheme.box(Color(WildTheme.DANGER, 0.25), 4, WildTheme.DANGER, 4))
 		button.tooltip_text = "%s%s comes next. Press to take it off the list." % [item.display_name, " ×%d" % job.count if job.count > 1 else ""]
+		button.accessibility_name = button.tooltip_text
 		_next.add_child(button)
 	if had_focus and (not is_instance_valid(held) or not held.is_inside_tree() or not held.is_visible_in_tree()):
 		focus_lost.emit()
@@ -102,11 +103,11 @@ func _show() -> void:
 	if job == null:
 		_title.text = ""
 		_note.text = idle_text
-		_note.add_theme_color_override("font_color", WildTheme.MUTED)
+		_note.add_theme_color_override("font_color", WildTheme.shown(WildTheme.MUTED))
 		return
 	var stands := not queue.waiting_for.is_empty()
 	_view.show_work(job.recipe, job.fraction(), not stands)
 	var item := Session.recipes.picture_item(job.recipe)
 	_title.text = item.display_name + (" ×%d" % job.count if job.count > 1 else "")
 	_note.text = queue.waiting_for if stands else "%s left" % time_text(seconds_left(job, queue.pace))
-	_note.add_theme_color_override("font_color", WildTheme.EMBER if stands else WildTheme.MUTED)
+	_note.add_theme_color_override("font_color", WildTheme.shown(WildTheme.EMBER if stands else WildTheme.MUTED))

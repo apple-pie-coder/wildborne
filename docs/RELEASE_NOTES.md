@@ -1,30 +1,36 @@
-# Wildborne 0.8.0
+# Wildborne 0.9.0
 
-**You are not the first one here.** About a hundred places wait on every island: old camps, ruined cottages, a wreck on the beach, watchtowers with a view over half the
-island, standing stones, hunters' hides, mines and four kinds of caves. Search the chests, read the pages. They tell what became of the people of the *Alder Wren*.
+**Roofs for every house.** Choose the roof, look up, and the whole roof of your house shows: with gables, sloping to all sides or to one, also around corners. Every click lays one piece.
 
-**Caves.** Walk in, without a loading screen. It is dark, dry and quiet, and it never freezes. Take a torch, and a second one for the way back.
+**Take anything down again.** Look at a wall, a chest, a trap or a cold fire and press **X**. All it took comes back into your pack. The build menu has a way to do it by clicks.
 
-**You get better at what you do.** Six skills grow by themselves: gathering, crafting, farming, hunting, building and exploring.
+**Solid things are solid.** You can no longer climb over wells, chests, beds and fires or walk through fences on slopes, clay banks, the wreck, the tent, the watchtower and animals.
 
-**New things to make.** Dig clay and build a **kiln**. Fire **pots** that boil water for four drinks and **jars** that keep food three times as long. Tan **leather** for boots, gloves
-and a jacket. Break **copper** out of the rock for better tools and a **lantern** that rain cannot put out. Pages explain how, and so does practice.
+**Your keys, your buttons.** Every action can have another key and another button, under *Settings, Keys*. A key that is already taken swaps places.
 
-**A journal** on the K key keeps your skills, pages and places, and has a sheet for your own notes. Places you find are on the map. So are those you only read about.
+**Nothing has to be held.** Press once to work, aim or sprint. **T** walks on by itself while you only look where to go.
 
-**Listen.** When the birds fall silent, there is a reason.
+**Music.** Ten pieces for forest, shore, mountains, evening, night and caves, with long silences in between. When you hear drums, something is close. In a house, wind and rain stay
+outside, and the beams creak.
 
-**Put right:** the guide now notices when you read tracks.
+**A better body.** Feet stand on slopes and stairs. Chopping, breaking stone, picking, eating, hammering, jumping and swimming are recorded from people. You lie down to sleep and get up again.
 
-Games of all earlier versions still open. Everything you built stays where it is, and everything you could make you still can.
+**As hard as you like.** Ten things can be set one by one, also in a running game: hunger, sleep, cold, injuries, whether wolves attack, whether food goes bad and more.
+
+**Easier to see and hear.** Three sizes of text, strong contrast, help for eyes that hardly tell red, green or blue apart, sounds described in words with their direction, a calm camera
+and no flashes.
+
+**Changed:** running makes you a little less hungry and thirsty.
+
+Games of all earlier versions still open.
 
 ## Download
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-0.8.0-windows.zip` |
-| macOS | `Wildborne-0.8.0-macos.zip` |
-| Linux | `Wildborne-0.8.0-linux.tar.gz` |
+| Windows | `Wildborne-0.9.0-windows.zip` |
+| macOS | `Wildborne-0.9.0-macos.zip` |
+| Linux | `Wildborne-0.9.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

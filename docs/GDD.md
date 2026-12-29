@@ -23,7 +23,7 @@ footsteps carry the mood. Everything is original or openly licensed.
 - **Weeks:** shelter, stores, fields, animals, seasons.
 - **Exploration:** regions, caves, ruins, new techniques.
 
-## What is in version 0.8
+## What is in version 0.9
 
 ### Needs
 
@@ -32,12 +32,13 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 | Per in-game hour | Wanderer | Settler | Hardened |
 | --- | --- | --- | --- |
 | Hunger lost at rest | 1.4 | 2.4 | 3.4 |
-| Thirst lost at rest | 2.1 | 3.6 | 5.2 |
+| Thirst lost at rest | 2.1 | 3.3 | 4.8 |
 | Health lost while starving | 2 | 4 | 7 |
 | Health lost while dehydrated | 4.5 | 9 | 14 |
 | Health regained | 5 | 3 | 1.6 |
 
-- Effort multiplies hunger and thirst: walking 1.15, running 1.6, sprinting 2.4.
+- Effort multiplies hunger and thirst: walking 1.15, running 1.4, sprinting 2.4. Running is how most people get about, so on Settler
+  a full stomach lasts 30 minutes of it and enough water 22.
 - Wounds heal only while hunger and thirst are both above 50.
 - Below 25, a need weakens you and lowers the most stamina you can have.
 - Sprinting, swimming, jumping and chopping use stamina. If it runs out, you must recover to 20 before sprinting.
@@ -159,6 +160,10 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Fence | 5 sticks, 1 cord | |
 
 - Everything needs ground or another part beneath it. Floors reach two cells beyond a wall, roofs three.
+- A roof is planned for the whole house from its walls: with gables, sloping to all sides, or to one. The turn button goes through the shapes, and
+  the pieces that follow keep to what stands. Rooms beside each other share a roof; what stands higher has its own.
+- Everything the player made can be taken away again with one button, furniture with bare hands once it is empty, parts of a house with the mallet.
+  The build menu has the same as a mode in which a click takes down and what would go is red.
 - Taking a part down gives back all that was paid. If other parts would fall with it, they turn red and the game asks
   for a second press. Their material comes back too; what does not fit in the backpack lies on the ground.
 - A stone wall can be set in the place of a timber one. The timber comes back and nothing above falls.
@@ -352,13 +357,28 @@ K opens it: skills, the pages found so far, the kinds of places, and a sheet for
 
 ### Signs of the wild
 
-Birds and crickets fall silent when a wolf is near, and birds also a few minutes before rain. Nothing on the screen says so. One of the pages does.
+Birds and crickets fall silent when a wolf is near, and birds also a few minutes before rain. Nothing on the screen says so, unless sounds are described in words. One of the pages does.
+
+### Difficulty in detail
+
+Ten dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, wear. Most go from *off* to
+*double*. They can be set when a world begins and at any time from the pause menu, and belong to that world. A dial at *usual* means what the level says.
+
+### Music
+
+Silence is the rule: one piece of about 80 seconds, then one to three minutes of nothing but nature. Hour and place choose it: forest, shore, heights, evening, night, cave, and a short greeting at
+sunrise. A piece plays to its end wherever one walks; only a cave or nightfall cuts it short. When a hunter is close, low drums begin, and strings join when it attacks. They
+stop about nine seconds after the danger has gone. All pieces share one short theme, which the main menu plays in full.
+
+### For everybody
+
+Nothing depends on holding a key, on hearing, on telling red from green, or on small text. What the game says with a sound it can also say in words. These choices are never
+tied to difficulty, and nothing is locked or lost by using them.
 
 ## What comes later
 
 | System | Direction | Milestone |
 | --- | --- | --- |
-| Finish | Art, animation, music, rebinding, accessibility | 8 |
 | Android | Touch controls, performance profiles | 9 |
 
 ## Not planned

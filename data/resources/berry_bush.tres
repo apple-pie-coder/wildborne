@@ -35,6 +35,7 @@ seasons = PackedFloat32Array(0.85, 1, 1, 0)
 
 [resource]
 script = ExtResource("1")
+animation = &"pick"
 id = &"berry_bush"
 display_name = "Berry Bush"
 variants = Array[ExtResource("4")]([SubResource("r3")])

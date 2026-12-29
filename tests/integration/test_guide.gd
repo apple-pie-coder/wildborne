@@ -142,7 +142,7 @@ func test_the_guide_leads_to_a_finished_house() -> void:
 		[&"walls", &"wall", [[1, 0, 1, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 1], [2, 0, 0, 1]]],
 		[&"roof", &"roof", [[0, 2, 0, 0], [1, 2, 0, 0]]],
 		[&"door", &"door", [[0, 0, 1, 0]]],
-		[&"gables", &"gable", [[0, 2, 0, 0], [1, 2, 0, 0], [0, 2, 1, 0], [1, 2, 1, 0]]],
+		[&"gables", &"gable", [[0, 2, 0, 1], [2, 2, 0, 1]]],
 	]
 	for step in steps:
 		equal(_step(), step[0], "the order of building")
@@ -167,7 +167,7 @@ func test_the_guide_leads_to_a_finished_house() -> void:
 				&"roof":
 					aim = hut.frame * Vector3(spot.x * 2.4 + 1.2, 3.0, 1.2)
 				&"gables":
-					aim = hut.frame * Vector3(spot.x * 2.4 + 1.2, 2.9, spot.z * 2.4)
+					aim = hut.frame * Vector3(spot.x * 2.4, 2.9, 1.2)
 			await _build_at(step[1], middle, aim, spot)
 		await _ticked(step[0])
 	var room := game.buildings.room_at(game.buildings.buildings[0].frame * Vector3(2.4, 0.03, 1.2))
@@ -181,6 +181,16 @@ func test_the_guide_leads_to_a_finished_house() -> void:
 	game.sleeper._slept = 6.0
 	game.sleeper.end("Morning")
 	await _ticked(&"home")
+	equal(_step(), &"undo", "nothing is for ever")
+	game.sleeper.end("")
+	var house := game.buildings.buildings[0]
+	await _look_from(house.frame * Vector3(2.4, 0.03, 1.2), house.frame * Vector3(4.8, 1.0, 1.2))
+	player.input.take_down_pressed = true
+	await seconds(0.2)
+	check(not player.builder.doomed.is_empty(), "the gable rests on that wall, so it asks")
+	player.input.take_down_pressed = true
+	await wait_until(func() -> bool: return house.find(BuildingPart.Layer.EDGE, Vector4i(2, 0, 0, 1)) == null, 4.0)
+	await _ticked(&"undo")
 
 
 ## What the guide lists for the step, no more.

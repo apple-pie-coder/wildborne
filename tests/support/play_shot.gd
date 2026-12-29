@@ -529,6 +529,103 @@ func _scene_menu() -> void:
 	menu.queue_free()
 
 
+## Every page of the settings over the main menu, then with the biggest text and strong
+## contrast, and the controls with other keys.
+func _scene_settings() -> void:
+	var menu := (load(Session.MENU_SCENE) as PackedScene).instantiate() as MainMenu
+	add_child(menu)
+	menu._open_settings()
+	for page: SettingsPanel.Page in SettingsPanel.TITLES:
+		menu._settings.show_page(page)
+		await _frames(4)
+		await _snap_flat("settings_%d" % page)
+	menu._settings.show_page(SettingsPanel.Page.KEYS)
+	(menu._settings.keys._caps[&"jump"][0] as Button).pressed.emit()
+	await _frames(3)
+	await _snap_flat("settings_wait")
+	menu._settings.keys.stop_waiting()
+	Settings.change_key(&"jump", InputActions.from_text("key:%d" % KEY_E))
+	Settings.write(&"text_size", 2)
+	Settings.write(&"strong_contrast", true)
+	for page: SettingsPanel.Page in [SettingsPanel.Page.KEYS, SettingsPanel.Page.HELP, SettingsPanel.Page.CONTROLS]:
+		menu._settings.show_page(page)
+		await _frames(4)
+		await _snap_flat("settings_big_%d" % page)
+	menu._settings.visible = false
+	menu._controls.open()
+	await _frames(4)
+	await _snap_flat("settings_help_big")
+	Settings.write(&"text_size", 0)
+	Settings.write(&"strong_contrast", false)
+	menu._controls.open()
+	await _frames(4)
+	await _snap_flat("settings_help")
+	menu._controls.open(true)
+	await _frames(4)
+	await _snap_flat("settings_help_pad")
+	Settings.reset_keys()
+	menu.queue_free()
+
+
+## The difficulty at the start of a world, and the new-game screen that knows about it.
+func _scene_difficulty() -> void:
+	var menu := (load(Session.MENU_SCENE) as PackedScene).instantiate() as MainMenu
+	add_child(menu)
+	menu._open_slots(SlotsPanel.Purpose.NEW_GAME)
+	menu._on_slot_picked(1)
+	menu._new_game.visible = false
+	menu._difficulty.open("settler", {})
+	await _frames(4)
+	await _snap_flat("difficulty_usual")
+	menu._difficulty.open("hardened", {&"needs": 0.5, &"hunters": 0.0, &"spoiling": 0.0, &"wear": 2.0})
+	await _frames(4)
+	await _snap_flat("difficulty_own")
+	menu._difficulty.closed.emit()
+	await _frames(4)
+	await _snap_flat("difficulty_new_game")
+	Settings.write(&"text_size", 2)
+	menu._new_game.visible = false
+	menu._difficulty.open("hardened", {&"needs": 0.5})
+	await _frames(4)
+	await _snap_flat("difficulty_big")
+	Settings.write(&"text_size", 0)
+	menu.queue_free()
+
+
+## Playing with captions, the biggest text, strong contrast and a dot, then with help for
+## colours that look alike.
+func _scene_comfort() -> void:
+	await _start()
+	Settings.write(&"captions", true)
+	Settings.write(&"centre_dot", true)
+	_stand_by(_nearest(&"berry_bush"), 1.6)
+	_player.camera_rig.pitch = -0.25
+	await _frames(8)
+	var eye := _player.camera_rig.camera.global_transform
+	Sounds.play_at(&"wolf_howl", eye.origin + eye.basis.z * 30.0)
+	Sounds.play_at(&"owl", eye.origin + eye.basis.x * 20.0)
+	Sounds.play_flat(&"thunder_far")
+	await _frames(2)
+	await _snap("comfort_words")
+	for kind in 4:
+		Settings.write(&"colour_help", kind)
+		await _frames(2)
+		await _snap("comfort_colour_%d" % kind)
+	Settings.write(&"colour_help", 0)
+	Settings.write(&"text_size", 2)
+	Settings.write(&"strong_contrast", true)
+	await _frames(3)
+	await _snap("comfort_big")
+	_ui.open(GameUI.Screen.INVENTORY)
+	await _frames(3)
+	await _snap("comfort_pack")
+	_ui.open_crafting(null)
+	await _frames(3)
+	await _snap("comfort_craft")
+	for key: StringName in [&"captions", &"centre_dot", &"text_size", &"strong_contrast"]:
+		Settings.write(key, Settings.DEFAULTS[key])
+
+
 ## The largest interface size with every place in the queue taken and a tool missing.
 func _scene_credits() -> void:
 	var menu := (load(Session.MENU_SCENE) as PackedScene).instantiate() as MainMenu
@@ -678,6 +775,206 @@ func _scene_doomed() -> void:
 	_player.builder.take_down()
 	await _frames(4)
 	await _snap("doomed")
+
+
+## Pressed against a wall, seen from its other side: nothing may stick through.
+func _scene_press() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	var base := _player.global_position
+	_ui.visible = false
+	_game.grass.visible = false
+	var house := Building.new(base + Vector3(-3.6, 0.4, -7.0), 0.0)
+	for x in 3:
+		for z in 2:
+			Huts.add(house, &"foundation", x, 0, z)
+	for x in 3:
+		Huts.add(house, [&"wall", &"stone_wall", &"half_wall"][x], x, 0, 1, 0)
+	_game.buildings.add(house)
+	_game.buildings.focus_on(base)
+	var eye := Camera3D.new()
+	add_child(eye)
+	var things: Array[StringName] = [&"", &"spear", &"stone_axe"]
+	for i in 3:
+		_hold(things[i]) if i > 0 else _player.select_slot(7)
+		for x in 2:
+			_player.place_at(house.frame * Vector3(x * 2.4 + 1.2, 0.05, 3.6), 0.0)
+			_player.camera_rig.yaw = 0.0
+			await _frames(2)
+			_player.input.move = Vector2(0.0, -1.0)
+			await _frames(14)
+			_player.input.move = Vector2.ZERO
+			await _frames(6)
+			eye.current = true
+			# From the far side and from above, so that both sides of the wall show.
+			eye.look_at_from_position(house.frame * Vector3(x * 2.4 + 2.5, 2.9, 0.5), house.frame * Vector3(x * 2.4 + 1.2, 1.2, 2.5))
+			await _snap("press_%d%d" % [i, x])
+
+
+## Taking away again: the hint on furniture, on a fire that burns, on a wall with the mallet,
+## the menu, and the mode where a click takes down.
+func _scene_apart() -> void:
+	await _raise("hut")
+	var at := _player.global_position
+	var ahead := Basis(Vector3.UP, _player.facing())
+	_player.place_at(at + ahead * Vector3(4.5, 0.2, 1.0), _player.facing())
+	await _frames(4)
+	at = _player.global_position
+	var definition := load("res://data/stations/chest.tres") as StationDefinition
+	var spot := at + ahead * Vector3(0.0, 0.0, -1.7)
+	var chest := _game.stations.place(definition, Vector3(spot.x, _game.world.height_at(spot.x, spot.z), spot.z), _player.facing())
+	_player.camera_rig.yaw = _player.facing()
+	_player.camera_rig.pitch = -0.35
+	await _frames(10)
+	await _snap("apart_chest")
+	chest.state.storage.add(Session.catalogue.find(&"stick"), 3)
+	await _frames(6)
+	await _snap("apart_full")
+	_have({&"boards": 6})
+	_hold(&"mallet")
+	_player.builder.start_removing()
+	chest.state.storage.take(0, 3)
+	await _frames(8)
+	await _snap("apart_chest_red")
+
+
+## The same for parts of a house.
+func _scene_apart_house() -> void:
+	await _raise("hut")
+	_have({&"boards": 6})
+	_hold(&"mallet")
+	_player.builder.choose(_game.buildings.find_part(&"wall"))
+	_player.camera_rig.yaw = _player.facing() - 0.22
+	_player.camera_rig.pitch = -0.05
+	_player.place_at(_player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(0, 0.2, -1.6), _player.facing())
+	await _frames(12)
+	await _snap("aparthouse_wall")
+	_player.builder.start_removing()
+	await _frames(8)
+	await _snap("aparthouse_red")
+	_player.builder.take_down()
+	await _frames(4)
+	await _snap("aparthouse_ask")
+
+
+## The build menu with taking down chosen.
+func _scene_apart_menu() -> void:
+	await _start()
+	_have({&"mallet": 1, &"boards": 6, &"stick": 9})
+	_ui.open_building()
+	await _frames(4)
+	await _snap_flat("apartmenu_wall")
+	(_ui.get(&"_building").get(&"_remove") as Button).grab_focus()
+	await _frames(4)
+	await _snap_flat("apartmenu_remove")
+
+
+## Roofs of all kinds from outside, and one half finished with the rest of the plan shown.
+func _scene_roofs() -> void:
+	await _roof_row(0, 2)
+
+
+## Ridges between two cells and in the middle of one, from close by and against the light.
+func _scene_ridges() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	var base := _player.global_position
+	var ahead := Basis(Vector3.UP, _player.facing())
+	var eye := Camera3D.new()
+	add_child(eye)
+	_ui.visible = false
+	_game.grass.visible = false
+	for i in 2:
+		_game.buildings.load_data([])
+		var rows: Array = [["##", "##"], ["###", "###", "###"]][i]
+		var house := Building.new(base + ahead * Vector3(-3.0, 0.5, -10.0), _player.facing() + 0.6)
+		_wall_in(house, rows)
+		var roof := RoofPlan.over(house, Huts.part(&"roof"), Vector3i(0, 2, 0), 0)
+		for round_ in 4:
+			for piece in roof.open_pieces(house):
+				if house.problem_with(piece).is_empty():
+					house.put(piece)
+		for gable in _player.builder._planner.open_gables(house):
+			house.put(gable)
+		_game.buildings.add(house)
+		_game.buildings.focus_on(base)
+		eye.current = true
+		var wide := rows.size() * 2.4
+		for side in 2:
+			eye.look_at_from_position(house.frame * Vector3(-3.4 if side == 0 else wide + 3.4, 5.4, wide + 2.6), house.frame * Vector3(wide * 0.5, 3.1, wide * 0.5))
+			await _frames(3)
+			await _snap("ridges_%d%d" % [i, side])
+
+
+## The other half. One run of all is too much for the memory of software drawing.
+func _scene_roofs_more() -> void:
+	await _roof_row(2, 5)
+
+
+func _roof_row(first: int, end: int) -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	var base := _player.global_position
+	var ahead := Basis(Vector3.UP, _player.facing())
+	var eye := Camera3D.new()
+	add_child(eye)
+	_ui.visible = false
+	var houses: Array[Array] = [[["###", "###", "###", "###"], 0], [["###", "###", "###", "###"], 1], [["##..", "##..", "####", "####"], 0], [["..#..", "#####", "#####", "..#.."], 0], [["##", "##"], 3]]
+	for i in range(first, end):
+		_game.buildings.load_data([])
+		var rows: Array = houses[i][0]
+		var house := Building.new(base + ahead * Vector3((rows[0] as String).length() * -1.2, 0.5, -14.0), _player.facing())
+		_wall_in(house, rows)
+		var roof := RoofPlan.over(house, Huts.part(&"roof"), Vector3i((rows[0] as String).find("#"), 2, 0), houses[i][1])
+		for round_ in 4:
+			for piece in roof.open_pieces(house):
+				if house.problem_with(piece).is_empty():
+					house.put(piece)
+		for gable in _player.builder._planner.open_gables(house):
+			house.put(gable)
+		_game.buildings.add(house)
+		_game.buildings.focus_on(base)
+		eye.current = true
+		eye.look_at_from_position(house.frame * Vector3(-5.0, 6.5, rows.size() * 2.4 + 5.5), house.frame * Vector3((rows[0] as String).length() * 1.2, 2.4, rows.size() * 1.0))
+		_game.grass.visible = false
+		await _frames(4)
+		await _snap("roofs_%d" % i)
+
+
+## A roof planned from inside, and its first piece going up.
+func _scene_thatch() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	var base := _player.global_position
+	var ahead := Basis(Vector3.UP, _player.facing())
+	var plan := Building.new(base + ahead * Vector3(-3.6, 0.5, -3.6), _player.facing())
+	_wall_in(plan, ["###", "###", "###"])
+	_game.buildings.add(plan)
+	_game.buildings.focus_on(base)
+	_hold(&"mallet")
+	_have({&"stick": 30, &"reed": 40, &"cord": 9})
+	_player.builder.choose(Huts.part(&"roof"))
+	_player.place_at(plan.frame * Vector3(3.6, 0.05, 5.6), _player.facing())
+	_player.camera_rig.yaw = _player.facing()
+	_player.camera_rig.pitch = 0.42
+	await _frames(12)
+	await _snap("thatch_plan")
+	_player.builder.build()
+	await _frames(34)
+	await _snap("thatch_first")
+
+
+func _wall_in(house: Building, rows: Array) -> void:
+	for z in rows.size():
+		for x in (rows[z] as String).length():
+			if rows[z][x] == "#":
+				Huts.add(house, &"foundation", x, 0, z)
+	for z in rows.size():
+		for x in (rows[z] as String).length():
+			for way in (4 if rows[z][x] == "#" else 0):
+				if house.floor_at(BuildingGrid.ahead(Vector3i(x, 0, z), way)) == null:
+					var at := BuildingGrid.edge(Vector3i(x, 0, z), way)
+					Huts.add(house, &"window_wall" if (x + z) % 3 == 1 else &"wall", at.x, at.y, at.z, at.w, 1 if way in [0, 3] else 0)
 
 
 ## Stairs, an upper floor, fences and open doors, with the player walking through.

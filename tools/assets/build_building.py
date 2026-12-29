@@ -69,11 +69,11 @@ def prism(outline, x0, x1, uv, both=True):
 def pole(q, a, b, r, bend=.012, sides=9):
     a, b = V(*a), V(*b); t = np.linspace(0, 1, 6); ax = unit(np.cross(b-a, [.3, 1, .2])); path = a+np.outer(t, b-a)+np.outer(np.sin(t*np.pi)*q.normal(0, bend), ax); rad = r*np.linspace(1.06, .92, 6)*(1+q.normal(0, .02, 6)); m = Mesh().tube(path, rad, sides, (1, .8)); e = Mesh().disc(path[0], unit(path[0]-path[1]), rad[0], sides).disc(path[-1], unit(path[-1]-path[-2]), rad[-1], sides); return m, e
 
-def cladding(q, high, holes=(), top=None):
+def cladding(q, high, holes=(), top=None, end=None):
     """Boards overlapping like shingles on the outside. `holes` are (x0, x1, y0, y1), `top` cuts them off at a slope."""
     m = Mesh(); n = round(high/.2); p = high/n
     for i in range(n):
-        y0 = i*p; spans = [(-C/2, C/2)] if top is None else [(top(y0+p*.62), C/2)]
+        y0 = i*p; spans = [(-C/2 if top is None else top(y0+p*.62), C/2 if end is None else end(y0+p*.62))]
         for h in holes:
             if y0+p*.5 > h[2] and y0+p*.5 < h[3]: spans = [s for a, b in spans for s in ((a, min(b, h[0])), (max(a, h[1]), b))]
         for a, b in spans:
@@ -98,6 +98,125 @@ def fringe(q, x0, x1, eave=.36, thick=.19, per=62):
     for i in range(int((x1-x0)*per*.8)):
         x = q.uniform(x0+.02, x1-.02); z = q.uniform(-C/2+.1, C/2+eave-.2); base = V(x, (C/2-z)*k+thick*.985, z); e = q.uniform(.16, .34); m.tube([base-up*.004, base+d*e*.5+up*.006, base+d*e+V(q.normal(0, .02), 0, 0)+up*.001], [.004, .0055, .002], 4, (.3, .2))
     return m
+
+# ---- roofs of every shape
+# Seen from above, side 0 of a cell looks to -Z and each further one turns left, as in grid.gd. A
+# roof rises from the sides that end there (bits 0 to 3) and from corners where only the corner
+# does (bits 4 to 7, corner i lies between side i and i+1). scripts/building/roof_form.gd says the
+# same for the game.
+SIDES = [(0, -1), (-1, 0), (0, 1), (1, 0)]
+SLOPE = 4
+
+def turned(mask, t): return sum(1 << ((i+t) % 4) for i in range(4) if mask >> i & 1)+sum(16 << ((i+t) % 4) for i in range(4) if mask >> 4+i & 1)
+
+def roof_masks():
+    """Every shape once. The plain slope keeps its old place, the others take their smallest number."""
+    found = set()
+    for mask in range(1, 256):
+        if all(not (mask >> 4+i & 1) or not (mask >> i & 1 or mask >> (i+1) % 4 & 1) for i in range(4)): found.add(min(turned(mask, t) for t in range(4)))
+    return sorted(found-{1})
+
+def lift(mask, u, v):
+    """Height in steps over a cell that goes from -1 to 1."""
+    d = [(1-u*x-v*z)/2 for x, z in SIDES]; return min([d[i] for i in range(4) if mask >> i & 1]+[max(d[i], d[(i+1) % 4]) for i in range(4) if mask >> 4+i & 1])
+
+def facets(mask, eave, wide=None):
+    """The slopes of a roof: for each side the convex pieces of ground under it, seen with that side at +Z."""
+    e = eave/(C/2); lo = [-1-e*(mask >> 1 & 1), -1-e*(mask & 1)]; hi = [1+e*(mask >> 3 & 1), 1+e*(mask >> 2 & 1)]
+    if wide: lo[0], hi[0] = -wide, wide
+    polys = [[(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])]]
+    for a, b in ((1, 0), (0, 1), (1, -1), (1, 1)):
+        cut = []
+        for poly in polys:
+            for sign in (1, -1):
+                out = []
+                for p0, p1 in zip(poly, poly[1:]+poly[:1]):
+                    f0, f1 = sign*(a*p0[0]+b*p0[1]), sign*(a*p1[0]+b*p1[1])
+                    if f0 >= -1e-9: out.append(p0)
+                    if (f0 > 1e-9 and f1 < -1e-9) or (f0 < -1e-9 and f1 > 1e-9): t = f0/(f0-f1); out.append((p0[0]+(p1[0]-p0[0])*t, p0[1]+(p1[1]-p0[1])*t))
+                clean = [p for k, p in enumerate(out) if np.hypot(p[0]-out[k-1][0], p[1]-out[k-1][1]) > 1e-6]
+                if len(clean) > 2 and abs(sum(p[0]*n[1]-n[0]*p[1] for p, n in zip(clean, clean[1:]+clean[:1]))) > 1e-6: cut.append(clean)
+        polys = cut
+    found = {}
+    for poly in polys:
+        c = np.mean(poly, 0); h = lift(mask, *c); i = min((k for k in range(4) if abs((1-c[0]*SIDES[k][0]-c[1]*SIDES[k][1])/2-h) < 1e-6), key=lambda k: 0 if mask >> k & 1 else 1); a = -(i-2)*np.pi/2; found.setdefault(i, []).append(np.array([(np.cos(a)*x+np.sin(a)*z, -np.sin(a)*x+np.cos(a)*z) for x, z in poly])*C/2)
+    return found
+
+def across(polys, fixed, axis):
+    """Where a line meets the pieces: from and to along the other axis."""
+    spans = []
+    for poly in polys:
+        hits = []
+        for a, b in zip(poly, np.roll(poly, -1, 0)):
+            if (a[axis]-fixed)*(b[axis]-fixed) < 0: t = (fixed-a[axis])/(b[axis]-a[axis]); hits.append(a[1-axis]+(b[1-axis]-a[1-axis])*t)
+        if len(hits) > 1: spans.append([min(hits), max(hits)])
+    out = []
+    for a, b in sorted(spans):
+        if out and a < out[-1][1]+.01: out[-1][1] = max(out[-1][1], b)
+        else: out.append([a, b])
+    return out
+
+def roof(q, mask, eave=.36, thick=.19, wide=None):
+    """Straw, loose straw, rafters, laths and cords of one shape of roof."""
+    k = S/C; L = np.hypot(1, k); pitch = rot([1, 0, 0], np.arctan2(S, C)); slab, loose, timber, laths, cords = Mesh(), Mesh(), Mesh(), Mesh(), Mesh(); d = unit(V(0, -k, 1)); up = unit(V(0, 1, k)); line = lambda z: (C/2-z)*k
+    def add(m, part, i): p, n, u, t, c = part.out(); R = rot([0, 1, 0], (i-2)*np.pi/2); m.add(p@R.T, n@R.T, u, t)
+    # The parts of the outer edge that need a face of their own.
+    e = eave/(C/2)
+    # An eave is not cut off upright: it reaches out a little and leans back, as in thatch().
+    tops, noses = facets(mask, eave-.05, wide), facets(mask, eave+.02, wide)
+    for i, polys in facets(mask, eave, wide).items():
+        m, ls, tm, lt = Mesh(), Mesh(), Mesh(), Mesh(); shut = mask >> i & 1
+        for poly, crest, nose in zip(polys, tops[i], noses[i]):
+            fan = np.array([(0, j, j+1) for j in range(1, len(poly)-1)])
+            for ring, lift_, n in ((crest, thick, up), (poly, 0., -up)): x, z = ring[:, 0], ring[:, 1]; P = np.column_stack([x, line(z)+lift_, z]); N = np.tile(n, (len(P), 1)); m.add(P, N, np.column_stack([x/1.15+.3, z*L/1.15]), wound(P, N, fan))
+            for j, (a, b) in enumerate(zip(poly, np.roll(poly, -1, 0))):
+                mid = (a+b)/2; out = np.array([b[1]-a[1], a[0]-b[0]]); out = out/np.linalg.norm(out); out = out if out@(mid-poly.mean(0)) > 0 else -out
+                g = rot([0, 1, 0], (i-2)*np.pi/2)@V(mid[0]+out[0]*.02, 0, mid[1]+out[1]*.02); g = g[[0, 2]]/(C/2); lim = [(-1-e*(mask >> 1 & 1)) if not wide else -wide, -1-e*(mask & 1), (1+e*(mask >> 3 & 1)) if not wide else wide, 1+e*(mask >> 2 & 1)]
+                if lim[0] < g[0] < lim[2] and lim[1] < g[1] < lim[3]: continue
+                k_ = (j+1) % len(poly); low = [V(o[0], line(o[1]), o[1]) for o in (a, b)]; middle = [V(nose[o][0], line(poly[o][1])+.05, nose[o][1]) for o in (j, k_)]; high = [V(crest[o][0], line(crest[o][1])+thick, crest[o][1]) for o in (j, k_)]
+                for under, over in ((low, middle), (middle, high)): P = np.array([under[0], under[1], over[1], over[0]]); n = unit(np.cross(P[1]-P[0], P[2]-P[0])); N = np.tile(n if n@V(out[0], 0, out[1]) > 0 else -n, (4, 1)); m.add(P, N, np.column_stack([P[:, 0]/1.15+.3, P[:, 2]*L/1.15+P[:, 1]*.6]) if abs(out[1]) > .5 else P[:, 1:]/1.15, wound(P, N, np.array([(0, 1, 2), (0, 2, 3)])))
+        def straw(base, way, e_, r_): ls.tube([base, base+way*e_*.6, base+way*e_+V(q.normal(0, .014), -e_*.10, 0)], r_, 4, (.3, .2))
+        spread = max(p[:, 0].max() for p in polys)-min(p[:, 0].min() for p in polys); x0 = min(p[:, 0].min() for p in polys)
+        for _ in range(int(spread*44)):
+            x = x0+q.random()*spread; z = C/2+eave-.06; f = q.random()
+            if shut and any(inside(p, np.array([x, z])) for p in polys): straw(V(x, line(z)+.02+f*(thick-.03), z-.05*f), d, q.uniform(.07, .17), [.0065, .0055, .0022])
+        for _ in range(int(spread*26)):
+            x = x0+q.random()*spread; z = q.uniform(-C/2+.05, C/2+eave-.2)
+            if any(inside(p, np.array([x, z])) for p in polys): base = V(x, line(z)+thick*.985, z); e_ = q.uniform(.16, .34); ls.tube([base-up*.004, base+d*e_*.5+up*.006, base+d*e_+V(q.normal(0, .02), 0, 0)+up*.001], [.004, .0055, .002], 4, (.3, .2))
+        if not wide:
+            for x in (-.8, 0.001, .8):
+                for a, b in across(polys, x, 0):
+                    b = min(b, C/2-.02)
+                    if b-a > .15: tm = merge(tm, board(q, (.07, .10, (b-a)*L-.02), (x, line((a+b)/2)-.056, (a+b)/2), 2, .008, pitch, .5)) if tm.k else board(q, (.07, .10, (b-a)*L-.02), (x, line((a+b)/2)-.056, (a+b)/2), 2, .008, pitch, .5)
+            for z in (-.95, -.5, -.05, .4, .85, 1.3):
+                for a, b in across(polys, z, 1):
+                    if b-a > .12: one_ = pole(q, (a, line(z)+.012, z), (b, line(z)+.012, z), .018, .006, 7)[0]; lt = merge(lt, one_) if lt.k else one_
+        add(slab, m, i); add(loose, ls, i)
+        if tm.k: add(timber, tm, i)
+        if lt.k: add(laths, lt, i)
+    # A roll of straw along every ridge and hip, tied down with cord.
+    if wide: w = wide*C/2; y = S/2+thick-.035; slab.tube([V(-w-.01, y, 0), V(w+.01, y, 0)], [.115, .115], 10, (.6, 1.)); [slab.disc(V(s_*(w+.01), y, 0), V(s_, 0, 0), .115, 10) for s_ in (-1, 1)]; [cords.tube([V(s_*t*.05, y+np.cos(g)*.120, np.sin(g)*.120) for g, s_ in zip(np.linspace(-1.7, 1.7, 9), np.linspace(-1, 1, 9))], [.007]*9, 4, (.3, .3)) for t in (-1, 1)]
+    if not wide:
+        for a in range(8):
+            w = np.array([np.sin(a*np.pi/4), -np.cos(a*np.pi/4)]); far = np.array([round(w[0]/.7), round(w[1]/.7)]).clip(-1, 1).astype(float); mid = far*.5; n = np.array([-far[1], far[0]])*.02
+            if lift(mask, *mid) < (lift(mask, *(mid+n))+lift(mask, *(mid-n)))/2+1e-4: continue
+            end = far*(1+(e if far.all() and all(lift(mask, *(far*s_)) <= 1e-6 for s_ in (1,)) else 0)); sink = .055 if far.all() else .035; A = V(0, lift(mask, 0, 0)*S+thick-sink, 0); B = V(end[0]*C/2, lift(mask, *end)*S+thick-sink, end[1]*C/2); slab.tube([A, B], [.115, .115], 10, (.6, 1.)); loose.tube([B-(B-A)*.02, B+unit(B-A)*.05], [.112, .08], 8, (.3, .2)); along = unit(B-A); side = unit(np.cross(along, V(0, 1, 0))); top = np.cross(side, along)
+            for f in np.arange(.18, np.linalg.norm(B-A)-.05, .42):
+                for t in (-1, 1): cords.tube([A+along*(f+s_*.05*t)+side*np.cos(g)*.120+top*np.sin(g)*.120 for g, s_ in zip(np.linspace(-.1, np.pi+.1, 7), np.linspace(-1, 1, 7))], [.007]*7, 4, (.3, .3))
+    return slab, loose, timber, laths, cords
+
+def half_roll(x0, x1, ties, r=.115, sink=.035, thick=.19):
+    """The same roll where the ridge runs between two cells: each side brings its half."""
+    m, cords = Mesh(), Mesh(); k = np.linspace(-.35, np.pi/2, 9); mid = V(0, S+thick-sink, -C/2); ring = np.column_stack([np.zeros(9), np.sin(k), np.cos(k)]); n = len(k)
+    P = np.concatenate([mid+ring*r+V(x, 0, 0) for x in (x0, x1)]); N = np.tile(ring, (2, 1)); uv = np.concatenate([np.column_stack([k/(2*np.pi)*.6, np.full(n, -x)]) for x in (x0, x1)]); m.add(P, N, uv, wound(P, N, np.array([t for i in range(n-1) for t in ((i, i+1, n+i), (i+1, n+i+1, n+i))])))
+    for x, s_ in ((x0, -1.), (x1, 1.)): P = np.vstack([mid+V(x, 0, 0), mid+V(x, -r*.35, 0), mid+ring*r+V(x, 0, 0)]); N = np.tile([s_, 0, 0], (len(P), 1)); m.add(P, N, P[:, 1:]/1.15, wound(P, N, np.array([(0, i, i+1) for i in range(1, len(P)-1)])))
+    P = mid+V(*[(x0, r, 0), (x1, r, 0), (x1, -r, 0), (x0, -r, 0)]); N = np.tile([0, 0, -1.], (4, 1)); m.add(P, N, P[:, :2]/1.15, wound(P, N, np.array([(0, 1, 2), (0, 2, 3)])))
+    for x in ties:
+        for t in (-1, 1): cords.tube([mid+V(x+s_*t*.05, np.sin(g)*(r+.005), np.cos(g)*(r+.005)) for g, s_ in zip(np.linspace(-.3, np.pi/2, 6), np.linspace(-1, 0, 6))], [.007]*6, 4, (.3, .3))
+    return m, cords
+
+def inside(poly, p):
+    s = [(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]) for a, b in zip(poly, np.roll(poly, -1, 0))]; return min(s) >= -1e-9 or max(s) <= 1e-9
 
 def flags(q, n=4, y=0., thick=.10):
     """Flat stones laid close together."""
@@ -150,7 +269,15 @@ def build():
     r = q(14); pitch = rot([1, 0, 0], np.arctan2(S, C)); under = lambda z, dy: (C/2-z)*S/C-dy; rafters = merge(*[board(r, (.07, .10, L-.02), (x, S/2-.056, 0), 2, .008, pitch, .5) for x in (-.8, 0, .8)]); lath = [pole(r, (-C/2, under(z, -.012), z), (C/2, under(z, -.012), z), .018, .006, 7) for z in (-.95, -.5, -.05, .4, .85, 1.3)]
     P("roof", ("thatch", thatch(r, -C/2, C/2)), ("straw", fringe(r, -C/2, C/2)), ("beam", rafters), ("pole", merge(*[l[0] for l in lath])))
     r = q(15); P("roof_side", ("thatch", thatch(r, -.11, .11)), ("straw", fringe(r, -.11, .11)))
-    r = q(16); a = np.linspace(-.35, np.pi/2, 9); roll = [(-C/2+np.cos(k)*.17, S+.16+np.sin(k)*.115) for k in a]+[(-C/2, S+.10)]; cap = prism(roll, -C/2, C/2, lambda p, i: np.column_stack([p[:, 0]/1.15+.1, (p[:, 2]+p[:, 1])/1.15])); ties = merge(*[rope([(x+s*.05, S+.16+np.sin(k)*.122, -C/2+np.cos(k)*.178) for k, s in zip(np.linspace(-.3, np.pi/2, 7), np.linspace(-1, 1, 7)*t)], .006) for x in (-.9, -.3, .3, .9) for t in (-1, 1)]); P("roof_ridge", ("thatch", cap), ("cord", ties))
+    P("roof_ridge", *zip(("thatch", "cord"), half_roll(-C/2, C/2, (-.9, -.3, .3, .9)))); P("roof_ridge_end", *zip(("thatch", "cord"), half_roll(-.12, .12, (0.,))))
+    r = q(47); slab, loose, _, _, cords = roof(r, 5, wide=.11/1.2); P("roof_side_ridge", ("thatch", slab), ("straw", loose), ("cord", cords))
+    for mask in roof_masks():
+        if mask != SLOPE: P("roof_%d" % mask, *[x for x in zip(("thatch", "straw", "beam", "pole", "cord"), roof(q(100+mask), mask)) if x[1].k])
+    # The gable under a ridge in the middle of a cell rises from both sides.
+    r = q(48); low = S/2; half = np.arctan2(low, C/2); L2 = np.hypot(low, C/2); P("gable_peak", ("plank", cladding(r, low, top=lambda y: -C/2+min(y/low, .99)*C/2, end=lambda y: C/2-min(y/low, .99)*C/2)), ("beam", merge(*[board(r, (L2-.03, .09, .09), (s_*C/4, low/2-.055, -.03), 0, .01, rot([0, 0, 1], -s_*half), .5) for s_ in (-1, 1)], beam(r, (C-.12, .09, .09), (0, .045, -.035), 0), beam(r, (.08, low*.8, .08), (0, low*.42, -.035), 1))))
+    tri = Mesh(); h = T/2
+    for s_ in (-1, 1): p = V(*[(-C/2, 0, s_*h), (C/2, 0, s_*h), (0, low, s_*h)]); n = np.tile([0, 0, float(s_)], (3, 1)); tri.add(p, n, np.column_stack([p[:, 0], -p[:, 1]])/STONE, wound(p, n, np.array([(0, 1, 2)]))); p = V(*[(s_*C/2, 0, -h), (s_*C/2, 0, h), (0, low, h), (0, low, -h)]); n = np.tile(unit(V(s_*low, C/2, 0)), (4, 1)); tri.add(p, n, p[:, [0, 2]]/STONE, wound(p, n, np.array([(0, 1, 2), (0, 2, 3)])))
+    P("stone_gable_peak", ("stone", tri))
     # ---- stairs and fence
     r = q(17); steps = merge(*[board(r, (2.28, .05, .38), (0, (i+1)*.2-.025, C/2-.2-i*.4), 0, .008) for i in range(6)]); cheek = merge(*[board(r, (.07, .30, L), (x, S/2-.14, 0), 2, .01, pitch, .5) for x in (-1.11, 1.11)], *[beam(r, (.07, S+.55, .10), (x, S/2-.29, -C/2+.06), 1) for x in (-1.11, 1.11)], *[beam(r, (2.16, .16, .035), (0, i*.2+.075, C/2-.37-i*.4), 0) for i in range(6)]); P("stairs", ("plank", steps), ("beam", cheek))
     r = q(18); rails = [pole(r, (-C/2-.05, y+r.normal(0, .015), .045*s), (C/2+.05, y+r.normal(0, .02), .045*s), .042, .02) for y, s in ((.30, 1), (.66, -1), (1.02, 1))]; tie = merge(*[moved(wrap((0, 0, 0), .062, .05, 4, (0, 1, 0), .006), at=(x, y, 0)) for x in (-1.12, 1.12) for y in (.32, .67, 1.01)]); P("fence", ("bark", merge(*[l[0] for l in rails])), ("end", merge(*[l[1] for l in rails])), ("cord", tie))

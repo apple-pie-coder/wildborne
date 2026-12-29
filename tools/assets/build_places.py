@@ -34,6 +34,10 @@ def stone(b, name, field, low, high, mat, step=.07):
 def box(size, at=(0, 0, 0), turn=None):
     m = block(size); return moved(m, turn if turn is not None else np.eye(3), at)
 
+def rod(a, c, wide, more=0.):
+    """A box from one point to another, for whatever is long and stands or lies at a slant."""
+    a, c = np.array(a, float), np.array(c, float); L = np.linalg.norm(c-a); d = (c-a)/L; side = unit(np.cross(d, V(0, 0, 1) if abs(d[2]) < .9 else V(1, 0, 0))); return (wide, L+more, wide), (a+c)/2, np.stack([side, d, np.cross(side, d)], 1)
+
 def solid(b, name, boxes, mat): m = merge(*[box(*x) for x in boxes]); b.mesh(name+"_solid", [prim(b, m, mat)])
 
 def ruin_wall(r, length, high, thick=.46, holes=(), low=-1.1):
@@ -123,7 +127,7 @@ def build():
     # ---- a camp: a tent of sailcloth, a cold fire, a log to sit on, a sea chest
     r = q(1); body, ends = poles(r, [((-1.25, -.3, -.95), (-1.05, 1.72, .06), .034), ((-1.25, -.3, .95), (-1.05, 1.72, -.06), .034), ((1.25, -.3, -.95), (1.08, 1.60, .05), .034), ((1.30, -.3, .80), (1.08, 1.60, -.05), .032), ((-1.35, 1.62, 0), (1.35, 1.50, 0), .032)])
     cloth = merge(sheet([(-1.22, 1.68, 0), (1.22, 1.56, 0), (1.30, .02, -1.12), (-1.30, .02, -1.12)], .13, 5), sheet([(-1.22, 1.68, 0), (1.22, 1.56, 0), (1.02, .30, 1.02), (-1.20, .03, 1.10)], .20, 6, 26, 9, hole=.75)); ties = merge(*[wrap((x, y, 0), .045, .07, 5, (1, 0, 0), .006) for x, y in ((-1.06, 1.63), (1.08, 1.53))])
-    b.mesh("tent", [prim(b, body, M["pole"]), prim(b, ends, M["end"]), prim(b, cloth, M["canvas"]), prim(b, ties, M["cord"])]); solid(b, "tent", [((2.6, .05, 2.0), (0, .80, -.56), rot([1, 0, 0], -.95)), ((.10, 1.7, .10), (-1.1, .85, .42), rot([1, 0, 0], -.45)), ((.10, 1.6, .10), (1.15, .8, .40), rot([1, 0, 0], -.42))], M["pole"])
+    b.mesh("tent", [prim(b, body, M["pole"]), prim(b, ends, M["end"]), prim(b, cloth, M["canvas"]), prim(b, ties, M["cord"])]); solid(b, "tent", [((2.6, .05, 2.0), (0, .80, -.56), rot([1, 0, 0], -.95)), ((2.5, .05, 1.9), (0, .82, .54), rot([1, 0, 0], .95)), ((.10, 1.7, .10), (-1.1, .85, .42), rot([1, 0, 0], -.45)), ((.10, 1.6, .10), (1.15, .8, .40), rot([1, 0, 0], -.42))], M["pole"])
     r = q(2); ring = Mesh()
     from build_nature import lump
     for i in range(11): a = i/11*2*np.pi+r.normal(0, .06); p, n, u, t = lump(r, (.15*r.uniform(.8, 1.2), .10*r.uniform(.8, 1.2), .12), 12, .3, 12); w = rot([0, 1, 0], a); ring.add(p@w.T+V(np.cos(a)*.52, .045, np.sin(a)*.52)*V(1+r.normal(0, .05), 1, 1), n@w.T, u*.5, t)
@@ -159,7 +163,7 @@ def build():
 
     # ---- a watchtower: stairs run up along the inside of its four sides
     r = q(21); H, F, LAND, WIDE = 2.4, 2.1, 1.9, .86; parts, rails, boxes = [], [], []; top = F*4
-    posts, pe = poles(r, [((x*(H+.35), -.8, z*(H+.35)), (x*H, top+(2.35 if (x, z) != (1, -1) else 1.2), z*H), .115) for x in (-1, 1) for z in (-1, 1)]); boxes += [((.2, top+2, .2), (x*(H+.12), top/2, z*(H+.12))) for x in (-1, 1) for z in (-1, 1)]
+    posts, pe = poles(r, [((x*(H+.35), -.8, z*(H+.35)), (x*H, top+(2.35 if (x, z) != (1, -1) else 1.2), z*H), .115) for x in (-1, 1) for z in (-1, 1)]); boxes += [rod((x*(H+.35), -.8, z*(H+.35)), (x*H, top+(2.35 if (x, z) != (1, -1) else 1.2), z*H), .22) for x in (-1, 1) for z in (-1, 1)]
     for i in range(4):
         w = rot([0, 1, 0], i*np.pi/2); y0 = i*F; run = 2*LAND-WIDE; at = lambda x, y, z: w@V(x, y, z)
         # From the corner on the left to the corner on the right of this side, at +Z.
@@ -194,8 +198,9 @@ def build():
     for i in range(17):
         s = .035+i*.0575
         for side in (-1, 1):
-            reach = 1. if side < 0 else r.uniform(.45, .8); reach = (.62 if i in (5, 11) else .84 if i in (4, 12, 13) else 1.) if side < 0 else reach; path = rib(s, side, reach); hull.append(bent(r, path, .15, .19)); p = path@tilt.T; boxes += [((.22, np.linalg.norm(b_-a_)+.05, .24), (a_+b_)/2, np.stack([V(1, 0, 0), unit(b_-a_), np.cross(V(1, 0, 0), unit(b_-a_))], 1)) for a_, b_ in zip(p[0:-2:3], p[3::3])]
+            reach = 1. if side < 0 else r.uniform(.45, .8); reach = (.62 if i in (5, 11) else .84 if i in (4, 12, 13) else 1.) if side < 0 else reach; path = rib(s, side, reach); hull.append(bent(r, path, .15, .19)); p = path@tilt.T; boxes += [((.22, np.linalg.norm(b_-a_)+.05, .24), (a_+b_)/2, np.stack([V(1, 0, 0), unit(b_-a_), np.cross(V(1, 0, 0), unit(b_-a_))], 1)) for a_, b_ in zip(p[[0, 3, 6]], p[[3, 6, 8]])]
     keel = bent(r, [(-6.9, 1.9, 0), (-6.6, .8, 0), (-6.0, .12, 0), (-3, 0, 0), (3, 0, 0), (6.2, .05, 0)], .24, .34, 14); hull += [keel, bent(r, [(6.0, .05, 0), (6.5, .5, 0), (6.95, 1.7, 0), (7.15, 3.3, 0)], .24, .32, 8), bent(r, [(-6.5, .6, 0), (-6.9, 2.0, 0), (-7.0, 2.9, 0)], .22, .28, 5)]
+    boxes += [rod(tilt@V(*a), tilt@V(*c), .30, .1) for a, c in (((-6.0, .12, 0), (-6.6, .8, 0)), ((-6.6, .8, 0), (-6.95, 2.9, 0)), ((6.0, .05, 0), (6.5, .5, 0)), ((6.5, .5, 0), (6.95, 1.7, 0)), ((6.95, 1.7, 0), (7.15, 3.3, 0)))]
     for side, rows, gaps in ((-1, 9, 0), (1, 5, .1)):
         for j in range(rows):
             a = .06+j*.104; pts = []
@@ -203,9 +208,9 @@ def build():
             pts = np.array(pts)+V(0, -.02, side*.11); start = 0
             while start < 14:
                 n = r.integers(3, 7); end = min(start+n, 14)
-                if r.random() > gaps+(.0, .0, .0, .0, .04, .12, .3, .45, .5)[j]: seg = pts[start:end+1]; m = Mesh(); row = plank_rows()[r.integers(19)]; u0 = r.random(); up = V(0, .5, side*.42) if j > 3 else V(0, .22, side*.75); up = unit(up)*.41; out = np.cross(V(1, 0, 0), up); out = unit(out)*side*np.sign(out[2]*side*side)*.028; L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(seg, axis=0), axis=1))]); [planks.append(face) for face in (strip(seg, up, out, row, u0+L_/2.1), strip(seg, up, -out, row, u0+L_/2.1, True))]
+                if r.random() > gaps+(.0, .0, .0, .0, .04, .12, .3, .45, .5)[j]: seg = pts[start:end+1]; m = Mesh(); row = plank_rows()[r.integers(19)]; u0 = r.random(); up = V(0, .5, side*.42) if j > 3 else V(0, .22, side*.75); up = unit(up)*.41; out = np.cross(V(1, 0, 0), up); out = unit(out)*side*np.sign(out[2]*side*side)*.028; L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(seg, axis=0), axis=1))]); boxes += [((np.linalg.norm(c-a)+.04, .42, .07), tilt@((a+c)/2+up/2), tilt@np.stack([unit(c-a), unit(up-unit(c-a)*(up@unit(c-a))), unit(np.cross(c-a, up))], 1)) for a, c in zip(seg[:-1], seg[1:])]; [planks.append(face) for face in (strip(seg, up, out, row, u0+L_/2.1), strip(seg, up, -out, row, u0+L_/2.1, True))]
                 start = end+(1 if r.random() < .3 else 0)
-    boxes += [((13., .5, .4), (0, .1, 0)), ((9.5, 1.7, .14), tilt@V(-.6, 1.05, -1.95), tilt@rot([1, 0, 0], -.22))]
+    boxes += [((13., .5, .4), (0, .1, 0))]
     deck = [board(r, (1.1+.5*r.random(), .04, .2), (x, .42+r.normal(0, .05), r.normal(0, .5)), 0, turn=rot([0, 1, 0], r.normal(0, .8))) for x in (-3.8, -2., .6, 2.2, 4.1)]
     spar, se = poles(r, [((1.0, .3, .4), (7.4, .55, 4.6), .15), ((-1.2, .1, 3.2), (1.6, .2, 4.9), .06)]); boxes.append(((7.7, .3, .3), (4.2, .42, 2.5), rot([0, 1, 0], -np.arctan2(4.2, 6.4))))
     b.mesh("wreck", [prim(b, moved(merge(*hull), tilt), M["dark"]), prim(b, moved(merge(*planks), tilt), M["grey"]), prim(b, merge(*deck), M["grey"]), prim(b, spar, M["pole"]), prim(b, se, M["end"]), prim(b, merge(wrap((2.2, .35, 1.2), .165, .3, 9, unit(V(6.4, .25, 4.2)), .012), rope([(2.2, .2, 1.4), (2.6, .05, 2.2), (2.2, .04, 2.9), (3., .04, 3.4)], .014)), M["cord"])]); solid(b, "wreck", boxes, M["dark"])
@@ -220,7 +225,7 @@ def build():
     p, n, u, t, c = thatch(q(42), -1.75, 1.75, .30, .24).out(); slab = Mesh().add(p*[1, .30, 1.12]+[0, 1.62, .05], unit(n*[1, 1/.30, 1/1.12]), u, t); straw = b.material("straw", reed_picture(q(43)), rough=.95); fringe = Mesh(); r = q(44)
     for i in range(230): side = r.integers(2); x = r.uniform(-1.72, 1.72); z, y = ((1.70, 1.60) if side else (-1.32, 2.02)); y += r.uniform(-.02, .05); d = V(r.normal(0, .06), -r.uniform(.05, .18), (1 if side else -1)*r.uniform(.02, .12)); fringe.tube([(x, y, z-(.1 if side else -.1)), V(x, y, z)+d*.4, V(x, y, z)+d], [.006, .005, .002], 4, (.4, .3))
     b.mesh("hide", [prim(b, walls_, M["pole"]), prim(b, we, M["end"]), prim(b, slab, M["thatch"]), prim(b, fringe, straw)]); timber("bench", [board(r, (1.4, .05, .28), (0, .44, 0), 0, face=1), board(r, (.07, .44, .24), (-.5, .20, 0), 1), board(r, (.07, .44, .24), (.5, .20, 0), 1)], "grey")
-    solid(b, "hide", [((2.6, 1.05, .10), (0, .5, 1.0)), ((.55, 1.9, .10), (-1.12, .8, 1.0)), ((.55, 1.9, .10), (1.12, .8, 1.0)), ((.10, 1.9, 1.9), (-1.3, .8, .05)), ((.10, 1.9, 1.9), (1.3, .8, .05)), ((3.2, .16, 2.7), (0, 1.76, 0))], M["dark"])
+    solid(b, "hide", [((2.6, 1.05, .10), (0, .5, 1.0)), ((.55, 1.9, .10), (-1.12, .8, 1.0)), ((.55, 1.9, .10), (1.12, .8, 1.0)), ((.10, 1.9, 1.9), (-1.3, .8, .05)), ((.10, 1.9, 1.9), (1.3, .8, .05)), ((3.5, .10, 3.06), (0, 1.81, .22), rot([1, 0, 0], .133))], M["dark"])
 
     # ---- the frames of a mine, and a kiln that fell in
     r = q(51); frame = [board(r, (.17, 2.2, .16), (s*.98, 1.02, 0), 1, .014, rot([0, 0, 1], s*.05)) for s in (-1, 1)]+[board(r, (2.25, .18, .18), (0, 2.14, 0), 0, .014)]; timber("mine_frame", frame); solid(b, "mine_frame", [((.2, 2.2, .2), (s*.98, 1.05, 0)) for s in (-1, 1)], M["dark"])

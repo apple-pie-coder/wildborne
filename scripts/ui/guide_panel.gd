@@ -129,10 +129,10 @@ func _make_step(step: Dictionary, is_next: bool) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	for key in ControlsPanel.caps(step["pad"] if _uses_gamepad else step["keys"], _uses_gamepad):
-		var cap := WildTheme.key_cap(key, 15)
+		var cap: Control = WildTheme.label(key, 15, WildTheme.MUTED) if key in ControlsPanel.QUIET else WildTheme.key_cap(key, 15)
 		cap.modulate.a = 0.5 if is_done else 1.0
 		top.add_child(cap)
-	var more := WildTheme.label(step["how"], 18, Color(WildTheme.MUTED, 0.6) if is_done else WildTheme.MUTED)
+	var more := WildTheme.label(InputActions.fill(step["how"], _uses_gamepad), 18, Color(WildTheme.MUTED, 0.6) if is_done else WildTheme.MUTED)
 	more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	more.custom_minimum_size.x = STEPS - 90.0
 	words.add_child(more)

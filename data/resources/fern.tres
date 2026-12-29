@@ -48,6 +48,7 @@ near = SubResource("r4")
 
 [resource]
 script = ExtResource("1")
+animation = &"pick"
 id = &"fern"
 display_name = "Fern"
 variants = Array[ExtResource("4")]([SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8")])

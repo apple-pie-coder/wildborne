@@ -20,6 +20,81 @@ script = ExtResource("3")
 scene = ExtResource("2")
 mesh_name = "roof_ridge"
 
+[sub_resource type="Resource" id="k3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_3"
+
+[sub_resource type="Resource" id="k5"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_5"
+
+[sub_resource type="Resource" id="k7"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_7"
+
+[sub_resource type="Resource" id="k15"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_15"
+
+[sub_resource type="Resource" id="k16"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_16"
+
+[sub_resource type="Resource" id="k20"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_20"
+
+[sub_resource type="Resource" id="k24"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_24"
+
+[sub_resource type="Resource" id="k28"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_28"
+
+[sub_resource type="Resource" id="k48"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_48"
+
+[sub_resource type="Resource" id="k56"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_56"
+
+[sub_resource type="Resource" id="k80"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_80"
+
+[sub_resource type="Resource" id="k112"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_112"
+
+[sub_resource type="Resource" id="k240"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_240"
+
+[sub_resource type="Resource" id="p"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_side_ridge"
+
+[sub_resource type="Resource" id="te"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "roof_ridge_end"
+
 [resource]
 script = ExtResource("1")
 id = &"roof"
@@ -38,3 +113,6 @@ slope_thickness = 0.2
 visual = SubResource("v")
 side_trim = SubResource("s")
 top_trim = SubResource("t")
+top_end = SubResource("te")
+peak_trim = SubResource("p")
+looks = Dictionary[int, ExtResource("3")]({3: SubResource("k3"), 5: SubResource("k5"), 7: SubResource("k7"), 15: SubResource("k15"), 16: SubResource("k16"), 20: SubResource("k20"), 24: SubResource("k24"), 28: SubResource("k28"), 48: SubResource("k48"), 56: SubResource("k56"), 80: SubResource("k80"), 112: SubResource("k112"), 240: SubResource("k240")})

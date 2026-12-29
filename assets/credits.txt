@@ -8,7 +8,7 @@ Plants, rocks, wood, ground and stone surfaces: Poly Haven, CC0.
 
 The survivor: MakeHuman base body, skin and clothes, CC0.
 
-Walking, running and sprinting: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne.
+Walking, running, sprinting, jumping, swimming, lying down and the work of the hands: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Adapted.
 
 Standing and crouched walking: 100STYLE dataset, Ian Mason, Sebastian Starke, Taku Komura, CC BY 4.0, adapted.
 
@@ -18,4 +18,4 @@ Boar: Teh_Bucket, OpenGameArt, CC0.
 
 Wolf and fox: Micket, OpenGameArt, CC0, adapted.
 
-Everything else, every sound included, was made for this game.
+Everything else, all music and every sound included, was made for this game.

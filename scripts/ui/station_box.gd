@@ -40,10 +40,11 @@ func setup(player: Player, stations: StationField) -> void:
 		button.icon = item.icon
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 40)
-		button.add_theme_font_size_override("font_size", 19)
+		WildTheme.resize_text(button, 19)
 		button.custom_minimum_size = Vector2(96, 56)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.tooltip_text = "Add %s: burns for %s" % [item.display_name.to_lower(), _hours(item.fuel_minutes)]
+		button.accessibility_name = button.tooltip_text
 		row.add_child(button)
 		_feed.append(button)
 	_flame = WildTheme.button("", _toggle_flame)
@@ -69,7 +70,6 @@ func show_station(shown: Station) -> void:
 	station.state.changed.connect(refresh)
 	for part in _fire_parts:
 		part.visible = station.state.definition.burns
-	_apart.text = "Take the fire apart" if station.state.definition.burns else "Pack up"
 	for slot in _ready_slots:
 		slot.queue_free()
 	_ready_slots.clear()
@@ -96,7 +96,9 @@ func refresh() -> void:
 	for slot in _ready_slots:
 		slot.show_stack(state.output.stack_at(slot.index))
 	_collect.disabled = state.output.is_empty()
-	_apart.visible = state.is_empty()
+	var way := station.state.definition.way_apart()
+	_apart.disabled = not state.is_empty()
+	_apart.text = way if state.is_empty() else "%s: %s" % [way, state.kept_by().to_lower()]
 
 
 func _process(_delta: float) -> void:
@@ -112,7 +114,7 @@ func _process(_delta: float) -> void:
 		_status.text = ("Burns for %s" if state.is_lit else "Not lit · wood for %s") % _hours(state.fuel_minutes)
 	if state.is_lit and _stations.rain_on(station) > 0.05:
 		_status.text += " · rain is putting it out" if state.dampness > 0.5 else " · it rains into the fire"
-	_status.add_theme_color_override("font_color", WildTheme.WATER if state.is_too_damp() else (WildTheme.EMBER if state.is_lit else WildTheme.MUTED))
+	_status.add_theme_color_override("font_color", WildTheme.shown(WildTheme.WATER if state.is_too_damp() else (WildTheme.EMBER if state.is_lit else WildTheme.MUTED)))
 
 
 func _add_fuel(id: StringName) -> void:

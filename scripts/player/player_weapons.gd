@@ -132,7 +132,7 @@ func strike(item: ItemDefinition, slot: int) -> bool:
 	var at := animal.global_position + Vector3.UP * animal.kind.height_m * 0.65
 	var has_killed := animal.hurt(item.damage, _player.global_position, true)
 	struck.emit(animal, at, has_killed)
-	if _player.inventory.wear(slot, 1):
+	if _player.inventory.wear_tool(slot, 1):
 		_player.actions.tool_broke.emit(item)
 		notified.emit("Your %s broke" % item.display_name.to_lower())
 	return true
@@ -184,6 +184,9 @@ func _aim(delta: float, held: bool, item: ItemDefinition, is_bow: bool) -> void:
 		cancel()
 	elif is_bow:
 		_shoot(item)
+	elif Settings.read(&"switch_work") and animal_ahead(item.reach_m) != null:
+		# Without holding there is no short press, so whatever stands close gets the tip.
+		_thrust()
 	else:
 		step = Step.THROWING
 		_progress = 0.0
@@ -199,7 +202,7 @@ func _shoot(item: ItemDefinition) -> void:
 		var from := _player.animator.missile_point()
 		missiles.launch(arrow, -1, from, _velocity(from, item.throw_speed * lerpf(0.4, 1.0, pull)), item.throw_damage * lerpf(0.35, 1.0, pull))
 		shot.emit(item)
-		if _player.inventory.wear(_slot, 1):
+		if _player.inventory.wear_tool(_slot, 1):
 			_player.actions.tool_broke.emit(item)
 			notified.emit("Your %s broke" % item.display_name.to_lower())
 	cancel()

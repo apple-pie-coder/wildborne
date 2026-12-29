@@ -15,7 +15,10 @@ URL = "https://zenodo.org/api/records/8127870/files/100STYLE.zip/content"
 SIZE = 1468515354
 WANTED = ("Neutral/Neutral_ID.bvh", "Crouched/Crouched_FW.bvh")
 CMU = "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/"
-CMU_WANTED = ("READMEFIRST.txt", "data/008/08_03.bvh", "data/009/09_09.bvh", "data/127/127_06.bvh")
+CMU_WANTED = ("READMEFIRST.txt", "data/008/08_03.bvh", "data/009/09_09.bvh", "data/127/127_06.bvh",
+    # Work and rest: chopping, picking up, drinking, eating, hammering, swimming, jumping, lying down.
+    "data/079/79_01.bvh", "data/080/80_71.bvh", "data/111/111_18.bvh", "data/080/80_08.bvh", "data/079/79_15.bvh", "data/062/62_07.bvh",
+    "data/126/126_03.bvh", "data/016/16_01.bvh", "data/127/127_25.bvh", "data/113/113_08.bvh")
 
 class Remote(io.RawIOBase):
     """A file on a server, read piece by piece."""

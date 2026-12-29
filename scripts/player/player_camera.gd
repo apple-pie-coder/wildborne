@@ -15,6 +15,8 @@ var pitch: float = -0.14
 var sensitivity: float = 1.0
 var invert_y: bool = false
 var base_fov: float = 65.0
+## The view neither widens nor closes in, against motion sickness.
+var is_calm: bool = false
 
 var _player: Player
 ## 0 follows, 1 looks over the shoulder along an arrow.
@@ -60,7 +62,7 @@ func _follow(delta: float) -> void:
 	var free := _clear_distance(pivot, side)
 	if free < 1.0:
 		side = pivot.lerp(side, free)
-	var far := lerpf(distance, 1.9, _aim)
+	var far := lerpf(distance, 2.6 if is_calm else 1.9, _aim)
 	var wanted := far * _clear_distance(side, side + turn.z * far)
 	# Pull in at once, ease back out.
 	_reach = minf(wanted, _reach) if wanted < _reach else lerpf(_reach, wanted, 1.0 - exp(-5.0 * delta))
@@ -68,7 +70,7 @@ func _follow(delta: float) -> void:
 	at.y = maxf(at.y, maxf(_player.world.ground_under(at) + 0.25, _player.world.water_level_around(at) + 0.18))
 	camera.global_transform = Transform3D(turn, at)
 	var rushing := _player.exertion == SurvivalState.Exertion.SPRINTING
-	camera.fov = lerpf(camera.fov, base_fov + (6.0 if rushing else 0.0) - 14.0 * _aim, 1.0 - exp(-6.0 * delta))
+	camera.fov = lerpf(camera.fov, base_fov + (0.0 if is_calm else (6.0 if rushing else 0.0) - 14.0 * _aim), 1.0 - exp(-6.0 * delta))
 	_player.animator.visible = _reach > 0.75
 
 

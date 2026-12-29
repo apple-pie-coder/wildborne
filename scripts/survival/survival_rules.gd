@@ -8,10 +8,10 @@ extends Resource
 
 @export_group("Needs")
 @export var hunger_loss_per_hour: float = 2.4
-@export var thirst_loss_per_hour: float = 3.6
+@export var thirst_loss_per_hour: float = 3.3
 ## How much harder the body burns through food and water while working.
 @export var walking_need_factor: float = 1.15
-@export var running_need_factor: float = 1.6
+@export var running_need_factor: float = 1.4
 @export var sprinting_need_factor: float = 2.4
 ## A day awake uses up all rest.
 @export var rest_loss_per_hour: float = 4.2
@@ -57,6 +57,13 @@ extends Resource
 @export var bite_factor: float = 1.0
 ## Days from the start on which hunters leave the player alone.
 @export var quiet_days: int = 1
+## They never come for the player.
+@export var are_hunters_peaceful: bool = false
+
+@export_group("Things")
+## How fast food goes bad and tools wear out.
+@export var spoiling_factor: float = 1.0
+@export var wear_factor: float = 1.0
 
 @export_group("Stamina, per real second")
 @export var sprint_cost: float = 9.0

@@ -2,7 +2,7 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL, DIFFICULTY }
 
 ## Open while the world goes on. Opening another one of them closes the first.
 const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL]
@@ -31,6 +31,7 @@ var _station: Station
 var _pause := PanelContainer.new()
 var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
+var _difficulty := DifficultyPanel.new()
 var _controls := ControlsPanel.new()
 var _guide := GuidePanel.new()
 var _journal := JournalPanel.new()
@@ -80,12 +81,17 @@ func _ready() -> void:
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal]:
+	for panel: Control in [_pause, _settings, _difficulty, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
 	_settings.closed.connect(func() -> void: open(Screen.PAUSE))
+	_difficulty.closed.connect(func() -> void: open(Screen.PAUSE))
+	_difficulty.changed.connect(func() -> void: game.change_rules(_difficulty.rules_id, _difficulty.tuning))
 	_controls.closed.connect(func() -> void: open(_before_controls))
+	_controls.change_wanted.connect(func() -> void:
+		open(Screen.SETTINGS)
+		_settings.show_page(SettingsPanel.Page.KEYS))
 	_guide.closed.connect(func() -> void: open(_before_controls))
 	_slots.closed.connect(func() -> void: open(Screen.PAUSE))
 	_slots.picked.connect(_save_to)
@@ -115,6 +121,7 @@ func open(wanted: Screen) -> void:
 	_pause.visible = screen == Screen.PAUSE
 	_dead.visible = screen == Screen.DEAD
 	_settings.visible = false
+	_difficulty.visible = false
 	_controls.visible = false
 	_guide.visible = false
 	_inventory.visible = false
@@ -141,7 +148,7 @@ func open(wanted: Screen) -> void:
 		Screen.CRAFTING:
 			_crafting.open(_station, _wanted_recipe())
 		Screen.BUILDING:
-			_building.open()
+			_building.open(_hud.uses_gamepad())
 		Screen.STORAGE:
 			_storage.open(_station)
 		Screen.RESTING:
@@ -162,6 +169,8 @@ func open(wanted: Screen) -> void:
 			_resume.grab_focus.call_deferred()
 		Screen.SETTINGS:
 			_settings.open()
+		Screen.DIFFICULTY:
+			_difficulty.open(Session.rules_id, Session.tuning)
 		Screen.CONTROLS:
 			_controls.open(_hud.uses_gamepad())
 		Screen.GUIDE:
@@ -341,7 +350,7 @@ func _go_back() -> void:
 		Screen.CONTROLS, Screen.GUIDE:
 			Sounds.play_flat(&"ui_back")
 			open(_before_controls)
-		Screen.SETTINGS, Screen.SLOTS:
+		Screen.SETTINGS, Screen.SLOTS, Screen.DIFFICULTY:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.PAUSE)
 
@@ -453,6 +462,7 @@ func _build_pause() -> void:
 	column.add_child(WildTheme.button("Guide", open_guide))
 	column.add_child(WildTheme.button("Controls", open_controls))
 	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))
+	column.add_child(WildTheme.button("Difficulty", func() -> void: open(Screen.DIFFICULTY)))
 	column.add_child(WildTheme.button("Save and return to menu", _save_and_leave))
 
 

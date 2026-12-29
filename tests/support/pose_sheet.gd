@@ -1,6 +1,7 @@
 extends Node3D
 ## Development aid: renders animation poses side by side and saves a picture.
 ## tools/wb shot res://tests/support/pose_sheet.tscn -- OUT.png YAW clip@t clip@t / clip@t ...
+## An entry like %stone_axe puts that tool into the hand of everything after it.
 
 
 func _ready() -> void:
@@ -10,9 +11,13 @@ func _ready() -> void:
 	var row := 0
 	var widest := 0
 	var shown: PackedStringArray = ["Survivor"]
+	var tool: ItemDefinition
 	for entry in arguments.slice(2):
 		if entry.begins_with("+"):
 			shown.append(entry.trim_prefix("+"))
+			continue
+		if entry.begins_with("%"):
+			tool = Session.catalogue.find(StringName(entry.trim_prefix("%")))
 			continue
 		if entry == "/":
 			row += 1
@@ -29,6 +34,8 @@ func _ready() -> void:
 		player.play(parts[0])
 		player.seek(float(parts[1]) * player.current_animation_length, true)
 		player.pause()
+		if tool != null:
+			_give(model.find_child("Skeleton3D") as Skeleton3D, tool, parts[0])
 		var floor_line := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(1.4, 0.02, 1.4)
@@ -49,3 +56,14 @@ func _ready() -> void:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(arguments[0])
 	get_tree().quit()
+
+
+func _give(skeleton: Skeleton3D, tool: ItemDefinition, clip: StringName) -> void:
+	var hand := BoneAttachment3D.new()
+	skeleton.add_child(hand)
+	hand.bone_name = "RightHand"
+	var held := MeshInstance3D.new()
+	held.mesh = tool.visual.get_mesh()
+	var grip := Basis(PlayerAnimator.GRIP_HANDLE.cross(PlayerAnimator.GRIP_BLADE), PlayerAnimator.GRIP_HANDLE, PlayerAnimator.GRIP_BLADE)
+	held.transform = Transform3D(grip, PlayerAnimator.GRIP_POINT - grip * PlayerAnimator.hold_point(clip))
+	hand.add_child(held)

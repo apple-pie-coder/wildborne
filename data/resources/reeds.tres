@@ -45,6 +45,7 @@ chance = 0.3
 
 [resource]
 script = ExtResource("1")
+animation = &"pick"
 id = &"reeds"
 display_name = "Reeds"
 variants = Array[ExtResource("4")]([SubResource("r2"), SubResource("r2b")])

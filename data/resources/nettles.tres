@@ -36,6 +36,7 @@ seasons = PackedFloat32Array(1, 1, 0.8, 0)
 
 [resource]
 script = ExtResource("1")
+animation = &"pick"
 id = &"nettles"
 display_name = "Nettles"
 variants = Array[ExtResource("4")]([SubResource("r2")])

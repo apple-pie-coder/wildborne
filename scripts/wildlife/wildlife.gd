@@ -20,6 +20,9 @@ const LEAVES_BEYOND := 28.0
 ## In-game minutes until nothing is left of the dead.
 const GONE_AFTER := 36.0 * 60.0
 const FIRE_KEEPS_AWAY := 9.0
+const PERSON_RADIUS := 0.28
+## Share of its height that still lies in the way of the living.
+const FALLEN_HEIGHT := 0.45
 
 var world: GameWorld
 var buildings: BuildingField
@@ -60,7 +63,10 @@ func setup(p_world: GameWorld, p_buildings: BuildingField, p_stations: StationFi
 	buildings = p_buildings
 	stations = p_stations
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	footing = Footing.new(world, buildings)
+	footing = Footing.new(world, buildings, stations)
+	# What stands beside an animal is looked up now and then only, and has just changed.
+	buildings.built.connect(func(_placed: PlacedPart, at: Vector3) -> void: _look_again(at))
+	stations.child_entered_tree.connect(func(_station: Node) -> void: _look_again.call_deferred(presence.at))
 	trails = TrailField.new()
 	add_child(trails)
 	trails.setup(world)
@@ -93,6 +99,7 @@ func advance(delta: float) -> void:
 		_send_away()
 		_bring_near()
 		_is_fresh = false
+	footing.person = Vector3.ZERO if presence.is_dead or presence.is_travelling else Vector3(presence.at.x, presence.at.z, PERSON_RADIUS)
 	for herd in herds:
 		_guide(herd, delta)
 	for list: Array[Animal] in [animals.duplicate(), carcasses]:
@@ -105,6 +112,34 @@ func advance(delta: float) -> void:
 	if attention != _attention:
 		_attention = attention
 		trails.set_attention(attention)
+
+
+func _look_again(at: Vector3) -> void:
+	for animal in animals:
+		if animal.global_position.distance_to(at) < Footing.KEPT_WITHIN * 2.0:
+			look_around(animal)
+
+
+## How far somebody standing at `at` has to go to be out of every animal, living or dead.
+func way_out(at: Vector3) -> Vector3:
+	var out := Vector2.ZERO
+	for list: Array[Animal] in [animals, carcasses]:
+		for animal: Animal in list:
+			var kind := animal.kind
+			var there := animal.global_position
+			var high := kind.height_m * (FALLEN_HEIGHT if animal.is_dead() else 1.0)
+			if kind.lives_in_water() or absf(there.x - at.x) + absf(there.z - at.z) > 3.0 or at.y > there.y + high or at.y + 1.7 < there.y:
+				continue
+			# From nose to tail it is a line with a thickness.
+			var half := maxf(kind.length_m * 0.42 - kind.radius_m, 0.0)
+			var along := Vector2(animal.ahead().x, animal.ahead().z)
+			var gap := Vector2(at.x - there.x, at.z - there.z) + out
+			var side := gap - along * clampf(gap.dot(along), -half, half)
+			var need := PERSON_RADIUS + kind.radius_m * 0.85
+			if side.length_squared() < need * need:
+				var way := side.normalized() if side.length() > 0.01 else along.orthogonal()
+				out += way * (need - side.length())
+	return Vector3(out.x, 0.0, out.y)
 
 
 ## Everyone goes, and at the next look others may stand there. For sleep and long jumps.
@@ -138,6 +173,17 @@ func danger_at(at: Vector3) -> float:
 	for animal in animals:
 		if animal.kind.temper == SpeciesDefinition.Temper.HUNTER and not animal.is_dead():
 			most = maxf(most, 1.0 - smoothstep(45.0, 110.0, animal.global_position.distance_to(at)))
+	return most
+
+
+## Whether something is after the person: 1 it attacks, 0.7 it stalks, less when a hunter is only close.
+func threat() -> float:
+	var most := 0.5 * danger_at(presence.at)
+	for animal in animals:
+		if animal.hunts_person and animal.state == AnimalMind.State.ATTACK:
+			return 1.0
+		if animal.hunts_person and animal.state == AnimalMind.State.STALK:
+			most = maxf(most, 0.7)
 	return most
 
 

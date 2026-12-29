@@ -121,7 +121,7 @@ func _build() -> void:
 		button.toggle_mode = true
 		button.button_group = tabs
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 19)
+		WildTheme.resize_text(button, 19)
 		_tabs.add_child(button)
 		_tab_buttons[tab] = button
 	var columns := HBoxContainer.new()
@@ -427,7 +427,7 @@ func _show_details() -> void:
 	_less.disabled = _amount <= 1
 	_more.disabled = not _is_feasible(_amount + 1)
 	_problem.text = _what_to_say(plan, is_here)
-	_problem.add_theme_color_override("font_color", WildTheme.EMBER if not is_here or not plan.is_possible() or plan.steps.size() > 1 else WildTheme.MUTED)
+	_problem.add_theme_color_override("font_color", WildTheme.shown(WildTheme.EMBER if not is_here or not plan.is_possible() or plan.steps.size() > 1 else WildTheme.MUTED))
 	var queue := _player.crafting if _chosen.station == &"" else (_station.state.queue if is_here else null)
 	_make.disabled = queue == null or not plan.is_possible() or _is_on_the_way(plan) or queue.jobs.size() + plan.steps.size() > CraftingQueue.JOB_LIMIT
 	var is_known := _player.knowledge.knows(_chosen)
@@ -528,6 +528,7 @@ func _show_uses(id: StringName) -> void:
 		button.add_theme_stylebox_override("hover", WildTheme.box(Color(1, 1, 1, 0.12), 4, Color(WildTheme.TEXT, 0.35), 3))
 		button.add_theme_stylebox_override("focus", WildTheme.box(Color(WildTheme.EMBER, 0.12), 4, WildTheme.EMBER, 3))
 		button.tooltip_text = item.display_name
+		button.accessibility_name = button.tooltip_text
 		_uses.add_child(button)
 	(_uses_title.get_parent() as Control).visible = not shown.is_empty()
 	if had_focus:

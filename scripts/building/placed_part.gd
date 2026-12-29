@@ -6,6 +6,11 @@ var part: BuildingPart
 ## x, height step, z and, for walls and doors, the side of the cell.
 var at: Vector4i
 var turn: int = 0
+## Which of its looks a part has: the form of a roof, see RoofForm, or 1 for a gable with its
+## top in the middle.
+var shape: int = 0
+## The plan a roof was built by, see RoofPlan, or -1.
+var style: int = -1
 ## What was really paid. Costs may change between versions.
 var paid: Dictionary[StringName, int] = {}
 ## Which way a door stands open: 1, -1, or 0 when it is closed.
@@ -17,10 +22,11 @@ var is_open: bool:
 var ends := Vector2.ZERO
 
 
-func _init(p_part: BuildingPart, p_at: Vector4i, p_turn: int = 0) -> void:
+func _init(p_part: BuildingPart, p_at: Vector4i, p_turn: int = 0, p_shape: int = -1) -> void:
 	part = p_part
 	at = p_at
 	turn = posmod(p_turn, p_part.turns)
+	shape = p_shape if p_shape >= 0 else (RoofForm.SLOPE if p_part.layer == BuildingPart.Layer.ROOF else 0)
 	paid = p_part.cost.duplicate()
 
 
@@ -55,6 +61,15 @@ func transform() -> Transform3D:
 	return Transform3D(basis, spot)
 
 
+func visual() -> VisualSource:
+	return part.looks.get(shape, part.visual)
+
+
+## The form of a roof as it lies in the building.
+func form() -> int:
+	return RoofForm.turned(shape, turn)
+
+
 func centre() -> Vector3:
 	return transform() * Vector3(0.0, maxf(part.steps_high, 1.0 if part.is_slope else 0.0) * BuildingGrid.STEP * 0.5, 0.0)
 
@@ -66,6 +81,10 @@ func to_data() -> Dictionary:
 	var data := {"part": String(part.id), "at": [at.x, at.y, at.z, at.w], "turn": turn, "paid": cost}
 	if is_open:
 		data["open"] = swing
+	if part.looks.has(shape):
+		data["shape"] = shape
+	if style >= 0:
+		data["style"] = style
 	if part.follows_ground:
 		data["ends"] = [ends.x, ends.y]
 	return data

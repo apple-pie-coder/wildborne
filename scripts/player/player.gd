@@ -13,6 +13,13 @@ const QUICK_SLOTS := 8
 const SLOTS := 32
 ## Share of the pace that knee-deep snow takes away.
 const SNOW_SLOWS := 0.3
+## Metres per second at which a landing goes into the knees even at a run.
+const HARD_LANDING := 7.5
+## Metres to the surface that a swing with both hands needs, and how fast one steps back.
+const SWING_ROOM := 0.85
+const STEP_BACK_SPEED := 1.5
+## How fast one is shoved aside by an animal.
+const SHOVED_SPEED := 2.5
 
 @export var movement: PlayerMovement
 @export var body_shape: CollisionShape3D
@@ -32,6 +39,8 @@ var skills := Skills.new()
 var knowledge := Knowledge.new(Session.recipes, skills)
 var survival: SurvivalState
 var world: GameWorld
+## Their bodies are in the way too.
+var wildlife: Wildlife
 ## Off while a menu is open or a test drives the player.
 var reads_devices: bool = true
 var mode := PlayerMovement.Mode.GROUND
@@ -45,12 +54,15 @@ var held_slot: int = 0:
 
 var _facing: float = 0.0
 var _jump_was_held: bool = false
+var _step_back: float = 0.0
+var _back_way := Vector3.ZERO
 var _light_used: float = 0.0
 
 
 func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	world = p_world
 	survival = SurvivalState.new(rules)
+	take_rules(rules)
 	survival.died.connect(_on_died)
 	crafting = CraftingQueue.new(Session.recipes)
 	crafting.knowledge = knowledge
@@ -61,6 +73,11 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	actions.setup(self)
 	camera_rig.setup(self)
 	_refresh_held_item()
+
+
+func take_rules(rules: SurvivalRules) -> void:
+	survival.rules = rules
+	inventory.wear_factor = rules.wear_factor
 
 
 func place_at(at: Vector3, yaw: float) -> void:
@@ -112,6 +129,31 @@ func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 	return light
 
 
+## Lies down to sleep, right here or on a bed.
+func lie_down(bed: Station = null) -> void:
+	is_asleep = true
+	is_crouching = false
+	_apply_height(STAND_HEIGHT)
+	actions.cancel()
+	weapons.cancel()
+	angler.stop()
+	if bed == null:
+		animator.lie_down()
+		return
+	var way := bed.lying_way()
+	# Along the bed, whichever way round is less of a turn.
+	var yaw := atan2(-way.z, way.x)
+	if absf(angle_difference(_facing, yaw)) > PI * 0.5:
+		yaw = wrapf(yaw + PI, -PI, PI)
+	_facing = yaw
+	animator.lie_down(bed.lying_spot() - global_position, yaw, true)
+
+
+func get_up() -> void:
+	is_asleep = false
+	animator.get_up()
+
+
 func select_slot(slot: int) -> void:
 	held_slot = posmod(slot, QUICK_SLOTS)
 	if survival != null:
@@ -124,7 +166,11 @@ func _physics_process(delta: float) -> void:
 	if world == null or not world.is_solid_at(global_position.x, global_position.z):
 		return
 	if reads_devices:
-		input.read_devices()
+		input.has_work = actions.has_more_work()
+		var tool := held_stack().item if held_stack() != null else null
+		input.holds_weapon = tool != null and PlayerWeapons.handles(tool)
+		input.is_tapping = tool != null and (PlayerAngler.handles(tool) or tool.tool_tag == PlayerBuilder.TOOL)
+		input.read_devices(delta)
 	if survival.is_dead or is_asleep:
 		input.clear()
 	else:
@@ -141,8 +187,10 @@ func _physics_process(delta: float) -> void:
 			_move_on_land(delta, depth)
 	var fall_speed := -velocity.y
 	var was_airborne := mode == PlayerMovement.Mode.AIR
+	_give_way(delta)
 	_climb_step(delta)
 	move_and_slide()
+	_slide_off(delta)
 	if mode != PlayerMovement.Mode.SWIMMING:
 		mode = PlayerMovement.Mode.GROUND if is_on_floor() else PlayerMovement.Mode.AIR
 		if was_airborne and mode == PlayerMovement.Mode.GROUND:
@@ -157,7 +205,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 	_update_crouch()
 	var wish := _wished_direction()
 	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
-	if actions.is_busy() or angler.is_casting():
+	if actions.is_busy() or angler.is_casting() or animator.is_rising():
 		speed = 0.0
 	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth * equipment.snow_share())
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
@@ -165,6 +213,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 	if is_on_floor():
 		pace = movement.acceleration if speed > flat.length() else movement.braking
 	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
+	if _step_back > 0.0 and is_on_floor():
+		flat = _back_way * minf(STEP_BACK_SPEED, _step_back / delta)
+		_step_back -= flat.length() * delta
 	velocity.x = flat.x
 	velocity.z = flat.z
 	animator.is_backing = false
@@ -179,7 +230,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 		elif wants_jump and not movement.is_overloaded(burden_kg()) \
 				and survival.spend_stamina(survival.rules.jump_cost):
 			velocity.y = movement.jump_velocity
-			animator.play_jump()
+			animator.play_jump(flat.length())
 	else:
 		velocity.y -= movement.gravity * delta
 	_jump_was_held = input.jump
@@ -214,6 +265,39 @@ func _climb_step(delta: float) -> void:
 		var rise := movement.step_height + hit.get_travel().y
 		if rise > 0.02:
 			global_position += Vector3.UP * (rise + 0.005) + ahead
+
+
+## Nobody balances on the outline above a chest or a fire, see Barrier.
+func _slide_off(delta: float) -> void:
+	if not is_on_floor():
+		return
+	var hit := move_and_collide(Vector3.DOWN * 0.05, true)
+	var under := hit.get_collider() as StaticBody3D if hit != null else null
+	# Posts of a well or a rack stick out beside the outline.
+	var is_post := under is Station and (under as Station).state.definition.stands_in_the_way()
+	if under == null or (under.collision_layer != GameLayers.BARRIER and not is_post):
+		return
+	var out := hit.get_normal() * Vector3(1, 0, 1)
+	if is_post or out.length() < 0.1:
+		out = (global_position - under.global_position) * Vector3(1, 0, 1)
+	if out.length() < 0.02:
+		out = under.global_basis.x
+	var way := out.normalized() * SHOVED_SPEED * delta
+	# Between the posts of a well the way out is to the side.
+	if move_and_collide(way) != null:
+		move_and_collide(way.rotated(Vector3.UP, PI * 0.5))
+
+
+## Nobody walks through an animal. Whoever is in the way of one is pushed aside.
+func _give_way(delta: float) -> void:
+	if wildlife == null:
+		return
+	var out := wildlife.way_out(global_position + velocity * delta * Vector3(1, 0, 1))
+	if out == Vector3.ZERO:
+		return
+	var way := out.normalized()
+	velocity -= way * minf(velocity.dot(way), 0.0)
+	velocity += way * minf(out.length() / delta, SHOVED_SPEED)
 
 
 func _swim(delta: float) -> void:
@@ -263,6 +347,17 @@ func _pick_speed(wish: Vector3) -> float:
 	return movement.run_speed
 
 
+## Steps back from something big, so that there is room for a swing.
+func make_room(from: Vector3) -> void:
+	var way := (from - global_position) * Vector3(1, 0, 1)
+	var chest := global_position + Vector3.UP * 0.8
+	var query := PhysicsRayQueryParameters3D.create(chest, chest + way.normalized() * SWING_ROOM, GameLayers.SOLID)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		_step_back = SWING_ROOM - chest.distance_to(hit["position"])
+		_back_way = -way.normalized()
+
+
 func _wished_direction() -> Vector3:
 	if input.move.length() < 0.05:
 		return Vector3.ZERO
@@ -300,8 +395,12 @@ func _apply_height(height: float) -> void:
 
 func _land(impact_speed: float) -> void:
 	landed.emit(impact_speed)
-	if impact_speed > 4.0:
+	# Whoever runs on does not stop to land, except after a deep fall.
+	var runs_on := input.move.length() > 0.5 and Vector2(velocity.x, velocity.z).length() > movement.walk_speed
+	if impact_speed > (HARD_LANDING if runs_on else 4.0):
 		animator.play_landing()
+	else:
+		animator.stop_jump()
 	survival.fall(impact_speed)
 
 

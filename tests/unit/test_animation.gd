@@ -46,3 +46,38 @@ func test_clips_repeat_without_a_jump() -> void:
 			ends.append(skeleton.get_bone_global_pose(skeleton.find_bone("RightHand")))
 		near(ends[0].origin.distance_to(ends[1].origin), 0.0, "%s closes" % clip, 0.02)
 	model.queue_free()
+
+
+## Both hands stay on the handle through the whole swing.
+func test_both_hands_hold_the_handle() -> void:
+	var model := (load("res://assets/characters/survivor.glb") as PackedScene).instantiate() as Node3D
+	tree.root.add_child(model)
+	var player := model.find_child("AnimationPlayer") as AnimationPlayer
+	var skeleton := model.find_child("Skeleton3D") as Skeleton3D
+	for clip in PlayerAnimator.TWO_HANDED:
+		player.play(clip)
+		var furthest := 0.0
+		var lowest := INF
+		for i in 20:
+			player.seek(player.current_animation_length * i / 20.0, true)
+			var right := skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
+			var left := skeleton.get_bone_global_pose(skeleton.find_bone("LeftHand"))
+			var above := right * PlayerAnimator.GRIP_POINT
+			var below := above - (right.basis.orthonormalized() * PlayerAnimator.GRIP_HANDLE).normalized() * PlayerAnimator.HANDS_APART
+			furthest = maxf(furthest, (left * (PlayerAnimator.GRIP_POINT * Vector3(-1, 1, 1))).distance_to(below))
+			lowest = minf(lowest, skeleton.get_bone_global_pose(skeleton.find_bone("LeftFoot")).origin.y)
+		check(furthest < 0.05, "%s: the left hand is at most %.3f m off the handle" % [clip, furthest])
+		check(lowest > 0.0, "%s: feet over the ground" % clip)
+	model.queue_free()
+
+
+func test_every_action_has_a_clip_and_a_moment() -> void:
+	var model := (load("res://assets/characters/survivor.glb") as PackedScene).instantiate() as Node3D
+	var player := model.find_child("AnimationPlayer") as AnimationPlayer
+	for clip in PlayerAnimator.HIT_MOMENTS:
+		check(player.has_animation(clip), "%s is there" % clip)
+		check(player.get_animation(clip).length < 2.2, "%s does not take long" % clip)
+	for file in DirAccess.get_files_at("res://data/resources"):
+		var kind := load("res://data/resources/" + file.trim_suffix(".remap")) as ResourceDefinition
+		check(PlayerAnimator.HIT_MOMENTS.has(kind.animation), "%s: %s has an effect" % [kind.id, kind.animation])
+	model.free()

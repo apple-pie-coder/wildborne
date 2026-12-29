@@ -43,6 +43,8 @@ func _init(p_index: int = 0, p_interactive: bool = false) -> void:
 func show_stack(stack: ItemStack) -> void:
 	_stack = stack
 	tooltip_text = stack.item.display_name if stack != null and interactive else ""
+	accessibility_name = "%d %s" % [stack.count, stack.item.display_name] if stack != null else (caption if not caption.is_empty() else "Empty")
+	accessibility_description = "Slot %d" % (index + 1)
 	queue_redraw()
 
 
@@ -95,7 +97,7 @@ func _draw() -> void:
 	var line := WildTheme.EMBER if is_selected or is_lifted or (interactive and has_focus()) else WildTheme.LINE
 	draw_style_box(WildTheme.box(Color(WildTheme.EMBER, 0.22) if is_lifted else fill, 5, line, 0), area)
 	if not hint.is_empty():
-		draw_string(WildTheme.BODY_FONT, Vector2(7, 19), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(WildTheme.MUTED, 0.85))
+		draw_string(WildTheme.BODY_FONT, Vector2(7, 4 + WildTheme.scaled(15)), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(15), Color(WildTheme.MUTED, 0.85))
 	if _stack == null:
 		if not caption.is_empty():
 			draw_string(WildTheme.BODY_FONT, Vector2(0, size.y * 0.5 + 6), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, Color(WildTheme.MUTED, 0.7))

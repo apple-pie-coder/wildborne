@@ -14,7 +14,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		},
 		# As text, because JSON numbers cannot hold every 64-bit seed.
 		"world": {
-			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
+			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"], "tuning": facts.get("tuning", {}),
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "pickups": pickups.to_data(),
 			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
 		},

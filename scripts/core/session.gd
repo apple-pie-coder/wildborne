@@ -13,6 +13,8 @@ var store := SaveStore.new()
 var slot: int = 1
 var world_name: String = "New World"
 var rules_id: String = DEFAULT_RULES
+## Fine adjustments of this world, see Difficulty.
+var tuning: Dictionary[StringName, float] = {}
 var world_seed: int = 0
 ## The version of the world generator this game began with.
 var generator: int = LandGenerators.CURRENT
@@ -33,13 +35,14 @@ func _ready() -> void:
 		add_child(UpdateProbe.new())
 
 
-func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS) -> void:
+func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS, p_tuning: Dictionary[StringName, float] = {}) -> void:
 	slot = p_slot
 	world_name = p_name.strip_edges() if not p_name.strip_edges().is_empty() else "New World"
 	world_seed = p_seed
 	generator = LandGenerators.CURRENT
 	season_days = p_season_days if p_season_days in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
 	rules_id = p_rules if p_rules in rule_ids() else DEFAULT_RULES
+	tuning = Difficulty.clean(p_tuning)
 	pending = {}
 	notice = ""
 	get_tree().paused = false
@@ -76,6 +79,7 @@ func adopt(p_slot: int, payload: Dictionary) -> String:
 	rules_id = str(world.get("rules", DEFAULT_RULES))
 	if rules_id not in rule_ids():
 		rules_id = DEFAULT_RULES
+	tuning = Difficulty.clean(world.get("tuning"))
 	pending = payload
 	notice = ""
 	return ""
@@ -87,8 +91,13 @@ func leave() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
+## The rules of this world with its adjustments.
 func rules() -> SurvivalRules:
-	return load(RULES_FOLDER.path_join(rules_id + ".tres")) as SurvivalRules
+	return Difficulty.applied(rules_named(rules_id), tuning)
+
+
+func rules_named(id: String) -> SurvivalRules:
+	return load(RULES_FOLDER.path_join(id + ".tres")) as SurvivalRules
 
 
 func rule_ids() -> PackedStringArray:

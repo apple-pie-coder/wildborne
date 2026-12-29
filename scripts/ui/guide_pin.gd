@@ -58,7 +58,7 @@ func _draw() -> void:
 
 
 static func _wide(text: String) -> float:
-	return WildTheme.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	return WildTheme.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(18)).x
 
 
 ## `lean` moves the text to the right (1) or to the left (-1) of the point.
@@ -66,5 +66,5 @@ func _write(at: Vector2, text: String, lean: float = 0.0) -> void:
 	var font := WildTheme.BOLD_FONT
 	var wide := _wide(text)
 	var from := at + Vector2(-wide * 0.5 + lean * wide * 0.5, 0.0)
-	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, 0.6))
-	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, WildTheme.TEXT)
+	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(18), 6, Color(0, 0, 0, 0.6))
+	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(18), WildTheme.TEXT)

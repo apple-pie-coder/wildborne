@@ -22,6 +22,8 @@ var _name := WildTheme.heading("", 28)
 var _facts := WildTheme.label("", 18, WildTheme.EMBER)
 var _text := WildTheme.label("", 19, WildTheme.MUTED)
 var _needs := VBoxContainer.new()
+var _remove: Button
+var _uses_gamepad: bool = false
 
 
 func setup(player: Player) -> void:
@@ -31,11 +33,15 @@ func setup(player: Player) -> void:
 	get_parent_control().resized.connect(_use_height)
 
 
-func open() -> void:
+func open(gamepad: bool = false) -> void:
+	_uses_gamepad = gamepad
 	visible = true
 	_use_height()
-	_tiles[_player.builder.chosen].grab_focus()
-	_look_at(_player.builder.chosen)
+	if _player.builder.is_removing:
+		_remove.grab_focus()
+	else:
+		_tiles[_player.builder.chosen].grab_focus()
+		_look_at(_player.builder.chosen)
 
 
 func _use_height() -> void:
@@ -47,7 +53,15 @@ func _build() -> void:
 	add_child(frame)
 	var page := VBoxContainer.new()
 	frame.add_child(page)
-	page.add_child(WildTheme.heading("Build", 32))
+	var top := HBoxContainer.new()
+	page.add_child(top)
+	var title := WildTheme.heading("Build", 32)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	_remove = WildTheme.button("Take something down", _start_removing, false)
+	_remove.focus_entered.connect(func() -> void: _look_at(null))
+	_remove.mouse_entered.connect(func() -> void: _look_at(null))
+	top.add_child(_remove)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 30)
 	page.add_child(columns)
@@ -119,23 +133,35 @@ func _choose(part: BuildingPart) -> void:
 	closed.emit()
 
 
+func _start_removing() -> void:
+	_player.builder.start_removing()
+	closed.emit()
+
+
+## Null is about taking down.
 func _look_at(part: BuildingPart) -> void:
 	_seen = part
 	_refresh()
 
 
 func _refresh() -> void:
-	if not visible or _seen == null:
+	if not visible:
 		return
 	for part in _tiles:
 		var can := part.cost.keys().all(func(id: StringName) -> bool: return _player.inventory.count_of(id) >= part.cost[id])
 		_tiles[part].get_child(0).modulate.a = 1.0 if can else 0.5
+	for child in _needs.get_children():
+		child.free()
+	if _seen == null:
+		_picture.texture = Session.catalogue.find(&"mallet").icon
+		_name.text = "Take something down"
+		_facts.visible = false
+		_text.text = "Look at a wall, a roof, a chest or a fire: what is about to go turns red. A click takes it away, and all it took comes back into your pack.\n\nWithout this menu it is one key: %s." % InputActions.prompt(&"take_down", _uses_gamepad)
+		return
 	_picture.texture = _seen.icon
 	_name.text = _seen.display_name
 	_text.text = _seen.description
 	_facts.text = "Keeps out %d %% of the wind" % roundi(_seen.closes * 100.0) if _seen.closes > 0.0 else ""
 	_facts.visible = not _facts.text.is_empty()
-	for child in _needs.get_children():
-		child.free()
 	for id in _seen.cost:
 		_needs.add_child(CraftingPanel.need_line(Session.catalogue.find(id), _player.inventory.count_of(id), _seen.cost[id]))

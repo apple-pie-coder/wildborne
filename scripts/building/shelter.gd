@@ -68,15 +68,37 @@ static func measure(building: Building, point: Vector3) -> Shelter:
 				continue
 			around += 1.0
 			kept += wall
-			# The triangle under the side of a roof.
-			var roof := building.roof_at(cell + Vector3i(0, roof_height, 0)) if roof_height > 0 else null
-			if roof != null and posmod(way - roof.turn, 2) == 1:
-				around += GABLE_WEIGHT
-				var gable := building.find(BuildingPart.Layer.EDGE, edge + Vector4i(0, roof_height, 0, 0))
-				kept += GABLE_WEIGHT * (gable.part.closes if gable != null else 0.0)
+			var gap := _open_gable(building, cell, way, roof_height) if roof_height > 0 else Vector2.ZERO
+			around += gap.x * GABLE_WEIGHT
+			kept += gap.y * GABLE_WEIGHT
 	room.cover = float(roofed) / room.cells.size()
 	room.closed = kept / around if around > 0.0 else 0.0
 	return room
+
+
+## What lies between the top of the walls and the side of a roof: how much there is to close,
+## and how much of that is closed.
+static func _open_gable(building: Building, cell: Vector3i, way: int, roof_height: int) -> Vector2:
+	var roof := building.roof_at(cell + Vector3i.UP * roof_height)
+	if roof == null:
+		return Vector2.ZERO
+	var edge := BuildingGrid.edge(cell, way)
+	var look := RoofForm.edge(roof.form(), way)
+	var beside := building.roof_at(BuildingGrid.ahead(roof.cell(), way))
+	if beside != null and RoofForm.meets(roof.form(), way, beside.form()):
+		return Vector2.ZERO
+	var gap := Vector2.ZERO
+	# Low walls under the gable of a wide house.
+	for up in range(2, roof_height + (1 if look == RoofForm.Edge.HIGH else 0)):
+		var wall := building.find(BuildingPart.Layer.EDGE, edge + Vector4i(0, up, 0, 0))
+		var below := building.find(BuildingPart.Layer.EDGE, edge + Vector4i(0, up - 1, 0, 0))
+		if wall == null and below != null and below.part.steps_high == 2:
+			wall = below
+		gap += Vector2(1.0, wall.part.closes if wall != null else 0.0)
+	if look not in [RoofForm.Edge.LOW, RoofForm.Edge.HIGH]:
+		var gable := building.find(BuildingPart.Layer.EDGE, edge + Vector4i(0, roof_height, 0, 0))
+		gap += Vector2(1.0, gable.part.closes if gable != null else 0.0)
+	return gap
 
 
 ## Steps up to what covers a cell, or -1 under the open sky.

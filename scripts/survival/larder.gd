@@ -60,4 +60,4 @@ func _age_all(lived: float, at: float) -> void:
 
 
 func _pace(at: Vector3, minute: float) -> float:
-	return Spoiling.pace(_world.weather.air_c_at(_world.weather.warmth_of(at), minute))
+	return _player.survival.rules.spoiling_factor * Spoiling.pace(_world.weather.air_c_at(_world.weather.warmth_of(at), minute))

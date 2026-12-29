@@ -319,6 +319,7 @@ func _build_card() -> void:
 func _small_button(title: String, action: Callable) -> Button:
 	var choice := WildTheme.button("", action)
 	choice.tooltip_text = title
+	choice.accessibility_name = title
 	choice.toggle_mode = true
 	choice.custom_minimum_size = Vector2(44, 44)
 	choice.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -441,7 +442,7 @@ func _show_distances() -> void:
 	else:
 		var price := "%s on foot. Costs %d food and %d water" % [hours_text(plan.minutes), ceili(plan.hunger), ceili(plan.thirst)]
 		_cost.text = price if plan.problem.is_empty() else "%s. %s" % [plan.problem, price]
-	_cost.add_theme_color_override("font_color", WildTheme.MUTED if plan.problem.is_empty() else WildTheme.EMBER)
+	_cost.add_theme_color_override("font_color", WildTheme.shown(WildTheme.MUTED if plan.problem.is_empty() else WildTheme.EMBER))
 
 
 func _show_hint() -> void:

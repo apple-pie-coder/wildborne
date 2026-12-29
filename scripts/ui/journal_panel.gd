@@ -207,7 +207,7 @@ func _make_notes() -> Control:
 	var paper := WildTheme.box(PAPER, 3, Color(0.35, 0.25, 0.14, 0.5), 22, 28)
 	for state: String in ["normal", "focus", "read_only"]:
 		sheet.add_theme_stylebox_override(state, paper)
-	sheet.add_theme_font_size_override("font_size", 21)
+	WildTheme.resize_text(sheet, 21)
 	sheet.add_theme_color_override("font_color", INK)
 	sheet.add_theme_color_override("font_placeholder_color", Color(INK, 0.55))
 	sheet.add_theme_color_override("caret_color", INK)

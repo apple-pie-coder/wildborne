@@ -19,7 +19,13 @@ const CLIP_SPEEDS: Dictionary[StringName, float] = {
 ## Moments in the clip, from 0 to 1, when a foot comes down.
 const STEP_MOMENTS: PackedFloat32Array = [0.09, 0.58]
 ## When a one-off action takes effect.
-const HIT_MOMENTS: Dictionary[StringName, float] = {&"chop": 0.5, &"gather": 0.58, &"drink": 0.62, &"eat": 0.55}
+const HIT_MOMENTS: Dictionary[StringName, float] = {
+	&"chop": 0.53, &"mine": 0.57, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
+}
+## Faster than this, a jump is a leap from one leg.
+const LEAPS_FROM := 3.2
+## The seconds until the second hand has the handle, or has let go.
+const REGRIP := 0.16
 
 ## How a tool lies in the right hand, printed by tools/assets/build_character.py.
 const GRIP_POINT := Vector3(-0.019, -0.068, 0.077)
@@ -27,6 +33,17 @@ const GRIP_HANDLE := Vector3(0.506, 0.579, 0.639)
 const GRIP_BLADE := Vector3(-0.43, -0.473, 0.769)
 ## Tool models stand upright, blade towards +Z. This spot goes into the palm.
 const TOOL_HOLD_POINT := Vector3(0.0, 0.11, -0.044)
+## With both hands on the handle, the right one holds this much further up.
+const TWO_HANDED: Array[StringName] = [&"chop", &"mine"]
+const HANDS_APART := 0.24
+## While these play, the feet are nowhere near the ground, or the body lies on it.
+const OFF_THE_FEET: Array[StringName] = [&"jump", &"leap", &"lie_down", &"get_up"]
+
+## Where the hips are at the end of lying down and at the start of getting up, printed by
+## tools/assets/build_character.py, seen from this node. The head then points to +X.
+const LYING_HIPS := Vector3(0.574, 0.0, 0.06)
+const RISING_HIPS := Vector3(-0.032, 0.0, -0.019)
+const RISING_PACE := 1.45
 
 ## Longest side of a thing that is being made, in metres.
 const MADE_SIZE := 0.34
@@ -50,6 +67,9 @@ var pose := WeaponPose.new()
 var _skeleton: Skeleton3D
 var _worn_models: Array[Node3D] = []
 var _raised := RaisedArm.new()
+var _feet := FootPlant.new()
+## 1 while both hands hold the tool.
+var _both_hands: float = 0.0
 var _left_hand := BoneAttachment3D.new()
 var _bow: BowView
 ## What is being made in the hands, and how many knocks it has had.
@@ -57,6 +77,10 @@ var _made: MeshInstance3D
 var _made_item: ItemDefinition
 var _knocks: float = 0.0
 var _last_turn: float = 0.0
+var _is_lying: bool = false
+## Beside the player's own place while in a bed: from, to and the share of the way.
+var _shift: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _shifted: float = 1.0
 var _lean: float = 0.0
 
 
@@ -69,6 +93,8 @@ func _ready() -> void:
 	_skeleton = skeleton
 	for part in _clothes():
 		part.visible = false
+	# The feet first, because they lower the whole body.
+	skeleton.add_child(_feet)
 	skeleton.add_child(_raised)
 	skeleton.add_child(pose)
 	skeleton.add_child(_left_hand)
@@ -82,18 +108,23 @@ func _ready() -> void:
 
 func show_movement(body: Player) -> void:
 	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING
+	_feet.wanted = body.mode == PlayerMovement.Mode.GROUND and not _dead and _one_shot not in OFF_THE_FEET
+	_both_hands = move_toward(_both_hands, 1.0 if _one_shot in TWO_HANDED else 0.0, get_physics_process_delta_time() / REGRIP)
 	_pick_pose(body)
 	_watch_one_shot()
 	var speed := Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
-	if _dead or _one_shot != &"":
+	_shift_to_bed()
+	if _held_model != null and (_is_lying or is_rising()):
+		_held_model.visible = false
+	if _dead or _is_lying or _one_shot != &"":
 		return
 	var clip := &"idle"
 	match body.mode:
 		PlayerMovement.Mode.SWIMMING:
 			clip = &"swim" if speed > 0.5 else &"swim_idle"
 		PlayerMovement.Mode.AIR:
-			clip = &"fall" if body.velocity.y < -2.5 or _player.current_animation == &"fall" else _player.current_animation
+			clip = &"fall"
 		_:
 			if body.is_crouching:
 				clip = &"crouch_walk" if speed > 0.25 else &"crouch_idle"
@@ -125,15 +156,58 @@ func is_playing_action() -> bool:
 	return HIT_MOMENTS.has(_one_shot)
 
 
-func play_jump() -> void:
-	_play_once(&"jump")
+func play_jump(speed: float) -> void:
+	_play_once(&"leap" if speed > LEAPS_FROM else &"jump")
+
+
+## Back on the ground and running on.
+func stop_jump() -> void:
+	if _one_shot in [&"jump", &"leap"]:
+		_one_shot = &""
 
 
 func play_landing() -> void:
 	_play_once(&"land")
 
 
+## Lies down, on a bed when there is one. `at` is where the hips should rest, in the space
+## of the player, for a body that has turned to `yaw`.
+func lie_down(at: Vector3 = Vector3.ZERO, yaw: float = 0.0, has_bed: bool = false) -> void:
+	_shift = [position, at - Basis(Vector3.UP, yaw) * LYING_HIPS if has_bed else Vector3.ZERO]
+	_shifted = 0.0
+	_is_lying = true
+	_play_once(&"lie_down")
+
+
+func get_up() -> void:
+	if not _is_lying:
+		return
+	_is_lying = false
+	# The two recordings begin and end at different spots. The body stays where it is.
+	_shift = [position + basis * (LYING_HIPS - RISING_HIPS), Vector3.ZERO]
+	_shifted = 0.0
+	position = _shift[0]
+	_play_once(&"get_up")
+	_player.play(&"get_up", 0.0)
+	_player.speed_scale = RISING_PACE
+
+
+func is_rising() -> bool:
+	return _one_shot == &"get_up"
+
+
+func _shift_to_bed() -> void:
+	if _shifted >= 1.0:
+		return
+	_shifted = 1.0 if _one_shot not in [&"lie_down", &"get_up"] else _player.current_animation_position / _player.current_animation_length
+	position = _shift[0].lerp(_shift[1], smoothstep(0.1, 0.85, _shifted))
+
+
 func play_death() -> void:
+	# Whoever dies asleep stays where they lie.
+	if _is_lying:
+		_dead = true
+		return
 	_dead = true
 	_one_shot = &""
 	_player.speed_scale = 1.0
@@ -142,6 +216,9 @@ func play_death() -> void:
 
 func revive() -> void:
 	_dead = false
+	_is_lying = false
+	_shifted = 1.0
+	position = Vector3.ZERO
 	_one_shot = &""
 	_player.play(&"idle", 0.0)
 
@@ -190,6 +267,11 @@ func show_held_item(item: ItemDefinition) -> void:
 			flame.position = Vector3(0.0, top - 0.07, TOOL_HOLD_POINT.z)
 		flame.is_burning = true
 		flame.settle()
+
+
+## The spot of a tool that lies in the right palm.
+static func hold_point(clip: StringName) -> Vector3:
+	return TOOL_HOLD_POINT + (Vector3.UP * HANDS_APART if clip in TWO_HANDED else Vector3.ZERO)
 
 
 ## Where an arrow or a spear starts, in the world.
@@ -280,7 +362,7 @@ func _turn_held() -> void:
 		_held_model.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), at + Vector3.DOWN * (_held_model.mesh.get_aabb().end.y - 0.012))
 	elif _held_model != null:
 		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, pose.turned if _bow == null else 0.0))
-		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * TOOL_HOLD_POINT)
+		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * HANDS_APART * smoothstep(0.0, 1.0, _both_hands)))
 
 
 ## Pulls the string to the fingers once the arms stand where they belong.
@@ -342,7 +424,7 @@ func _switch(clip: StringName) -> void:
 	var phase := 0.0
 	if CLIP_SPEEDS.has(clip) and CLIP_SPEEDS.has(current):
 		phase = _player.current_animation_position / _player.current_animation_length
-	_player.play(clip, PACE_BLEND if CLIP_SPEEDS.has(clip) or CLIP_SPEEDS.has(current) else BLEND)
+	_player.play(clip, PACE_BLEND if CLIP_SPEEDS.has(clip) or CLIP_SPEEDS.has(current) or clip == &"fall" else BLEND)
 	# Changing pace keeps the same foot in front.
 	if phase > 0.0:
 		_player.seek(phase * _player.current_animation_length)

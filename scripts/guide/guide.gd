@@ -268,6 +268,8 @@ func _listen() -> void:
 		_note_made(recipe)
 		if station.state.definition.burns:
 			note(&"cooked"))
+	_game.buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: note(&"took_down"))
+	_game.stations.packed_up.connect(func(_kind: StationDefinition) -> void: note(&"took_down"))
 	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
 	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))

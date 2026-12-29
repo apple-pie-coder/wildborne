@@ -8,6 +8,9 @@ const TURNS: PackedFloat32Array = [0.0, 0.4, 0.85, 1.35, 1.9, 2.5]
 
 var world: GameWorld
 var buildings: BuildingField
+var stations: StationField
+## The player as a circle: x and z of the middle, and the radius. Zero while nobody is there.
+var person := Vector3.ZERO
 
 
 ## What stands around one animal, looked up now and then instead of at every step.
@@ -22,9 +25,10 @@ class Around:
 	var side: float = 1.0
 
 
-func _init(p_world: GameWorld, p_buildings: BuildingField) -> void:
+func _init(p_world: GameWorld, p_buildings: BuildingField, p_stations: StationField) -> void:
 	world = p_world
 	buildings = p_buildings
+	stations = p_stations
 
 
 func is_stale(around: Around, at: Vector3) -> bool:
@@ -48,6 +52,9 @@ func look_around(around: Around, at: Vector3, kind: SpeciesDefinition) -> void:
 		var life := resource.definition
 		var wide := life.footprint * resource.scale * 0.8 if life.collides_as_mesh else life.collider_radius * resource.scale
 		around.rounds.append(Vector3(resource.transform.origin.x, resource.transform.origin.z, wide))
+	for station in stations.near(at, KEPT_WITHIN):
+		if station.state.definition.stands_in_the_way() and station.state.definition.catches.is_empty():
+			around.rounds.append_array(station.rounds())
 	for place in world.places.near(Vector2(at.x, at.z), KEPT_WITHIN + 12.0):
 		for round_ in place.rounds():
 			if Vector2(round_.x - at.x, round_.y - at.z).length() < KEPT_WITHIN + round_.z:
@@ -106,10 +113,15 @@ func can_stand(around: Around, spot: Vector2, from_height: float, reach: float, 
 ## Pushes a body out of whatever it has come to stand in.
 func push_out(around: Around, at: Vector3, kind: SpeciesDefinition) -> Vector3:
 	for round_ in around.rounds:
-		var away := Vector2(at.x - round_.x, at.z - round_.y)
-		var gap := round_.z + kind.radius_m
-		if away.length_squared() < gap * gap:
-			away = (away.normalized() if away.length() > 0.001 else Vector2.RIGHT) * gap
-			at.x = round_.x + away.x
-			at.z = round_.y + away.y
+		at = _pushed(at, round_, kind.radius_m)
+	return _pushed(at, person, maxf(kind.radius_m, kind.length_m * 0.4)) if person.z > 0.0 and not kind.lives_in_water() else at
+
+
+static func _pushed(at: Vector3, round_: Vector3, radius: float) -> Vector3:
+	var away := Vector2(at.x - round_.x, at.z - round_.y)
+	var gap := round_.z + radius
+	if away.length_squared() < gap * gap:
+		away = (away.normalized() if away.length() > 0.001 else Vector2.RIGHT) * gap
+		at.x = round_.x + away.x
+		at.z = round_.y + away.y
 	return at

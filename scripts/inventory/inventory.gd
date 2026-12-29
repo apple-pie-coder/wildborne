@@ -9,6 +9,9 @@ signal spoiled(item: ItemDefinition, count: int)
 
 const NO_SLOT := -1
 
+## How fast tools wear out in here, set by the difficulty.
+var wear_factor: float = 1.0
+
 var _slots: Array[ItemStack] = []
 
 
@@ -279,6 +282,14 @@ func wear(slot: int, amount: int) -> bool:
 		_slots[slot] = null
 	changed.emit()
 	return broke
+
+
+## Wear from work. The difficulty decides how much of it counts: a half means that every
+## second blow does nothing to the tool.
+func wear_tool(slot: int, amount: int) -> bool:
+	var share := amount * wear_factor
+	var whole := floori(share)
+	return wear(slot, whole + int(randf() < share - whole))
 
 
 ## The strongest tool with this tag, or NO_SLOT.

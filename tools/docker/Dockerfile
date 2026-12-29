@@ -14,6 +14,8 @@ RUN set -eux; base="https://github.com/godotengine/godot-builds/releases/downloa
   unzip -q "$f"; install -m755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot; rm -rf /tmp/*
 # For the tests of the updater.
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+# Packs the music. The game itself needs nothing of this.
+RUN apt-get update && apt-get install -y --no-install-recommends vorbis-tools && rm -rf /var/lib/apt/lists/*
 ENV HOME=/home/wb XDG_RUNTIME_DIR=/tmp
 RUN mkdir -p /home/wb && chmod 777 /home/wb
 WORKDIR /game

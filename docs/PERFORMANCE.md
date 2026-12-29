@@ -71,9 +71,9 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 288 MB | Yes, with software graphics | **Passed** |
+| Linux x86-64 | Yes, 295 MB | Yes, with software graphics | **Passed** |
 | Windows x86-64 | 0.5.0 by hand, later ones by GitHub | No | Not run |
-| macOS, Intel and Apple silicon | Yes, 265 MB zip | No | Not run |
+| macOS, Intel and Apple silicon | Yes, 271 MB zip | No | Not run |
 | Android arm64 | No, preset only | No | Not run |
 
 Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`

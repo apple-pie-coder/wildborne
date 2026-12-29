@@ -239,5 +239,5 @@ func _watch_thunder(sky: SkyState, rain: float, delta: float) -> void:
 	if _next_bolt <= 0.0:
 		_next_bolt = randf_range(6.0, 26.0) / (0.4 + sky.storm)
 		var distance := randf_range(300.0, 3200.0)
-		_flicker = clampf(1.25 - distance / 3600.0, 0.3, 1.0)
+		_flicker = 0.0 if Settings.read(&"calm_light") else clampf(1.25 - distance / 3600.0, 0.3, 1.0)
 		_rolling.append(Vector2(distance / SOUND_M, distance))

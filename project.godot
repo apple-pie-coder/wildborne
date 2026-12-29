@@ -5,7 +5,7 @@ config_version=5
 config/name="Wildborne"
 config/description="A single-player, offline wilderness survival simulation."
 config/icon="res://icon.svg"
-config/version="0.8.0"
+config/version="0.9.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -89,5 +89,6 @@ window/stretch/aspect="expand"
 
 Sounds="*res://scripts/audio/sound_library.gd"
 Settings="*res://scripts/platform/settings_store.gd"
+Comfort="*res://scripts/ui/comfort.gd"
 Session="*res://scripts/core/session.gd"
 Updates="*res://scripts/platform/updates.gd"

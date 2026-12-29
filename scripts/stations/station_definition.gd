@@ -2,6 +2,8 @@ class_name StationDefinition
 extends Resource
 ## Something the player builds to work at. A campfire is the first one.
 
+const WALKED_OVER := 0.2
+
 @export var id: StringName
 @export var display_name: String = ""
 @export var visual: VisualSource
@@ -9,8 +11,8 @@ extends Resource
 @export var collider_height: float = 0.3
 ## Width, height and depth of a solid box. Zero uses the round outline above.
 @export var collider_box := Vector3.ZERO
-## Nobody can step onto it, however low it is: height of the barrier. Zero has none.
-@export var barrier_height: float = 0.0
+## Things on the side of that, such as posts, as pairs of centre and size.
+@export var solids: PackedVector3Array = []
 ## Free space it needs around itself.
 @export var room: float = 0.6
 ## Steepest ground it stands on, 1 is level.
@@ -27,6 +29,8 @@ extends Resource
 @export_range(0.1, 1.0, 0.05) var food_ages: float = 1.0
 ## How well one sleeps in it. Zero is not for sleeping.
 @export_range(0.0, 1.5, 0.05) var comfort: float = 0.0
+## Where the back of a sleeper lies, over the ground.
+@export var lying_height: float = 0.0
 ## What you get back when it is taken apart. Item id to amount.
 @export var salvage: Dictionary[StringName, int] = {}
 
@@ -67,31 +71,45 @@ extends Resource
 @export var sheds_rain: bool = false
 
 
-## The space it takes up, standing at its own origin.
+## The space it takes up, from its own origin upwards.
 func make_shape() -> Shape3D:
 	if collider_box != Vector3.ZERO:
 		var box := BoxShape3D.new()
-		box.size = Vector3(collider_box.x, solid_height(), collider_box.z)
+		box.size = collider_box
 		return box
-	if barrier_height > 0.0:
-		# Too steep to stand on, so that whoever jumps onto it slides off.
-		var cone := ConvexPolygonShape3D.new()
-		var points := PackedVector3Array([Vector3(0.0, barrier_height * 0.5, 0.0)])
-		for i in 14:
-			var side := Vector2.from_angle(i * TAU / 14.0) * collider_radius
-			points.append(Vector3(side.x, -barrier_height * 0.5, side.y))
-			points.append(Vector3(side.x, minf(collider_height, 0.5) - barrier_height * 0.5, side.y))
-		cone.points = points
-		return cone
 	var drum := CylinderShape3D.new()
 	drum.radius = collider_radius
 	drum.height = collider_height
 	return drum
 
 
-## Height that the shape reaches up to.
+## Where the highest solid part of it ends, over the ground.
+func top() -> float:
+	var most := solid_height()
+	for i in range(0, solids.size(), 2):
+		most = maxf(most, solids[i].y + solids[i + 1].y * 0.5)
+	return most
+
+
 func solid_height() -> float:
-	return maxf(collider_box.y if collider_box != Vector3.ZERO else collider_height, barrier_height)
+	return collider_box.y if collider_box != Vector3.ZERO else collider_height
+
+
+## What taking it away again is called: some come back whole, others as what they were made of.
+func way_apart() -> String:
+	if grows:
+		return "Give up"
+	return "Pack up" if salvage.size() == 1 and salvage.has(id) else "Take apart"
+
+
+## Mats and garden beds lie flat enough to walk over. Everything else is walked around.
+func stands_in_the_way() -> bool:
+	return solid_height() > WALKED_OVER
+
+
+## Width and depth of what it covers.
+func footprint() -> Vector2:
+	return Vector2(collider_box.x, collider_box.z) if collider_box != Vector3.ZERO else Vector2.ONE * collider_radius * 2.0
 
 
 func validation_errors() -> PackedStringArray:
@@ -104,4 +122,6 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s fills but holds no water" % id)
 	if burns and most_fuel_minutes <= 0.0:
 		errors.append("%s burns but holds no fuel" % id)
+	if solids.size() % 2 != 0:
+		errors.append("%s has half a box" % id)
 	return errors

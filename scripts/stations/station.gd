@@ -30,6 +30,19 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 	shape.shape = state.definition.make_shape()
 	shape.position.y = state.definition.solid_height() * 0.5
 	add_child(shape)
+	for i in range(0, state.definition.solids.size(), 2):
+		var side := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = state.definition.solids[i + 1]
+		side.shape = box
+		side.position = state.definition.solids[i]
+		add_child(side)
+	if state.definition.stands_in_the_way():
+		var barrier := Barrier.body()
+		var outline := CollisionShape3D.new()
+		outline.shape = Barrier.over_box(state.definition.footprint(), state.definition.top()) if state.definition.collider_box != Vector3.ZERO else Barrier.over_round(state.definition.collider_radius, state.definition.top())
+		barrier.add_child(outline)
+		add_child(barrier)
 	if state.garden != null:
 		_garden = GardenView.new()
 		add_child(_garden)
@@ -52,6 +65,17 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 		add_child(_fire)
 		state.changed.connect(_show_fire)
 		_show_fire()
+
+
+## Where somebody lies on it, and the way the body points, in the world.
+func lying_spot() -> Vector3:
+	var box := _model.mesh.get_aabb()
+	return global_transform * (_model.transform * box.get_center() * Vector3(1, 0, 1)) + Vector3.UP * state.definition.lying_height
+
+
+func lying_way() -> Vector3:
+	var box := _model.mesh.get_aabb()
+	return (_model.global_basis * (Vector3.RIGHT if box.size.x > box.size.z else Vector3.BACK)).normalized()
 
 
 ## Outside it gets wet and carries snow, under a roof it does not.
@@ -84,6 +108,21 @@ func heat_at(at: Vector3) -> float:
 		return 0.0
 	var gap := global_position.distance_to(at)
 	return state.definition.warmth_c * (1.0 - smoothstep(1.2, state.definition.warmth_radius, gap))
+
+
+## The space it takes up, as circles for animals to go round: x and z of the middle, and the
+## radius. Something long is a row of them.
+func rounds() -> PackedVector3Array:
+	var size := state.definition.footprint()
+	var narrow := minf(size.x, size.y)
+	var rest := maxf(size.x, size.y) - narrow
+	var many := ceili(rest / maxf(narrow, 0.3)) + 1
+	var found := PackedVector3Array()
+	for i in many:
+		var along := 0.0 if many == 1 else (float(i) / (many - 1) - 0.5) * rest
+		var at := global_transform * (Vector3(along, 0.0, 0.0) if size.x > size.y else Vector3(0.0, 0.0, along))
+		found.append(Vector3(at.x, at.z, narrow * 0.5))
+	return found
 
 
 ## What the player can do with it.

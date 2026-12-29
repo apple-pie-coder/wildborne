@@ -44,7 +44,7 @@ static func judge(player: Player, into: Presence, room: Shelter, day_night: floa
 	into.wind = sky.wind_direction()
 	into.din = clampf(sky.falling * 0.8 + smoothstep(0.5, 1.0, sky.wind) * 0.5, 0.0, 1.0)
 	into.weakness = 1.0 - clampf(player.survival.health / 60.0, 0.0, 1.0)
-	into.is_spared = player.world.clock.lived_minutes() < WorldClock.FIRST_MORNING + player.survival.rules.quiet_days * WorldClock.MINUTES_PER_DAY
+	into.is_spared = player.survival.rules.are_hunters_peaceful or player.world.clock.lived_minutes() < WorldClock.FIRST_MORNING + player.survival.rules.quiet_days * WorldClock.MINUTES_PER_DAY
 
 
 ## A blow, a falling tree, a shot.

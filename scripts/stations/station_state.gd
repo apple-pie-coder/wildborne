@@ -171,7 +171,22 @@ func collect(into: Inventory) -> Dictionary[ItemDefinition, int]:
 
 ## Whether it can be taken apart without losing anything.
 func is_empty() -> bool:
-	return not is_lit and (garden == null or garden.is_empty()) and queue.jobs.is_empty() and output.is_empty() and (storage == null or storage.is_empty())
+	return kept_by().is_empty()
+
+
+## What has to be done before it can be taken apart, or nothing.
+func kept_by() -> String:
+	if is_lit:
+		return "Put out the fire first"
+	if garden != null and not garden.is_empty():
+		return "Clear the bed first"
+	if storage != null and not storage.is_empty():
+		return "Empty it first"
+	if not queue.jobs.is_empty():
+		return "Something is still being made here"
+	if not output.is_empty():
+		return "Take out what is in it first"
+	return ""
 
 
 func is_busy() -> bool:

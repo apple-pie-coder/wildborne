@@ -15,7 +15,68 @@ const HEADING_FONT := preload("res://assets/fonts/Marcellus-Regular.ttf")
 const BODY_FONT := preload("res://assets/fonts/body.tres")
 const BOLD_FONT := preload("res://assets/fonts/body_bold.tres")
 
+const TEXT_SIZE := 22
+## The choices for bigger text.
+const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
+## Remembers the size a text was made with, before the player's choice.
+const BASE_SIZE := &"base_font_size"
+## Quiet colours that become brighter with strong contrast.
+const BRIGHTER: Dictionary[Color, Color] = {MUTED: Color("e2dfcc"), TEXT: Color("fffdf5")}
+
 static var _theme: Theme
+static var _text_scale: float = 1.0
+static var _is_strong: bool = false
+
+
+## Takes over the player's choices for text and contrast, in everything that is on screen.
+static func adopt_settings(root: Node) -> void:
+	var wanted: float = TEXT_SCALES[clampi(Settings.read(&"text_size"), 0, TEXT_SCALES.size() - 1)]
+	var strong: bool = Settings.read(&"strong_contrast")
+	if is_equal_approx(wanted, _text_scale) and strong == _is_strong:
+		return
+	_text_scale = wanted
+	_is_strong = strong
+	var theme := build()
+	theme.default_font_size = roundi(TEXT_SIZE * _text_scale)
+	theme.set_color("font_color", "Label", shown(TEXT))
+	_paint_panels(theme)
+	_adapt(root)
+
+
+static func _paint_panels(theme: Theme) -> void:
+	theme.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 1.0) if _is_strong else PANEL, 6, Color(TEXT, 0.55) if _is_strong else LINE, 28))
+	theme.set_stylebox("focus", "Button", box(Color(EMBER, 0.12), 4, EMBER, 12, 20, 3 if _is_strong else 1))
+	theme.set_stylebox("focus", "OptionButton", box(Color(EMBER, 0.12), 4, EMBER, 12, 20, 3 if _is_strong else 1))
+
+
+static func _adapt(node: Node) -> void:
+	var control := node as Control
+	if control != null and control.has_meta(BASE_SIZE):
+		control.add_theme_font_size_override("font_size", scaled(control.get_meta(BASE_SIZE)))
+	var text := node as Label
+	if text != null:
+		for quiet in BRIGHTER:
+			var now := text.get_theme_color("font_color")
+			for state: Color in [quiet, BRIGHTER[quiet]]:
+				if Color(now, 1.0).is_equal_approx(state):
+					text.add_theme_color_override("font_color", Color(shown(quiet), now.a))
+	for child in node.get_children(true):
+		_adapt(child)
+
+
+## Another size than usual for a button or a field, which follows the player's choice.
+static func resize_text(target: Control, size: int) -> void:
+	target.set_meta(BASE_SIZE, size)
+	target.add_theme_font_size_override("font_size", scaled(size))
+
+
+## A size of text after the player's choice.
+static func scaled(size: int) -> int:
+	return roundi(size * _text_scale)
+
+
+static func shown(colour: Color) -> Color:
+	return BRIGHTER[colour] if _is_strong and BRIGHTER.has(colour) else colour
 
 
 static func build() -> Theme:
@@ -23,7 +84,7 @@ static func build() -> Theme:
 		return _theme
 	var theme := Theme.new()
 	theme.default_font = BODY_FONT
-	theme.default_font_size = 22
+	theme.default_font_size = TEXT_SIZE
 	theme.set_color("font_color", "Label", TEXT)
 	theme.set_stylebox("panel", "PanelContainer", box(PANEL, 6, LINE, 28))
 	for type: String in ["Button", "OptionButton"]:
@@ -65,11 +126,11 @@ static func build() -> Theme:
 	return theme
 
 
-static func box(fill: Color, corner: int, line: Color, margin: float, side_margin: float = -1.0) -> StyleBoxFlat:
+static func box(fill: Color, corner: int, line: Color, margin: float, side_margin: float = -1.0, border: int = 1) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.set_corner_radius_all(corner)
-	style.set_border_width_all(1 if line.a > 0.0 else 0)
+	style.set_border_width_all(border if line.a > 0.0 else 0)
 	style.border_color = line
 	style.set_content_margin_all(margin)
 	if side_margin >= 0.0:
@@ -81,8 +142,8 @@ static func box(fill: Color, corner: int, line: Color, margin: float, side_margi
 static func label(text: String, size: int = 22, colour: Color = TEXT, font: Font = null) -> Label:
 	var result := Label.new()
 	result.text = text
-	result.add_theme_font_size_override("font_size", size)
-	result.add_theme_color_override("font_color", colour)
+	resize_text(result, size)
+	result.add_theme_color_override("font_color", shown(colour))
 	if font != null:
 		result.add_theme_font_override("font", font)
 	return result

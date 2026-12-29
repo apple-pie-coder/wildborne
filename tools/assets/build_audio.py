@@ -133,3 +133,6 @@ for i in range(2):
 n = sec(1.3); save("search", .5*creak(n, 90, 130)*np.interp(np.arange(n)/SR, [0, .5, .6, 1.3], [1, 1, 0, 0])+grains(n, 70, 400, 3600, .02, .25, .65, 1.)*.9+.4*np.roll(knock(n, 210), sec(.55))+.3*np.roll(knock(n, 330), sec(.85)), .5)
 n = sec(3.2); t = np.arange(n)/SR; pluck = lambda f, at: np.roll(sum(np.sin(2*np.pi*f*k*t)*np.exp(-t*(1.6+k*1.1))/k**1.4 for k in (1, 2, 3, 4))*np.minimum(t/.004, 1), sec(at))*(np.arange(n) >= sec(at)); save("discovery", room(pluck(146.8, 0)+.8*pluck(220, .16)+.75*pluck(293.7, .34)+.5*pluck(329.6, .60), 2.4, .45), .5)
 n = sec(2.0); t = np.arange(n)/SR; save("learned", room(.8*pluck(196, 0)+.8*pluck(293.7, .12), 1.8, .4), .42)
+# ---- added in version 0.9: the inside of a house
+n = sec(14); save("room_loop", band(noise(n), 55, 190)*slow(n, 3.1, .45, 1)+.10*band(noise(n), 250, 700)*slow(n, 1.9, 0, 1)**2, .4)
+for i in range(4): n = sec(1.1+.25*i); save(f"creak_{i+1}", creak(n, 58+i*9, 84-i*6)*.8+.35*np.roll(knock(n, 170+i*24)*.4, sec(.3+.1*i)), .4)

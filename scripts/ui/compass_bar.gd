@@ -88,8 +88,8 @@ func _draw_marks(facing: float, middle: float, line: float) -> void:
 		var way := signf(turn)
 		draw_colored_polygon(PackedVector2Array([Vector2(x + way * 24.0, line), Vector2(x + way * 16.0, line - 6.0), Vector2(x + way * 16.0, line + 6.0)]), WildTheme.TEXT)
 	var text := "%s  %s" % [followed.title, MapPanel.distance_text(followed.at.distance_to(here))]
-	var wide := WildTheme.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	_text(WildTheme.BOLD_FONT, Vector2(clampf(x - wide * 0.5, 0.0, size.x - wide), line + 33.0), text, 18, WildTheme.TEXT)
+	var wide := WildTheme.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(18)).x
+	_text(WildTheme.BOLD_FONT, Vector2(clampf(x - wide * 0.5, 0.0, size.x - wide), line + 33.0), text, WildTheme.scaled(18), WildTheme.TEXT)
 
 
 func _text(font: Font, at: Vector2, text: String, points: int, colour: Color) -> void:

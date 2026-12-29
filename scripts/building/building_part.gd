@@ -41,6 +41,8 @@ enum Group { BASE, WALLS }
 
 @export_group("Look")
 @export var visual: VisualSource
+## Other looks for other places, see PlacedPart.shape.
+@export var looks: Dictionary[int, VisualSource] = {}
 ## Drawn once at every end of a wall, so that corners are closed.
 @export var post: VisualSource
 ## No post where one wall runs straight on into the next.
@@ -49,6 +51,10 @@ enum Group { BASE, WALLS }
 @export var side_trim: VisualSource
 ## Drawn at the top of a roof that goes no higher.
 @export var top_trim: VisualSource
+## Carries that on over the side trim.
+@export var top_end: VisualSource
+## Drawn at the side of a roof whose ridge runs out there.
+@export var peak_trim: VisualSource
 @export var sound: StringName = &"build"
 ## What feet sound like on it.
 @export var step_sound: StringName = &"step_wood"

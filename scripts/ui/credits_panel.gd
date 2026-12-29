@@ -20,7 +20,7 @@ func _ready() -> void:
 	column.add_child(WildTheme.heading("Credits and licences"))
 	_text.custom_minimum_size.y = 560
 	_text.add_theme_font_override("normal_font", WildTheme.BODY_FONT)
-	_text.add_theme_font_size_override("normal_font_size", 19)
+	_text.add_theme_font_size_override("normal_font_size", WildTheme.scaled(19))
 	_text.add_theme_color_override("default_color", WildTheme.TEXT)
 	column.add_child(_text)
 	_back = WildTheme.button("Back", func() -> void: closed.emit())
@@ -67,7 +67,7 @@ func _fill() -> void:
 
 func _title(text: String) -> void:
 	_text.push_color(WildTheme.EMBER)
-	_text.push_font_size(24)
+	_text.push_font_size(WildTheme.scaled(24))
 	_text.add_text(text + "\n")
 	_text.pop()
 	_text.pop()

@@ -1,7 +1,7 @@
 class_name BuildCard
 extends PanelContainer
 ## Beside the view while a mallet is held: the chosen part, what it costs, why it does
-## not fit, and the controls.
+## not fit, and the controls. Or what taking down would do.
 
 var _player: Player
 var _picture := TextureRect.new()
@@ -42,6 +42,7 @@ func setup(player: Player) -> void:
 	column.add_child(_keys)
 	_player.builder.view_changed.connect(refresh)
 	_player.builder.chosen_changed.connect(refresh)
+	_player.builder.removal_changed.connect(refresh)
 	_player.inventory.changed.connect(refresh)
 	refresh()
 
@@ -53,22 +54,48 @@ func use_gamepad(gamepad: bool) -> void:
 
 func refresh() -> void:
 	var builder := _player.builder
+	if builder.is_removing:
+		_show_removing(builder)
+		return
 	if builder.plan == null:
 		return
 	var part := builder.chosen
 	_picture.texture = part.icon
 	_name.text = part.display_name
+	_costs.visible = true
 	_show_costs(part)
-	var falling := builder.doomed.size() - 1
-	if falling > 0:
-		_problem.text = "%d other part%s would come down as well. Press again to do it." % [falling, "" if falling == 1 else "s"]
+	_say(_warning(builder) if not builder.doomed.is_empty() else builder.plan.problem, WildTheme.EMBER)
+	var turn := "Turn"
+	if not builder.plan.way.is_empty():
+		turn = "Other roof (now %s)" % builder.plan.way
+	_show_keys([[&"use_item", "Build"], [&"turn_part", turn], [&"build_menu", "Choose a part"], [&"take_down", "Take down what you look at"]])
+
+
+func _show_removing(builder: PlayerBuilder) -> void:
+	_picture.texture = Session.catalogue.find(&"mallet").icon
+	_name.text = "Taking down"
+	_costs.visible = false
+	var warning := _warning(builder)
+	if warning.is_empty():
+		_say("All it took comes back into your pack.", WildTheme.MUTED)
 	else:
-		_problem.text = builder.plan.problem
-	_problem.visible = not _problem.text.is_empty()
-	var lines: Array[Array] = [[&"use_item", "Build"], [&"turn_part", "Turn"], [&"build_menu", "Choose a part"]]
-	if not builder.aimed.is_empty():
-		lines.append([&"take_down", "Take down %s" % (builder.aimed["placed"] as PlacedPart).part.display_name.to_lower()])
-	_show_keys(lines)
+		_say(warning, WildTheme.EMBER)
+	_show_keys([[&"use_item", "Take down what is red"], [&"build_menu", "Back to building"]])
+
+
+## What else would come down with the part in view.
+static func _warning(builder: PlayerBuilder) -> String:
+	var asks := not builder.doomed.is_empty()
+	var others := builder.doomed.size() - 1 if asks else (builder.removal.falling.size() - 1 if builder.removal != null else 0)
+	if others <= 0:
+		return ""
+	return "%s other part%s rest%s on it and would come down as well.%s" % [others, "" if others == 1 else "s", "s" if others == 1 else "", " Press again to do it." if asks else ""]
+
+
+func _say(text: String, colour: Color) -> void:
+	_problem.text = text
+	_problem.visible = not text.is_empty()
+	_problem.add_theme_color_override("font_color", WildTheme.shown(colour))
 
 
 func _show_costs(part: BuildingPart) -> void:
@@ -93,11 +120,10 @@ func _show_costs(part: BuildingPart) -> void:
 
 
 func _show_keys(lines: Array[Array]) -> void:
-	while _keys.get_child_count() < 8:
+	while _keys.get_child_count() < lines.size() * 2:
 		_keys.add_child(WildTheme.label("", 17, WildTheme.TEXT if _keys.get_child_count() % 2 == 0 else WildTheme.MUTED))
-	for i in 4:
-		var key := _keys.get_child(i * 2) as Label
-		var text := _keys.get_child(i * 2 + 1) as Label
-		# Always four lines, so that the card does not jump about.
-		key.text = InputActions.prompt(lines[i][0], _uses_gamepad) if i < lines.size() else " "
-		text.text = lines[i][1] if i < lines.size() else ""
+	for i in _keys.get_child_count():
+		var label := _keys.get_child(i) as Label
+		label.visible = i < lines.size() * 2
+		if label.visible:
+			label.text = InputActions.prompt(lines[i >> 1][0], _uses_gamepad) if i % 2 == 0 else lines[i >> 1][1]

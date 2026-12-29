@@ -50,6 +50,7 @@ func _ready() -> void:
 		_time("measure the room", game.buildings.room_at.bind(middle))
 		_time("wall: plan and preview", _plan.bind(player, &"wall", middle, round_))
 		_time("roof: plan and preview", _plan.bind(player, &"roof", middle, round_))
+		_time("roof: the next look", _plan.bind(player, &"roof", middle, round_))
 		_time("foundation: plan and preview", _plan.bind(player, &"foundation", middle, round_))
 	_time("take all colliders away", view.set_solid.bind(false))
 	await get_tree().physics_frame

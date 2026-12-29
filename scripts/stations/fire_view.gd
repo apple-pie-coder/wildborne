@@ -100,6 +100,8 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	var flicker := 0.86 + 0.09 * sin(_time * 11.3) * sin(_time * 4.1) + 0.07 * sin(_time * 23.7 + 1.3)
+	if Settings.read(&"calm_light"):
+		flicker = 0.9
 	_light.light_energy = LIGHT_ENERGY * _glow * flicker * lerpf(0.75, 1.0, _size)
 	_ember_look.emission_energy_multiplier = 2.6 * _glow * (0.75 + 0.25 * sin(_time * 2.3))
 	_light.position.x = 0.05 * _size * sin(_time * 7.9)

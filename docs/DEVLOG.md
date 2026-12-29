@@ -1,5 +1,66 @@
 # Development log
 
+## 29 December 2026: movement, music, own keys, easier to use, difficulty in detail, version 0.9.0 (milestone 8)
+
+**Built.** Feet that reach for slopes and stairs; recorded movements for chopping, breaking stone, gathering, picking, drinking, eating, hammering, jumping, swimming, lying down and
+getting up; ten pieces of music that follow place, hour and danger; rooms that muffle the outside; own keys and buttons; one press instead of holding, and walking on by itself; three
+sizes of text, strong contrast, help with colours, captions, calm camera and light, names of controls for screen readers; ten dials for the difficulty. Save version 9.
+
+**Decided.** A key that is taken swaps places. One press becomes holding in the input, so that no action has to know about it. Dials multiply the chosen level. Music is rare on
+purpose.
+
+**Changed.** Thirst on Settler 3.6 to 3.3 and on Hardened 5.2 to 4.8 per hour, running from 1.6 to 1.4 times the need at rest. Most people run all the time, and enough water for 17
+minutes of it left little time to explore. This was calculated; no players have reported on it.
+
+**Found on the way.** The left hand was up to 14 cm off the handle while chopping. With one press instead of holding, a press during another movement got stuck and it took two more to
+open a fire; only real work goes on now. The centre dot lay over open screens. Long names of keys were cut off with the biggest text.
+
+**A review of everything solid** came before the release, after a report from play: things that were built could not be taken down, roofs did not close, and one could go through what was placed.
+
+- *Going through.* Walls held in every test, also in 0.8.0. The gap was the furniture: at most 45 cm high for the feet, so one ran over a well, a bed, a chest or a compost heap. It has a steep
+  outline now that stops only people. A new test compares what one sees with what is solid for every model. It found clay banks without any outline, fences that hung in the air on slopes, and
+  holes in the wreck, the tent, the hide and the watchtower. Animals ignored furniture and fires, and the survivor walked through animals.
+- *Roofs.* Every piece was planned by itself, so a house three cells wide got slopes of one height in four directions, and a corner could not be closed. A roof is now
+  worked out for the whole house. The first models had 20 MB of straw and cord; with lighter ones the file grew from 8.6 to 11.3 MB.
+- *Taking down.* It worked, but only with the mallet in the hand, and a small line at the edge was all that told of it. Furniture could be packed up only on its own screen, where the button was missing
+  while something was inside. Now the hint stands in the middle, one key works for everything, and buttons say why they do not.
+- *Falling onto things.* The first outline ended in a point, and whoever fell exactly onto it stayed there, two metres above the ground. The old test of the campfire found it. One slides off now.
+- *Speed.* Planning a roof took up to 32 ms in a hall of 315 parts, sixteen times a second. The plans are kept until the house changes: 3.4 ms once, then 0.5 ms.
+- A building that was taken down stayed in memory for good, 22 small objects each. Its own signal held it.
+
+**Not checked by a person:** how music and rooms sound, and whether the help for eyes, ears and hands really helps those who need it.
+
+**Last test run, `tools/test.sh`:** 378 tests passed, 0 failed.
+
+The plans of roofs were made faster after that. Then the tests of building, roofs, taking down, the guide and the project files ran again and passed.
+
+| Suite | Tests |
+| --- | --- |
+| Units | 202 |
+| Building | 11 |
+| Caves | 3 |
+| Comfort | 8 |
+| Crafting | 13 |
+| Downloads | 10 |
+| Exploring | 10 |
+| Gardening | 5 |
+| Gathering | 8 |
+| Guide | 7 |
+| Hunting | 7 |
+| Map | 11 |
+| Moving | 5 |
+| Outlines | 3 |
+| Player | 6 |
+| Roofing | 5 |
+| Saving | 6 |
+| Screens | 14 |
+| Streaming | 5 |
+| Taking down | 5 |
+| Updates | 9 |
+| Water | 7 |
+| What is solid | 6 |
+| Wildlife | 12 |
+
 ## 29 December 2026: places, caves, skills, copper and leather, version 0.8.0 (milestone 7)
 
 **Built.** Fourteen kinds of places, about 105 on each island, placed by the seed; caves and mines that are walked into without loading; chests, 21 pages with the story of

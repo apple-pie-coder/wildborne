@@ -16,7 +16,6 @@ visual = SubResource("r1")
 display_name = "Rain Barrel"
 collider_radius = 0.4
 collider_height = 0.92
-barrier_height = 1.2
 room = 0.45
 output_slots = 1
 salvage = Dictionary[StringName, int]({&"boards": 4, &"cord": 1})

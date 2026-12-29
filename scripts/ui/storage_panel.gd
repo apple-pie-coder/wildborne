@@ -193,11 +193,12 @@ func _refresh() -> void:
 		slot.is_selected = slot.index == _picked
 	var stack := _stack_in(_picked)
 	_name.text = stack.item.display_name if stack != null else "Double-click to move something across, right-click for half"
-	_name.add_theme_color_override("font_color", WildTheme.TEXT if stack != null else WildTheme.MUTED)
-	_name.add_theme_font_size_override("font_size", 21 if stack != null else 18)
+	_name.add_theme_color_override("font_color", WildTheme.shown(WildTheme.TEXT if stack != null else WildTheme.MUTED))
+	WildTheme.resize_text(_name, 21 if stack != null else 18)
 	_facts.text = ItemFacts.of_stack(stack) if stack != null else ""
 	var load_kg := _player.burden_kg()
 	_weight.text = "%.1f / %.0f kg" % [load_kg, _player.movement.carry_limit_kg]
-	_weight.add_theme_color_override("font_color", WildTheme.DANGER if load_kg > _player.movement.carry_limit_kg else WildTheme.MUTED)
-	_apart.visible = station.state.is_empty()
+	_weight.add_theme_color_override("font_color", WildTheme.shown(WildTheme.DANGER if load_kg > _player.movement.carry_limit_kg else WildTheme.MUTED))
+	_apart.disabled = not station.state.is_empty()
+	_apart.text = "Pack up" if station.state.is_empty() else "Empty it to pack it up"
 	_take_all.disabled = station.state.storage.is_empty()

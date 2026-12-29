@@ -20,6 +20,11 @@ var _prompt_key := WildTheme.label("", 20, Color("17140f"), WildTheme.BOLD_FONT)
 var _prompt_verb := WildTheme.label("", 23)
 var _prompt_title := WildTheme.label("", 18, WildTheme.MUTED)
 var _prompt_work := ProgressBar.new()
+## The second half of the prompt: taking away what the player made.
+var _apart_key := WildTheme.label("", 20, Color("17140f"), WildTheme.BOLD_FONT)
+var _apart_verb := WildTheme.label("", 23)
+var _apart_title := WildTheme.label("", 18, WildTheme.MUTED)
+var _prompt_halves: Array[Control] = []
 var _held_name := WildTheme.over_world(WildTheme.label("", 20))
 var _feed := VBoxContainer.new()
 var _message := WildTheme.over_world(WildTheme.label("", 24))
@@ -41,6 +46,8 @@ var guide_card := GuideCard.new()
 var _guide_pin := GuidePin.new()
 var mini_map := MiniMap.new()
 var notices := NoticeCard.new()
+var captions := CaptionList.new()
+var _dot := CentreDot.new()
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
 ## How red the edges are, and the health seen last.
@@ -55,7 +62,9 @@ func setup(game: Game) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	_player.inventory.changed.connect(_refresh_quick_bar)
-	_player.actions.target_changed.connect(_show_target)
+	_player.actions.target_changed.connect(func(_target: ActionTarget) -> void: _refresh_prompt())
+	_player.builder.removal_changed.connect(_refresh_prompt)
+	_player.builder.chosen_changed.connect(_refresh_prompt)
 	_player.actions.collected.connect(func(item: ItemDefinition, count: int) -> void: _add_to_feed(item.icon, "+%d  %s" % [count, item.display_name]))
 	_player.actions.notified.connect(show_message)
 	_player.crafting.finished.connect(_work_view.finish)
@@ -89,8 +98,26 @@ func setup(game: Game) -> void:
 	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
 	_player.builder.view_changed.connect(_show_build_card)
 	_show_build_card()
-	add_child(_aim)
-	_aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	Settings.changed.connect(_on_settings_changed)
+	_game.ambience.birds_fell_silent.connect(func(_is_hunter: bool) -> void: captions.tell("The birds fall silent", true))
+	_game.music.alarmed.connect(func() -> void: captions.tell("Low drums: a hunter is close", true))
+	for middle: Control in [_dot, _aim]:
+		add_child(middle)
+		middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+
+
+## Keys may have changed, and the way they are used.
+func _on_settings_changed() -> void:
+	_show_target(_player.actions.target)
+	_build_card.use_gamepad(_uses_gamepad)
+	guide_card.rewrite()
+	for slot in _quick:
+		slot.hint = _short(InputActions.prompt(StringName("quick_%d" % (slot.index + 1)), false))
+
+
+## Long names do not fit into the corner of a slot.
+static func _short(key: String) -> String:
+	return key if key.length() < 4 else ""
 
 
 func _connect_notices() -> void:
@@ -110,7 +137,7 @@ func _connect_notices() -> void:
 
 
 func _show_build_card() -> void:
-	_build_card.visible = _bottom.visible and _player.builder.plan != null
+	_build_card.visible = _bottom.visible and (_player.builder.plan != null or _player.builder.is_removing)
 
 
 ## With the backpack open only the needs and the clock stay: the rest is in the pack.
@@ -123,7 +150,7 @@ func set_quiet(quiet: bool) -> void:
 	_compass.visible = not quiet and Settings.read(&"show_compass")
 	_pin_ahead.visible = _compass.visible
 	_show_build_card()
-	_prompt.visible = not quiet and _player.actions.target != null
+	_refresh_prompt()
 
 
 func uses_gamepad() -> bool:
@@ -194,6 +221,7 @@ func _show_aim() -> void:
 		_aim.visible = is_aiming
 		_show_target(null if is_aiming else _player.actions.target)
 	_aim.tightness = _player.weapons.draw
+	_dot.visible = (Settings.read(&"centre_dot") or _player.builder.is_removing) and _bottom.visible and not is_aiming
 
 
 func _build() -> void:
@@ -226,7 +254,7 @@ func _build() -> void:
 	for i in Player.QUICK_SLOTS:
 		var slot := ItemSlot.new(i)
 		slot.custom_minimum_size = Vector2.ONE * 66.0
-		slot.hint = str(i + 1)
+		slot.hint = _short(InputActions.prompt(StringName("quick_%d" % (i + 1)), false))
 		bar.add_child(slot)
 		_quick.append(slot)
 	_clock_box.add_theme_constant_override("separation", 0)
@@ -247,6 +275,7 @@ func _build() -> void:
 	_feed.add_theme_constant_override("separation", 6)
 	_feed.alignment = BoxContainer.ALIGNMENT_END
 	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, -30))
+	_pin(captions, Control.PRESET_CENTER_RIGHT, Vector2(-30, -60))
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.modulate.a = 0.0
 	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 112))
@@ -254,22 +283,28 @@ func _build() -> void:
 
 func _build_prompt() -> void:
 	_prompt.add_theme_stylebox_override("panel", WildTheme.box(Color(0.04, 0.05, 0.04, 0.72), 5, WildTheme.LINE, 9, 12))
-	var row := HBoxContainer.new()
-	_prompt.add_child(row)
-	var key := PanelContainer.new()
-	key.add_theme_stylebox_override("panel", WildTheme.box(WildTheme.TEXT, 4, Color.TRANSPARENT, 2, 9))
-	key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	key.add_child(_prompt_key)
-	row.add_child(key)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
-	row.add_child(words)
-	words.add_child(_prompt_verb)
-	words.add_child(_prompt_title)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 22)
+	_prompt.add_child(halves)
+	for half: Array in [[_prompt_key, _prompt_verb, _prompt_title], [_apart_key, _apart_verb, _apart_title]]:
+		var row := HBoxContainer.new()
+		halves.add_child(row)
+		_prompt_halves.append(row)
+		var key := PanelContainer.new()
+		key.add_theme_stylebox_override("panel", WildTheme.box(WildTheme.TEXT, 4, Color.TRANSPARENT, 2, 9))
+		key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		key.add_child(half[0])
+		row.add_child(key)
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", -2)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(words)
+		words.add_child(half[1])
+		words.add_child(half[2])
 	_prompt_work.show_percentage = false
 	_prompt_work.max_value = 1.0
 	_prompt_work.custom_minimum_size = Vector2(120, 5)
-	words.add_child(_prompt_work)
+	_prompt_title.add_sibling(_prompt_work)
 	_pin(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -210))
 
 
@@ -321,15 +356,51 @@ func _hint_at_crafting() -> void:
 			return
 
 
+func _refresh_prompt() -> void:
+	_show_target(_player.actions.target)
+	_show_removal()
+
+
+## Shown for all that can be taken away from here, beside what else can be done with it.
+func _show_removal() -> void:
+	var builder := _player.builder
+	var removal := builder.removal
+	_prompt_halves[1].visible = removal != null and removal.is_there(builder.buildings)
+	if _prompt_halves[1].visible:
+		_apart_key.text = InputActions.prompt(&"use_item" if builder.is_removing else &"take_down", _uses_gamepad)
+		_apart_verb.text = removal.verb()
+		var problem := removal.problem(_game.stations)
+		var is_named := removal.station == null or builder.is_removing or _player.actions.target == null or _player.actions.target.station != removal.station
+		_apart_title.text = removal.title() if is_named else ""
+		if not problem.is_empty():
+			_apart_title.text += (" · " if is_named else "") + problem
+		elif not builder.doomed.is_empty() and builder.doomed[0] == removal.placed:
+			_apart_verb.text = "Press again"
+			_apart_title.text = "%s and %d more" % [removal.title(), builder.doomed.size() - 1]
+		elif removal.falling.size() > 1:
+			_apart_title.text = "%s and %d more" % [removal.title(), removal.falling.size() - 1]
+		_apart_title.visible = not _apart_title.text.is_empty()
+		_apart_key.get_parent_control().modulate.a = 1.0 if problem.is_empty() else 0.35
+		var is_loud := not problem.is_empty() or _apart_verb.text == "Press again"
+		_apart_title.add_theme_color_override("font_color", WildTheme.shown(WildTheme.EMBER if is_loud else WildTheme.MUTED))
+	_show_prompt()
+
+
+func _show_prompt() -> void:
+	# Whoever takes down does not want to open doors by mistake, but may see both.
+	_prompt.visible = _bottom.visible and not _aim.visible and (_prompt_halves[0].visible or _prompt_halves[1].visible)
+
+
 func _show_target(target: ActionTarget) -> void:
-	_prompt.visible = target != null and not _aim.visible
+	_prompt_halves[0].visible = target != null
+	_show_prompt()
 	if target == null:
 		return
 	_prompt_key.text = InputActions.prompt(&"interact", _uses_gamepad)
 	_prompt_key.get_parent_control().modulate.a = 1.0 if target.allowed else 0.35
 	_prompt_verb.text = target.verb
 	_prompt_title.text = target.title if target.allowed else "%s · %s" % [target.title, target.reason]
-	_prompt_title.add_theme_color_override("font_color", WildTheme.MUTED if target.allowed else WildTheme.EMBER)
+	_prompt_title.add_theme_color_override("font_color", WildTheme.shown(WildTheme.MUTED if target.allowed else WildTheme.EMBER))
 	_prompt_work.visible = target.progress > 0.0
 	_prompt_work.value = target.progress
 

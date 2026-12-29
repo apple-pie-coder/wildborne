@@ -17,7 +17,7 @@
 Dependencies point downwards. Lower layers report through signals and never look for the interface. For example,
 `SurvivalState` emits `died`; the HUD, sound and menus listen.
 
-Four autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences,
+Five autoloads exist. `Sounds` plays sounds from pooled players, `Settings` holds player preferences, `Comfort` lays help for the eyes over every screen,
 `Session` knows which game is being played and is the only place that starts, loads or leaves one, and `Updates` looks for a
 newer version while the game runs. The main menu starts it, so tests and tools never go online.
 
@@ -53,7 +53,9 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Shelter` | How well the room around a point is roofed and closed |
 | `BuildPlanner`, `BuildPlan` | Where the chosen part would go along the line of sight, and why it does not fit |
 | `BuildingField`, `BuildingView`, `BuildPreview` | All buildings in the world, their drawing and colliders, and the preview |
-| `PlayerBuilder` | Building and taking down with a mallet in the hand |
+| `RoofForm`, `RoofPlan` | One piece of roof as a number that says from which sides it rises; the roof of a whole house worked out from its walls. `RoofSurvey` keeps the plans until the house changes |
+| `PlayerBuilder`, `Removal` | Building with a mallet in the hand; taking away again what the player made, furniture as well |
+| `Barrier` | An outline that stops only people, so that nobody climbs a chest or a fire |
 | `Sleeper` | Lets a night pass quickly, with needs running on |
 | `SpeciesDefinition` | What an animal is, does, eats and gives, from `data/species/` |
 | `Habitat`, `Population` | How many of each kind a square of the island can feed, and how many live there, day by day |
@@ -79,7 +81,13 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Equipment` | What is worn, with its warmth and carrying help |
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
-| `PlayerInput` | What the player wants, whatever the device. Touch and tests fill in the same fields |
+| `InputActions`, `KeysPage` | Every action with its usual and its own keys; where they are changed. Sentences name keys as `{sprint}` and are filled in when shown |
+| `PlayerInput` | What the player wants, whatever the device. Also turns one press into holding. Touch and tests fill in the same fields |
+| `Difficulty`, `DifficultyPanel` | Ten dials that multiply numbers of the rules; a changed copy, never the file |
+| `Music` | Which piece fits, when it plays and when it stays silent |
+| `Ambience` | Nature around the listener, and how rooms and caves change it |
+| `CaptionList`, `Comfort`, `WildTheme` | Sounds in words; colours; sizes and contrast of text |
+| `FootPlant` | Puts the feet of the finished pose onto slopes and stairs |
 | `GameUpdate`: `SourceUpdate`, `DownloadUpdate` | The two ways of getting a new version ready: a push through Git, a release from GitHub |
 | `Updates`, `UpdateCard` | When to look and how to restart; what the player sees |
 | `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
@@ -110,6 +118,18 @@ keeps a list of the real pieces laid on it, so taking it apart gives back only w
 Warmth is worked out in one place. `Game` adds air, clothes, wetness and fires into one felt temperature and hands
 it to `SurvivalState`. Shelter is part of that sum already; weather will only have to change it.
 
+## What is solid
+
+| Layer | Holds | Stops |
+| --- | --- | --- |
+| 1 Terrain | Ground, floors of caves | Everything |
+| 2 Scenery | Trees, rocks, buildings, furniture, places | Everything |
+| 3 Player | The survivor | |
+| 4 Barrier | A high, steep outline around furniture and chests | Only the survivor |
+
+What is solid is meant to be what one sees: `test_outlines` compares every model with its outline, and `test_solid` walks against walls, furniture and fences from all
+sides. Animals have no physics. They keep away by numbers (`Footing`) from walls, furniture, trees and the survivor, and whoever is pushed by one steps aside.
+
 ## Building
 
 A building is a set of parts on its own grid, without scenes or physics. Support is a distance: ground is 0, each part
@@ -117,6 +137,9 @@ adds its own, and what is farther than its reach falls. Placing or removing a pa
 asking what would fall is cheap enough to do before it happens. Each part remembers what was paid for it.
 
 `BuildingField` draws a building within 320 m of the player, in batches per model, and gives it colliders within 60 m.
+A roof is not planned piece by piece. `RoofPlan` takes the cells inside the outer walls and gives each its distance from the eaves in the chosen style; the four sides and
+four corners of a cell then name its shape in `RoofForm`, 14 of them apart from turns, each with a model from `build_building.py`. Every piece remembers its style, so the plan can go on from what stands.
+
 Shelter is found by walking the grid from the player's cell until walls close it in. Chests, benches, racks and beds
 are ordinary stations: a chest is a station with storage, a bed one with comfort.
 
@@ -208,6 +231,11 @@ add a test with an old save.
 | 36 | Pages are given out in order, by kind of place | No page can be missed and the story keeps its order | Two camps cannot have different pages of their own |
 | 37 | Every recipe to learn has a page and a skill level | Nobody is forced to explore or to grind | Some pages teach what is known already |
 | 38 | What an old game built wins over new places | Nobody finds a ruin in the living room | Those worlds have a few places less |
+| 39 | A taken key swaps places instead of being refused | Nobody has to free a key first, and no action can lose its last one | A swap may surprise, so the page says what happened |
+| 40 | One press becomes holding in `PlayerInput`, not in the actions | Chopping, aiming and drinking know nothing about it | It has to know whether there is more work |
+| 41 | Help with colours is a filter over the picture | It reaches berries, maps and signs alike | It costs one full-screen step, only while switched on |
+| 42 | Music is computed by a script and packed as Ogg | Original, repeatable, and small enough for the repository: 6 MB for ten pieces | It sounds like a small, plain ensemble |
+| 43 | Dials multiply a level instead of replacing its numbers | A better balance later reaches worlds with own dials too | The same dial means different numbers per level |
 
 ## Adding things
 

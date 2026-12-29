@@ -63,6 +63,16 @@ func is_busy() -> bool:
 	return _player.animator.is_playing_action()
 
 
+## Whether holding on would do any good: for players who press once instead. Opening and
+## picking up are done with one press anyway.
+func has_more_work() -> bool:
+	return _is_long_work(_current) or (target != null and target.allowed and _is_long_work(target))
+
+
+static func _is_long_work(on: ActionTarget) -> bool:
+	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER]
+
+
 func cancel() -> void:
 	_current = null
 	_using = null
@@ -144,6 +154,8 @@ func start(on: ActionTarget) -> bool:
 		ActionTarget.Kind.CARCASS:
 			_current_slot = take_in_hand(ButcherRules.check(on.carcass.kind, _player.inventory, _player.held_slot)["slot"])
 	_player.face_towards(on.point)
+	if clip in PlayerAnimator.TWO_HANDED:
+		_player.make_room(on.point)
 	_player.animator.play_action(clip)
 	return true
 
@@ -228,7 +240,7 @@ func _use_held_item(is_new_press: bool) -> void:
 			_using = null
 			_placing = null
 			_effect = Callable()
-			_player.animator.play_action(&"chop")
+			_player.animator.play_action(_blow(stack.item))
 			swung.emit()
 
 
@@ -240,8 +252,15 @@ func _swing_at_animal(item: ItemDefinition) -> void:
 	var slot := _player.held_slot
 	_effect = func() -> void: _player.weapons.strike(item, slot)
 	_player.face_towards(_player.weapons.animal_ahead(item.reach_m).global_position)
-	_player.animator.play_action(&"chop")
+	_player.animator.play_action(_blow(item))
 	swung.emit()
+
+
+## Long handles take both hands.
+func _blow(tool: ItemDefinition) -> StringName:
+	if tool.visual == null or tool.visual.get_mesh().get_aabb().end.y < 0.45:
+		return &"hammer"
+	return &"mine" if tool.tool_tag == &"pickaxe" else &"chop"
 
 
 ## Moves a tool from the pack to the quick bar when it is needed.
@@ -462,7 +481,7 @@ func _work_on(resource: PlacedResource) -> void:
 	var done: float = world.changes.progress.get(resource.id, 0.0) + float(check["power"])
 	if definition.required_tool != &"":
 		var tool_item := _player.inventory.stack_at(check["slot"]).item
-		if _player.inventory.wear(check["slot"], definition.tool_wear):
+		if _player.inventory.wear_tool(check["slot"], definition.tool_wear):
 			tool_broke.emit(tool_item)
 			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
 	if done < definition.work:
@@ -498,7 +517,7 @@ func _cut_up(carcass: Animal) -> void:
 		return
 	if check["slot"] != Inventory.NO_SLOT:
 		var tool_item := _player.inventory.stack_at(check["slot"]).item
-		if _player.inventory.wear(check["slot"], 1):
+		if _player.inventory.wear_tool(check["slot"], 1):
 			tool_broke.emit(tool_item)
 			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
 	var at := carcass.global_position

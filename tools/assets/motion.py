@@ -142,3 +142,106 @@ def retarget(rec, first, last, length, head, bones, shoe, stretch=1., home=False
     hip = mid-(G["Hips"] @ (rest_mid-head["Hips"])[None, :, None])[..., 0]; hip[:, [0, 2]] -= hip[:, [0, 2]].mean(0)
     local = {b: (G[b] if up is None else np.swapaxes(G[up], 1, 2) @ G[b]) for b, (up, _) in bones.items()}; again = np.r_[np.arange(n), 0]
     return [{b: local[b][i] for b in local} for i in again], hip[again], speed, moments
+
+# ---- one-off actions: chopping, picking up, jumping, lying down ----------------------------
+def warp(keys, count):
+    """Frame numbers for `count`+1 moments. keys: (second, frame); the pace changes without a jerk."""
+    x, y = np.array(keys, float).T; d = np.diff(y)/np.diff(x); m = np.r_[d[0], [0 if a*b <= 0 else 2*a*b/(a+b) for a, b in zip(d, d[1:])], d[-1]]
+    t = np.linspace(x[0], x[-1], count+1); i = np.clip(np.searchsorted(x, t, "right")-1, 0, len(d)-1); h = np.diff(x)[i]; s = (t-x[i])/h
+    return (2*s**3-3*s**2+1)*y[i]+(s**3-2*s**2+s)*h*m[i]+(-2*s**3+3*s**2)*y[i+1]+(s**3-s**2)*h*m[i+1]
+
+def follow(points, t, eased=True):
+    """A path through (second, x, y, z, ...) with soft stops."""
+    k = np.array(points, float); i = np.clip(np.searchsorted(k[:, 0], t, "right")-1, 0, len(k)-2); s = np.clip((t-k[i, 0])/(k[i+1, 0]-k[i, 0]), 0, 1); s = s*s*(3-2*s) if eased else s
+    return k[i, 1:]*(1-s[:, None])+k[i+1, 1:]*s[:, None]
+
+def reach(G, P, head, S, wrist, elbow, weight):
+    """Bends one arm so that the wrist gets to a point. Everything per frame."""
+    r0, r1 = head[S+"LowerArm"]-head[S+"UpperArm"], head[S+"Hand"]-head[S+"LowerArm"]; L1, L2 = np.linalg.norm(r0), np.linalg.norm(r1); joint = P[S+"UpperArm"]
+    d = wrist-joint; l = np.linalg.norm(d, axis=1, keepdims=True); u = d/l; l = np.clip(l, abs(L1-L2)+.01, (L1+L2)*.998); c = np.clip((L1**2+l**2-L2**2)/(2*L1*l), -1, 1); pole = unit(elbow-u*(elbow*u).sum(1, keepdims=True)); bend = u*L1*c+pole*L1*np.sqrt(1-c*c)
+    old = G[S+"UpperArm"] @ r0; new = turned(old, bend); G[S+"UpperArm"] = part_way(G[S+"UpperArm"], new @ G[S+"UpperArm"], weight)
+    old = G[S+"LowerArm"] @ r1; new = turned(old, u*l-bend); G[S+"LowerArm"] = part_way(G[S+"LowerArm"], new @ G[S+"LowerArm"], weight)
+
+def turned(a, b):
+    """The smallest turns that take the directions a to the directions b."""
+    a, b = unit(a), unit(b); axis = np.cross(a, b); s = np.linalg.norm(axis, axis=-1, keepdims=True); ang = np.arctan2(s[..., 0], (a*b).sum(-1)); return exp(axis/(s+1e-12)*ang[..., None])
+def part_way(A, B, w): return exp(log(B @ np.swapaxes(A, -1, -2))*np.asarray(w).reshape(-1, 1)) @ A
+
+def places(G, hip, head, bones):
+    """Where every joint is, from the turns of all bones."""
+    P = {}
+    for b, (up, _) in bones.items():
+        if b in G: P[b] = hip if up is None else P[up]+(G[up] @ (head[b]-head[up])[None, :, None])[..., 0]
+    return P
+
+def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=None, grip=26, arms=None, legs_up=0., height=None, close=False, base=0., rate=30, hands_calm=.5, prone=False, depth=1., floor_hands=False):
+    """An action. keys: (second, frame). feet: pinned (stand on the spot), air (a jump, whose
+    height comes from the game) or free (swim, lie). height: that of the hips in the middle of a free one.
+    prone: the head points ahead, not the chest. depth: share of a squat that is followed.
+    facing: frame whose hips look ahead. arms(G, P, t, head): changes the arms at the end."""
+    count = int(round((keys[-1][0]-keys[0][0])*rate)); T = warp(keys, count); n = count+1; t = np.linspace(keys[0][0], keys[-1][0], n); i0 = np.clip(T.astype(int), 0, len(rec.P["Hips"])-2); f = T-i0; B = rec.bone
+    P = {b: p[i0]*(1-f[:, None])+p[i0+1]*f[:, None] for b, p in rec.P.items()}; R = {b: r[i0] @ exp(log(np.swapaxes(r[i0], 1, 2) @ r[i0+1])*f[:, None]) for b, r in rec.R.items()}
+    q = rec.R["Hips"][int(keys[0][1] if facing is None else facing)][:, 1 if prone else 2]; H = about(Y, -np.arctan2(q[0], q[2])+np.radians(yaw)); start = P["Hips"][0]*[1, 0, 1]
+    for b in P: P[b] = (P[b]-start) @ H.T; R[b] = H @ R[b]
+    ours = np.mean([np.linalg.norm(head[S+"LowerLeg"]-head[S+"UpperLeg"])+np.linalg.norm(head[S+"Foot"]-head[S+"LowerLeg"]) for S in ("Left", "Right")])
+    k = ours/np.mean([np.linalg.norm(rec.off[B("LowerLeg", S)])+np.linalg.norm(rec.off[B("Foot", S)]) for S in ("Left", "Right")]); G = {"Hips": R["Hips"]}
+    if close:  # the end runs into the beginning
+        s = np.linspace(.5, -.5, n)
+        for b in P: P[b] = P[b]+(P[b][-1]-P[b][0])*s[:, None]; R[b] = exp(log(R[b][-1] @ R[b][0].T)*s[:, None]) @ R[b]
+    mid = (P[B("UpperLeg", "Left")]+P[B("UpperLeg", "Right")])/2*k
+    for part in ("Spine", "Chest", "UpperChest"): G[part] = R[B(part)]
+    G["Head"] = R[B("Head")]
+    if look is not None: down = np.degrees(np.arcsin(np.clip(-G["Head"][:, 1, 2], -1, 1))); G["Head"] = exp(np.radians(look-down)[:, None]*G["Head"][:, :, 0]*.7) @ G["Head"]
+    G["Neck"] = part_way(G["UpperChest"], G["Head"], np.full(n, .45)); rest_mid = (head["LeftUpperLeg"]+head["RightUpperLeg"])/2
+    floor = np.mean([np.percentile(rec.P[B("Toes", S)][30:, 1], 30) for S in ("Left", "Right")])*k-np.mean([head[S+"Toes"][1] for S in ("Left", "Right")]); mid = mid-floor*Y; mid[:, 1] = rest_mid[1]-(rest_mid[1]-mid[:, 1])*depth; legs = {}
+    for S, sg in (("Left", 1), ("Right", -1)):
+        r = head[S+"Toes"]-head[S+"Foot"]; r_rec = rec.off[B("Toes", S)]; flat = np.arctan2(r_rec[0], r_rec[2])-np.arctan2(r[0], r[2])
+        # The recorded foot at rest points down to the toes. Ours stands flat with the same heading.
+        zero = rec.R[B("Foot", S)][0]; toe0 = zero @ r_rec; level = np.linalg.inv(zero) @ about(Y, np.arctan2(toe0[0], toe0[2])-np.arctan2(r[0], r[2])); foot = R[B("Foot", S)] @ level
+        ankle = P[B("Foot", S)]*k-floor*Y
+        if feet == "pinned":
+            # Toes stay where they are, the lowest part of the sole touches the ground.
+            pitch = np.degrees(np.arcsin(np.clip(-foot[:, 1, 2], -1, 1))); ahead = np.arctan2(foot[:, 0, 2], foot[:, 2, 2]); ahead = np.full(n, ahead.mean()); up = smoothed_open(np.clip(pitch-6, 0, 62), 1.5); foot = about(Y, ahead) @ about(X, np.radians(up))
+            toe = ankle+(foot @ r[None, :, None])[..., 0]; spot = np.median(toe, 0); ankle = np.stack([np.full(n, spot[0]), np.full(n, head[S+"Toes"][1]), np.full(n, spot[2])], 1)-(foot @ r[None, :, None])[..., 0]
+        else: pitch = np.zeros(n); ahead = None
+        legs[S] = (ankle, foot, pitch, ahead)
+    move = np.zeros((n, 3))
+    if feet == "pinned": move = np.tile([0, base, 0]-(legs["Left"][0][0]+legs["Right"][0][0])/2*[1, 0, 1], (n, 1))
+    elif feet == "air":
+        low = np.minimum(*[P[B("Toes", S)][:, 1]*k-floor-head[S+"Toes"][1] for S in ("Left", "Right")]); up = np.flatnonzero(low > .025); g = np.setdiff1d(np.arange(n), up); move[:, 1] = np.interp(np.arange(n), g, mid[g, 1])-mid[:, 1] if len(g) else base+rest_mid[1]-mid[:, 1]; move[:, [0, 2]] = -mid[:, [0, 2]]
+    elif height is not None: move[:, 1] = height-mid[:, 1].mean(); move[:, [0, 2]] = -mid[:, [0, 2]]
+    mid = mid+move
+    for S in legs: legs[S] = (legs[S][0]+(move*[1, 0, 1] if feet == "pinned" else move),)+legs[S][1:]
+    if legs_up:
+        across = G["Hips"][:, :, 0]; U = exp(across*np.radians(legs_up))
+        for S in legs: a, foot, pitch, ahead = legs[S]; legs[S] = (mid+(U @ (a-mid)[..., None])[..., 0], U @ foot, pitch, ahead)
+    joints = {S: mid+(G["Hips"] @ (head[S+"UpperLeg"]-rest_mid)[None, :, None])[..., 0] for S in legs}
+    if feet == "pinned":
+        over = np.zeros(n)
+        for S in legs: d = legs[S][0]-joints[S]; side = np.hypot(d[:, 0], d[:, 2]); over = np.maximum(over, -d[:, 1]-np.sqrt(np.maximum((ours*.997)**2-side**2, 0)))
+        over = smoothed_open(np.maximum(over, 0), 2.); mid[:, 1] -= over; joints = {S: joints[S]-over[:, None]*Y for S in joints}
+    for S, sg in (("Left", 1), ("Right", -1)):
+        a, foot, pitch, ahead = legs[S]; r0 = head[S+"LowerLeg"]-head[S+"UpperLeg"]; r1 = head[S+"Foot"]-head[S+"LowerLeg"]; L1, L2 = np.linalg.norm(r0), np.linalg.norm(r1); d = a-joints[S]; l = np.linalg.norm(d, axis=1, keepdims=True); u = d/l; l = np.minimum(l, (L1+L2)*.9985)
+        rest = rec.off[B("LowerLeg", S)]; z = unit(Z-unit(rest)*(unit(rest)@Z)); pole = (R[B("UpperLeg", S)] @ z[None, :, None])[..., 0]; knee_off = P[B("LowerLeg", S)]-(P[B("UpperLeg", S)]+P[B("Foot", S)])/2; pole = pole*.12+knee_off*k; pole = (U @ pole[..., None])[..., 0] if legs_up else pole
+        c = np.clip((L1**2+l**2-L2**2)/(2*L1*l), -1, 1); pr = unit(pole-u*(pole*u).sum(1, keepdims=True)); knee = u*L1*c+pr*L1*np.sqrt(1-c*c); G[S+"UpperLeg"] = aim(r0, Z, knee, pr); G[S+"LowerLeg"] = aim(r1, Z, u*l-knee, pr); G[S+"Foot"] = foot
+        G[S+"Toes"] = about(Y, ahead) if feet == "pinned" else part_way(foot, foot, np.zeros(n))
+        thumb = unit(head[S+"Index1"]-head[S+"Little1"]); G[S+"Shoulder"] = exp(log(R[B("Shoulder", S)] @ np.swapaxes(R[B("UpperChest")], 1, 2))*.6) @ G["UpperChest"]
+        for part, end, side in zip(("UpperArm", "LowerArm", "Hand"), (S+"LowerArm", S+"Hand", S+"Middle1"), (Z, thumb, thumb)): G[S+part] = R[B(part, S)] @ aim(head[end]-head[S+part], side, sg*X, Z)
+        G[S+"Hand"] = exp(log(G[S+"Hand"] @ np.swapaxes(G[S+"LowerArm"], 1, 2))*hands_calm) @ G[S+"LowerArm"]
+    hip = mid-(G["Hips"] @ (rest_mid-head["Hips"])[None, :, None])[..., 0]; close_ = {"Left": np.full(n, float(grip)), "Right": np.full(n, float(grip))}
+    if floor_hands:
+        for S, sg in (("Left", 1), ("Right", -1)):
+            Q = places(G, hip, head, bones); tip = Q[S+"Hand"]+(G[S+"Hand"] @ (head[S+"Middle1"]-head[S+"Hand"])[None, :, None])[..., 0]*1.7; low = np.minimum(Q[S+"Hand"][:, 1]-.05, tip[:, 1]-.02); up = smoothed_open(np.maximum(-low, 0), 1.); old = G[S+"Hand"].copy()
+            reach(G, Q, head, S, Q[S+"Hand"]+up[:, None]*Y, (Q[S+"LowerArm"]-(Q[S+"UpperArm"]+Q[S+"Hand"])/2)+.02*Y-.02*Z, np.ones(n)); G[S+"Hand"] = old
+    if arms: arms(G, lambda: places(G, hip, head, bones), t, close_)
+    for S in ("Left", "Right"):
+        thumb = unit(head[S+"Index1"]-head[S+"Little1"]); across = -thumb; along = unit(head[S+"Middle1"]-head[S+"Hand"]); palm = unit(np.cross(across, along)); palm = palm if palm[2]-palm[1] > 0 else -palm
+        for fi, F in enumerate(("Thumb", "Index", "Middle", "Ring", "Little")):
+            d = unit(head[f"{S}{F}2"]-head[f"{S}{F}1"]); ax = unit(np.cross(d, unit(palm+.6*across) if fi == 0 else palm)); up = S+"Hand"
+            for q_ in range(1, 4): G[f"{S}{F}{q_}"] = G[up] @ about(ax, np.radians(close_[S]*(.55 if fi == 0 else 1+.06*fi))); up = f"{S}{F}{q_}"
+    local = {b: (G[b] if up is None else np.swapaxes(G[up], 1, 2) @ G[b]) for b, (up, _) in bones.items()}
+    return [{b: local[b][i] for b in local} for i in range(n)], hip, P, k
+
+def smoothed_open(v, width):
+    """Rounds off a curve that does not repeat."""
+    r = int(width*3)+1; w = np.exp(-.5*(np.arange(-r, r+1)/width)**2); w /= w.sum(); return np.convolve(np.pad(v, r, "edge"), w, "valid")

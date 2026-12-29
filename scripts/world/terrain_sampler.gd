@@ -124,6 +124,11 @@ func warmth_map() -> Dictionary:
 	return {"image": map, "corner": Vector2.ONE * -half_size, "size": half_size * 2.0, "cooling": 0.0}
 
 
+## The kind of land there, or nothing where there is only one.
+func biome_id(_x: float, _z: float) -> StringName:
+	return &""
+
+
 ## What people would call this area, or nothing where there is only one.
 func region_name(_x: float, _z: float) -> String:
 	return ""

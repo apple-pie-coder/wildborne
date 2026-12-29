@@ -5,6 +5,8 @@ extends Node3D
 
 signal work_finished(station: Station, recipe: RecipeDefinition)
 signal went_out(station: Station)
+## The player took it away again.
+signal packed_up(kind: StationDefinition)
 ## The same, because of rain.
 signal rained_out(station: Station)
 
@@ -201,6 +203,7 @@ func pack_up(station: Station, player: Player) -> bool:
 		player.actions.give(Session.catalogue.find(id), 1)
 	remove(station)
 	Sounds.play_flat(&"place")
+	packed_up.emit(station.state.definition)
 	return true
 
 

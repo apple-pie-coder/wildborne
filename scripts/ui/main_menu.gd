@@ -14,17 +14,21 @@ var _continue: Button
 var _name := LineEdit.new()
 var _seed := LineEdit.new()
 var _rules := OptionButton.new()
+var _difficulty := DifficultyPanel.new()
+var _tuning: Dictionary[StringName, float] = {}
 var _rules_text := WildTheme.label("", 19, WildTheme.MUTED)
 var _seasons := OptionButton.new()
 var _seasons_text := WildTheme.label("", 19, WildTheme.MUTED)
 var _new_slot: int = 1
 var _update := UpdateCard.new()
+var _music := Music.new()
 var _problem := WildTheme.over_world(WildTheme.label("", 21, WildTheme.EMBER))
 
 
 func _ready() -> void:
 	theme = WildTheme.build()
 	Updates.begin()
+	Settings.changed.connect(func() -> void: get_window().content_scale_factor = Settings.read(&"hud_scale"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_window().content_scale_factor = Settings.read(&"hud_scale")
 	if DisplayServer.get_name() != "headless":
@@ -32,15 +36,27 @@ func _ready() -> void:
 	_build_backdrop()
 	_build_menu()
 	_build_new_game()
-	for panel: Control in [_new_game, _settings, _slots, _controls, _credits]:
+	for panel: Control in [_new_game, _difficulty, _settings, _slots, _controls, _credits]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		add_child(centre)
 	_settings.closed.connect(show_menu)
 	_slots.closed.connect(show_menu)
+	_difficulty.closed.connect(func() -> void:
+		_difficulty.visible = false
+		_new_game.visible = true
+		_tuning = _difficulty.tuning
+		_rules.selected = Session.rule_ids().find(_difficulty.rules_id)
+		_describe_rules(_rules.selected)
+		_rules.grab_focus())
 	_controls.closed.connect(show_menu)
+	_controls.change_wanted.connect(func() -> void:
+		_open_settings()
+		_settings.show_page(SettingsPanel.Page.KEYS))
 	_credits.closed.connect(show_menu)
 	_slots.picked.connect(_on_slot_picked)
+	_music.only = &"title"
+	add_child(_music)
 	show_menu()
 	# Another scene can only follow once this one stands.
 	_go_on_after_update.call_deferred()
@@ -62,6 +78,7 @@ func _go_on_after_update() -> void:
 func show_menu() -> void:
 	_new_game.visible = false
 	_settings.visible = false
+	_difficulty.visible = false
 	_slots.visible = false
 	_controls.visible = false
 	_credits.visible = false
@@ -155,12 +172,15 @@ func _build_new_game() -> void:
 	column.add_child(_seed)
 	column.add_child(WildTheme.label("Difficulty", 19, WildTheme.MUTED))
 	for id in Session.rule_ids():
-		_rules.add_item((load(Session.RULES_FOLDER.path_join(id + ".tres")) as SurvivalRules).difficulty_name)
+		_rules.add_item(Session.rules_named(id).difficulty_name)
 	_rules.item_selected.connect(_describe_rules)
 	column.add_child(_rules)
 	_rules_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rules_text.custom_minimum_size = Vector2(520, 54)
 	column.add_child(_rules_text)
+	column.add_child(WildTheme.button("Adjust in detail", func() -> void:
+		_new_game.visible = false
+		_difficulty.open(Session.rule_ids()[_rules.selected], _tuning)))
 	column.add_child(WildTheme.label("Seasons", 19, WildTheme.MUTED))
 	for title: String in ["Short", "Usual", "Long"]:
 		_seasons.add_item(title)
@@ -183,7 +203,9 @@ func _describe_seasons(index: int) -> void:
 
 
 func _describe_rules(index: int) -> void:
-	_rules_text.text = (load(Session.RULES_FOLDER.path_join(Session.rule_ids()[index] + ".tres")) as SurvivalRules).difficulty_description
+	_rules_text.text = Session.rules_named(Session.rule_ids()[index]).difficulty_description
+	if not _tuning.is_empty():
+		_rules_text.text += "\nAdjusted. " + Difficulty.describe(_tuning)
 
 
 func _open_slots(purpose: SlotsPanel.Purpose) -> void:
@@ -214,4 +236,4 @@ func _load(slot: int) -> void:
 
 
 func _begin() -> void:
-	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected], Calendar.LENGTHS[_seasons.selected])
+	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected], Calendar.LENGTHS[_seasons.selected], _tuning)

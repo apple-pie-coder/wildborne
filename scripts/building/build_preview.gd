@@ -5,20 +5,23 @@ extends Node3D
 
 const DOOMED := Color(0.62, 0.10, 0.06, 0.34)
 const FITS := Color(0.62, 0.74, 0.52, 0.36)
+## What still belongs to the same roof.
+const REST := Color(0.62, 0.74, 0.52, 0.12)
 const BLOCKED := Color(0.62, 0.12, 0.07, 0.36)
 
 @export var player: Player
 
 var _part := MeshInstance3D.new()
 var _look := StandardMaterial3D.new()
-var _shown: BuildingPart
 var _marks: Array[MeshInstance3D] = []
 var _mark_look := StandardMaterial3D.new()
+var _rest: Array[MeshInstance3D] = []
+var _rest_look := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for look: StandardMaterial3D in [_look, _mark_look]:
+	for look: StandardMaterial3D in [_look, _mark_look, _rest_look]:
 		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	# A little larger than the part, so that one lies over the other.
@@ -27,6 +30,7 @@ func _ready() -> void:
 	_mark_look.grow = true
 	_mark_look.grow_amount = 0.012
 	_mark_look.albedo_color = DOOMED
+	_rest_look.albedo_color = REST
 	_part.material_override = _look
 	_part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_part)
@@ -39,30 +43,48 @@ func _refresh() -> void:
 	_part.visible = builder.plan != null and builder.doomed.is_empty()
 	if _part.visible:
 		var placed := builder.plan.placed
-		if placed.part != _shown:
-			_shown = placed.part
-			_part.mesh = _shown.visual.get_mesh()
-		_part.global_transform = builder.plan.place() * _hung(placed) * _shown.visual.local_transform()
+		_part.mesh = placed.visual().get_mesh()
+		_part.global_transform = builder.plan.place() * _hung(placed) * placed.visual().local_transform()
 		var fits := builder.plan.problem.is_empty() and builder.missing().is_empty()
 		_look.albedo_color = FITS if fits else BLOCKED
 		# Over a part that would be exchanged a hint is enough.
 		if builder.plan.building != null and builder.plan.building.find(placed.part.layer, placed.at) != null:
 			_look.albedo_color.a *= 0.55
-	_mark(builder.doomed, builder.doomed_building)
+	var falling := _in_place(builder.doomed, builder.doomed_building)
+	var removal := builder.removal
+	if builder.is_removing and falling.is_empty() and removal != null and removal.is_there(builder.buildings):
+		if removal.station != null:
+			var model := removal.station.state.definition.visual
+			falling = [[model.get_mesh(), removal.station.global_transform * model.local_transform()]]
+		else:
+			falling = _in_place(removal.falling, removal.building)
+	_mark(_marks, _mark_look, falling)
+	var others: Array[Array] = []
+	if _part.visible:
+		others = _in_place(builder.plan.others, builder.plan.building)
+	_mark(_rest, _rest_look, others)
 
 
-func _mark(parts: Array[PlacedPart], building: Building) -> void:
-	while _marks.size() < parts.size():
+## The models of parts with where each stands.
+func _in_place(parts: Array[PlacedPart], building: Building) -> Array[Array]:
+	var found: Array[Array] = []
+	for placed in parts:
+		found.append([placed.visual().get_mesh(), building.frame * placed.transform() * _hung(placed) * placed.visual().local_transform()])
+	return found
+
+
+func _mark(marks: Array[MeshInstance3D], look: StandardMaterial3D, models: Array[Array]) -> void:
+	while marks.size() < models.size():
 		var mark := MeshInstance3D.new()
-		mark.material_override = _mark_look
+		mark.material_override = look
 		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mark)
-		_marks.append(mark)
-	for i in _marks.size():
-		_marks[i].visible = i < parts.size()
-		if _marks[i].visible:
-			_marks[i].mesh = parts[i].part.visual.get_mesh()
-			_marks[i].global_transform = building.frame * parts[i].transform() * _hung(parts[i]) * parts[i].part.visual.local_transform()
+		marks.append(mark)
+	for i in marks.size():
+		marks[i].visible = i < models.size()
+		if marks[i].visible:
+			marks[i].mesh = models[i][0]
+			marks[i].global_transform = models[i][1]
 
 
 ## Door models begin at their hinge.

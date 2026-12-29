@@ -331,6 +331,77 @@ for name, (file, skeleton, a, z, length, options) in RECORDED.items():
     poses, hips, speed, steps = motion.retarget(motion.Recording(CAP+file, skeleton), a, z, length, head, BONES, HEEL, **options)
     MOVES[name] = (length, poses, hips); print(f"{name}: {speed:.2f} m/s, feet down at", {k: round(v, 2) for k, v in steps.items()})
 
+# ---- actions, recorded too, with the hands brought to what they work on --------------------
+# How a handle lies in the hand, as at the end of this file.
+def holds(S):
+    h = head[S+"Hand"]; fingers = unit(head[S+"Middle1"]-h); thumbwards = unit(head[S+"Index1"]-head[S+"Little1"]); palm = unit(np.cross(fingers, thumbwards)); palm = palm if palm[2]-palm[1] > 0 else -palm
+    handle = unit(thumbwards-fingers*(thumbwards@fingers)); return (head[S+"Middle1"]-h)*.88+palm*.032, handle, fingers, palm
+HOLD = {S: holds(S) for S in ("Left", "Right")}
+rows_unit = lambda v: v/np.linalg.norm(v, axis=-1, keepdims=True)
+def frames(y, z): y = rows_unit(y); z = rows_unit(z-y*(y*z).sum(-1, keepdims=True)); return np.stack([np.cross(y, z), y, z], -1)
+def hold(G, places, S, palm, handle, blade, elbow, weight=1.):
+    """Brings the palm to a point, with a handle in it that stands along `handle` and strikes towards `blade`."""
+    n = len(palm); w = np.broadcast_to(np.asarray(weight, float), (n,)); at, own, edge, _ = HOLD[S]; hand = frames(handle, blade) @ frames(own[None], edge[None])[0].T
+    motion.reach(G, places(), head, S, palm-(hand @ at), np.broadcast_to(elbow, (n, 3)), w); G[S+"Hand"] = motion.part_way(G[S+"Hand"], hand, w)
+def palm_at(G, places, S): return places()[S+"Hand"]+G[S+"Hand"] @ HOLD[S][0]
+calm = lambda v, w=1.5: np.stack([motion.smoothed_open(c, w) for c in v.T], 1)
+
+GAP = .24                          # between the two hands on a handle
+def two_hands(strike, lean):
+    """Both hands on one handle. It points where the lower arm throws it, and the edge leads the way."""
+    def arms(G, places, t, close):
+        r = palm_at(G, places, "Right"); l = palm_at(G, places, "Left"); top = calm(r*.62+l*.38, 1.); chest = places()["UpperChest"]
+        turn = motion.follow(strike, t); s = np.radians(turn[:, 0]); side = np.radians(turn[:, 1])       # 0 handle straight ahead, 90 up, 150 behind the shoulder
+        way = np.stack([-np.cos(s)*np.sin(side)*0-np.sin(side)*1., np.sin(s)*np.cos(side), np.cos(s)*np.cos(side)], 1); edge = np.stack([np.full(len(t), lean), -np.cos(s), np.sin(s)], 1)
+        # Neither arm is asked for more than its length: the handle comes closer instead.
+        Q = places(); long = {S: (np.linalg.norm(head[S+"LowerArm"]-head[S+"UpperArm"])+np.linalg.norm(head[S+"Hand"]-head[S+"LowerArm"]))*.985 for S in HOLD}
+        for _ in range(12):
+            for S, along in (("Right", .35), ("Left", .35-1)):
+                at, own, blade, _p = HOLD[S]; wrist = top+rows_unit(way)*GAP*along-frames(way, edge) @ frames(own[None], blade[None])[0].T @ at; d = wrist-Q[S+"UpperArm"]; l = np.linalg.norm(d, axis=1); top = top-d/l[:, None]*np.maximum(l-long[S], 0)[:, None]
+        top = calm(top, .7)
+        hold(G, places, "Right", top+rows_unit(way)*GAP*.35, way, edge, (-.8, -.7, -.3)); hold(G, places, "Left", palm_at(G, places, "Right")-rows_unit(way)*GAP, way, edge, (.8, -.8, -.2)); close["Left"][:] = 62; close["Right"][:] = 62
+    return arms
+
+def mix(keys, t): return motion.follow(keys, t)
+def cupped(G, places, t, close):
+    """Both hands into the water, then up to the mouth."""
+    Q = places(); mouth = Q["Head"]+(G["Head"] @ np.array([0, -.015, .165])[None, :, None])[..., 0]; mid = Q["UpperChest"][:, [0]]*0
+    go = mix(((0, 0), (.30, 0), (.52, 1), (1.62, 1), (1.85, 0), (2.1, 0)), t)[:, 0]; up = mix(((0, 0), (.72, 0), (1.05, 1), (1.42, 1), (1.62, .15), (2.1, 0)), t)[:, 0][:, None]; dip = mix(((0, .06), (.52, .05), (.66, .0), (2.1, .05)), t)[:, 0]
+    for S, sg in (("Left", 1), ("Right", -1)):
+        water = np.stack([Q["Head"][:, 0]*.5+sg*.045, .035+dip, Q["Head"][:, 2]+.13], 1); spot = water*(1-up)+(mouth+[sg*.035, -.02, 0])*up; thumb = np.stack([np.full(len(t), sg*1.), np.full(len(t), .25), np.zeros(len(t))], 1); fingers = np.array([-sg*.25, -.25, 1.])*(1-up)+np.array([-sg*.75, .45, .25])*up
+        hold(G, places, S, spot, thumb, fingers, (sg*.75, -.8, -.1), go); close[S][:] = 26-8*go
+def bite(G, places, t, close):
+    """The recorded hands stop short of our mouth."""
+    Q = places(); mouth = Q["Head"]+(G["Head"] @ np.array([0, .0, .175])[None, :, None])[..., 0]; w = mix(((0, 0), (.25, 0), (.46, 1), (.58, .75), (.72, 1), (.84, .75), (.95, 1), (1.18, 0), (1.4, 0)), t)[:, 0]
+    for S, sg in (("Left", 1), ("Right", -1)):
+        old = G[S+"Hand"].copy(); gap = mouth+[sg*.045, -.035, .01]-palm_at(G, places, S); motion.reach(G, places(), head, S, places()[S+"Hand"]+gap*w[:, None], np.broadcast_to((sg*.8, -.9, .1), (len(t), 3)), w); G[S+"Hand"] = old; close[S][:] = 48
+def hammer(G, places, t, close):
+    """A mallet in the right hand drives something in, the left hand steadies it."""
+    c = places()["UpperChest"]; lift = mix(((0, .35), (.26, 1), (.36, 1), (.47, 0), (.56, .06), (.85, .35)), t); at = lambda a, z_: np.array(a)*lift+np.array(z_)*(1-lift)
+    hold(G, places, "Right", c+at((-.27, .13, .12), (-.10, -.05, .47)), at((-.05, .55, -.80), (.10, .92, .30)), at((.05, .80, .60), (.0, -.32, .95)), (-.9, -.55, -.35))
+    hold(G, places, "Left", c+np.array([.13, -.13, .43]), np.tile((-1., .1, 0), (len(t), 1)), np.tile((-.1, 1., .25), (len(t), 1)), (.7, -.9, 0)); close["Right"][:] = 62; close["Left"][:] = 14
+ACTS = {
+ "drink": ("111_18.bvh", ((0, 118), (.50, 213), (.70, 236), (1.5, 250), (2.1, 385)), dict(facing=230, depth=.80, look=-34, arms=cupped)),
+ "pick": ("80_08.bvh", ((0, 196), (.42, 300), (.62, 338), (.74, 330), (1.15, 198)), dict(facing=230, grip=34)),
+ "hammer": ("62_07.bvh", ((0, 300), (.85, 402)), dict(facing=300, look=-14, arms=hammer)),
+ "leap": ("127_25.bvh", ((0, 46), (.50, 104)), dict(feet="air", facing=60, grip=40)),
+ "chop": ("79_01.bvh", ((0, 236), (.34, 300), (.44, 326), (.52, 349), (.62, 362), (1.0, 436)), dict(facing=240, look=-8, arms=two_hands(((0, 56, 0), (.30, 105, 25), (.44, 128, 20), (.53, 36, 0), (.62, 32, 0), (1.0, 56, 0)), .35))),
+ "mine": ("80_71.bvh", ((0, 768), (.36, 815), (.48, 836), (.58, 850), (.68, 857), (1.0, 868)), dict(facing=700, look=-22, arms=two_hands(((0, 40, 0), (.34, 112, 0), (.46, 122, 0), (.58, -18, 0), (.68, -22, 0), (1.0, 40, 0)), 0.))),
+ "gather": ("111_18.bvh", ((0, 118), (.42, 205), (.62, 236), (.82, 268), (1.3, 385)), dict(facing=230, depth=.84)),
+ "eat": ("79_15.bvh", ((0, 70), (.42, 160), (.75, 182), (1.0, 214), (1.4, 262)), dict(facing=120, arms=bite)),
+ "jump": ("16_01.bvh", ((0, 122), (.34, 163)), dict(feet="air", facing=110)),
+ "land": ("16_01.bvh", ((0, 184), (.14, 197), (.50, 250)), dict(feet="air", facing=200)),
+ "swim-loop": ("126_03.bvh", ((0, 1000), (1.75, 1215)), dict(feet="free", facing=1100, prone=True, close=True, height=.80, legs_up=30, grip=6)),
+ "lie_down": ("113_08.bvh", ((0, 118), (2.4, 560)), dict(feet="free", facing=130, floor_hands=True)),
+ "get_up": ("113_08.bvh", ((0, 1180), (2.3, 1690)), dict(feet="free", facing=1690, floor_hands=True)),
+}
+for name, (file, keys, options) in ACTS.items():
+    poses, hips, _, k = motion.act(motion.Recording(CAP+file, motion.CMU), keys, head, BONES, HEEL, **options); MOVES[name] = (keys[-1][0], poses, hips)
+    if name in ("lie_down", "get_up"):   # where hips and head lie, for beds
+        q = poses[-1 if name == "lie_down" else 0]; turn, at = np.eye(3), hips[-1 if name == "lie_down" else 0]
+        for b_ in ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"): at = at if b_ == "Hips" else at+turn @ (head[b_]-head[BONES[b_][0]]); turn = turn @ q[b_]; print(name, b_, at.round(3).tolist()) if b_ in ("Hips", "Head") else None
+    print(f"{name}: {keys[-1][0]} s, hips at {hips[:, 1].min():.2f} to {hips[:, 1].max():.2f} m")
+
 # ---- write --------------------------------------------------------------------
 first_node = len(b.j["nodes"])
 for n in names:
@@ -343,6 +414,7 @@ for n in names: ibm[idx[n]][3, :3] = -head[n]          # column-major, as glTF s
 b.j["skins"] = [{"joints": [first_node+i for i in range(len(names))], "inverseBindMatrices": b.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4"), "skeleton": first_node}]
 b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); b.mesh("LeatherJacket", jacket(), skin=0); b.mesh("LeatherBoots", boots(), skin=0); b.mesh("LeatherGloves", gloves(), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
 for name, (length, fn) in CLIPS.items():
+    if name in MOVES: continue
     solved = [pose(**fn(float(t))) for t in np.linspace(0, length, max(int(round(length*30)), 8)+1)]; MOVES[name] = (length, [q for q, _ in solved], [hp for _, hp in solved])
 for name, (length, poses, hips) in MOVES.items():
     ts = np.linspace(0, length, len(poses)); rows = [[matrix_quat(q[n]) for n in names] for q in poses]

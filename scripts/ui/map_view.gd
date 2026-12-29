@@ -338,7 +338,7 @@ func _draw_titles() -> void:
 	var rank := func(marker: MapMarker) -> int: return 0 if marker == chosen else (1 if marker == _hovered else (2 if marker == _atlas.markers.followed else 3))
 	order.sort_custom(func(a: MapMarker, b: MapMarker) -> bool: return rank.call(a) < rank.call(b) if rank.call(a) != rank.call(b) else a.id < b.id)
 	for marker in order:
-		var points := 21 if marker == chosen else 19
+		var points := WildTheme.scaled(21 if marker == chosen else 19)
 		var wide := font.get_string_size(marker.title, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 		var gap := BADGE * (1.25 if marker == chosen else 1.0) + 5.0
 		var at := pixel_of(marker.at)
@@ -352,18 +352,19 @@ func _draw_titles() -> void:
 		_marks.draw_string_outline(font, spot, marker.title, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 7, PAPER)
 		_marks.draw_string(font, spot, marker.title, HORIZONTAL_ALIGNMENT_LEFT, -1, points, INK)
 	# Places say their name from close by, or below the pointer.
+	var small := WildTheme.scaled(17)
 	for place in landmarks():
 		if metres_per_pixel > 1.3 and place != _pointed:
 			continue
 		var at := pixel_of(place.at())
 		var title := place.definition.display_name if _places.discoveries.has_found(place) else place.definition.display_name + " (heard of)"
-		var wide := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var area := Rect2(at + Vector2(-wide * 0.5, BADGE + 3.0), Vector2(wide, 17.0))
+		var wide := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
+		var area := Rect2(at + Vector2(-wide * 0.5, BADGE + 3.0), Vector2(wide, small))
 		if not window.has_point(at) or (place != _pointed and taken.any(func(other: Rect2) -> bool: return other.intersects(area))):
 			continue
 		taken.append(area)
-		_marks.draw_string_outline(font, area.position + Vector2(0.0, 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, PAPER)
-		_marks.draw_string(font, area.position + Vector2(0.0, 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(INK, 0.85))
+		_marks.draw_string_outline(font, area.position + Vector2(0.0, small - 3.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, small, 7, PAPER)
+		_marks.draw_string(font, area.position + Vector2(0.0, small - 3.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Color(INK, 0.85))
 
 
 ## The round sign of a mark, used by the map, the list and the compass.

@@ -101,7 +101,8 @@ func _refresh() -> void:
 	_no_seeds.visible = garden.is_empty() and _seeds.get_child_count() == 0
 	_clear.visible = not garden.is_empty()
 	_clear.text = "Clear the bed" if garden.is_dead() else "Pull it all out"
-	_remove.visible = garden.is_empty()
+	_remove.disabled = not garden.is_empty()
+	_remove.text = "Give up this bed" if garden.is_empty() else "Give up this bed: clear it first"
 	var bowls := 0
 	var compost := 0
 	for slot in _player.inventory.size():
@@ -123,7 +124,7 @@ func _show_state() -> void:
 	_state.text = words[0]
 	_advice.text = words[1]
 	_advice.visible = not words[1].is_empty()
-	_advice.add_theme_color_override("font_color", WildTheme.MUTED if words[1].begins_with("About") else WildTheme.EMBER)
+	_advice.add_theme_color_override("font_color", WildTheme.shown(WildTheme.MUTED if words[1].begins_with("About") else WildTheme.EMBER))
 	_problem.visible = not _problem.text.is_empty()
 	_bar_rows[&"growth"].visible = not garden.is_empty()
 	_bars[&"growth"].value = garden.growth

@@ -91,19 +91,25 @@ func part_below(at: Vector3) -> PlacedPart:
 	return null
 
 
-## Puts a planned part in place. Returns what stood there before, or null.
-func place(plan: BuildPlan) -> PlacedPart:
+## Puts a planned part in place. Returns what had to make way for it.
+func place(plan: BuildPlan) -> Array[PlacedPart]:
 	var building := plan.building
 	if building == null:
 		building = Building.new(plan.frame.origin, plan.frame.basis.get_euler().y)
 		_adopt(building)
+	var gone: Array[PlacedPart] = []
+	if plan.placed.part.layer == BuildingPart.Layer.ROOF:
+		for other in building.roofs_across(plan.placed):
+			gone.append_array(building.take(other))
 	var old := building.put(plan.placed)
+	if old != null:
+		gone.append(old)
 	if not _views.has(building):
 		_show(building)
 		_views[building].set_solid(true)
 	_views[building].assemble(plan.placed)
 	built.emit(plan.placed, building.frame * plan.placed.centre())
-	return old
+	return gone
 
 
 ## Takes a part down with everything that rested on it.
@@ -138,17 +144,13 @@ func doors_near(at: Vector3, reach: float) -> Array[Dictionary]:
 	return found
 
 
-## The part a ray meets first, as {"building", "placed", "at"}, or empty.
-func aimed_at(from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, GameLayers.SOLID)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return {}
+## The part that a ray met, or null when it was something else.
+func part_hit(hit: Dictionary) -> Removal:
 	for building: Building in _views:
 		var placed := _views[building].part_of(hit["collider"], hit["shape"])
 		if placed != null:
-			return {"building": building, "placed": placed, "at": hit["position"]}
-	return {}
+			return Removal.of_part(building, placed, hit["position"])
+	return null
 
 
 ## The room around a point. In the open it is worth nothing.
@@ -209,6 +211,10 @@ func _adopt(building: Building) -> void:
 
 func _forget(building: Building) -> void:
 	buildings.erase(building)
+	# The connection holds the building itself, which would never be let go of.
+	for link in building.changed.get_connections():
+		if (link["callable"] as Callable).get_object() == self:
+			building.changed.disconnect(link["callable"])
 	if _views.has(building):
 		_views[building].queue_free()
 		_views.erase(building)

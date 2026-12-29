@@ -10,7 +10,7 @@
 | 5 | Wildlife and ecosystem; also map, markers and self-updating downloads | Done, 29 December 2026 |
 | 6 | Weather, seasons, farming, water, food, injuries | Done, 29 December 2026, with the open points below |
 | 7 | Exploration, places, caves, skills, copper and leather | Done, 29 December 2026, with the open points below |
-| 8 | Art, animation, audio, interface, accessibility | |
+| 8 | Art, animation, audio, interface, accessibility | Done, 29 December 2026, with the open points below |
 | 9 | Android, performance, exports, regression, packaging | |
 
 ## Milestone 0
@@ -163,12 +163,42 @@ Smoking food was left out: drying does the same. Asked for by the owner and adde
 
 Spec items left for later: configurable difficulty in detail and optional quests, both marked "later" by the owner's plan. Added on the way: own notes in the journal, a guide chapter about exploring.
 
-## Milestone 8: plan
+## Milestone 8: acceptance criteria
 
-1. Movement: feet that reach for slopes and stairs, and recorded or better made movements for chopping, gathering, eating and building.
-2. Music that follows place, hour and danger, and a sound for being indoors.
-3. Settings: keys and buttons of one's own, toggling instead of holding, colours for colour-blind players, bigger text.
-4. Difficulty that can be adjusted in detail, and a pass over balance with what players report.
+| Criterion | Checked by |
+| --- | --- |
+| [x] Feet reach for slopes and stairs; no foot floats | `test_moving` measures every foot, pictures |
+| [x] Recorded movements for chopping, breaking stone, gathering, picking, drinking, eating, building, jumping, swimming, lying down and getting up | `test_animation`, `test_moving`, pictures |
+| [x] Both hands stay on the handle, and the tool meets what it hits | `test_animation`, pictures |
+| [x] Music that follows place, hour and danger, with long pauses | `test_music`. Measured, but nobody has listened to it yet |
+| [x] Rooms sound like rooms: the outside is muffled, steps answer, beams creak | `test_music` |
+| [x] Every action has a key and a button of one's own, and is remembered | `test_controls`, `test_comfort`, pictures |
+| [x] Pressing once instead of holding; walking on by itself | `test_comfort` |
+| [x] From start to first night with one hand on the keyboard and without holding a key | `test_comfort` plays it with real key presses of two frames |
+| [x] Three sizes of text, strong contrast, help with colours, captions, calm camera and light | `test_comfort`, `test_screens` with the biggest text, pictures |
+| [x] Difficulty in ten details, at the start and at any time | `test_difficulty`, `test_comfort` |
+| [x] Version 1 to 8 saves still open | the tests of milestone 7, and `test_comfort` with a real save of 0.8.0 |
+| [ ] Balance with what players report | Thirst and running were made milder by calculation. No reports of players exist yet |
 
-**Accepted when:** every action can be bound to another key and button and is remembered; no foot floats on a slope in the pictures; the game can be
-played from start to first night with one hand on the keyboard and without holding a key; and all earlier tests pass.
+Added after a review of everything solid, before milestone 9:
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Nothing that was built or set down can be walked through or climbed over | `test_solid`, `test_outlines` |
+| [x] Any house gets a whole roof, one click for each piece | `test_roofs`, `test_roofing`, pictures |
+| [x] Everything the player made can be taken away again, and the game shows how | `test_taking_down`, `test_guide`, pictures |
+
+Added on the way: the survivor lies down and gets up, a leap while running, names of all controls for screen readers.
+
+## Milestone 9: plan
+
+1. Android: export, controls for fingers, a layout for small screens, pictures of the game on a phone's renderer.
+2. Speed: profiles for phones and small computers, measured budgets, less memory.
+3. Smaller downloads: updates that do not load the whole game file again.
+4. A last round over everything: long games, damaged saves, every platform started once, licences, version 1.0.
+5. What people who play report.
+
+**Accepted when:** the Android build installs and plays from the menu to a saved game in an emulator; all exports pass the smoke test; the oldest save still opens; and all
+earlier tests pass.
+
+Needs the owner: a phone to try it on, a Windows computer, and a decision about paid signing for Windows and macOS.

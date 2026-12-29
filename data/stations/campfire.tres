@@ -16,7 +16,6 @@ display_name = "Campfire"
 visual = SubResource("r1")
 collider_radius = 0.5
 collider_height = 0.32
-barrier_height = 1.5
 room = 0.75
 salvage = Dictionary[StringName, int]({&"stone": 6})
 burns = true

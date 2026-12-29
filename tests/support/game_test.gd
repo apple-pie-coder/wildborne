@@ -19,6 +19,7 @@ func before_each() -> void:
 	Session.generator = LandGenerators.CURRENT
 	Session.world_name = "Test Valley"
 	Session.rules_id = Session.DEFAULT_RULES
+	Session.tuning = {}
 	await start_game()
 
 

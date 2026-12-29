@@ -36,15 +36,15 @@ static func effects(item: ItemDefinition) -> String:
 
 ## What the button does with it while it is in the hand, or nothing when there is nothing to say.
 static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
-	var use := "Right trigger" if gamepad else "Left click"
+	var use := InputActions.prompt(&"use_item", gamepad)
 	if item.tool_tag == PlayerBuilder.TOOL:
 		return "%s: choose what to build" % InputActions.prompt(&"build_menu", gamepad)
 	if PlayerAngler.handles(item):
 		return "%s at the water: cast. Again when the float goes under" % use
 	if item.shoots != &"":
-		return "Hold %s to aim, let go to shoot" % use.to_lower()
+		return InputActions.fill("{Hold} %s to aim, {let go} to shoot", gamepad) % use
 	if PlayerWeapons.handles(item):
-		return "%s: thrust. Hold it to aim, let go to throw" % use
+		return InputActions.fill("%s to aim, {let go} to throw. Close to an animal it thrusts" if Settings.read(&"switch_work") else "%s: thrust. Hold it to aim, let go to throw", gamepad) % use
 	if item.places != null:
 		return "%s: set it up" % use
 	if item.is_clothing():

@@ -7,6 +7,8 @@ extends RefCounted
 const REACH := 6.0
 const SNAP_CELL := 1.9
 const SNAP_EDGE := 1.5
+## Roofs are large and mostly seen at a slant.
+const SNAP_ROOF := 3.0
 const MOST_TRIES := 60
 const LEVEL_BONUS := 0.9
 ## A foundation goes this far into a slope, and stands this far out of it.
@@ -20,6 +22,9 @@ var _field: BuildingField
 var _stations: StationField
 ## Whether the look ended on something solid within reach.
 var _met: bool = false
+## The roofs that were worked out for one state of one building: a look around asks for the
+## same ones again and again.
+var _roofs := RoofSurvey.new()
 
 
 func _init(field: BuildingField, stations: StationField) -> void:
@@ -33,12 +38,18 @@ func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns:
 	var best: BuildPlan
 	var tries: Array[Dictionary] = []
 	for building in _field.near(aim, 3.0):
-		tries.append_array(_places_on(building, part, eye, view, aim))
+		tries.append_array(_roofs_on(building, part, eye, view, aim, turns) if part.layer == BuildingPart.Layer.ROOF else _places_on(building, part, eye, view, aim))
 	tries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] < b["score"])
 	for i in mini(tries.size(), MOST_TRIES):
 		var option := BuildPlan.new()
 		option.building = tries[i]["building"]
-		option.placed = _fitted(option.building, part, tries[i]["at"], view, turns)
+		if tries[i].has("roof"):
+			var roof: RoofPlan = tries[i]["roof"]
+			option.placed = tries[i]["placed"]
+			option.others = _roofs.open_pieces(roof).filter(func(other: PlacedPart) -> bool: return other.at != option.placed.at)
+			option.way = roof.title()
+		else:
+			option.placed = _fitted(option.building, part, tries[i]["at"], view, turns)
 		option.problem = option.building.problem_with(option.placed)
 		if option.problem.is_empty():
 			option.problem = _problem_in_world(option, body)
@@ -102,9 +113,57 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 						if gap > (SNAP_EDGE if on_edge else SNAP_CELL):
 							continue
 						var score := gap + (centre.distance_to(point) * 0.25 if _met else along * 0.05)
+						if part.is_gable and _roof_beside(building, at) == null:
+							score += 4.0
 						if part.layer == BuildingPart.Layer.FLOOR and _continues_floor(building, Vector3i(x, y, z)):
 							score -= LEVEL_BONUS
 						found.append({"building": building, "at": at, "score": score})
+	return found
+
+
+## Roofs belong to a plan for the whole house. Beyond its walls they go on from the roofs
+## that are there.
+func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vector3, aim: Vector3, turns: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var inside := building.frame.affine_inverse()
+	var from := inside * eye
+	var way := inside.basis * view
+	var point := inside * aim
+	var limit := from.distance_to(point) + 0.9
+	_roofs.begin(building, part, turns)
+	var plans: Array[RoofPlan] = []
+	var tried: Dictionary[Vector3i, bool] = {}
+	for i in ceili(limit / BuildingGrid.STEP) + 1:
+		var spot := from + way * minf(i * BuildingGrid.STEP, limit)
+		var cell := BuildingGrid.cell_at(spot)
+		for z in range(cell.y - 1, cell.y + 2):
+			for x in range(cell.x - 1, cell.x + 2):
+				for y in range(floori(spot.y / BuildingGrid.STEP) - RoofPlan.HIGHEST, floori(spot.y / BuildingGrid.STEP) + 3):
+					var at := Vector3i(x, y, z)
+					if tried.has(at):
+						continue
+					tried[at] = true
+					var plan := _roofs.over(at)
+					if plan != null and plan not in plans:
+						plans.append(plan)
+	for roof in plans:
+		var open := _roofs.open_pieces(roof)
+		for cell in roof.cells:
+			var placed := roof.piece(cell)
+			var centre := BuildingGrid.cell_centre(placed.cell()) + Vector3.UP * BuildingGrid.STEP * 0.5
+			var along := clampf((centre - from).dot(way), 0.0, limit)
+			var gap := centre.distance_to(from + way * along)
+			if gap > SNAP_ROOF:
+				continue
+			# What is there already comes last, so that one goes on to the next open cell.
+			var is_there := placed not in open
+			var score := gap + (centre.distance_to(point) * 0.25 if _met else along * 0.05) + (10.0 if is_there else 0.0)
+			found.append({"building": building, "at": placed.at, "score": score, "roof": roof, "placed": placed})
+	for place in _places_on(building, part, eye, view, aim):
+		var at: Vector4i = place["at"]
+		if not plans.any(func(known: RoofPlan) -> bool: return known.cells.has(Vector2i(at.x, at.z))):
+			place["score"] += 2.0
+			found.append(place)
 	return found
 
 
@@ -120,6 +179,10 @@ func _continues_floor(building: Building, cell: Vector3i) -> bool:
 func _fitted(building: Building, part: BuildingPart, at: Vector4i, view: Vector3, turns: int) -> PlacedPart:
 	var way := building.frame.basis.inverse() * view
 	var placed := PlacedPart.new(part, at, _natural_turn(building, part, at, way) + turns)
+	if part.is_gable:
+		var roof := _roof_beside(building, at)
+		if roof != null and RoofForm.edge(roof.form(), _way_to(roof, at)) == RoofForm.Edge.PEAK:
+			placed.shape = 1
 	if part.follows_ground:
 		placed.ends = _ground_at_ends(building.frame, at)
 	return placed
@@ -130,10 +193,15 @@ func _natural_turn(building: Building, part: BuildingPart, at: Vector4i, way: Ve
 	match part.layer:
 		BuildingPart.Layer.EDGE:
 			if part.is_gable:
-				for beside in BuildingGrid.cells_beside(at):
-					var roof := building.roof_at(beside)
-					if roof != null and posmod(roof.turn, 2) == (1 if at.w == 0 else 0):
-						return 0 if roof.turn in [2, 3] else 1
+				var roof := _roof_beside(building, at)
+				if roof != null:
+					var side := _way_to(roof, at)
+					var look := RoofForm.edge(roof.form(), side)
+					if look == RoofForm.Edge.PEAK:
+						return 0 if side in [2, 1] else 1
+					# Gables rise towards their own +X, which looks to +X or +Z.
+					var up := posmod(side + (1 if look == RoofForm.Edge.RISING else 3), 4)
+					return 0 if up in [2, 3] else 1
 				return 0
 			# The boards go outside: away from the floor.
 			var here := building.floor_at(cell) != null
@@ -158,6 +226,50 @@ func _natural_turn(building: Building, part: BuildingPart, at: Vector4i, way: Ve
 					best_score = score
 					best = turn
 			return best
+	return 0
+
+
+## Walls and gables that still belong under the open sides of a roof, from the lowest up.
+func open_gables(building: Building, low: StringName = &"half_wall", top: StringName = &"gable") -> Array[PlacedPart]:
+	var found: Array[PlacedPart] = []
+	for roof in building.parts():
+		if roof.part.layer != BuildingPart.Layer.ROOF:
+			continue
+		for way in 4:
+			var at := BuildingGrid.edge(roof.cell(), way)
+			var is_high := RoofForm.edge(roof.form(), way) == RoofForm.Edge.HIGH
+			if (_roof_beside(building, at) != roof and not is_high) or (is_high and (building.roof_at(BuildingGrid.ahead(roof.cell(), way)) != null or building.roof_at(BuildingGrid.ahead(roof.cell(), way, 1)) != null)):
+				continue
+			var from := at.y
+			while from > 0 and not building.wall_top_at(Vector4i(at.x, from, at.z, at.w)):
+				from -= 1
+			if from == 0:
+				continue
+			for y in range(from, at.y + int(is_high)):
+				found.append(_fitted(building, _field.find_part(low), Vector4i(at.x, y, at.z, at.w), Vector3.FORWARD, 0))
+			if not is_high:
+				found.append(_fitted(building, _field.find_part(top), at, Vector3.FORWARD, 0))
+	return found
+
+
+## The roof whose open side an edge lies under, or null.
+func _roof_beside(building: Building, at: Vector4i) -> PlacedPart:
+	var beside := BuildingGrid.cells_beside(at)
+	for i in 2:
+		var roof := building.roof_at(beside[i])
+		if roof == null or RoofForm.edge(roof.form(), _way_to(roof, at)) in [RoofForm.Edge.LOW, RoofForm.Edge.HIGH]:
+			continue
+		# Under a roof that goes on there is nothing to close.
+		var other := building.roof_at(beside[1 - i])
+		if other == null or not RoofForm.meets(roof.form(), _way_to(roof, at), other.form()):
+			return roof
+	return null
+
+
+func _way_to(roof: PlacedPart, edge: Vector4i) -> int:
+	for way in 4:
+		if BuildingGrid.edge(roof.cell(), way) == edge:
+			return way
 	return 0
 
 
