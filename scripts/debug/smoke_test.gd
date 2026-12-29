@@ -7,8 +7,9 @@ extends Node
 const FLAG := "--smoke-test"
 const FOLDER := "user://smoke_test"
 const HUT_PARTS := 21
-## Without a graphics card the first start spends minutes on shaders.
-const TOO_LONG := 1100.0
+## Without a graphics card the first start spends minutes on shaders, more so on an emulated phone.
+## Only this limit ends the check. Everything in it waits as long as it takes.
+const TOO_LONG := 1800.0
 
 var _failures: int = 0
 var _is_over: bool = false
@@ -19,6 +20,7 @@ func _ready() -> void:
 	get_tree().create_timer(TOO_LONG, true, false, true).timeout.connect(func() -> void:
 		if _is_over:
 			return
+		_is_over = true
 		print("smoke: FAIL took too long")
 		get_tree().quit(1))
 	Session.store = SaveStore.new(FOLDER)
@@ -43,11 +45,11 @@ func _ready() -> void:
 func _play(game: Game) -> void:
 	var player := game.player
 	player.reads_devices = false
-	await get_tree().create_timer(1.0).timeout
+	await _live(1.0)
 	_check(player.is_on_floor(), "the player stands on the ground")
 	var began_at := player.global_position
 	player.input.move = Vector2(0, -1)
-	await get_tree().create_timer(1.5).timeout
+	await _live(1.5)
 	player.input.clear()
 	_check(player.global_position.distance_to(began_at) > 1.0, "the player walked")
 	player.inventory.add(Session.catalogue.find(&"stick"), 5)
@@ -70,10 +72,9 @@ func _play(game: Game) -> void:
 	var mark := game.atlas.markers.add(Vector2(player.global_position.x, player.global_position.z), "Smoke", &"home", 2)
 	game.atlas.markers.followed = null
 	game.atlas.survey.begin()
-	await get_tree().create_timer(4.0).timeout
+	await _live(4.0)
 	await _draw_world(6)
-	var give_up := Time.get_ticks_msec() + 60000
-	while not game.atlas.survey.is_done and Time.get_ticks_msec() < give_up:
+	while not game.atlas.survey.is_done and not _is_over:
 		await get_tree().process_frame
 	_check(game.atlas.survey.is_done, "the map was drawn")
 	_check(mark != null, "a place was marked")
@@ -110,7 +111,7 @@ func _try_the_house(game: Game, hut: Building) -> void:
 	var back := player.global_position
 	var look := player.camera_rig.yaw
 	player.place_at(hut.frame * Vector3(3.4, 0.05, 1.2), 0.0)
-	await get_tree().create_timer(0.7).timeout
+	await _live(0.7)
 	_check(absf(player.global_position.y - hut.frame.origin.y) < 0.03, "the floor of the hut carries")
 	var is_held := true
 	for side: float in [-1.4, 1.4]:
@@ -120,7 +121,7 @@ func _try_the_house(game: Game, hut: Building) -> void:
 		player.place_at(from, 0.0)
 		player.camera_rig.yaw = atan2(-way.x, -way.z)
 		player.input.move = Vector2(0, -1)
-		await get_tree().create_timer(1.2).timeout
+		await _live(1.2)
 		player.input.clear()
 		is_held = is_held and ((hut.frame.affine_inverse() * player.global_position).z - 4.8) * side > 0.0
 	_check(is_held, "a shut door holds")
@@ -141,9 +142,14 @@ func _draw_world(frames: int) -> void:
 	get_viewport().disable_3d = true
 
 
+## Lets the game go on for so many of its own seconds. When a picture takes a second, a walk of one
+## second by the clock would be a single step.
+func _live(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, true).timeout
+
+
 func _wait_for_game() -> Game:
-	var give_up := Time.get_ticks_msec() + 60000
-	while Time.get_ticks_msec() < give_up:
+	while not _is_over:
 		await get_tree().process_frame
 		var game := get_tree().current_scene as Game
 		if game != null and game.is_running:

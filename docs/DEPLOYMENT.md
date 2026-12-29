@@ -7,7 +7,7 @@ the project, see [SETUP.md](SETUP.md).
 
 Raise `config/version` in `project.godot`, write what is new into `docs/RELEASE_NOTES.md` and push to `main`. The workflow in
 `.github/workflows/release.yml` then runs every test, exports for all systems and lets every build play itself on a computer of its own:
-Linux, Windows, macOS and an emulated Android phone. Only when all of them pass is the release published. The first line of the commit message
+Linux, Windows, macOS and an emulated Android phone. Only when all of them pass is the release published. GitHub often has no Mac free; one with an Apple chip and one with an Intel chip are asked, one has to pass and none may fail. The first line of the commit message
 is what players read on the card. A push with a version that is out already publishes nothing.
 
 To try all of that without publishing, push to a branch whose name begins with `check/`. The pictures and logs of each computer lie with the run on GitHub, under

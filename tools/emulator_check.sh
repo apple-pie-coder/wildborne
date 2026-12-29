@@ -28,7 +28,7 @@ grep -q Success install.log || fail "it could not be installed: $(tail -c 400 in
 "$adb" shell monkey -p $game -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 "$adb" logcat -v time >phone.log 2>&1 &
 last=0
-for i in $(seq 260); do
+for i in $(seq 400); do
   sleep 5; grep -qE "smoke: (PASS|FAIL)$|smoke: FAIL took" <(tr -d '\r' <phone.log) && break
   # Something to look at from the time while it plays.
   now="$(grep -c 'smoke: ' phone.log)"; [ "$now" = "$last" ] || { "$adb" exec-out screencap -p >android.png 2>/dev/null; last=$now; }
@@ -42,5 +42,6 @@ else
   tell error "the check did not pass: $(grep -aoE 'smoke: .*' phone.log | tail -4 | tr '\r\n' '  ')"
   grep -aE "godot|Godot|vulkan|FATAL|lowmemory|am_proc" phone.log | tail -60
   tell error "from the phone: $( (grep -aE ' E/| F/' phone.log | grep -aiE 'godot|vulkan|FATAL|DEBUG|lmkd' | tail -8; head -c 600 crash.log) | tr '\r\n' '  ' | cut -c1-1500)"
+  tell error "from its graphics: $(grep -aE -B1 -A3 'VkEncoder|vulkan.*(rror|ail)|VK_ERROR' phone.log | cut -c1-220 | sort -u | head -14 | tr '\r\n' '  ' | cut -c1-1800)"
   exit 1
 fi

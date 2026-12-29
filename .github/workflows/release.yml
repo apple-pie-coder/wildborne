@@ -123,12 +123,14 @@ jobs:
         if: always()
         with: { name: played-on-windows, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
 
+  # GitHub often has no Mac free, and gives up after a quarter of an hour. There are two kinds, so
+  # both are asked: one has to pass, and none may fail (see publish).
   macos:
     needs: build
     if: needs.build.outputs.is_new == 'true'
     runs-on: macos-latest
     timeout-minutes: 40
-    steps:
+    steps: &on_a_mac
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools }
       - uses: actions/download-artifact@v4
@@ -144,7 +146,14 @@ jobs:
           tools/update_check.sh macOS older/macos/Wildborne.app/Contents/MacOS/Wildborne release
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: played-on-macos, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "played-on-macos-${{ runner.arch }}", path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
+
+  macos_intel:
+    needs: build
+    if: needs.build.outputs.is_new == 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps: *on_a_mac
 
   android:
     needs: build
@@ -162,8 +171,12 @@ jobs:
         with: { name: played-on-android, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
 
   publish:
-    needs: [build, windows, macos, android]
-    if: needs.build.outputs.is_new == 'true' && github.ref == 'refs/heads/main'
+    needs: [build, windows, macos, macos_intel, android]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && needs.build.outputs.is_new == 'true'
+      && needs.build.result == 'success' && needs.windows.result == 'success' && needs.android.result == 'success'
+      && (needs.macos.result == 'success' || needs.macos_intel.result == 'success')
+      && needs.macos.result != 'failure' && needs.macos_intel.result != 'failure'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
