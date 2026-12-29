@@ -18,6 +18,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The whole history: the headline is that of the commit that brought the version.
+          fetch-depth: 0
       - name: Look whether this version is out already
         id: version
         env:
@@ -38,12 +41,23 @@ jobs:
       - name: Test
         if: steps.version.outputs.is_new == 'true'
         run: sudo WB_LIMIT=300 tools/test.sh
+      - name: Keep the shaders of the last start-up check
+        if: steps.version.outputs.is_new == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache/smoke_home
+          key: shaders-${{ steps.version.outputs.version }}-${{ github.run_id }}
+          restore-keys: shaders-
       - name: Export and play the Linux build
         if: steps.version.outputs.is_new == 'true'
-        run: sudo tools/export.sh
+        run: |
+          sudo WB_SMOKE_LIMIT=1200 tools/export.sh
+          sudo chown -R "$USER" .cache/smoke_home
       - name: Pack
         if: steps.version.outputs.is_new == 'true'
-        run: sudo tools/release.sh "$(git log -1 --format=%s)"
+        run: |
+          headline="$(git log -S'config/version="${{ steps.version.outputs.version }}"' --format=%s -- project.godot | tail -1)"
+          sudo tools/release.sh "${headline:-$(git log -1 --format=%s)}"
       - name: Publish
         if: steps.version.outputs.is_new == 'true'
         env:

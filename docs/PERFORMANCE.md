@@ -77,4 +77,4 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 | Android arm64 | No, preset only | No | Not run |
 
 Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`
-(see [SETUP.md](SETUP.md)), then play with `info` in a debug build's F1 console to see the frame rate.
+(see [DEPLOYMENT.md](DEPLOYMENT.md#build-it-yourself)), then play with `info` in a debug build's F1 console to see the frame rate.

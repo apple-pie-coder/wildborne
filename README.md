@@ -1,71 +1,96 @@
-# Wildborne
+<p align="center"><img src="docs/pictures/banner.jpg" alt="Wildborne: a mountain lake in the morning"></p>
 
-A single-player, offline wilderness survival simulation for desktop and, later, Android.
-You start alone beside a mountain lake with a worn hatchet, a little dried meat and two bandages.
+<p align="center"><b>A lake. A worn hatchet. Three strips of dried meat. Nobody is coming for you.</b></p>
 
-![The first morning](docs/pictures/start.jpg)
-![A hut by the lake](docs/pictures/hut.jpg)
-![The same hut at night](docs/pictures/home.jpg)
-![A fire at night](docs/pictures/fire.jpg)
-![A river](docs/pictures/river.jpg)
-![An old camp](docs/pictures/camp.jpg)
-![A painted cave by lantern light](docs/pictures/painting.jpg)
-![Deer in the morning](docs/pictures/deer.jpg)
-![The map with markers and a way to follow](docs/pictures/map.jpg)
+<p align="center">
+<a href="https://github.com/apple-pie-coder/wildborne/releases/latest"><b>Download the game</b></a>
+&nbsp;·&nbsp; free &nbsp;·&nbsp; Windows, macOS and Linux
+</p>
 
-**State:** version 0.9.0, milestone 8 of 9. The island is about seven kilometres wide, with five kinds of country, seven kinds of animals, weather and four seasons,
-and about a hundred places to find: camps, ruins, towers, mines and caves.
-A guide leads from the first steps to a house, a garden, the hunt and the first cave. You get better at what you do, learn from pages that others left, and can make tools of stone and copper, clothes and fires, hunt, fish, farm, cook, dry food for the winter, build a house of
-timber or stone with a well beside it, look after wounds, sleep, and find your way with a map, markers and a compass. Music follows the place, the hour and danger. Every key and button can be changed, and difficulty, text, colours and
-captions can be set to what you need. What is limited or unproven is in
-[docs/LIMITATIONS.md](docs/LIMITATIONS.md), what comes next in [docs/MILESTONES.md](docs/MILESTONES.md).
+Wildborne is a quiet, realistic survival game for one player. You wake beside a mountain lake on an island seven kilometres wide.
+Gather, make a fire before dark, and build a life out of what grows there, or out of what you can catch.
 
-## Play it
+## The first night is the hardest
 
-**Download it** from the [releases page](https://github.com/apple-pie-coder/wildborne/releases/latest), unpack it and start it. It keeps
-itself up to date from then on. See [docs/SETUP.md](docs/SETUP.md#just-play) for the warnings of Windows and macOS.
+![A campfire by the lake at night](docs/pictures/promo_night.jpg)
 
-**From the source:** open the folder in **Godot 4.8** and press F5, or run `godot --path .`.
-The first start imports the assets, which takes about a minute.
+It gets cold when the sun goes down, and before long the wolves will know where you sleep. A torch keeps them off while it burns.
+A fire does more: it warms you and cooks your supper, as long as you keep feeding it.
 
-The controls are in [docs/CONTROLS.md](docs/CONTROLS.md). The short version: WASD to move, mouse to look,
-Shift to sprint, **T** to walk on by itself, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, **M** for the map, **K** for the journal, **H** for all controls, Esc to pause.
+## Build a home, wall by wall
 
-Played from a Git clone, the game keeps itself up to date: it notices a new push, installs it in the background and
-offers to reload. See [docs/SETUP.md](docs/SETUP.md#updates).
-
-## Work on it
-
-Everything can also run in Docker, without installing Godot. See [docs/SETUP.md](docs/SETUP.md).
-
-```
-tools/wb import     import assets and check scripts
-tools/test.sh       run every test, about five minutes
-tools/update_test.sh  play an update of a Git clone from push to reload
-tools/download_test.sh build; tools/download_test.sh play    the same for a downloaded game
-tools/photos.sh start,pack    play the game and photograph it
-tools/export.sh     build Linux, Windows and macOS, then smoke-test Linux
-tools/release.sh    pack the builds for a release
-```
-
-## Where things are
-
-| Folder | Contents |
+| | |
 | --- | --- |
-| `scenes/` | The game, wilderness, player and screens |
-| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, farming, weather, guide, places, progress, gathering, wildlife, hunting, map, player, persistence, ui, audio, platform, debug |
-| `data/` | Items, recipes, stations, building parts, resources, animals, places, pages, skills, difficulty and movement numbers, editable in the inspector |
-| `assets/`, `materials/`, `shaders/` | Everything seen and heard |
-| `tests/` | Unit and integration tests, and development scenes in `tests/support/` |
-| `tools/` | Docker image, test, export and asset build scripts |
-| `docs/` | Design, architecture, milestones, testing, performance, licences |
+| ![A timber house on the shore](docs/pictures/promo_house.jpg) | ![Inside the house, a fire burning](docs/pictures/promo_home.jpg) |
 
-## Documents
+Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Put in a bed, a chest and a workbench, and light a fire in the middle.
+When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
 
-[Game design](docs/GDD.md) · [Architecture](docs/ARCHITECTURE.md) · [Milestones](docs/MILESTONES.md) ·
-[Setup and builds](docs/SETUP.md) · [Controls](docs/CONTROLS.md) · [Testing](docs/TESTING.md) ·
-[Performance and compatibility](docs/PERFORMANCE.md) · [Known limitations](docs/LIMITATIONS.md) ·
-[Asset and licence register](docs/ASSETS.md) · [Development log](docs/DEVLOG.md)
+## Hunt, fish, farm, cook
 
-No accounts, telemetry, ads or servers of its own. The game goes online for one thing only: to ask GitHub, or a Git clone's own remote, for a new
-version. Settings, "Install new versions by itself", turns that off, and without a network everything works.
+![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
+
+Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
+seeds, and dry meat for the winter. There are 75 things to make, from a stone knife to copper tools.
+
+## An island with a past
+
+| | |
+| --- | --- |
+| ![Paintings on the wall of a cave](docs/pictures/promo_cave.jpg) | ![An abandoned camp in the forest](docs/pictures/promo_camp.jpg) |
+
+About a hundred places wait to be found: old camps, ruins, watchtowers, a wreck, mines and painted caves. Those who lived here left pages behind.
+Some tell their story. Others teach you something you could not have worked out alone.
+
+## Four seasons, and all their weather
+
+| | |
+| --- | --- |
+| ![The lake in winter](docs/pictures/promo_winter.jpg) | ![A storm over the lake](docs/pictures/promo_storm.jpg) |
+
+Rain puts out fires, fog hides the shore, and winter covers the island in snow. Whoever has filled the chests by then sleeps better.
+
+## Play it your way
+
+- **New to this kind of game?** A guide takes you from the first steps to your own house, a garden and your first cave.
+- **As gentle or as hard as you like.** Ten things can be set one by one, even during a game: hunger, cold, whether wolves attack and more.
+- **Keyboard and mouse, or a controller.** Every key and button can be changed.
+- **Comfortable for more people.** Bigger text, strong contrast, help with colours, sounds described in words, and a calm camera.
+- **Yours alone.** No account, no ads, no tracking. It plays without the internet.
+
+## Download and start
+
+Get the file for your computer from the **[download page](https://github.com/apple-pie-coder/wildborne/releases/latest)**, under *Assets*. It is about 290 MB.
+
+| Your computer | The file | How to start it |
+| --- | --- | --- |
+| **Windows** | ends in `windows.zip` | Right-click it, choose *Extract all*, and open `Wildborne.exe`. If Windows warns you, choose *More info*, then *Run anyway*. |
+| **Mac** | ends in `macos.zip` | Double-click it, move Wildborne into *Applications* and open it. If macOS blocks it, go to *System Settings › Privacy & Security* and choose *Open Anyway*. |
+| **Linux** | ends in `linux.tar.gz` | Unpack it and start `Wildborne.x86_64`. |
+
+The warnings appear because this is a small free game without a paid certificate. You only see them once.
+
+**Updates come by themselves.** The game tells you when a new version is ready, and one click brings you back to where you were. You can turn that off in the settings.
+
+## Your first ten minutes
+
+| | |
+| --- | --- |
+| Walk and look | **W A S D** and the mouse, **Shift** to run |
+| Gather, drink, open | hold **E** |
+| Use what you hold | left click |
+| Backpack, crafting, map | **Tab**, **Q**, **M** |
+| All controls | **H** |
+
+1. Drink at the lake and pick what grows around it: berries, nettles, sticks and stones.
+2. Press **Q** and make cord, a stone knife and a campfire.
+3. Set up the fire before dark, light it and stay close.
+
+After that, follow the guide on the left, or your nose.
+
+---
+
+Wildborne is still being made, so expect rough edges. The Windows version has not been tested on a real Windows computer yet.
+Did something go wrong, or do you have a wish? [Tell us here](https://github.com/apple-pie-coder/wildborne/issues).
+
+[All controls](docs/CONTROLS.md) · [What is new](docs/RELEASE_NOTES.md)
