@@ -12,6 +12,10 @@ const LOOK_SECONDS := 0.4
 const SEEK_SECONDS := 1.5
 const SEEK_M := 130.0
 const WATER_SEEK_M := 160.0
+## The nearest land where a plant grows is looked for this far out, some spots at a time.
+const LAND_SEEK_M := 2400.0
+const LAND_STEP_M := 50.0
+const SPOTS_AT_ONCE := 160
 const WALKED_M := 5.0
 const TURNED := 0.8
 
@@ -32,6 +36,9 @@ var _last_place: Vector3
 var _last_yaw: float
 var _walked: float = 0.0
 var _turned: float = 0.0
+## Plant to the nearest place of the land it grows in, or null while it is looked for.
+var _lands: Dictionary[StringName, Variant] = {}
+var _land_ring: int = 0
 
 
 ## Call once the player stands in the world.
@@ -372,6 +379,47 @@ func _seek_any(kinds: Array) -> void:
 				target_name = resource.definition.display_name
 		if target != null:
 			return
+	for kind: StringName in kinds:
+		if _seek_land(kind):
+			return
+
+
+## Points to the land where something grows when none of it is near. Looks in rings around
+## the player, a few spots each time, so that nothing stutters. Returns whether it knows.
+func _seek_land(kind: StringName) -> bool:
+	var sampler := _game.world.sampler
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	if _lands.get(kind) is Vector3:
+		target = _lands[kind]
+		target_name = sampler.region_name(target.x, target.z)
+		# Seen from there it was not enough. Look again from here.
+		if here.distance_to(Vector2(target.x, target.z)) < LAND_STEP_M:
+			_lands.erase(kind)
+			target = null
+		return target != null
+	if not _lands.has(kind):
+		_lands.clear()
+		_lands[kind] = null
+		_land_ring = 0
+	var left := SPOTS_AT_ONCE
+	while left > 0 and _land_ring * LAND_STEP_M < LAND_SEEK_M:
+		_land_ring += 1
+		var spots := ceili(TAU * _land_ring)
+		left -= spots
+		for i in spots:
+			var at := here + Vector2.from_angle(i * TAU / spots) * _land_ring * LAND_STEP_M
+			if not sampler.is_inside(at.x, at.y):
+				continue
+			var land := sampler.sample(at.x, at.y)
+			if land.x < land.y - 0.3:
+				continue
+			var biome := sampler.biome_at(at.x, at.y)
+			if biome != null and biome.resource_chances.get(kind, 0.0) >= 0.3:
+				_lands[kind] = Vector3(at.x, land.x, at.y)
+				return _seek_land(kind)
+	if _land_ring * LAND_STEP_M >= LAND_SEEK_M:
+		_land_ring = 0
+	return false
 
 
 func _seek_station(kind: StringName) -> void:

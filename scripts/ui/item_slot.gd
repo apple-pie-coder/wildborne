@@ -103,6 +103,11 @@ func _draw() -> void:
 	if _stack.item.icon != null:
 		var side := size.x * 0.76
 		draw_texture_rect(_stack.item.icon, Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), false, Color(1, 1, 1, 0.45 if is_lifted else 1.0))
+	if _stack.freshness() != ItemStack.Freshness.FRESH:
+		# Shows from the corner that this food should be eaten soon, or not at all.
+		var spot := Vector2(size.x - 11, 11)
+		draw_circle(spot, 6.5, Color(0, 0, 0, 0.7), true, -1.0, true)
+		draw_circle(spot, 4.5, WildTheme.EMBER if _stack.freshness() == ItemStack.Freshness.OLD else WildTheme.DANGER, true, -1.0, true)
 	if _stack.count > 1:
 		var text := str(_stack.count)
 		var width := WildTheme.BOLD_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

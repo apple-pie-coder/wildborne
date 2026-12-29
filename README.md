@@ -11,8 +11,10 @@ You start alone beside a mountain lake with a worn hatchet, a little dried meat 
 ![Deer in the morning](docs/pictures/deer.jpg)
 ![The map with markers and a way to follow](docs/pictures/map.jpg)
 
-**State:** version 0.5.1, milestone 5 of 9. The island is about seven kilometres wide, with five kinds of country and seven kinds of animals. You can make stone tools,
-clothes and a campfire, hunt, fish, cook, build a house of timber or stone, store things, sleep, and find your way with a map, markers and a compass. What works, what does not and what comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
+**State:** version 0.7.0, milestone 6 of 9. The island is about seven kilometres wide, with five kinds of country, seven kinds of animals, weather and four seasons.
+A guide leads from the first steps to a house, a garden and the hunt. You can make stone tools, clothes and fires, hunt, fish, farm, cook, dry food for the winter, build a house of
+timber or stone with a well beside it, look after wounds, sleep, and find your way with a map, markers and a compass. What is limited or unproven is in
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md), what comes next in [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Play it
 
@@ -34,7 +36,7 @@ Everything can also run in Docker, without installing Godot. See [docs/SETUP.md]
 
 ```
 tools/wb import     import assets and check scripts
-tools/test.sh       run every test, about three minutes
+tools/test.sh       run every test, about five minutes
 tools/update_test.sh  play an update of a Git clone from push to reload
 tools/download_test.sh build; tools/download_test.sh play    the same for a downloaded game
 tools/photos.sh start,pack    play the game and photograph it
@@ -47,7 +49,7 @@ tools/release.sh    pack the builds for a release
 | Folder | Contents |
 | --- | --- |
 | `scenes/` | The game, wilderness, player and screens |
-| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, gathering, wildlife, hunting, map, player, persistence, ui, audio, platform, debug |
+| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, farming, weather, guide, gathering, wildlife, hunting, map, player, persistence, ui, audio, platform, debug |
 | `data/` | Items, recipes, stations, building parts, resources, animals, difficulty and movement numbers, editable in the inspector |
 | `assets/`, `materials/`, `shaders/` | Everything seen and heard |
 | `tests/` | Unit and integration tests, and development scenes in `tests/support/` |

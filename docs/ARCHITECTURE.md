@@ -91,6 +91,11 @@ thing comes from, so new ones explain themselves.
 `WorldClock` keeps two times. The clock moves sun, seasons, weather and fires; a day of it takes two real hours. Lived time (`lived_minutes`,
 `hour_lived`) is what bodies, plants, animals and work go by, one minute per second awake. Sleep and jumps move both alike.
 
+What a body goes through is plain state: `SurvivalState` holds the needs, taint, illness, what was eaten and a list of `Injury`, and
+`SurvivalRules` the numbers per difficulty. `Larder` lets food age wherever it lies, by lived time and by the temperature of the place (`Spoiling`).
+A stack carries its staleness through every exchange, and one that spoils is replaced in its place by what its definition names.
+`counts_as` in an item lets it stand in for another in recipes, so clean water serves wherever water does, and the plainer one is used first.
+
 Work by hand goes on only while the player can work: not while swimming, chopping or eating. Stations follow the world's
 clock instead, however far it jumps, so a fire burns down and food gets done while the player is far away. A fire
 keeps a list of the real pieces laid on it, so taking it apart gives back only what has not burnt.
@@ -173,6 +178,8 @@ add a test with an old save.
 | 29 | GitHub publishes, not a person | Only what passed every test on a clean machine goes out, and no key to the repository lies anywhere else | Depends on GitHub |
 | 30 | Two times: a slow clock and a faster life | The owner wants a two-hour day; hunger, growth and work at that pace would stand still | Every new thing has to choose one of them |
 | 31 | House parts are taken apart by their mesh, not modelled in pieces | Every part, also future ones, gets the animation for free | Some milliseconds once per model, when it is chosen |
+| 32 | Food ages in steps for all stores at once, by lived time | Nothing has to be loaded or looked at to spoil correctly, and a long absence costs the same as a short one | Freshness is one number per stack |
+| 33 | Tainted water adds up in the body instead of a throw of dice | The player can learn it and plan with it, and a test can prove it | Less surprise |
 
 ## Adding things
 

@@ -268,6 +268,10 @@ func _scene_craft() -> void:
 	panel._open_tab(RecipeDefinition.Group.FURNITURE)
 	await _frames(6)
 	await _snap("craft_furniture")
+	for wanted: Array in [["well", &"well"], ["skin", &"waterskin_clean"], ["poultice", &"nettle_poultice"]]:
+		panel._go_to(Session.recipes.find(wanted[1]))
+		await _frames(6)
+		await _snap("craft_%s" % wanted[0])
 	for slot in _player.inventory.size():
 		_player.inventory.take(slot)
 	for job in _player.crafting.jobs.duplicate():
@@ -1292,6 +1296,102 @@ func _scene_bitten() -> void:
 
 
 ## Beds with crops of every age, and the screen of one of them.
+func _scene_body() -> void:
+	await _start()
+	var commands := DebugCommands.new(_game)
+	commands.run("season winter")
+	commands.run("time 13:00")
+	commands.run("weather snow")
+	var ahead := -Vector3(sin(_player.camera_rig.yaw), 0.0, cos(_player.camera_rig.yaw))
+	var side := ahead.cross(Vector3.UP)
+	for thing: Array in [["rain_barrel", 2.0, -1.1], ["well", 4.6, 1.6], ["chest", 2.6, 1.5], ["workbench", 4.4, -2.0]]:
+		var at := _player.global_position + ahead * (thing[1] as float) + side * (thing[2] as float)
+		at.y = _game.world.height_at(at.x, at.z)
+		_game.stations.place(load("res://data/stations/%s.tres" % thing[0]) as StationDefinition, at, 0.3).state.water = 9.0
+	_game.larder.remember_time()
+	_have({&"raw_meat": 4, &"wild_berries": 12, &"roasted_meat": 2, &"splint": 1, &"nettle_poultice": 1, &"spoiled_food": 3, &"dried_berries": 5, &"clean_water": 2})
+	for slot in _player.inventory.size():
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.can_spoil():
+			stack.staleness = {&"raw_meat": 0.9, &"wild_berries": 0.6}.get(stack.item.id, 0.1)
+	_player.inventory.changed.emit()
+	_player.survival.hurt(Injury.Kind.WOUND)
+	_player.survival.hurt(Injury.Kind.SPRAIN)
+	_player.survival.taint = 40.0
+	_player.crafting.add(Session.recipes.find(&"splint"), 1, _player.inventory)
+	await _renew_sky()
+	await _frames(14)
+	await _snap("body")
+	var usual := get_window().size
+	get_window().size = Vector2i(800, 600)
+	await _frames(6)
+	await _snap("body_narrow")
+	get_window().size = usual
+	await _frames(4)
+	_player.survival.injuries[0].treat()
+	_player.survival.injuries[1].treat()
+	_player.survival.taint = 0.0
+	_player.survival.eaten = PackedFloat32Array([1, 1, 1, 0])
+	_game.guide._finish_chapter(0)
+	_game.guide.follow(5)
+	await _frames(10)
+	await _snap("body_better")
+	_ui.open(GameUI.Screen.INVENTORY)
+	await _frames(4)
+	_ui._inventory._on_chosen(3)
+	await _frames(2)
+	await _snap("body_pack")
+	_ui.open(GameUI.Screen.GUIDE)
+	await _frames(4)
+	await _snap("body_guide")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+
+
+func _scene_water() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.5 * 60.0
+	var ahead := -Vector3(sin(_player.camera_rig.yaw), 0.0, cos(_player.camera_rig.yaw))
+	var side := ahead.cross(Vector3.UP)
+	var put := func(id: String, at: Vector3, turn: float) -> Station:
+		at.y = _game.world.height_at(at.x, at.z)
+		return _game.stations.place(load("res://data/stations/%s.tres" % id) as StationDefinition, at, turn)
+	var barrel: Station = put.call("rain_barrel", _player.global_position + ahead * 1.7 - side * 0.5, 0.4)
+	var well: Station = put.call("well", _player.global_position + ahead * 4.2 + side * 1.4, _player.camera_rig.yaw + 0.3)
+	barrel.state.water = 14.0
+	well.state.water = 10.0
+	barrel.state.changed.emit()
+	well.state.changed.emit()
+	_have({&"waterskin": 1, &"wooden_bowl": 2, &"waterskin_raw": 1, &"cord": 2, &"stone": 3, &"stick": 4, &"plant_fibre": 9})
+	_player.survival.thirst = 60.0
+	_player.survival.taint = 40.0
+	await _frames(20)
+	await _snap("water")
+	_player.survival.upset(90.0)
+	_player.crafting.add(Session.recipes.find(&"cord"), 2, _player.inventory)
+	await _frames(8)
+	await _snap("water_ill")
+	_ui.use_station(barrel)
+	await _frames(6)
+	await _snap("water_panel")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	_ui.visible = false
+	_player.visible = false
+	var eye := Camera3D.new()
+	add_child(eye)
+	for view: Array in [["water_barrel", barrel, Vector3(0.9, 1.75, 1.0), 0.6], ["water_well", well, Vector3(1.7, 1.8, 2.0), 0.75]]:
+		eye.global_position = (view[1] as Station).global_position + (view[2] as Vector3)
+		eye.look_at((view[1] as Station).global_position + Vector3.UP * (view[3] as float))
+		eye.make_current()
+		await _frames(6)
+		await _snap(view[0])
+	eye.queue_free()
+	_player.camera_rig.camera.make_current()
+	_player.visible = true
+	_ui.visible = true
+
+
 func _scene_garden() -> void:
 	await _start()
 	_game.world.clock.total_minutes = 10.5 * 60.0

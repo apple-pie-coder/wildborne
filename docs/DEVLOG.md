@@ -1,5 +1,37 @@
 # Development log
 
+## 29 December 2026: water, food and injuries, version 0.7.0 (second part of milestone 6)
+
+**Built.** Tainted and clean water with rain barrel, well, waterskin and boiling; an illness of the stomach; food that ages by the warmth of its place, in the
+backpack, chests, fires and on the ground; what one eats changes healing and stamina; bleeding wounds, infection, sprained ankles and their cures; signs
+for all of it above the needs; seasons of a chosen length; snow on furniture; tracks that rain washes away; a last guide chapter about staying healthy. Save version 7.
+
+**Decided.** Tainted water adds up instead of striking by chance, so that it can be learnt. Illness weakens but never kills alone. Reeds stay a plant of the
+wetlands, and the guide leads there.
+
+**Found on the way.** The guide of 0.6.0 sent people looking for reeds beside the lake, where none grow: a test of a whole year noticed that the nearest stand is 600 m away.
+A rain barrel ran dry in a dry winter and now fills faster. The filled waterskin had pushed the meals from the top of the food recipes.
+
+**Last test run, `tools/test.sh`:** 288 tests passed, 0 failed.
+
+| Suite | Tests |
+| --- | --- |
+| Units | 158 |
+| Building | 11 |
+| Crafting | 12 |
+| Downloads | 10 |
+| Gardening | 5 |
+| Gathering | 8 |
+| Guide | 7 |
+| Hunting | 7 |
+| Map | 11 |
+| Player | 6 |
+| Saving | 6 |
+| Screens | 14 |
+| Streaming | 5 |
+| Updates | 9 |
+| Water | 7 |
+| Wildlife | 12 |
 ## 29 December 2026: guide, weather, farming, crafting screen, version 0.6.0 (first part of milestone 6)
 
 **Built, asked for by the owner.** A guide from the first step to a house, a garden and the hunt; a mini map; fires nobody can walk through; easier filling of

@@ -41,6 +41,9 @@ journey.
 To hunt: stay low and downwind, aim for the chest, and follow tracks and blood. Cut up what you killed with E and a blade.
 Set a snare on open land or a fish trap in shallow water and come back later.
 
+For clean water: boil a bowl of water at a fire, or press E at a rain barrel or a well to drink and to fill bowls and skins. River and lake water is
+safe only in small amounts. To look after a wound or a sprained ankle, hold a bandage, poultice or splint and use it.
+
 To make a fire: craft a Campfire, take it in the hand and use it where the pale shape shows. Red means it does not
 fit there. Then press E at the fire, add wood and light it with plant fibre or a torch. Cooking is on the same screen.
 To build: craft a Mallet, press B and choose a part. It appears where you look: green fits, red does not, and the reason is
@@ -55,6 +58,7 @@ Debug builds and the editor open a console with **F1**. Release builds do not ha
 
 | Command | Effect |
 | --- | --- |
+| `season winter`, `weather rain` | Goes on to that season; holds that weather |
 | `time 18:30` | Moves the clock forward to that hour |
 | `day_length 2` | Real minutes per day (normally 120) |
 | `give log 5`, `spawn stone 3`, `empty` | Backpack, ground, empty the backpack |

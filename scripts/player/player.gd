@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 func _move_on_land(delta: float, depth: float) -> void:
 	_update_crouch()
 	var wish := _wished_direction()
-	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg())
+	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
 	if actions.is_busy() or angler.is_casting():
 		speed = 0.0
 	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth)
@@ -292,7 +292,7 @@ func _land(impact_speed: float) -> void:
 	landed.emit(impact_speed)
 	if impact_speed > 4.0:
 		animator.play_landing()
-	survival.damage(survival.rules.fall_damage(impact_speed), "You fell to your death")
+	survival.fall(impact_speed)
 
 
 func _stay_in_world() -> void:

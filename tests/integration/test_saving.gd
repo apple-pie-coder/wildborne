@@ -34,6 +34,21 @@ func test_a_saved_game_comes_back_exactly() -> void:
 	equal(game.pickups.to_data().size(), 1, "the dropped item still lies there")
 
 
+func test_the_length_of_the_seasons_is_kept() -> void:
+	await end_game()
+	Session.season_days = 5
+	await start_game()
+	equal(game.world.clock.season_days, 5, "short seasons were chosen")
+	game.world.clock.advance_minutes(5.0 * WorldClock.MINUTES_PER_DAY)
+	var season := game.world.clock.season()
+	equal(game.save_game(), "", "saved")
+	await end_game()
+	Session.season_days = Calendar.USUAL_SEASON_DAYS
+	equal(Session.adopt(1, Session.store.read(1)["payload"]), "", "accepted")
+	await start_game()
+	equal([game.world.clock.season_days, game.world.clock.season()], [5, season], "and they are short after loading")
+
+
 func test_a_damaged_save_uses_the_backup() -> void:
 	player.inventory.add(Session.catalogue.find(&"stone"), 1)
 	game.save_game()

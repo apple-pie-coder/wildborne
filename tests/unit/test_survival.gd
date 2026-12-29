@@ -107,3 +107,137 @@ func test_loading_rejects_nonsense() -> void:
 	body.load_data({"health": 40.0, "hunger": -20.0, "thirst": "x", "stamina": 900.0})
 	equal([body.health, body.hunger, body.thirst], [40.0, 0.0, 100.0], "clamped")
 	check(body.stamina <= body.stamina_limit(), "stamina within its limit")
+
+
+func test_bad_water_adds_up_and_passes() -> void:
+	var told: Array[int] = []
+	body.stomach_changed.connect(func(feeling: SurvivalState.Stomach) -> void: told.append(feeling))
+	body.drink(10.0, 14.0)
+	equal(body.stomach(), SurvivalState.Stomach.WELL, "one drink does no harm")
+	body.drink(10.0, 14.0)
+	body.drink(10.0, 14.0)
+	equal(body.stomach(), SurvivalState.Stomach.UNEASY, "the third is felt")
+	body.advance_needs(24.0)
+	equal(body.stomach(), SurvivalState.Stomach.WELL, "a day without cures it")
+	for i in 5:
+		body.drink(10.0, 14.0)
+	check(body.is_ill(), "five in a row make ill")
+	near(body.ill_hours, rules.illness_hours, "for its time")
+	body.drink(10.0, 90.0)
+	near(body.ill_hours, rules.illness_hours, "not longer for drinking on")
+	equal(told, [1, 0, 1, 2] as Array[int], "told at every change")
+	body.advance_needs(rules.illness_hours + 0.1)
+	equal(body.stomach(), SurvivalState.Stomach.WELL, "and over")
+	check(not body.is_dead and body.health > 90.0, "nobody dies of it alone")
+
+
+func test_illness_weakens_and_a_remedy_shortens_it() -> void:
+	var ill := SurvivalState.new(rules)
+	ill.upset(100.0)
+	near(ill.stamina_limit(), body.stamina_limit() * SurvivalState.ILL_STAMINA, "less strength")
+	for one: SurvivalState in [ill, body]:
+		one.damage(40.0, "test")
+		one.advance_needs(2.0)
+	check(ill.thirst < body.thirst and ill.hunger < body.hunger, "needs more")
+	near(ill.health, 60.0, "does not heal")
+	var tea := ItemDefinition.new()
+	tea.settles_hours = 4.0
+	check(ill.would_benefit_from(tea) and not body.would_benefit_from(tea), "a remedy only for the ill")
+	ill.consume(tea)
+	near(ill.ill_hours, rules.illness_hours - 6.0, "two hours passed, four spared")
+	var again := SurvivalState.new(rules)
+	again.load_data(JSON.parse_string(JSON.stringify(ill.to_data())))
+	near(again.ill_hours, ill.ill_hours, "kept in the save", 0.01)
+	var old := SurvivalState.new(rules)
+	old.load_data({"health": 80.0})
+	equal([old.taint, old.ill_hours], [0.0, 0.0], "older saves know nothing of it")
+
+
+func test_river_water_is_safe_for_as_long_as_one_drinks_what_one_needs() -> void:
+	for hour in 24 * 30:
+		body.hunger = 80.0
+		body.advance_needs(1.0, SurvivalState.Exertion.WALKING)
+		if body.thirst < 70.0:
+			body.drink(PlayerActions.DRINK_AMOUNT, PlayerActions.RIVER_TAINT)
+		if body.is_ill():
+			break
+	check(not body.is_ill(), "a month at the river")
+
+
+func test_a_bite_bleeds_until_it_is_bandaged_and_turns_bad_when_it_is_not() -> void:
+	body.be_bitten(12.0, "test")
+	equal(body.injuries.size(), 1, "one wound")
+	body.be_bitten(12.0, "test")
+	equal(body.injuries.size(), 1, "the same again is not a second one")
+	var health := body.health
+	body.advance_needs(2.0)
+	near(body.health, health - 5.0, "bleeds and does not heal", 0.1)
+	var bandage := ItemDefinition.new()
+	bandage.treats = 1
+	var careful := SurvivalState.new(rules)
+	careful.load_data(JSON.parse_string(JSON.stringify(body.to_data())))
+	equal(careful.injuries.size(), 1, "kept in the save")
+	check(careful.would_benefit_from(bandage), "a bandage helps")
+	careful.consume(bandage)
+	check(careful.injuries[0].is_treated and not careful.is_bleeding() and not careful.would_benefit_from(bandage), "once")
+	careful.advance_needs(Injury.HEALS_IN[Injury.Kind.WOUND].y + 0.1)
+	equal(careful.injuries.size(), 0, "healed")
+	body.advance_needs(Injury.TURNS_BAD_AFTER)
+	equal(body.injuries[0].kind, Injury.Kind.INFECTION, "an open wound turns bad")
+	check(not body.would_benefit_from(bandage), "and a bandage is not enough any more")
+	var poultice := ItemDefinition.new()
+	poultice.treats = 3
+	body.consume(poultice)
+	check(body.injuries[0].is_treated, "a poultice is")
+
+
+func test_an_untreated_infection_can_be_survived() -> void:
+	body.hurt(Injury.Kind.WOUND)
+	for hour in 40:
+		body.hunger = 80.0
+		body.thirst = 80.0
+		body.advance_needs(1.0)
+	check(not body.is_dead and body.injuries.is_empty(), "over by itself, with %d health" % roundi(body.health))
+
+
+func test_a_hard_landing_sprains_and_a_splint_helps() -> void:
+	body.fall(rules.safe_fall_speed + 0.5)
+	equal(body.foot_pace(), 1.0, "a small fall does nothing")
+	body.fall(rules.safe_fall_speed + 2.0)
+	check(body.foot_pace() < 0.75 and not body.can_sprint(), "limping")
+	var splint := ItemDefinition.new()
+	splint.treats = 4
+	body.consume(splint)
+	check(body.foot_pace() > 0.8, "better with a splint")
+	body.advance_needs(Injury.HEALS_IN[Injury.Kind.SPRAIN].y + 0.1)
+	equal([body.foot_pace(), body.can_sprint()], [1.0, true], "as good as new")
+
+
+func test_mixed_food_heals_faster_than_one_kind() -> void:
+	var picky := SurvivalState.new(rules)
+	for one: SurvivalState in [body, picky]:
+		one.damage(60.0, "test")
+	var meals: Array[ItemDefinition] = []
+	for kind in SurvivalState.FOOD_KINDS:
+		var meal := ItemDefinition.new()
+		meal.restores_hunger = 15.0
+		meal.food_kinds = 1 << kind
+		meals.append(meal)
+	for hour in 96:
+		for one: SurvivalState in [body, picky]:
+			one.hunger = 80.0
+			one.thirst = 80.0
+			one.advance_needs(1.0)
+		if hour % 4 == 0:
+			body.consume(meals[hour / 4 % 4])
+			picky.consume(meals[0])
+			if hour == 0:
+				body.health = 10.0
+				picky.health = 10.0
+		if hour == 90:
+			equal([body.diet(), picky.diet()], [SurvivalState.Diet.RICH, SurvivalState.Diet.POOR], "one eats everything, one only meat")
+	body.health = 10.0
+	picky.health = 10.0
+	body.advance_needs(5.0)
+	picky.advance_needs(5.0)
+	check(body.health - 10.0 > (picky.health - 10.0) * 2.0, "%.1f against %.1f" % [body.health - 10.0, picky.health - 10.0])

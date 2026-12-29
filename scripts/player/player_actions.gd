@@ -25,6 +25,9 @@ const QUENCHED := 92.0
 const REACH := 2.5
 const LOOK_INTERVAL := 0.08
 const DRINK_AMOUNT := 18.0
+## What a drink leaves in the stomach, see SurvivalState. Moving water is cleaner.
+const RIVER_TAINT := 5.0
+const LAKE_TAINT := 14.0
 ## How much being off-centre counts against being close.
 const AIM_WEIGHT := 2.2
 const EMPTY_SWING_COST := 3.0
@@ -203,7 +206,7 @@ func _use_held_item(is_new_press: bool) -> void:
 		if target != null and target.kind == ActionTarget.Kind.WATER:
 			start(target)
 		elif is_new_press:
-			notified.emit("Stand at a lake or a river to fill it")
+			notified.emit("Fill it at a lake, a river, a well or a rain barrel")
 	elif stack.item.places != null or stack.item.is_clothing():
 		if is_new_press:
 			use_slot(_player.held_slot)
@@ -263,10 +266,9 @@ func _on_action_hit() -> void:
 		match _current.kind:
 			ActionTarget.Kind.WATER:
 				if _current.fills != null:
-					_fill(_current.fills)
+					_fill(_current)
 				else:
-					_player.survival.drink(DRINK_AMOUNT)
-					drank.emit()
+					drink_from(_current.station if _current.is_clean else null, _current.taints)
 			ActionTarget.Kind.PICKUP:
 				_finish_pickup(_current.pickup)
 			ActionTarget.Kind.RESOURCE:
@@ -292,11 +294,16 @@ func _use_door(on: ActionTarget) -> bool:
 func _finish_using() -> void:
 	var stack := _player.inventory.stack_at(_current_slot)
 	# The slot may have been rearranged while the animation was running.
-	if stack != null and stack.item == _using and _player.inventory.take(_current_slot, 1) != null:
-		_player.survival.consume(_using)
+	if stack != null and stack.item == _using:
+		_player.survival.consume(_using, stack.freshness())
 		item_used.emit(_using)
-		if _using.leaves_behind != &"":
-			give(Session.catalogue.find(_using.leaves_behind), 1)
+		var left := Session.catalogue.find(_using.leaves_behind) if _using.leaves_behind != &"" else null
+		if _using.max_durability > 0:
+			# A skin holds several drinks and stays where it is when it is empty.
+			if _player.inventory.wear(_current_slot, 1) and left != null:
+				_player.inventory.put(_current_slot, ItemStack.new(left))
+		elif _player.inventory.take(_current_slot, 1) != null and left != null:
+			give(left, 1)
 	_using = null
 
 
@@ -316,16 +323,43 @@ func _finish_placing() -> void:
 	_placing = null
 
 
-func _fill(result: ItemDefinition) -> void:
+## One drink. Without a station it comes straight from the lake or the river.
+func drink_from(station: Station, taints: float = 0.0) -> bool:
+	if station != null and (not is_instance_valid(station) or station.state.draw_water(1) == 0):
+		return false
+	_player.survival.drink(DRINK_AMOUNT, taints)
+	drank.emit()
+	return true
+
+
+func _fill(at: ActionTarget) -> void:
+	fill_vessel(at.fills, at.station if at.is_clean else null)
+
+
+## Fills the vessel in the hand, or the first in the pack that becomes `result`.
+func fill_vessel(result: ItemDefinition, station: Station) -> bool:
 	for slot: int in [_player.held_slot] + range(_player.inventory.size()):
+		if not _is_vessel(slot, station != null) or _player.inventory.stack_at(slot).item.filled(station != null) != result.id:
+			continue
 		var stack := _player.inventory.stack_at(slot)
-		if stack != null and stack.item.fills_into == result.id:
-			if _player.inventory.exchange({stack.item: 1}, {result: 1}):
-				collected.emit(result, 1)
-				drank.emit()
-			else:
-				notified.emit("Your pack is full")
-			return
+		var inside := maxi(stack.durability, 0)
+		var drinks := maxi(result.max_durability, 1) - inside
+		if station != null:
+			if not is_instance_valid(station) or station.state.drinks() == 0:
+				return false
+			drinks = mini(drinks, station.state.drinks())
+		if result.max_durability > 0:
+			_player.inventory.take(slot, 1)
+			_player.inventory.put(slot, ItemStack.new(result, 1, inside + drinks))
+		elif not _player.inventory.exchange({stack.item: 1}, {result: 1}):
+			notified.emit("Your pack is full")
+			return false
+		if station != null:
+			station.state.draw_water(drinks)
+		collected.emit(result, 1)
+		drank.emit()
+		return true
+	return false
 
 
 ## Fresh ground is full of roots and wild seeds.
@@ -400,7 +434,7 @@ func _finish_pickup(pickup: ItemPickup) -> void:
 	if not is_instance_valid(pickup) or pickup.is_queued_for_deletion():
 		return
 	var before := pickup.stack.count
-	var left := _player.inventory.add(pickup.stack.item, before, pickup.stack.durability)
+	var left := _player.inventory.add(pickup.stack.item, before, pickup.stack.durability, pickup.stack.staleness)
 	if left < before:
 		collected.emit(pickup.stack.item, before - left)
 		picked_up.emit()
@@ -501,12 +535,7 @@ func _find_target() -> ActionTarget:
 		var score := _score(point)
 		if score < best_score:
 			best_score = score
-			best = ActionTarget.new()
-			best.kind = ActionTarget.Kind.STATION
-			best.station = station
-			best.point = point
-			best.verb = station.verb()
-			best.title = station.title()
+			best = _describe_station(station, point)
 	for found in buildings.doors_near(_player.global_position, REACH):
 		var score := _score(found["at"])
 		if score < best_score:
@@ -566,16 +595,53 @@ func _describe_carcass(carcass: Animal, point: Vector3) -> ActionTarget:
 	return found
 
 
-func _is_empty_vessel(slot: int) -> bool:
+func _describe_station(station: Station, point: Vector3) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.STATION
+	found.station = station
+	found.point = point
+	found.verb = station.verb()
+	found.title = station.title()
+	if station.state.drinks() > 0:
+		var hint := _offer_filling(found, true)
+		if found.fills != null or _player.survival.thirst <= QUENCHED:
+			found.kind = ActionTarget.Kind.WATER
+			found.is_clean = true
+			if found.fills == null:
+				found.verb = "Drink"
+				found.title += hint
+	return found
+
+
+## Whether there is room for water in it.
+func _is_vessel(slot: int, for_clean: bool) -> bool:
 	var stack := _player.inventory.stack_at(slot)
-	return stack != null and stack.item.fills_into != &""
+	return stack != null and stack.item.filled(for_clean) != &"" and (stack.durability < 0 or stack.durability < stack.item.max_durability)
 
 
-func _empty_vessel() -> int:
+func vessel_for(clean: bool) -> int:
+	if _is_vessel(_player.held_slot, clean):
+		return _player.held_slot
 	for slot in _player.inventory.size():
-		if _is_empty_vessel(slot):
+		if _is_vessel(slot, clean):
 			return slot
 	return Inventory.NO_SLOT
+
+
+## Whoever holds a vessel wants to fill it, and so does whoever is not thirsty. Returns
+## what to tell the others about it.
+func _offer_filling(found: ActionTarget, clean: bool) -> String:
+	var slot := vessel_for(clean)
+	if slot == Inventory.NO_SLOT:
+		return ""
+	var vessel := _player.inventory.stack_at(slot).item
+	if slot == _player.held_slot or _player.survival.thirst > QUENCHED:
+		found.fills = Session.catalogue.find(vessel.filled(clean))
+		found.verb = "Fill %s" % vessel.display_name.to_lower()
+		return ""
+	if slot < Player.QUICK_SLOTS:
+		return "  ·  take %d in your hand to fill it" % (slot + 1)
+	return "  ·  hold your %s to fill it" % vessel.display_name.to_lower()
 
 
 func _find_water() -> ActionTarget:
@@ -587,19 +653,15 @@ func _find_water() -> ActionTarget:
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.WATER
 	found.point = Vector3(ahead.x, level, ahead.z)
-	found.title = "Fresh Water"
+	var is_flowing := _player.world.sampler.current(ahead.x, ahead.z) != Vector2.ZERO
+	found.taints = RIVER_TAINT if is_flowing else LAKE_TAINT
 	found.verb = "Drink"
-	# Whoever holds a bowl wants to fill it, and so does whoever is not thirsty.
-	var slot := _player.held_slot if _is_empty_vessel(_player.held_slot) else _empty_vessel()
-	if slot != Inventory.NO_SLOT:
-		var vessel := _player.inventory.stack_at(slot).item
-		if slot == _player.held_slot or _player.survival.thirst > QUENCHED:
-			found.fills = Session.catalogue.find(vessel.fills_into)
-			found.verb = "Fill %s" % vessel.display_name.to_lower()
-		elif slot < Player.QUICK_SLOTS:
-			found.title = "Fresh Water  ·  take %d in your hand to fill it" % (slot + 1)
-		else:
-			found.title = "Fresh Water  ·  hold your %s to fill it" % vessel.display_name.to_lower()
+	var hint := _offer_filling(found, false)
+	found.title = "River water" if is_flowing else "Still water"
+	if found.fills == null:
+		if _player.survival.stomach() != SurvivalState.Stomach.WELL:
+			hint = "  ·  your stomach needs boiled water"
+		found.title += hint if not hint.is_empty() else ("  ·  safe in small amounts" if is_flowing else "  ·  much of it makes you ill")
 	if _player.world.sampler.is_salt_water(ahead.x, ahead.z):
 		found.title = "Sea"
 		found.allowed = false

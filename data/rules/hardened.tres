@@ -16,3 +16,5 @@ stamina_recovery = 11.0
 fall_damage_per_speed = 9.0
 bite_factor = 1.5
 quiet_days = 0
+taint_factor = 1.4
+illness_hours = 12.0

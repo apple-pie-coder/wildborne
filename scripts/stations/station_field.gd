@@ -11,9 +11,12 @@ signal rained_out(station: Station)
 const FOLDER := "res://data/stations"
 ## How far below water something may stand: not at all.
 const DRY := 0.12
-## Water that a fish trap needs.
+## How far a well can be dug down, and how far the water of a lake or river reaches underground.
+const WELL_DEPTH := 6.0
+const WELL_REACH := 70.0
 ## In-game minutes that count as one piece of time.
 const LONGEST_STEP := 12.0
+## Water that a fish trap needs.
 const TRAP_DEPTH := Vector2(0.12, 1.1)
 
 var world: GameWorld
@@ -43,8 +46,8 @@ func setup(p_world: GameWorld, p_book: RecipeBook, p_buildings: BuildingField) -
 	for definition in load_definitions():
 		_definitions[definition.id] = definition
 	_remember_time()
-	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: _open_sky.clear())
-	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: _open_sky.clear())
+	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: _look_up())
+	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: _look_up())
 
 
 ## Follows the clock, however far it has moved since the last call.
@@ -60,6 +63,13 @@ func advance() -> void:
 		var step := minutes / pieces
 		var at := world.clock.total_minutes - minutes + step * (i + 0.5)
 		_advance_all(step, world.weather.now if pieces == 1 else world.weather.sky_at(at), at, lived / pieces)
+
+
+## Roofs have come or gone.
+func _look_up() -> void:
+	_open_sky.clear()
+	for station in all():
+		station.stand_outside(open_sky(station) > 0.5)
 
 
 func _remember_time() -> void:
@@ -118,6 +128,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 			return "The water is too deep"
 	elif definition.grows and base != null:
 		return "A bed needs open ground"
+	elif definition.seeps_minutes > 0.0 and base != null:
+		return "A well has to go into the ground"
 	elif base != null:
 		# On a floor the ground below does not matter any more.
 		if definition.burns and not base.part.on_ground:
@@ -128,6 +140,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return "The ground is too steep"
 	elif definition.grows and not Digging.problem_at(world, at).is_empty():
 		return Digging.problem_at(world, at)
+	elif definition.seeps_minutes > 0.0 and not _has_ground_water(at):
+		return "No water under this ground. Try lower, near a lake or a river"
 	for station in all():
 		if station.global_position.distance_to(at) < station.state.definition.room + definition.room:
 			return "Something stands in the way"
@@ -138,6 +152,20 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		if gap < definition.collider_radius + resource.definition.footprint * resource.scale * (1.0 if resource.definition.collides_as_mesh else 0.35):
 			return "Something stands in the way"
 	return ""
+
+
+## Whether fresh water lies near enough and not too far below.
+func _has_ground_water(at: Vector3) -> bool:
+	for ring in range(1, 11):
+		var reach := WELL_REACH * ring / 10.0
+		for i in 12:
+			var to := Vector2.from_angle(i * TAU / 12.0 + ring) * reach
+			var x := at.x + to.x
+			var z := at.z + to.y
+			var here := world.sampler.sample(x, z)
+			if here.y > here.x + 0.1 and at.y - here.y < WELL_DEPTH and not world.sampler.is_salt_water(x, z):
+				return true
+	return false
 
 
 ## Whether a wall, a roof or anything else solid takes up its space.
@@ -247,6 +275,7 @@ func _add(state: StationState, at: Vector3, turn: float) -> Station:
 	station.global_position = at
 	station.rotation.y = turn
 	station.setup(state, world.weather.warmth_of(at))
+	station.stand_outside(open_sky(station) > 0.5)
 	if state.garden != null:
 		state.garden.haste = float(Calendar.USUAL_SEASON_DAYS) / world.clock.season_days
 		# No grass between the crops.

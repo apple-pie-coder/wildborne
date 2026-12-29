@@ -94,6 +94,7 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Reed cape, straps of the basket | Made by `tools/assets/build_character.py` |
 | Stone tools, cord, torch, campfire, bowls and meals | `tools/assets/build_crafted.py`, dressed with the sources above |
 | Walls, floors, roofs, stairs, fences, doors and furniture | `tools/assets/build_building.py`, dressed with the sources above |
+| Rain barrel, well, waterskin, splint, poultice, spoiled food | `tools/assets/build_water.py` and `build_care.py`, dressed with the sources above |
 | Duck, spear, bow, arrows, rod, traps, hide, meat, bone, feather | `tools/assets/build_animals.py` and `build_hunt.py` |
 | Tracks and blood on the ground | Drawn by `build_hunt.py`, `shaders/trail.gdshader` |
 | The map | Measured from the land by `scripts/map/map_survey.gd`, drawn by `shaders/map.gdshader` |

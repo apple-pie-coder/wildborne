@@ -42,6 +42,18 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var restores_warmth: float = 0.0
 ## Taken away when it is eaten or drunk raw.
 @export var harms_health: float = 0.0
+## What it leaves in the stomach, see SurvivalState. Raw water and raw food do.
+@export var taints: float = 0.0
+## Lived hours by which it shortens an upset stomach.
+@export var settles_hours: float = 0.0
+## Injuries it looks after.
+@export_flags("Wound", "Infection", "Sprain") var treats: int = 0
+## Lived days that it keeps at ten degrees. Zero keeps for good.
+@export var keeps_days: float = 0.0
+## What is left of it when it has gone bad.
+@export var spoils_into: ItemDefinition
+## Kinds of food in it, see SurvivalState. Whoever eats of all of them stays strong.
+@export_flags("Meat", "Greens", "Fruit", "Grain") var food_kinds: int = 0
 ## Item id that stays behind afterwards, for example the empty bowl.
 @export var leaves_behind: StringName = &""
 
@@ -58,10 +70,15 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var worn_model_part: StringName = &""
 
 @export_group("Uses")
+## Does in recipes for this other item as well. Clean water does wherever raw water would.
+@export var counts_as: StringName = &""
 ## In-game minutes it burns in a fire. Zero does not burn.
 @export var fuel_minutes: float = 0.0
-## Item id it becomes when it is filled at fresh water.
+## Item id it becomes when it is filled at a lake or a river. A vessel that holds several
+## drinks counts them as uses, and names itself here so that it can be topped up.
 @export var fills_into: StringName = &""
+## The same at a well or a rain barrel, where the water is clean.
+@export var fills_clean_into: StringName = &""
 ## How much it wets a garden bed, as a share of what the soil can hold.
 @export_range(0.0, 1.0, 0.05) var waters: float = 0.0
 ## Makes soil richer.
@@ -84,7 +101,11 @@ static func a_tool(tag: StringName) -> String:
 
 func is_consumable() -> bool:
 	return restores_health > 0.0 or restores_hunger > 0.0 \
-		or restores_thirst > 0.0 or restores_stamina > 0.0 or restores_warmth > 0.0
+		or restores_thirst > 0.0 or restores_stamina > 0.0 or restores_warmth > 0.0 or treats > 0
+
+
+func can_spoil() -> bool:
+	return keeps_days > 0.0
 
 
 func is_tool() -> bool:
@@ -94,6 +115,11 @@ func is_tool() -> bool:
 ## Whether it can hurt an animal, near or from afar.
 func is_weapon() -> bool:
 	return damage > 0.0 or throw_damage > 0.0
+
+
+## What it becomes when it is filled, or empty when it holds no water.
+func filled(with_clean: bool) -> StringName:
+	return fills_clean_into if with_clean else fills_into
 
 
 func is_clothing() -> bool:
@@ -112,6 +138,10 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s wears out, so it must not stack" % id)
 	if is_clothing() and max_stack != 1:
 		errors.append("%s is worn, so it must not stack" % id)
+	if (keeps_days > 0.0) != (spoils_into != null):
+		errors.append("%s spoils, but into nothing, or the other way round" % id)
+	if spoils_into != null and (max_durability > 0 or spoils_into.max_stack < max_stack):
+		errors.append("%s cannot spoil in its slot" % id)
 	if weight_kg < 0.0:
 		errors.append("%s has a negative weight" % id)
 	return errors

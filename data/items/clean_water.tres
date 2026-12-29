@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/water.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/clean_water.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bowl_clean_water"
+
+[resource]
+script = ExtResource("1")
+id = &"clean_water"
+display_name = "Bowl of Clean Water"
+description = "Rain or well water. Safe to drink as it is, and good for cooking."
+category = 1
+max_stack = 5
+weight_kg = 0.7
+restores_thirst = 20.0
+leaves_behind = &"wooden_bowl"
+use_sound = &"drink"
+waters = 0.35
+counts_as = &"bowl_of_water"
+icon = ExtResource("4")
+visual = SubResource("r1")

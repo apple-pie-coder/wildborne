@@ -18,6 +18,9 @@ var door: PlacedPart
 var carcass: Animal
 ## What a vessel in the hand becomes at this water, or null to drink.
 var fills: ItemDefinition
+## Water from a well or a barrel. What the rest leaves in the stomach with every drink.
+var is_clean: bool = false
+var taints: float = 0.0
 ## Share of the work already done, 0 to 1.
 var progress: float = 0.0
 

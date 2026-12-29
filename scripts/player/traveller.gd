@@ -67,7 +67,7 @@ func plan_to(at: Vector2) -> Plan:
 	plan.metres = 0.0
 	for i in plan.route.size() - 1:
 		plan.metres += plan.route[i].distance_to(plan.route[i + 1])
-	plan.lived = _atlas.effort_of(plan.route) / METRES_PER_MINUTE
+	plan.lived = _atlas.effort_of(plan.route) / METRES_PER_MINUTE / _player.survival.foot_pace()
 	plan.minutes = plan.lived * WorldClock.RATE
 	var body := _player.survival
 	var hours := plan.lived / 60.0

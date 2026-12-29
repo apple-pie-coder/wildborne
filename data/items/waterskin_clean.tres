@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/water.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/waterskin_clean.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "waterskin_full"
+
+[resource]
+script = ExtResource("1")
+id = &"waterskin_clean"
+display_name = "Waterskin of Clean Water"
+description = "Four safe drinks for the way."
+category = 1
+max_stack = 1
+max_durability = 4
+weight_kg = 1.8
+restores_thirst = 20.0
+leaves_behind = &"waterskin"
+fills_clean_into = &"waterskin_clean"
+use_sound = &"drink"
+icon = ExtResource("4")
+visual = SubResource("r1")

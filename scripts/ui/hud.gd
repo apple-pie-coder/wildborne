@@ -4,6 +4,7 @@ extends Control
 
 const FEED_SECONDS := 3.2
 const FEED_LIMIT := 5
+const WORK_ABOVE := -100.0
 
 var _game: Game
 var _player: Player
@@ -27,6 +28,7 @@ var _name_tween: Tween
 var _uses_gamepad: bool = false
 var _bottom := VBoxContainer.new()
 var _work := HBoxContainer.new()
+var _ailments := AilmentRow.new()
 var _work_view := MakingView.new(76.0)
 var _work_name := WildTheme.over_world(WildTheme.label("", 20))
 var _work_time := WildTheme.over_world(WildTheme.label("", 18, Color(WildTheme.TEXT, 0.85)))
@@ -136,6 +138,7 @@ func _process(_delta: float) -> void:
 	_needs[&"thirst"].set_value(body.thirst / 100.0)
 	_needs[&"warmth"].set_value(body.warmth / 100.0)
 	_needs[&"rest"].set_value(body.rest / 100.0)
+	_ailments.show_body(body)
 	_show_work()
 	_show_pain(body)
 	_show_aim()
@@ -267,7 +270,9 @@ func _build_work() -> void:
 	_work.add_child(column)
 	column.add_child(_work_name)
 	column.add_child(_work_time)
-	_pin(_work, Control.PRESET_BOTTOM_LEFT, Vector2(32, -100))
+	_pin(_work, Control.PRESET_BOTTOM_LEFT, Vector2(32, WORK_ABOVE))
+	_ailments.add_theme_constant_override("separation", 8)
+	_pin(_ailments, Control.PRESET_BOTTOM_LEFT, Vector2(30, -98))
 
 
 func _show_work() -> void:
@@ -275,6 +280,10 @@ func _show_work() -> void:
 	_work.visible = _bottom.visible and (not queue.jobs.is_empty() or _work_view.is_finishing())
 	if not _work.visible or queue.jobs.is_empty():
 		return
+	var above := WORK_ABOVE - (44.0 if _ailments.visible else 0.0)
+	if _work.offset_bottom != above:
+		_work.offset_top = above - _work.size.y
+		_work.offset_bottom = above
 	var item := Session.recipes.picture_item(queue.jobs[0].recipe)
 	_work_view.show_work(queue.jobs[0].recipe, queue.jobs[0].fraction(), queue.waiting_for.is_empty() and _player.can_work())
 	_work_name.text = item.display_name

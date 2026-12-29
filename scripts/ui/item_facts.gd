@@ -8,13 +8,22 @@ static func effects(item: ItemDefinition) -> String:
 	for effect: Array in [["Health", item.restores_health - item.harms_health], ["Hunger", item.restores_hunger], ["Thirst", item.restores_thirst], ["Warmth", item.restores_warmth], ["Stamina", item.restores_stamina]]:
 		if effect[1] != 0.0:
 			facts.append("%+d %s" % [effect[1], effect[0]])
+	if item.taints > 0.0:
+		facts.append("Not clean" if item.use_sound == &"drink" else "Raw, upsets the stomach")
+	for remedy: Array in [[1, "Stops bleeding"], [2, "Cures infection"], [4, "Supports a sprained ankle"]]:
+		if item.treats & remedy[0] != 0:
+			facts.append(remedy[1])
+	if item.settles_hours > 0.0:
+		facts.append("Settles the stomach")
 	if item.insulation_c > 0.0:
 		facts.append("Keeps out %d °C of cold" % roundi(item.insulation_c))
 	if item.rain_cover > 0.0:
 		facts.append("Keeps off %d %% of the rain" % roundi(item.rain_cover * 100.0))
 	if item.carry_bonus_kg > 0.0:
 		facts.append("Carry %d kg more" % roundi(item.carry_bonus_kg))
-	if item.max_durability > 0:
+	if item.max_durability > 0 and item.is_consumable():
+		facts.append("%d drinks" % item.max_durability)
+	elif item.max_durability > 0:
 		facts.append("Burns %d h" % roundi(item.max_durability / 60.0) if item.light_range > 0.0 else "%d uses" % item.max_durability)
 	return " · ".join(facts)
 
@@ -34,7 +43,7 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 		return "%s: set it up" % use
 	if item.is_clothing():
 		return "%s: put it on" % use
-	if item.fills_into != &"":
+	if item.fills_into != &"" and not item.is_consumable():
 		return "%s at the water: fill it" % InputActions.prompt(&"interact", gamepad)
 	if item.is_consumable():
 		return "%s: %s" % [use, "use it" if item.category == ItemDefinition.Category.MEDICAL else ("drink it" if item.use_sound == &"drink" else "eat it")]
@@ -44,8 +53,11 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 static func of_stack(stack: ItemStack) -> String:
 	var facts: PackedStringArray = ["%.2f kg" % stack.weight()]
 	if stack.durability >= 0:
-		facts.append("%d min of light left" % stack.durability if stack.item.light_range > 0.0 else "%d of %d uses left" % [stack.durability, stack.item.max_durability])
+		var unit := "drinks" if stack.item.is_consumable() else "uses"
+		facts.append("%d min of light left" % stack.durability if stack.item.light_range > 0.0 else "%d of %d %s left" % [stack.durability, stack.item.max_durability, unit])
 	var rest := effects(stack.item) if stack.durability < 0 else ""
+	if stack.item.can_spoil():
+		facts.append(Spoiling.describe(stack))
 	if not rest.is_empty():
 		facts.append(rest)
 	return " · ".join(facts)

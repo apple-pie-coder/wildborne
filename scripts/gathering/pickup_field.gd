@@ -24,11 +24,11 @@ func stick(stack: ItemStack, pose: Transform3D) -> ItemPickup:
 
 
 ## Any amount, in as many stacks as it takes.
-func drop_all(item: ItemDefinition, amount: int, at: Vector3, durability: int = -1) -> void:
+func drop_all(item: ItemDefinition, amount: int, at: Vector3, durability: int = -1, staleness: float = 0.0) -> void:
 	var left := amount
 	while left > 0:
 		var piece := mini(left, item.max_stack)
-		drop(ItemStack.new(item, piece, durability), at + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
+		drop(ItemStack.new(item, piece, durability, staleness), at + Vector3(randf_range(-0.4, 0.4), 0.0, randf_range(-0.4, 0.4)), randf() * TAU)
 		left -= piece
 
 
@@ -54,6 +54,14 @@ func near(at: Vector3, reach: float) -> Array[ItemPickup]:
 	return found
 
 
+func all() -> Array[ItemPickup]:
+	var found: Array[ItemPickup] = []
+	for child in get_children():
+		if child is ItemPickup and not child.is_queued_for_deletion():
+			found.append(child as ItemPickup)
+	return found
+
+
 func to_data() -> Array:
 	return get_children().filter(func(child: Node) -> bool: return not child.is_queued_for_deletion()) \
 		.map(func(child: ItemPickup) -> Dictionary: return child.to_data())
@@ -70,7 +78,7 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> void:
 		var item := catalogue.find(StringName(str(entry.get("item", ""))))
 		var count := int(entry.get("count", 0))
 		if item != null and count > 0:
-			var stack := ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)))
+			var stack := ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)), ItemStack.staleness_in(entry))
 			var at := Vector3(entry["at"][0], entry["at"][1], entry["at"][2])
 			var pose: Variant = entry.get("pose")
 			if pose is Array and (pose as Array).size() == 4 and Quaternion(pose[0], pose[1], pose[2], pose[3]).length() > 0.5:

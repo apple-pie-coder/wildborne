@@ -4,6 +4,8 @@ extends RefCounted
 ## or files. Every operation either completes or leaves the contents untouched.
 
 signal changed
+## Food has gone bad in its slot.
+signal spoiled(item: ItemDefinition, count: int)
 
 const NO_SLOT := -1
 
@@ -26,10 +28,11 @@ func is_empty() -> bool:
 	return _slots.all(func(stack: ItemStack) -> bool: return stack == null)
 
 
+## Counts what does for it as well, such as clean water for any water.
 func count_of(id: StringName) -> int:
 	var total := 0
 	for stack in _slots:
-		if stack != null and stack.item.id == id:
+		if stack != null and (stack.item.id == id or stack.item.counts_as == id):
 			total += stack.count
 	return total
 
@@ -53,8 +56,28 @@ func space_for(item: ItemDefinition) -> int:
 	return space
 
 
+## Lets food grow older by lived minutes at ten degrees. See Spoiling for other air.
+func age(minutes: float) -> void:
+	if minutes <= 0.0:
+		return
+	var is_changed := false
+	for i in _slots.size():
+		var stack := _slots[i]
+		if stack == null or not stack.item.can_spoil():
+			continue
+		var before := stack.freshness()
+		if stack.age(minutes):
+			_slots[i] = ItemStack.new(stack.item.spoils_into, stack.count)
+			spoiled.emit(stack.item, stack.count)
+			is_changed = true
+		elif stack.freshness() != before:
+			is_changed = true
+	if is_changed:
+		changed.emit()
+
+
 ## Adds as many as fit, topping up existing stacks first. Returns the leftover.
-func add(item: ItemDefinition, amount: int, durability: int = -1) -> int:
+func add(item: ItemDefinition, amount: int, durability: int = -1, staleness: float = 0.0) -> int:
 	if item == null or amount <= 0:
 		return maxi(amount, 0)
 	var left := amount
@@ -64,14 +87,14 @@ func add(item: ItemDefinition, amount: int, durability: int = -1) -> int:
 				break
 			if stack != null and stack.item == item:
 				var moved := mini(left, stack.free_space())
-				stack.count += moved
+				stack.put_on(moved, staleness)
 				left -= moved
 	for i in _slots.size():
 		if left == 0:
 			break
 		if _slots[i] == null:
 			var placed := mini(left, item.max_stack)
-			_slots[i] = ItemStack.new(item, placed, durability)
+			_slots[i] = ItemStack.new(item, placed, durability, staleness)
 			left -= placed
 	if left != amount:
 		changed.emit()
@@ -82,21 +105,30 @@ func add(item: ItemDefinition, amount: int, durability: int = -1) -> int:
 func remove(id: StringName, amount: int) -> bool:
 	if amount <= 0 or count_of(id) < amount:
 		return false
+	# The thing itself goes first, what only stands in for it last.
+	var left := _remove_where(amount, func(item: ItemDefinition) -> bool: return item.id == id)
+	if left > 0:
+		_remove_where(left, func(item: ItemDefinition) -> bool: return item.counts_as == id)
+	changed.emit()
+	return true
+
+
+## Returns how many are still to be taken.
+func _remove_where(amount: int, fits: Callable) -> int:
 	var left := amount
 	# Take from the end so the quick bar is emptied last.
 	for i in range(_slots.size() - 1, -1, -1):
 		var stack := _slots[i]
-		if stack == null or stack.item.id != id:
+		if left == 0:
+			break
+		if stack == null or not fits.call(stack.item):
 			continue
 		var taken := mini(left, stack.count)
 		stack.count -= taken
 		left -= taken
 		if stack.count == 0:
 			_slots[i] = null
-		if left == 0:
-			break
-	changed.emit()
-	return true
+	return left
 
 
 ## Swaps ingredients for results in one step. If anything is missing or the
@@ -141,7 +173,7 @@ func take(slot: int, amount: int = -1) -> ItemStack:
 	if stack == null or amount == 0 or amount < -1:
 		return null
 	var taken := stack.count if amount == -1 else mini(amount, stack.count)
-	var result := ItemStack.new(stack.item, taken, stack.durability)
+	var result := ItemStack.new(stack.item, taken, stack.durability, stack.staleness)
 	stack.count -= taken
 	if stack.count == 0:
 		_slots[slot] = null
@@ -157,7 +189,7 @@ func move(from: int, to: int) -> bool:
 	var target := _slots[to]
 	if source.can_merge_with(target) and target.free_space() > 0:
 		var moved := mini(source.count, target.free_space())
-		target.count += moved
+		target.put_on(moved, source.staleness)
 		source.count -= moved
 		if source.count == 0:
 			_slots[from] = null
@@ -176,7 +208,7 @@ func move_to(from: int, other: Inventory, to: int) -> bool:
 	var target := other._slots[to]
 	if source.can_merge_with(target) and target.free_space() > 0:
 		var moved := mini(source.count, target.free_space())
-		target.count += moved
+		target.put_on(moved, source.staleness)
 		source.count -= moved
 		if source.count == 0:
 			_slots[from] = null
@@ -194,7 +226,7 @@ func send_to(from: int, other: Inventory, amount: int) -> int:
 	if stack == null or other == self or amount <= 0:
 		return 0
 	var wanted := mini(amount, stack.count)
-	var moved := wanted - other.add(stack.item, wanted, stack.durability)
+	var moved := wanted - other.add(stack.item, wanted, stack.durability, stack.staleness)
 	if moved > 0:
 		take(from, moved)
 	return moved
@@ -209,7 +241,7 @@ func split(from: int, amount: int, to: int = NO_SLOT) -> bool:
 	if not _is_valid(target) or _slots[target] != null:
 		return false
 	stack.count -= amount
-	_slots[target] = ItemStack.new(stack.item, amount, stack.durability)
+	_slots[target] = ItemStack.new(stack.item, amount, stack.durability, stack.staleness)
 	changed.emit()
 	return true
 
@@ -228,7 +260,7 @@ func sort_from(first_slot: int = 0) -> void:
 		if next > start and stack.can_merge_with(_slots[next - 1]):
 			var previous := _slots[next - 1]
 			var moved := mini(stack.count, previous.free_space())
-			previous.count += moved
+			previous.put_on(moved, stack.staleness)
 			stack.count -= moved
 		if stack.count > 0:
 			_slots[next] = stack
@@ -298,7 +330,7 @@ func load_data(data: Array, catalogue: ItemCatalogue) -> PackedStringArray:
 		elif count < 1 or (item.max_durability > 0 and int(entry.get("durability", 1)) < 1):
 			problems.append("%s has an impossible amount or wear" % id)
 		else:
-			_slots[slot] = ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)))
+			_slots[slot] = ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)), ItemStack.staleness_in(entry))
 			if count > item.max_stack:
 				problems.append("%s was over its stack limit" % id)
 	changed.emit()

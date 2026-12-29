@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/items/garden.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/roasted_turnip.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="5"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("3")
@@ -23,3 +24,6 @@ visual = SubResource("r1")
 restores_hunger = 22.0
 restores_warmth = 10.0
 use_sound = &"eat"
+food_kinds = 2
+keeps_days = 8.0
+spoils_into = ExtResource("5")

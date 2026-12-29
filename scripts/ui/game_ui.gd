@@ -2,10 +2,10 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER }
 
 ## Open while the world goes on. Opening another one of them closes the first.
-const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN]
+const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER]
 
 const MOUSE_SPEED := 0.0024
 
@@ -24,6 +24,7 @@ var _rest := RestPanel.new()
 var _trap := TrapPanel.new()
 var _map := MapPanel.new()
 var _garden := GardenPanel.new()
+var _water := WaterPanel.new()
 var _sleep := SleepShade.new()
 ## The one that is being used, or null while crafting by hand.
 var _station: Station
@@ -60,20 +61,21 @@ func _ready() -> void:
 	_root.add_child(_crafting)
 	for panel: Control in [_building, _storage, _map]:
 		_root.add_child(panel)
-	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden]:
+	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water]:
 		panel.visible = false
 	_building.closed.connect(func() -> void: open(Screen.NONE))
 	_storage.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.closed.connect(func() -> void: open(Screen.NONE))
 	_trap.closed.connect(func() -> void: open(Screen.NONE))
 	_garden.closed.connect(func() -> void: open(Screen.NONE))
+	_water.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.sleep_wanted.connect(func(station: Station) -> void: game.fall_asleep(station))
 	_crafting.backpack_wanted.connect(func() -> void: open(Screen.INVENTORY))
 	_crafting.closed.connect(func() -> void: open(Screen.NONE))
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden]:
+	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
@@ -117,6 +119,7 @@ func open(wanted: Screen) -> void:
 	_rest.visible = false
 	_trap.visible = false
 	_garden.visible = false
+	_water.visible = false
 	_map.close()
 	_slots.visible = false
 	if _console != null:
@@ -141,6 +144,8 @@ func open(wanted: Screen) -> void:
 			_trap.open(_station)
 		Screen.GARDEN:
 			_garden.open(_station)
+		Screen.WATER:
+			_water.open(_station)
 		Screen.MAP:
 			_map.open()
 		Screen.CONSOLE:
@@ -209,6 +214,8 @@ func use_station(station: Station) -> void:
 		open(Screen.TRAP)
 	elif station.state.garden != null:
 		open(Screen.GARDEN)
+	elif station.state.definition.most_water > 0:
+		open(Screen.WATER)
 	elif station.state.storage != null:
 		Sounds.play_at(&"chest_open", station.global_position)
 		open(Screen.STORAGE)
@@ -339,6 +346,7 @@ func _on_ready_to_play() -> void:
 	_trap.setup(game.player, game.stations, game.traps)
 	_map.setup(game)
 	_garden.setup(game)
+	_water.setup(game)
 	_guide.setup(game.guide)
 	_sleep.setup(game.world.clock)
 	game.journey_ended.connect(func(reason: String) -> void:

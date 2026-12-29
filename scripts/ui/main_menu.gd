@@ -15,6 +15,8 @@ var _name := LineEdit.new()
 var _seed := LineEdit.new()
 var _rules := OptionButton.new()
 var _rules_text := WildTheme.label("", 19, WildTheme.MUTED)
+var _seasons := OptionButton.new()
+var _seasons_text := WildTheme.label("", 19, WildTheme.MUTED)
 var _new_slot: int = 1
 var _update := UpdateCard.new()
 var _problem := WildTheme.over_world(WildTheme.label("", 21, WildTheme.EMBER))
@@ -159,10 +161,25 @@ func _build_new_game() -> void:
 	_rules_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rules_text.custom_minimum_size = Vector2(520, 54)
 	column.add_child(_rules_text)
+	column.add_child(WildTheme.label("Seasons", 19, WildTheme.MUTED))
+	for title: String in ["Short", "Usual", "Long"]:
+		_seasons.add_item(title)
+	_seasons.item_selected.connect(_describe_seasons)
+	column.add_child(_seasons)
+	_seasons_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_seasons_text.custom_minimum_size = Vector2(520, 28)
+	column.add_child(_seasons_text)
 	column.add_child(WildTheme.button("Begin", _begin))
 	column.add_child(WildTheme.button("Back", show_menu))
 	_rules.selected = Session.rule_ids().find(Session.DEFAULT_RULES)
 	_describe_rules(_rules.selected)
+	_seasons.selected = Calendar.LENGTHS.find(Calendar.USUAL_SEASON_DAYS)
+	_describe_seasons(_seasons.selected)
+
+
+func _describe_seasons(index: int) -> void:
+	var days := Calendar.LENGTHS[index]
+	_seasons_text.text = "%d days each. A year takes %d hours of play, less with sleep." % [days, roundi(days * 4.0 * WorldClock.DAY_LENGTH_MINUTES / 60.0)]
 
 
 func _describe_rules(index: int) -> void:
@@ -197,4 +214,4 @@ func _load(slot: int) -> void:
 
 
 func _begin() -> void:
-	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected])
+	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected], Calendar.LENGTHS[_seasons.selected])

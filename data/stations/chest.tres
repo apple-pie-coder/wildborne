@@ -20,3 +20,4 @@ collider_box = Vector3(0.95, 0.55, 0.5)
 room = 0.3
 salvage = Dictionary[StringName, int]({&"chest": 1})
 storage_slots = 24
+food_ages = 0.55

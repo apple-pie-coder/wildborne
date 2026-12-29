@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/berry_compote.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/wooden_bowl.tres" id="5"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("3")
@@ -25,3 +26,6 @@ restores_thirst = 28.0
 restores_warmth = 20.0
 leaves_behind = &"wooden_bowl"
 use_sound = &"eat"
+food_kinds = 4
+keeps_days = 5.0
+spoils_into = ExtResource("5")

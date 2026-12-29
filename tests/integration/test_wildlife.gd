@@ -233,3 +233,16 @@ func test_a_save_from_version_5_still_opens() -> void:
 	equal(game.world.clock.season(), Calendar.Season.SPRING, "it is spring there")
 	check(game.guide.finished.has(&"cord") and game.guide.finished.has(&"knife"), "the guide knows what was made already")
 	equal(game.save_game(), "", "and it can be saved again")
+
+
+func test_a_save_from_version_6_still_opens() -> void:
+	await end_game()
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	DirAccess.copy_absolute("res://tests/fixtures/version_6.save", Session.store.slot_path(1))
+	equal(Session.adopt(1, Session.store.read(1)["payload"]), "", "accepted")
+	await start_game()
+	equal([player.inventory.count_of(&"raw_meat"), game.stations.all()[0].state.storage.count_of(&"wild_berries")], [3, 9], "meat in the pack and berries in the chest")
+	check(game.stations.all()[0].state.storage.stack_at(0).staleness < 0.01, "which are fresh")
+	near(game.world.clock.ahead_minutes, 480.0, "both times are kept", 5.0)
+	near(player.survival.hunger, 61.0, "as hungry", 0.5)
+	equal(game.save_game(), "", "and it can be saved again")

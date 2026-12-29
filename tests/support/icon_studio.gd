@@ -3,7 +3,7 @@ extends Node
 ## tools/wb shot res://tests/support/icon_studio.tscn
 
 const VIEWS: Dictionary[String, Array] = {
-	# item: model, turn in degrees, room around it
+	# item: model, turn in degrees, room around it, and the colour of a drop in the corner
 	"worn_hatchet": ["hatchet", Vector3(38, 90, 0), 1.06], "log": ["log", Vector3(14, 38, 12), 1.08],
 	"stick": ["sticks", Vector3(30, 28, 26), 1.02], "stone": ["stone", Vector3(18, 25, 0), 1.2],
 	"plant_fibre": ["fibre", Vector3(20, 25, 28), 1.0], "wild_berries": ["berries", Vector3(28, 0, 0), 1.25],
@@ -35,6 +35,10 @@ const VIEWS: Dictionary[String, Array] = {
 	"turnip_seeds": ["turnip_seeds", Vector3(38, 20, 0), 1.3], "beans": ["beans", Vector3(34, 20, 0), 1.12], "turnip": ["turnip", Vector3(48, 24, 0), 1.06],
 	"compost": ["compost", Vector3(26, 20, 0), 1.12], "compost_heap": ["compost_heap", Vector3(24, 34, 0), 1.06], "flatbread": ["flatbread", Vector3(34, 20, 0), 1.1],
 	"roasted_turnip": ["roasted_turnip", Vector3(30, 24, 0), 1.1], "barley_porridge": ["barley_porridge", Vector3(42, 0, 0), 1.12], "bean_stew": ["bean_stew", Vector3(42, 0, 0), 1.12],
+	"clean_water": ["bowl_clean_water", Vector3(42, 0, 0), 1.12], "waterskin": ["waterskin", Vector3(52, 24, 0), 1.06],
+	"waterskin_raw": ["waterskin_full", Vector3(40, 24, 0), 1.06, Color("8a8450")], "waterskin_clean": ["waterskin_full", Vector3(40, 24, 0), 1.06, Color("6fb4d8")],
+	"rain_barrel": ["rain_barrel", Vector3(24, 20, 0), 1.08], "well": ["well", Vector3(18, 32, 0), 1.08],
+	"splint": ["splint", Vector3(48, 38, 0), 1.06], "nettle_poultice": ["nettle_poultice", Vector3(44, 24, 0), 1.12], "spoiled_food": ["spoiled_food", Vector3(34, 20, 0), 1.12],
 	"part_foundation": ["foundation", Vector3(26, 35, 0), 1.06],
 	"part_stone_foundation": ["stone_foundation", Vector3(26, 35, 0), 1.06],
 	"part_floor": ["floor", Vector3(34, 35, 0), 1.06],
@@ -56,10 +60,26 @@ const VIEWS: Dictionary[String, Array] = {
 const SIZE := 192
 
 
+## Tells apart what looks the same from outside.
+func _add_drop(picture: Image, colour: Color) -> void:
+	var side := 72
+	var drop := (load("res://assets/ui/thirst.svg") as Texture2D).get_image()
+	drop.convert(Image.FORMAT_RGBA8)
+	drop.resize(side, side, Image.INTERPOLATE_LANCZOS)
+	for look: Array in [[Color(0.05, 0.06, 0.05), 1.0], [colour, 0.76]]:
+		var layer := drop.duplicate() as Image
+		layer.resize(int(side * look[1]), int(side * look[1]), Image.INTERPOLATE_LANCZOS)
+		for y in layer.get_height():
+			for x in layer.get_width():
+				layer.set_pixel(x, y, Color(look[0], layer.get_pixel(x, y).a))
+		var inset := (side - layer.get_width()) / 2
+		picture.blend_rect(layer, Rect2i(Vector2i.ZERO, layer.get_size()), Vector2i(SIZE - side - 4 + inset, SIZE - side - 4 + inset + int(inset * 0.35)))
+
+
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()
@@ -108,6 +128,8 @@ func _ready() -> void:
 		var picture := viewport.get_texture().get_image()
 		picture.convert(Image.FORMAT_RGBA8)
 		picture.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+		if VIEWS[item].size() > 3:
+			_add_drop(picture, VIEWS[item][3])
 		picture.save_png("res://assets/icons/%s.png" % item)
 		viewport.queue_free()
 	for source in sources:

@@ -8,7 +8,7 @@
 | 3 | Inventory, equipment, tools, crafting, cooking | Done, 28 December 2026 |
 | 4 | Building, shelter, storage, workstations | Done, 28 December 2026 |
 | 5 | Wildlife and ecosystem; also map, markers and self-updating downloads | Done, 29 December 2026 |
-| 6 | Weather, seasons, farming, water, food | In work: 1, 2, 3, 7 and 8 done; 4, 5 and 6 open |
+| 6 | Weather, seasons, farming, water, food, injuries | Done, 29 December 2026, with the open points below |
 | 7 | Exploration, caves, progression | |
 | 8 | Art, animation, audio, interface, accessibility | |
 | 9 | Android, performance, exports, regression, packaging | |
@@ -122,19 +122,34 @@ Asked for by the owner and added:
 | [x] New screens fit the window at every interface size | `test_screens` |
 | [x] A downloaded game updates itself from public releases | `test_downloads`, `tools/download_test.sh` with real Linux builds |
 | [ ] The same on Windows and macOS | Open, no such computer here |
-| [ ] The release published by GitHub | Open until the first push |
+| [x] The release published by GitHub | 0.5.0 and 0.6.0 |
 
-## Milestone 6: plan
+## Milestone 6: acceptance criteria
 
-1. Weather that follows from place and season: clouds, rain, storms, fog, snow; wind that is seen and heard.
-2. Seasons of adjustable length, with their own light, plants, temperature and animals.
-3. Wetness from rain, shelter that keeps dry, fires that suffer in the open.
-4. Clean and unsafe water, boiling, collecting rain, a well.
-5. Food that spoils, by kind and temperature; drying and smoking as answers. Balance between kinds of food.
-6. Injuries with a place and a cure: cuts, sprains, infection.
-7. Farming: soil, moisture, sowing, stages of growth, compost, harvest.
-8. Crops, stores and weather go on correctly while the player is away; saves are migrated.
+| Criterion | Checked by |
+| --- | --- |
+| [x] Weather that follows from seed, season and hour: clouds, rain, storms, fog, snow, wind that is seen and heard | `test_weather`, pictures |
+| [x] The same seed gives the same weather, whatever the player does | `test_weather` |
+| [x] Seasons with their own light, plants, temperature and animals; their length is chosen with a new game | `test_weather`, `test_screens`, pictures |
+| [x] Rain soaks, roofs keep dry, fires in the open suffer | `test_crafting` (unit), `test_survival`, pictures |
+| [x] Clean and unsafe water, boiling, rain barrel, well, waterskin | `test_water`, `test_survival` |
+| [x] Food spoils by kind and temperature; drying as an answer; balance between kinds of food | `test_water`, `test_inventory`, `test_survival` |
+| [x] Injuries with a cure: wound, infection, sprain | `test_survival`, `test_water` |
+| [x] Farming: soil, moisture, sowing, growth, compost, harvest | `test_garden`, `test_gardening` |
+| [x] Crops, stores and weather go on while the player is away, and time away gives the same result as time nearby | `test_garden`, `test_gardening`, `test_water`, `test_weather` |
+| [x] A year can be lived through without a dead end; food and water stay solvable in every season | `test_year`, for Settler and Hardened. A model of the needs, not a played year |
+| [x] Version 1 to 6 saves still open | `test_streaming`, `test_crafting`, `test_building`, `test_wildlife`, with real old saves |
+| [ ] Rain and snow keep within 1.5 ms per frame | Open. Only a real graphics card can answer it |
+| [ ] Played by a person through a whole year | Open |
 
-**Accepted when:** the same seed gives the same weather whatever the player does; a year can be lived through in a
-test without a dead end; food and water stay solvable in every season; time away gives the same result as time nearby;
-rain and snow keep within 1.5 ms per frame on the development machine; saves of versions 1 to 5 still open; and all earlier tests pass.
+Smoking food was left out: drying does the same. Asked for by the owner and added: a guide, a mini map, a new crafting screen, animated making and building, a day of two hours.
+
+## Milestone 7: plan
+
+1. Places to discover: ruins, abandoned camps and caves, each with a reason to go there.
+2. Skills that grow by doing, and recipes that are discovered instead of known.
+3. More stations and materials: clay, a kiln, leather, first metal.
+4. Moods of the wild at night and in bad weather, told without words.
+
+**Accepted when:** every place can be found and reached from the start in ten seeds; no discovery can be missed for good; old saves
+keep every recipe their owner used; and all earlier tests pass.

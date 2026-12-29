@@ -109,6 +109,10 @@ func test_looking_after_yourself() -> void:
 	equal(fire.state.kindle(player.inventory), "", "lit")
 	await _ticked(&"fire_light")
 	equal(guide.next_lack(guide.current_step())["item"], &"reed_root", "something to cook")
+	check(await wait_until(func() -> bool: return guide.target != null, 12.0), "the pin leads to land with reeds")
+	if guide.target != null:
+		var land: Vector3 = guide.target
+		check(game.world.sampler.biome_at(land.x, land.z).resource_chances.has(&"reeds"), "which is %s, %d m away" % [guide.target_name, player.global_position.distance_to(land)])
 	game.stations.work_finished.emit(fire, Session.recipes.find(&"roasted_root"))
 	await _ticked(&"cook")
 	await _follow_making()
@@ -249,7 +253,7 @@ func test_progress_is_saved_and_old_worlds_catch_up_silently() -> void:
 	equal(said, [] as Array[String], "without a word")
 	for bad: Variant in [7, {"finished": 3, "deeds": [null, 4], "chapter": "x"}, {"chapter": 99}]:
 		guide.load_data(bad)
-		check(guide.chapter in range(-1, 5), "damaged data does no harm")
+		check(guide.chapter in range(-1, GuideBook.CHAPTERS.size()), "damaged data does no harm")
 	guide.load_data(null)
 	guide.look()
 

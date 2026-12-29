@@ -45,6 +45,7 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 var is_running: bool = false
 ## Teaches the game while it is played.
 var guide := Guide.new()
+var larder: Larder
 var weather_view := WeatherView.new()
 var played_seconds: float = 0.0
 ## Air temperature where the player is, and what it feels like.
@@ -95,6 +96,7 @@ func _ready() -> void:
 	sleeper.setup(player.survival, world.clock)
 	atlas.setup(world)
 	traveller.setup(player, atlas, wildlife)
+	larder = Larder.new(world, player, stations, pickups)
 	if Session.pending.is_empty():
 		_start_fresh()
 	else:
@@ -146,6 +148,7 @@ func _process(delta: float) -> void:
 	lived = (world.clock.lived_minutes() - lived) / 60.0
 	world.weather.advance()
 	stations.advance()
+	larder.advance()
 	player.survival.advance_needs(hours, _exertion(), felt_c, rain_on_skin, lived)
 	if sleeper.is_asleep:
 		_feel_climate()
@@ -241,6 +244,7 @@ func _resume(data: Dictionary) -> void:
 	for problem in GameSnapshot.apply(data, world, player, pickups, stations, buildings, wildlife, atlas, Session.catalogue):
 		push_warning("Loading: " + problem)
 	traps.show_catches()
+	larder.remember_time()
 	guide.load_data((data.get("player") as Dictionary).get("guide") if data.get("player") is Dictionary else null)
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
@@ -416,6 +420,17 @@ func _connect_feedback() -> void:
 		Sounds.play_at(&"extinguish", station.global_position)
 		if station.global_position.distance_to(player.global_position) < 60.0:
 			notified.emit("The rain has put out the fire"))
+	var stomach := {&"last": SurvivalState.Stomach.WELL}
+	player.survival.stomach_changed.connect(func(feeling: SurvivalState.Stomach) -> void:
+		if feeling == SurvivalState.Stomach.UNEASY:
+			notified.emit("Your stomach turns. Boil the water, or drink from a well or a barrel")
+		elif feeling == SurvivalState.Stomach.ILL:
+			notified.emit("You are ill. Rest and drink clean water. Nettle tea helps")
+		elif stomach[&"last"] == SurvivalState.Stomach.ILL:
+			notified.emit("Your stomach is well again")
+		stomach[&"last"] = feeling)
+	player.survival.injury_changed.connect(_on_injury)
+	larder.spoiled.connect(func(item: ItemDefinition, _count: int) -> void: notified.emit("Your %s has gone bad" % item.display_name.to_lower()))
 	_connect_wildlife()
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
@@ -472,7 +487,20 @@ func _on_bitten(kind: SpeciesDefinition, _from: Vector3) -> void:
 	player.angler.stop()
 	if sleeper.is_asleep:
 		sleeper.end("Pain wakes you")
-	player.survival.damage(kind.bite_damage * player.survival.rules.bite_factor, "You were killed by a %s" % kind.display_name.to_lower())
+	player.survival.be_bitten(kind.bite_damage * player.survival.rules.bite_factor, "You were killed by a %s" % kind.display_name.to_lower())
+
+
+func _on_injury(injury: Injury) -> void:
+	if injury.is_healed():
+		notified.emit("Your ankle is well again" if injury.kind == Injury.Kind.SPRAIN else "Your wound has healed")
+	elif injury.is_treated:
+		return
+	elif injury.kind == Injury.Kind.WOUND:
+		notified.emit("You are bleeding. Use a bandage")
+	elif injury.kind == Injury.Kind.INFECTION:
+		notified.emit("Your wound is infected. A nettle poultice helps")
+	else:
+		notified.emit("You sprained your ankle. Two sticks and a cord make a splint")
 
 
 func _on_footstep() -> void:

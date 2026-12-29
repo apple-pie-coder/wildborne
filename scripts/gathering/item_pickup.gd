@@ -30,6 +30,15 @@ func setup(p_stack: ItemStack) -> void:
 			model.position.y = 0.04
 
 
+## Turns into what is left of it when it goes bad.
+func age(minutes: float) -> void:
+	if not stack.age(minutes):
+		return
+	for child in get_children():
+		child.queue_free()
+	setup(ItemStack.new(stack.item.spoils_into, stack.count))
+
+
 ## One thing, exactly as it came to rest.
 func stick(p_stack: ItemStack, pose: Transform3D) -> void:
 	stack = p_stack

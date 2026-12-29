@@ -139,3 +139,47 @@ func test_save_round_trip_and_bad_entries() -> void:
 		{"item": "wood", "count": 999, "slot": 2}, {"item": "wood", "count": 1, "slot": 77}, "junk"], catalogue)
 	equal(problems.size(), 5, "every bad entry reported")
 	equal(loaded.count_of(&"wood"), 10, "clamped to one legal stack")
+
+
+func test_food_ages_mixes_and_goes_bad() -> void:
+	var rotten := SampleItems.make(&"rotten", 20, 0.1)
+	var meat := SampleItems.make(&"meat", 10, 0.5)
+	meat.keeps_days = 2.0
+	meat.spoils_into = rotten
+	bag.add(meat, 4)
+	bag.add(wood, 3)
+	var gone: Array[int] = []
+	bag.spoiled.connect(func(_item: ItemDefinition, count: int) -> void: gone.append(count))
+	bag.age(1440.0)
+	near(bag.stack_at(0).staleness, 0.5, "half of two days")
+	equal(bag.stack_at(0).freshness(), ItemStack.Freshness.OLD, "shows its age")
+	bag.add(meat, 4)
+	near(bag.stack_at(0).staleness, 0.25, "fresh meat on top of it")
+	bag.split(0, 3)
+	near(bag.stack_at(2).staleness, 0.25, "the same in both halves")
+	var again := Inventory.new(4)
+	var catalogue := ItemCatalogue.new()
+	catalogue.register(meat)
+	catalogue.register(wood)
+	again.load_data(JSON.parse_string(JSON.stringify(bag.to_data())), catalogue)
+	near(again.stack_at(0).staleness, 0.25, "kept in the save", 0.001)
+	bag.age(2880.0)
+	equal([bag.count_of(&"meat"), bag.count_of(&"rotten"), bag.count_of(&"wood")], [0, 8, 3], "all of it has gone bad, wood does not")
+	equal(gone, [5, 3] as Array[int], "told once for each stack")
+
+
+func test_what_stands_in_for_something_goes_last() -> void:
+	var raw := SampleItems.make(&"raw", 5, 0.5)
+	var clean := SampleItems.make(&"clean", 5, 0.5)
+	clean.counts_as = &"raw"
+	bag.add(raw, 1)
+	bag.add(clean, 2)
+	equal([bag.count_of(&"raw"), bag.count_of(&"clean")], [3, 2], "clean does as raw")
+	check(bag.remove(&"raw", 2), "taken")
+	equal([bag.stack_at(0), bag.count_of(&"clean")], [null, 1], "the raw one first")
+	check(not bag.remove(&"raw", 2), "not more than there is")
+
+
+func test_cold_air_keeps_food() -> void:
+	check(Spoiling.pace(-10.0) < 0.2 and Spoiling.pace(4.0) < Spoiling.pace(10.0) and Spoiling.pace(10.0) < Spoiling.pace(25.0), "the colder the better")
+	near(Spoiling.pace(10.0), 1.0, "ten degrees is the measure")

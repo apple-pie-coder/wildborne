@@ -9,7 +9,7 @@ further. The world keeps its own time, and you live in it.
 ## Pillars
 
 1. **A place, not a level.** Light, weather, plants and animals follow their own rules, whether you watch or not.
-2. **Every need has several answers.** Thirst can be met at the lake, by berries, or later by rain and wells.
+2. **Every need has several answers.** Thirst can be met with boiled lake water, rain from a barrel, or a well.
 3. **Your marks stay.** A felled tree is still felled when you return, and a clearing stays a clearing until it regrows.
 4. **Quiet interface.** Needs sit in a corner. Everything else appears only when it matters.
 
@@ -23,7 +23,7 @@ footsteps carry the mood. Everything is original or openly licensed.
 - **Weeks (from milestone 4):** shelter, stores, fields, animals, seasons.
 - **Exploration (from milestone 7):** regions, caves, ruins, new techniques.
 
-## What is in version 0.5
+## What is in version 0.7
 
 ### Needs
 
@@ -44,6 +44,46 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
   If it runs out while swimming, you start to drown.
 - Falls hurt above a landing speed of 9.5 metres per second.
 
+### Water
+
+| Water | Drink | Taint | |
+| --- | --- | --- | --- |
+| River, by hand | | 5 | Safe in small amounts |
+| Lake, by hand | | 14 | Much of it makes ill |
+| Bowl or skin filled at either | 16, 18 | 9 | |
+| From a barrel or a well, by hand, bowl or skin | 20 | 0 | Always safe |
+| Boiled, hot | 26 | 0 | Always safe, and warms |
+
+- *Taint* leaves the body at 1.5 per lived hour. From 35 the stomach turns, from 60 one is ill for 8 hours: thirst runs 1.7 times and
+  hunger 1.2 times as fast, wounds do not heal, and stamina is limited to 65. It weakens but never kills by itself. Nettle tea shortens it by 4 hours.
+  Wanderer and Hardened change these numbers.
+- A **rain barrel** holds 16 drinks and catches rain and melting snow, only under open sky. A **well** holds 12, gives one drink every 12 lived minutes in
+  every season, and has to stand low and near a lake or a river. A **waterskin** carries 4 drinks.
+- Every recipe that asks for water also takes clean water.
+
+### Food that spoils, and what a body makes of it
+
+Food goes old, then turns, then is spoiled. How fast depends on the air: about twice the usual pace in summer heat, a tenth in frost. A chest
+keeps food nearly twice as long as the backpack. Turning food upsets the stomach. Four spoiled pieces make one compost.
+
+| Keeps, in lived days at 10 °C | |
+| --- | --- |
+| Raw fish 1.5, raw meat 2 | Roasted fish and stews 4, roasted meat, berries and nettles 5 |
+| Roasted roots 8, flatbread 12, reed roots 20, turnips 30 | Everything dried, grain and beans: for ever |
+
+Food is meat, greens, fruit or grain. What was eaten in the last 72 lived hours counts: one kind only heals at six tenths of the
+usual pace, three or more at 1.4 times, and stamina returns a fifth faster.
+
+### Injuries
+
+| | From | Unless treated | Treated with | Heals in, alone and treated |
+| --- | --- | --- | --- | --- |
+| Open wound | Bites, bad falls | Costs 2.5 health an hour, infected after 6 hours | Bandage or poultice | 30, 10 hours |
+| Infection | An open wound | Costs 2 health an hour | Nettle poultice | 24, 9 hours |
+| Sprained ankle | Falls | Two thirds of the pace, no sprinting | Splint | 16, 6 hours |
+
+Signs above the needs say what is wrong and what helps. Travelling with a bad ankle takes longer, and costs more.
+
 ### Time
 
 A day lasts two real hours, the same for every game; there is no setting. A new game starts at 08:00 in spring. Sun, seasons,
@@ -52,6 +92,27 @@ weather, fires, torches, cold and tiredness follow this clock. Mist gathers arou
 Life goes faster than the clock, or nothing would grow or happen while one plays. Hunger, thirst, healing, crops, regrowth, traps, the
 numbers of animals and all work go by *lived time*: one minute for every second awake. Asleep, both times pass alike. The first turnips
 are ripe after an hour or so of play, sooner with sleep. Anybody can lie down at any time; wide awake by day it is a rest of two hours.
+
+### Weather and seasons
+
+Weather comes from the seed of the world, the place in the year and the time of day: clear, cloudy, fog, rain, storms with thunder, snow. It is
+the same whatever the player does. A season lasts 5, 10 or 20 days, chosen with a new game (10 is usual, 80 hours of play for a year).
+Winter is about 18 degrees colder than summer, night about 10 colder than day. Snow lies, melts and whitens roofs and furniture; leaves colour, fall and return.
+Rain soaks whoever stands in it, puts out fires in the open, waters gardens and washes tracks away. In snow, tracks last longer.
+
+### Farming
+
+A stone hoe digs a bed of 2.4 m. The ground has a fertility, best in wetland and grassland. Beds dry out and are watered by rain or from a bowl. Crops need
+water, warmth and fertile ground; too little of them slows growth, and long drought or frost kills.
+
+| Crop | Seeds from | Lived days | Grows above | Frost kills below | Ground |
+| --- | --- | --- | --- | --- | --- |
+| Turnips | Digging | 2 | 1 °C | −7 °C | Takes 0.22 |
+| Barley | Digging | 3.2 | 3 °C | −5 °C | Takes 0.28 |
+| Beans | Digging | 3 | 6 °C | −1 °C | Gives 0.12 |
+| Berry bushes | 8 berries | 5, then every 2.5 | 3 °C | Never | Takes 0.1 |
+
+The first beds of a world each bring seeds of another kind, later ones now and then. Compost adds 0.4, and an empty bed slowly recovers. A heap makes compost from plant fibre, nettles, berries or spoiled food.
 
 ### Making things
 
@@ -111,7 +172,7 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Boulder | Pickaxe, 6 strokes | 5–8 stones | No |
 | Berry bush | Hands | 3–6 berries | 3 days |
 | Nettles | Hands | 2–4 plant fibre, 2–4 nettle leaves | 4 days |
-| Reeds | Hands | 2–4 reeds, sometimes a root | 5 days |
+| Reeds, in wetland only | Hands | 2–4 reeds, sometimes a root | 5 days |
 | Fallen branch | Hands | Sticks | 5 days |
 | Loose stone | Hands | Stone | No |
 
@@ -135,7 +196,9 @@ Times are in-game minutes; one takes a real second. Everything can be made from 
 | Reed cape | 20 reeds, 4 cords | Knife | 30 | +7 °C |
 | Pack basket | 16 reeds, 4 sticks, 3 cords | Knife | 28 | Carry 12 kg more |
 | 2 wooden bowls | 1 log | Knife | 16 | Filled at any fresh water |
-| Bandage | 8 plant fibre | | 8 | Health +30 |
+| Bandage | 8 plant fibre | | 8 | Health +30, stops bleeding |
+| Splint | 2 sticks, 1 cord | | 6 | For a sprained ankle |
+| Nettle poultice | 1 bandage, 4 nettle leaves or 1 dried | | 8 | Health +15, cures an infection |
 | 3 boards | 1 log | Axe | 8 | Building and furniture |
 | Mallet | 1 log, 1 stick, 1 cord | Axe | 15 | Building |
 | Workbench | 6 boards, 4 sticks, 2 cords | Mallet | 40 | Chest, bed, cut stone |
@@ -154,6 +217,11 @@ Times are in-game minutes; one takes a real second. Everything can be made from 
 | Fish trap | 14 reeds, 2 cords | Knife | 35 | Lies in shallow water |
 | 4 cords | 1 hide | Knife | 8 | |
 | Fur bedroll | 4 hides, 3 cords | Knife | 40 | Nearly a bed, and it comes along |
+| Stone hoe | 1 stone, 2 sticks, 1 cord | | 10 | Digs garden beds |
+| Compost heap | 12 sticks, 2 cords | | 18 | Compost |
+| Waterskin | 2 hides, 1 cord | Knife | 20 | Carries 4 drinks |
+| Rain barrel | 6 boards, 4 sticks, 2 cords | At a workbench | 40 | Clean water from the sky |
+| Well | 10 cut stones, 4 boards, 3 cords, 1 bowl | At a workbench | 90 | Clean water all year |
 
 A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed 4, cord 2, plant fibre 1.
 
@@ -165,16 +233,21 @@ A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed
 | Dried meat | | | 22 | | | Stamina +10 |
 | Nettle leaves, raw | | | 2 | | | Health −3 |
 | Reed root, raw | | | 5 | | | Health −4 |
-| Bowl of water | | | | 16 | | |
-| Raw meat | | | 10 | | | Health −9 |
-| Raw fish | | | 9 | | | Health −5 |
+| Bowl of river or lake water | | | | 16 | | Taint 9 |
+| Bowl of clean water | From a barrel or a well | | | 20 | | |
+| Raw meat | | | 10 | | | Health −4, taint 34 |
+| Raw fish | | | 9 | | | Health −2, taint 20 |
 | Roasted meat | 1 raw meat | 15 | 34 | | 6 | Stamina +20 |
 | Roasted fish | 1 raw fish | 10 | 25 | | 5 | Health +5 |
 | Roasted root | 1 reed root | 8 | 17 | | 5 | |
 | Hot water | Bowl of water | 8 | | 26 | 25 | |
 | Nettle soup | Bowl of water, 4 nettle leaves, 1 root | 14 | 26 | 22 | 30 | Health +4 |
 | Berry compote | Bowl of water, 8 berries | 12 | 30 | 28 | 20 | |
-| Nettle tea | Bowl of water, 1 dried nettles | 10 | | 40 | 22 | Stamina +30, health +8 |
+| Nettle tea | Bowl of water, 1 dried nettles | 10 | | 40 | 22 | Stamina +30, health +8, settles the stomach |
+| Roasted turnip | 1 turnip | 9 | 22 | | 10 | |
+| 2 flatbreads | 5 barley | 16 | 27 | | 4 | |
+| Barley porridge | Bowl of water, 4 barley | 18 | 42 | 14 | 26 | |
+| Bean stew | Bowl of water, 5 beans, 1 turnip | 24 | 62 | 18 | 30 | Health +5 |
 | Hearty stew | Bowl of water, 2 dried meat, 2 roots | 20 | 70 | 20 | 40 | Stamina +30 |
 
 Eating from a bowl leaves the bowl. On a drying rack, 5 berries become 3 dried ones in 180 minutes (hunger 14, stamina
@@ -221,11 +294,8 @@ and your own buildings.
 
 | System | Direction | Milestone |
 | --- | --- | --- |
-| Crafting and cooking | Food quality, more stations; unlocks | 6 and 7 |
-| Body | Nutrition, injuries, spoilage, clean and unsafe water | 6 |
-| Weather, seasons, farming | Rain, storms, snow; soil, moisture, crop stages, compost | 6 |
+| Crafting and cooking | Food quality, more stations; unlocks | 7 |
 | Discovery and progression | Ruins, camps, caves; skills by doing; open tech tree | 7 |
-| Away from the game | A bounded, fast simulation of crops and stores | 6 |
 | Finish | Art, animation, music, rebinding, accessibility | 8 |
 | Android | Touch controls, performance profiles | 9 |
 

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/water.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "rain_barrel"
+
+[resource]
+script = ExtResource("1")
+id = &"rain_barrel"
+visual = SubResource("r1")
+display_name = "Rain Barrel"
+collider_radius = 0.4
+collider_height = 0.92
+barrier_height = 1.2
+room = 0.45
+output_slots = 1
+salvage = Dictionary[StringName, int]({&"boards": 4, &"cord": 1})
+most_water = 16
+catches_rain = true
+water_from = 0.09
+water_to = 0.85
+water_radius = 0.35

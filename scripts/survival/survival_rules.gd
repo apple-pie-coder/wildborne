@@ -42,6 +42,16 @@ extends Resource
 ## Both needs must be above this for wounds to heal.
 @export_range(0.0, 100.0) var healing_threshold: float = 50.0
 
+@export_group("Stomach")
+## How hard bad water and raw food hit.
+@export var taint_factor: float = 1.0
+## What the body gets rid of, per lived hour.
+@export var taint_loss_per_hour: float = 1.5
+## Lived hours that an illness lasts.
+@export var illness_hours: float = 8.0
+@export var ill_thirst_factor: float = 1.7
+@export var ill_hunger_factor: float = 1.2
+
 @export_group("Animals")
 ## How hard bites and blows of animals hit.
 @export var bite_factor: float = 1.0

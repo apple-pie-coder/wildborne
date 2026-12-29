@@ -22,3 +22,4 @@ weight_kg = 0.05
 visual = SubResource("r1")
 restores_health = 30.0
 use_sound = &"gather"
+treats = 1

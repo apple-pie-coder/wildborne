@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"waterskin_clean"
+group = 0
+ingredients = Dictionary[StringName, int]({&"waterskin": 1, &"clean_water": 4})
+results = Dictionary[StringName, int]({&"waterskin_clean": 1, &"wooden_bowl": 4})
+minutes = 4.0
+order = 17

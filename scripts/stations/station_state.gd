@@ -11,6 +11,8 @@ const RAIN_BURNS := 1.5
 const DAMP_PER_HOUR := 1.2
 const DRY_PER_HOUR := 0.22
 const FIRE_DRIES_PER_HOUR := 0.5
+## Drinks that a downpour brings per minute.
+const RAIN_FILLS := 0.2
 ## Wood wetter than this does not catch fire.
 const TOO_DAMP := 0.55
 
@@ -21,6 +23,8 @@ var output: Inventory
 var storage: Inventory
 ## The soil and what grows in it. Null for everything but garden beds.
 var garden: GardenState
+## Drinks of clean water in it.
+var water: float = 0.0
 var is_lit: bool = false
 var fuel_minutes: float = 0.0
 ## How wet the fireplace is, 0 to 1. At 1 a fire goes out.
@@ -50,6 +54,12 @@ func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: floa
 	if garden != null:
 		garden.advance(work, rain, air_c)
 		return
+	if definition.most_water > 0:
+		var more := rain * RAIN_FILLS * minutes if definition.catches_rain else 0.0
+		if definition.seeps_minutes > 0.0:
+			more += work / definition.seeps_minutes
+		_set_water(water + more)
+		return
 	if definition.burns:
 		_get_wet(minutes, rain)
 		if not is_lit:
@@ -63,6 +73,26 @@ func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: floa
 	if definition.burns and fuel_minutes <= 0.0:
 		fuel_minutes = 0.0
 		is_lit = false
+		changed.emit()
+
+
+## Whole drinks that can be taken out.
+func drinks() -> int:
+	return floori(water + 0.0001)
+
+
+## Takes out as many as there are, up to `wanted`. Returns how many that was.
+func draw_water(wanted: int) -> int:
+	var drawn := clampi(wanted, 0, drinks())
+	if drawn > 0:
+		_set_water(water - drawn)
+	return drawn
+
+
+func _set_water(amount: float) -> void:
+	var before := drinks()
+	water = clampf(amount, 0.0, definition.most_water)
+	if drinks() != before:
 		changed.emit()
 
 
@@ -129,7 +159,7 @@ func collect(into: Inventory) -> Dictionary[ItemDefinition, int]:
 		var stack := output.stack_at(slot)
 		if stack == null:
 			continue
-		var left := into.add(stack.item, stack.count, stack.durability)
+		var left := into.add(stack.item, stack.count, stack.durability, stack.staleness)
 		var moved := stack.count - left
 		if moved > 0:
 			taken[stack.item] = taken.get(stack.item, 0) + moved
@@ -165,6 +195,8 @@ func to_data() -> Dictionary:
 		data["fuel"] = fuel_minutes
 		data["damp"] = snappedf(dampness, 0.0001)
 		data["pile"] = pile.map(func(id: StringName) -> String: return String(id))
+	if definition.most_water > 0:
+		data["water"] = snappedf(water, 0.001)
 	if garden != null:
 		data["garden"] = garden.to_data()
 	if storage != null:
@@ -177,6 +209,7 @@ func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 	fuel_minutes = clampf(float(data.get("fuel", 0.0)), 0.0, definition.most_fuel_minutes)
 	is_lit = bool(data.get("lit", false)) and fuel_minutes > 0.0
 	dampness = clampf(float(data.get("damp", 0.0)), 0.0, 1.0)
+	water = clampf(float(data.get("water", 0.0)), 0.0, definition.most_water)
 	pile.clear()
 	if data.get("pile") is Array:
 		for id: Variant in data["pile"]:

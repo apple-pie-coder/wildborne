@@ -1,4 +1,4 @@
-# Known limitations of version 0.6.0
+# Known limitations of version 0.7.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -9,7 +9,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - The Windows build has never been started, and how the macOS build runs has not been confirmed yet. Android has not been exported (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the sounds or their balance; the development machine has no speakers.
-- No person has played it yet. Feel, pace and difficulty need real play.
+- Feel, pace and difficulty need more real play. The year of needs was worked out by a test, not lived by a person.
+- The cost of rain, snow and fog on a real graphics card.
 
 ## World
 
@@ -17,8 +18,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There are no overhangs, arches or natural caves in the land, because the ground is a height map. Caves will be
   separate places (7).
 - The sea holds nothing; fish live in lakes and rivers. There are no boats or rafts, so the island cannot be left.
-- Weather is the same for the whole island at a time. Fields and houses are not damaged by storms, and lightning strikes nothing.
-- A year lasts 80 hours of play without sleep. Shorter seasons cannot be chosen in the menu yet (6).
+- Weather is the same for the whole island at a time. Rivers, lakes and barrels do not freeze. Fields and houses are not damaged by storms, and lightning strikes nothing.
+- A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
 - Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
 - The land cannot be raised or flattened. Only garden beds can be dug.
@@ -26,11 +27,13 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Survival
 
-- No injuries, illness, poisoning or spoilage, and no balance between kinds of food (6).
-- Fresh water is always safe, so hot water only warms and quenches better. Clean and unsafe water come later (6).
+- Three injuries: open wound, infection, sprained ankle. There are no broken bones or burns with a cure of their own, and no place on the body is shown.
+- One illness, of the stomach. There are no colds and no poisonous plants.
+- Water comes in two kinds, clean and not. Filtering it through sand or charcoal does not exist.
+- Reeds grow only in wetland, often half a kilometre or more from the start. Baskets, mats, capes and thatch have to wait for that walk.
 - Nobody can sleep while very hungry, thirsty or cold.
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
-- Only wolves come for people, nearly always at night. Wounds are lost health; bleeding, infection and bandaging by place do not exist (6).
+- Only wolves come for people, nearly always at night. Falls and bites are all that wounds.
 - Swimming is on the surface only. There is no diving.
 - There is no climbing. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
@@ -38,12 +41,14 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Items, crafting and cooking
 
-- Meat and fish never go bad in the backpack (6).
+- Food stopped halfway through cooking comes back as fresh as new.
+- Stacks that are put together share one freshness, the average of both.
+- There is no smoking or salting. Drying is the way to keep meat.
 - Three weapons: spear, bow and whatever blade is in the hand. There is no blocking or dodging, and no armour.
 - Tools break for good. They cannot be repaired.
 - Clothes do not wear out. There are three pieces: hat, cape and pack basket. Nothing for hands, legs or feet yet.
 - All recipes are open from the start. There are no skills, discoveries or unlocks (7).
-- Cooked food is always the same quality and never burns.
+- Cooked food is always the same quality, never burns and hides how old its parts were.
 - No metal, clay, leather or cloth.
 - The backpack always has 32 places. Only the weight that can be carried grows, with the pack basket.
 - A torch gives light only in the hand. There are no lamps or torches for walls.
@@ -58,7 +63,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a fire on a timber floor does no harm. Smoke passes through roofs; there are no chimneys or hearths.
-- Three kinds of workplace: campfire, workbench and drying rack.
+- Four kinds of workplace: campfire, workbench, drying rack and compost heap.
 - A chest, bench or fire has to be emptied before it can be packed up. Chests cannot be named or searched.
 
 ## Animals

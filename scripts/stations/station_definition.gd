@@ -23,6 +23,8 @@ extends Resource
 @export var busy_visual: VisualSource
 ## Slots of a chest. Zero stores nothing.
 @export var storage_slots: int = 0
+## How fast food ages in it. Below one it keeps longer than in the pack.
+@export_range(0.1, 1.0, 0.05) var food_ages: float = 1.0
 ## How well one sleeps in it. Zero is not for sleeping.
 @export_range(0.0, 1.5, 0.05) var comfort: float = 0.0
 ## What you get back when it is taken apart. Item id to amount.
@@ -34,6 +36,18 @@ extends Resource
 @export_group("Garden")
 ## A bed of soil that crops grow in.
 @export var grows: bool = false
+
+@export_group("Water")
+## Drinks of clean water it holds. Zero holds none.
+@export var most_water: int = 0
+## Fills when rain falls into it.
+@export var catches_rain: bool = false
+## Lived minutes until another drink has seeped in. Zero does not fill from the ground.
+@export var seeps_minutes: float = 0.0
+## Height of the water when empty and when full, and how wide it is.
+@export var water_from: float = 0.1
+@export var water_to: float = 0.8
+@export var water_radius: float = 0.3
 
 @export_group("Trap")
 ## Species ids that get caught in it while nobody is near.
@@ -82,6 +96,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("a station has no id or name")
 	if visual == null or visual.get_mesh() == null:
 		errors.append("%s has no model" % id)
+	if (catches_rain or seeps_minutes > 0.0) and most_water <= 0:
+		errors.append("%s fills but holds no water" % id)
 	if burns and most_fuel_minutes <= 0.0:
 		errors.append("%s burns but holds no fuel" % id)
 	return errors

@@ -23,3 +23,4 @@ visual = SubResource("r1")
 restores_hunger = 14.0
 restores_stamina = 20.0
 use_sound = &"eat"
+food_kinds = 4

@@ -35,7 +35,7 @@ func test_items_point_at_things_that_exist() -> void:
 		var item := catalogue.find(id)
 		check(item.icon != null, "%s has a picture" % id)
 		check(item.visual != null and item.visual.get_mesh() != null, "%s has a model" % id)
-		for other: StringName in [item.leaves_behind, item.fills_into]:
+		for other: StringName in [item.leaves_behind, item.fills_into, item.fills_clean_into, item.counts_as]:
 			check(other == &"" or catalogue.has(other), "%s leads to %s" % [id, other])
 
 
@@ -58,10 +58,14 @@ func test_everything_can_be_reached_from_nothing() -> void:
 		for id: StringName in known.keys():
 			var item := catalogue.find(id)
 			tools[item.tool_tag] = true
+			if item.spoils_into != null:
+				known[item.spoils_into.id] = true
 			if item.places != null:
 				stations[item.places.id] = true
 			if item.fills_into != &"":
 				known[item.fills_into] = true
+			if item.fills_clean_into != &"" and (stations.has(&"rain_barrel") or stations.has(&"well") or known.has(&"hot_water")):
+				known[item.fills_clean_into] = true
 			if item.places != null:
 				for kind in item.places.catches:
 					_learn_from(kind, known)
@@ -332,6 +336,10 @@ func test_old_saves_get_the_new_parts() -> void:
 	var fifth: Dictionary = store.read(5)["payload"]
 	equal([int(fifth["world"]["season_days"]), fifth["world"]["weather"]], [Calendar.USUAL_SEASON_DAYS, {}], "version 5 gets seasons and weather")
 	store.delete(5)
+	DirAccess.copy_absolute("res://tests/fixtures/version_6.save", store.slot_path(1))
+	var sixth: Dictionary = store.read(1)["payload"]
+	equal([sixth["player"]["needs"]["injuries"], sixth["player"]["needs"]["taint"]], [[], 0.0], "version 6 gets a body that can be hurt")
+	store.delete(1)
 
 
 func test_a_plan_makes_the_parts_first() -> void:

@@ -10,6 +10,7 @@ var state: StationState
 var _fire: FireView
 var _load: MeshInstance3D
 var _garden: GardenView
+var _water: MeshInstance3D
 
 
 ## `warmth` is how warm the place is, see TerrainSampler.
@@ -33,6 +34,11 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 		_garden = GardenView.new()
 		add_child(_garden)
 		_garden.setup(state.garden, model, warmth)
+	if state.definition.most_water > 0:
+		_water = _make_water()
+		add_child(_water)
+		state.changed.connect(_show_water)
+		_show_water()
 	if state.definition.busy_visual != null:
 		_load = MeshInstance3D.new()
 		_load.mesh = state.definition.busy_visual.get_matt_mesh()
@@ -46,6 +52,14 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 		add_child(_fire)
 		state.changed.connect(_show_fire)
 		_show_fire()
+
+
+## Outside it gets wet and carries snow, under a roof it does not.
+func stand_outside(is_outside: bool) -> void:
+	if state.garden != null or state.definition.burns:
+		return
+	var mesh := state.definition.visual.get_matt_mesh()
+	_model.mesh = Weathered.of(mesh) if is_outside else mesh
 
 
 ## Shows it being set up, stone by stone.
@@ -87,6 +101,8 @@ func is_ripe() -> bool:
 
 ## Its name, or that of what grows in it.
 func title() -> String:
+	if state.definition.most_water > 0:
+		return "%s  ·  %s" % [state.definition.display_name, "empty" if state.drinks() == 0 else ("1 drink" if state.drinks() == 1 else "%d drinks" % state.drinks())]
 	return state.garden.crop.display_name if state.garden != null and not state.garden.is_empty() else state.definition.display_name
 
 
@@ -97,6 +113,31 @@ func has_catch() -> bool:
 
 func focus_point() -> Vector3:
 	return global_position + Vector3.UP * maxf(state.definition.collider_height * 0.6, 0.2)
+
+
+func _make_water() -> MeshInstance3D:
+	var surface := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = state.definition.water_radius
+	disc.bottom_radius = state.definition.water_radius
+	disc.height = 0.004
+	disc.radial_segments = 28
+	disc.rings = 0
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(0.045, 0.06, 0.055)
+	look.roughness = 0.06
+	look.metallic_specular = 0.6
+	disc.material = look
+	surface.mesh = disc
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.visibility_range_end = SEEN_TO
+	return surface
+
+
+func _show_water() -> void:
+	var definition := state.definition
+	_water.visible = state.drinks() > 0
+	_water.position.y = lerpf(definition.water_from, definition.water_to, state.water / definition.most_water)
 
 
 func _show_load() -> void:

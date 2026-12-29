@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"winter_poultice"
+group = 3
+ingredients = Dictionary[StringName, int]({&"bandage": 1, &"dried_nettles": 1})
+results = Dictionary[StringName, int]({&"nettle_poultice": 1})
+minutes = 8.0
+order = 7
