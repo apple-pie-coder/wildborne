@@ -32,6 +32,8 @@ extends Resource
 ## How much colder soaked clothes feel.
 @export var wet_chill_c: float = 10.0
 @export var drying_per_hour: float = 0.45
+## How fast a downpour soaks someone without cover or rain clothes.
+@export var soaking_per_hour: float = 1.3
 
 @export_group("Health")
 @export var starvation_damage_per_hour: float = 4.0

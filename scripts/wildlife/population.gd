@@ -19,6 +19,8 @@ var habitat: Habitat
 var numbers: Array[PackedFloat32Array] = []
 ## Days already counted.
 var day: int = 0
+## Days in each season of this world.
+var season_days: int = Calendar.USUAL_SEASON_DAYS
 
 ## Killed by hunters in front of the player. The numbers count those deaths by themselves,
 ## so they are set off against the next ones.
@@ -74,7 +76,7 @@ func advance_to(today: int) -> void:
 
 func step() -> void:
 	day += 1
-	var season := floori(float(posmod(day, YEAR_DAYS)) * 4.0 / YEAR_DAYS)
+	var season := floori(float(posmod(day - 1, season_days * 4)) / season_days)
 	var eaten: Array[PackedFloat32Array] = []
 	for i in numbers.size():
 		var none := PackedFloat32Array()

@@ -28,6 +28,9 @@ const GRIP_BLADE := Vector3(-0.43, -0.473, 0.769)
 ## Tool models stand upright, blade towards +Z. This spot goes into the palm.
 const TOOL_HOLD_POINT := Vector3(0.0, 0.11, -0.044)
 
+## Longest side of a thing that is being made, in metres.
+const MADE_SIZE := 0.34
+
 @export var model: Node3D
 @export var hand: BoneAttachment3D
 
@@ -49,6 +52,10 @@ var _worn_models: Array[Node3D] = []
 var _raised := RaisedArm.new()
 var _left_hand := BoneAttachment3D.new()
 var _bow: BowView
+## What is being made in the hands, and how many knocks it has had.
+var _made: MeshInstance3D
+var _made_item: ItemDefinition
+var _knocks: float = 0.0
 var _last_turn: float = 0.0
 var _lean: float = 0.0
 
@@ -106,7 +113,7 @@ func show_movement(body: Player) -> void:
 	var lift := 0.42 if clip == &"swim" else 0.0
 	model.position.y = lerpf(model.position.y, lift, 0.12)
 	if _held_model != null:
-		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING
+		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))
 	_watch_steps(clip)
 
 
@@ -215,7 +222,48 @@ func _pick_pose(body: Player) -> void:
 		elif PlayerAngler.handles(_held_item):
 			style = WeaponPose.Style.CAST if body.angler.is_casting() else WeaponPose.Style.CARRY_ROD
 			pose.share = body.angler.cast_share()
+	var making := _making(body)
+	if making != null:
+		style = WeaponPose.Style.WORK
+		_knocks += body.get_physics_process_delta_time() / MakingView.BEAT
+		pose.share = _knocks
+		pose.aim_yaw = 0.0
+		pose.aim_pitch = -0.5
+	_show_made(making)
 	pose.style = style
+
+
+## What the hands are making right now. Only somebody who stands still has both free.
+func _making(body: Player) -> RecipeDefinition:
+	var queue := body.crafting
+	if queue == null or queue.jobs.is_empty() or not queue.waiting_for.is_empty() or _dead or _one_shot != &"" or _raised.wanted or body.is_crouching:
+		return null
+	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
+		return null
+	return queue.jobs[0].recipe
+
+
+## Holds a small one of it in the left hand. A tool in the right one is used on it.
+func _show_made(recipe: RecipeDefinition) -> void:
+	var item := Session.recipes.picture_item(recipe) if recipe != null else null
+	if item == _made_item:
+		return
+	_made_item = item
+	if _made != null:
+		_made.queue_free()
+		_made = null
+	if item == null or item.visual == null:
+		return
+	_made = MeshInstance3D.new()
+	_made.mesh = item.visual.get_mesh()
+	var box := _made.mesh.get_aabb()
+	var size := minf(MADE_SIZE / maxf(box.get_longest_axis_size(), 0.01), 1.0)
+	var mirror := Vector3(-1, 1, 1)
+	var handle := GRIP_HANDLE * mirror
+	var blade := GRIP_BLADE * mirror
+	var grip := Basis(handle.cross(blade), handle, blade).scaled(Vector3.ONE * size)
+	_made.transform = Transform3D(grip, GRIP_POINT * mirror + handle * 0.02 - grip * box.get_center())
+	_left_hand.add_child(_made)
 
 
 ## Lays the held thing into the palm, turned round for a throw.

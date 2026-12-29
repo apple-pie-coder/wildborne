@@ -11,6 +11,8 @@ const STAND_HEIGHT := 1.76
 const CROUCH_HEIGHT := 1.18
 const QUICK_SLOTS := 8
 const SLOTS := 32
+## Share of the pace that knee-deep snow takes away.
+const SNOW_SLOWS := 0.3
 
 @export var movement: PlayerMovement
 @export var body_shape: CollisionShape3D
@@ -33,6 +35,8 @@ var reads_devices: bool = true
 var mode := PlayerMovement.Mode.GROUND
 var is_crouching: bool = false
 var is_asleep: bool = false
+## Fresh snow around the legs, 0 to 1.
+var snow_depth: float = 0.0
 var exertion := SurvivalState.Exertion.RESTING
 var held_slot: int = 0:
 	set = select_slot
@@ -145,7 +149,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg())
 	if actions.is_busy() or angler.is_casting():
 		speed = 0.0
-	speed = minf(speed, weapons.pace_limit())
+	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth)
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var pace := movement.air_acceleration
 	if is_on_floor():

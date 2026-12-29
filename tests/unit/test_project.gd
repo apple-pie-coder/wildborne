@@ -1,4 +1,19 @@
 extends TestCase
+
+
+## Two actions on one key would mean that one of them never happens.
+func test_no_two_actions_share_a_key() -> void:
+	InputActions.register()
+	var owner: Dictionary[int, StringName] = {}
+	for action in InputMap.get_actions():
+		if String(action).begins_with("ui_"):
+			continue
+		for event in InputMap.action_get_events(action):
+			var key := event as InputEventKey
+			if key != null:
+				var code := key.physical_keycode if key.physical_keycode != 0 else key.keycode
+				check(not owner.has(code) or owner[code] == action, "%s: %s and %s" % [OS.get_keycode_string(code), action, owner.get(code, &"")])
+				owner[code] = action
 ## Every script must compile and every scene and resource must load.
 
 

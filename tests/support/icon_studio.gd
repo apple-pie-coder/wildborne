@@ -31,6 +31,10 @@ const VIEWS: Dictionary[String, Array] = {
 	"spear": ["spear", Vector3(38, 90, 0), 1.04], "bow": ["bow", Vector3(38, 90, 0), 1.06], "arrow": ["arrows", Vector3(50, 30, 0), 1.04],
 	"fishing_rod": ["fishing_rod", Vector3(38, 90, 0), 1.04], "snare": ["snare", Vector3(16, 24, 0), 1.08],
 	"basket_trap": ["basket_trap", Vector3(24, 32, 0), 1.08], "bedroll": ["bedroll", Vector3(38, 50, 0), 1.06],
+	"stone_hoe": ["stone_hoe", Vector3(38, 90, 0), 1.06], "barley_grain": ["barley_grain", Vector3(34, 20, 0), 1.12],
+	"turnip_seeds": ["turnip_seeds", Vector3(38, 20, 0), 1.3], "beans": ["beans", Vector3(34, 20, 0), 1.12], "turnip": ["turnip", Vector3(48, 24, 0), 1.06],
+	"compost": ["compost", Vector3(26, 20, 0), 1.12], "compost_heap": ["compost_heap", Vector3(24, 34, 0), 1.06], "flatbread": ["flatbread", Vector3(34, 20, 0), 1.1],
+	"roasted_turnip": ["roasted_turnip", Vector3(30, 24, 0), 1.1], "barley_porridge": ["barley_porridge", Vector3(42, 0, 0), 1.12], "bean_stew": ["bean_stew", Vector3(42, 0, 0), 1.12],
 	"part_foundation": ["foundation", Vector3(26, 35, 0), 1.06],
 	"part_stone_foundation": ["stone_foundation", Vector3(26, 35, 0), 1.06],
 	"part_floor": ["floor", Vector3(34, 35, 0), 1.06],
@@ -55,7 +59,7 @@ const SIZE := 192
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

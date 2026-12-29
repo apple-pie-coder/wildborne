@@ -10,6 +10,15 @@ signal notified(text: String)
 ## The player stands somewhere else now. `reason` says why the journey ended.
 signal journey_ended(reason: String)
 
+## Closer to the edge of a fire than this burns. Standing beside it and leaning on it does not.
+const BURN_REACH := 0.12
+const BURN_HEIGHT := 1.6
+const BURN_EVERY := 0.6
+const BURN_DAMAGE := 6.0
+const SLIDE_OFF_M := 2.4
+## How well one sleeps without any bed.
+const GROUND_COMFORT := 0.35
+const TIRED := 28.0
 const AUTOSAVE_SECONDS := 300.0
 ## How long the player has to stay before a region counts as entered.
 const REGION_SECONDS := 2.0
@@ -34,13 +43,20 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 @export var grass: GrassField
 
 var is_running: bool = false
+## Teaches the game while it is played.
+var guide := Guide.new()
+var weather_view := WeatherView.new()
 var played_seconds: float = 0.0
 ## Air temperature where the player is, and what it feels like.
 var air_c: float = 10.0
 var felt_c: float = 10.0
+## Rain that gets through roof, crowns and clothes, 0 to 1.
+var rain_on_skin: float = 0.0
 
 var _autosave_wait: float = AUTOSAVE_SECONDS
 var _focus_wait: float = 0.0
+var _burn_wait: float = 0.0
+var _said_tired: bool = false
 ## How much of the player's room has a roof.
 var _roofed: float = 0.0
 var _region: String = ""
@@ -50,7 +66,12 @@ var _region_seconds: float = 0.0
 func _ready() -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	player.visible = false
+	guide.name = "Guide"
+	add_child(guide)
+	weather_view.name = "WeatherView"
+	add_child(weather_view)
 	GraphicsQuality.apply(Settings.read(&"quality"), world)
+	world.clock.season_days = Session.season_days
 	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending))
 	pickups.world = world
 	pickups.buildings = buildings
@@ -79,6 +100,8 @@ func _ready() -> void:
 	else:
 		_resume(Session.pending)
 		Session.pending = {}
+	weather_view.setup(world, buildings, day_night)
+	weather_view.thundered.connect(ambience.play_thunder)
 	ambience.world = world
 	ambience.listener = player
 	_connect_feedback()
@@ -86,7 +109,8 @@ func _ready() -> void:
 	Settings.changed.connect(apply_settings)
 	world.focus_on(player.global_position)
 	buildings.focus_on(player.global_position)
-	day_night.show_time(world.clock.hour())
+	weather_view.show_weather(player.global_position, 0.0)
+	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position, true)
 	world.cover.changed.connect(grass.replant)
 	player.visible = true
@@ -96,6 +120,8 @@ func _ready() -> void:
 	_region = world.sampler.region_name(player.global_position.x, player.global_position.z)
 	atlas.look_from(player.global_position)
 	is_running = true
+	guide.setup(self)
+	guide.look()
 	ready_to_play.emit()
 	# Takes a few seconds in the background, once for every world.
 	if DisplayServer.get_name() != "headless":
@@ -107,30 +133,35 @@ func _process(delta: float) -> void:
 		return
 	played_seconds += delta
 	var hours := 0.0
+	var lived := world.clock.lived_minutes()
 	if sleeper.is_asleep:
 		hours = sleeper.hours(delta)
 		world.clock.advance_minutes(hours * 60.0)
 	elif traveller.is_travelling:
-		hours = traveller.hours(delta)
+		hours = traveller.hours(delta) * WorldClock.RATE
 		_be_noticed()
-		world.clock.advance_minutes(hours * 60.0)
+		world.clock.advance_lived(hours / WorldClock.RATE * 60.0)
 	else:
 		hours = world.clock.advance(delta)
+	lived = (world.clock.lived_minutes() - lived) / 60.0
+	world.weather.advance()
 	stations.advance()
-	player.survival.advance_needs(hours, _exertion(), felt_c)
+	player.survival.advance_needs(hours, _exertion(), felt_c, rain_on_skin, lived)
 	if sleeper.is_asleep:
 		_feel_climate()
 		sleeper.watch(hours)
 	elif traveller.is_travelling:
 		_feel_climate()
 		atlas.look_from(_whereabouts())
-		traveller.watch(hours)
+		traveller.watch(lived)
 	if player.can_work():
-		player.crafting.advance(hours * 60.0, player.inventory, player.inventory)
-	if player.burn_light(hours * 60.0):
+		player.crafting.advance(lived * 60.0, player.inventory, player.inventory)
+	if player.burn_light(hours * 60.0 * (1.0 + world.weather.now.falling * (1.0 - _roofed))):
 		notified.emit("Your torch has burned out")
 	day_night.indoors = move_toward(day_night.indoors, _roofed, delta * 0.7)
-	day_night.show_time(world.clock.hour())
+	weather_view.show_weather(player.camera_rig.global_position, delta)
+	ambience.roofed = _roofed
+	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position)
 	if not traveller.is_travelling:
 		PlayerPresence.follow(player, wildlife.presence, delta)
@@ -145,6 +176,8 @@ func _process(delta: float) -> void:
 		_be_noticed()
 		atlas.look_from(player.global_position)
 		_watch_for_arrival()
+	_watch_flames(delta)
+	_watch_tiredness()
 	_autosave_wait -= delta
 	if _autosave_wait <= 0.0 and is_safe_to_save():
 		save_game()
@@ -164,7 +197,19 @@ func is_safe_to_save() -> bool:
 
 ## Lies down until morning, or until something is wrong.
 func fall_asleep(station: Station) -> bool:
-	return is_running and sleeper.begin(station.state.definition.comfort)
+	return is_running and sleeper.begin(station.state.definition.comfort if station != null else GROUND_COMFORT)
+
+
+## Why nobody can lie down on the ground here, or nothing.
+func ground_problem() -> String:
+	var at := player.global_position
+	if not is_running or player.survival.is_dead or sleeper.is_asleep or traveller.is_travelling:
+		return "Not now"
+	if world.water_depth(at.x, at.z) > 0.05:
+		return "You cannot lie down in the water"
+	if not player.is_on_floor():
+		return "You need firm ground to lie down"
+	return ""
 
 
 ## Returns an empty string on success, otherwise what went wrong.
@@ -172,7 +217,7 @@ func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead or traveller.is_travelling:
 		return "The game cannot be saved right now"
 	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, wildlife, atlas, {
-		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds})
+		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds, "guide": guide.to_data()})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
 		Session.slot = slot
@@ -196,6 +241,7 @@ func _resume(data: Dictionary) -> void:
 	for problem in GameSnapshot.apply(data, world, player, pickups, stations, buildings, wildlife, atlas, Session.catalogue):
 		push_warning("Loading: " + problem)
 	traps.show_catches()
+	guide.load_data((data.get("player") as Dictionary).get("guide") if data.get("player") is Dictionary else null)
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
 		played_seconds = float(summary.get("played_seconds", 0.0))
@@ -254,20 +300,56 @@ func _on_journey_ended(reason: String, _has_arrived: bool) -> void:
 
 func _feel_climate() -> void:
 	var at := _whereabouts()
-	air_c = Climate.air_c(world.sampler, at, world.clock.hour())
+	air_c = world.weather.air_c(at)
+	player.snow_depth = world.weather.ground.snow_at(world.weather.warmth_of(at)) if buildings.part_below(at) == null else 0.0
 	var room := buildings.room_at(at) if not traveller.is_travelling else Shelter.new()
 	# An open porch is as bright as the open air.
 	_roofed = room.cover * smoothstep(0.35, 0.8, room.closed)
-	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at, room), room.value())
+	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at, room), room.value(), world.weather.now.wind)
+	# Crowns hold back some of it. Dry snow hardly wets.
+	var falling := world.weather.now.rain_at(air_c) + world.weather.now.snow_at(air_c) * 0.25
+	rain_on_skin = falling * (1.0 - room.cover) * player.equipment.rain_share() * (1.0 - 0.45 * world.sampler.cover(at.x, at.z, at.y).r) if falling > 0.0 else 0.0
 
 
 func _be_noticed() -> void:
 	PlayerPresence.follow(player, wildlife.presence, 0.0)
-	PlayerPresence.judge(player, wildlife.presence, buildings.room_at(player.global_position), DayNight.daylight(world.clock.hour()))
+	PlayerPresence.judge(player, wildlife.presence, buildings.room_at(player.global_position), DayNight.daylight(world.clock.sun_hour()))
 	if traveller.is_travelling:
 		wildlife.presence.is_travelling = true
 		wildlife.presence.is_sheltered = false
 		wildlife.presence.at = _whereabouts()
+
+
+func _watch_tiredness() -> void:
+	if player.survival.rest > TIRED * 1.5:
+		_said_tired = false
+	elif player.survival.rest < TIRED and not _said_tired and not sleeper.is_asleep:
+		_said_tired = true
+		notified.emit("You are tired. Press %s to lie down and sleep" % InputActions.prompt(&"lie_down", false))
+
+
+## A burning fire hurts whoever gets into it.
+func _watch_flames(delta: float) -> void:
+	_burn_wait -= delta
+	if player.survival.is_dead or traveller.is_travelling:
+		return
+	var at := player.global_position
+	for station in stations.near(at, BURN_HEIGHT):
+		if not station.state.definition.burns:
+			continue
+		var away := Vector2(at.x - station.global_position.x, at.z - station.global_position.z)
+		var gap := away.length()
+		if gap < station.state.definition.collider_radius:
+			# Nobody balances on top of it.
+			var off := away.normalized() if gap > 0.02 else Vector2.RIGHT
+			player.velocity.x = off.x * SLIDE_OFF_M
+			player.velocity.z = off.y * SLIDE_OFF_M
+		if _burn_wait <= 0.0 and station.state.is_lit and gap < station.state.definition.collider_radius + BURN_REACH:
+			_burn_wait = BURN_EVERY
+			player.survival.damage(BURN_DAMAGE * player.survival.rules.bite_factor, "You burned in your own fire")
+			Sounds.play_flat(&"hurt", -2.0)
+			notified.emit("The fire burns you")
+			return
 
 
 func _watch_region(passed: float) -> void:
@@ -296,7 +378,9 @@ func _connect_feedback() -> void:
 	actions.item_used.connect(func(item: ItemDefinition) -> void:
 		if item.use_sound != &"":
 			Sounds.play_flat(item.use_sound))
-	actions.station_placed.connect(func(station: Station) -> void: Sounds.play_at(&"place", station.global_position))
+	actions.station_placed.connect(func(station: Station) -> void:
+		station.assemble()
+		Sounds.play_at(&"place", station.global_position))
 	actions.door_used.connect(func(door: PlacedPart, at: Vector3) -> void: Sounds.play_at(&"door_open" if door.is_open else &"door_close", at))
 	buildings.built.connect(func(placed: PlacedPart, at: Vector3) -> void:
 		Sounds.play_at(placed.part.sound, at)
@@ -328,6 +412,10 @@ func _connect_feedback() -> void:
 	stations.went_out.connect(func(station: Station) -> void:
 		if station.global_position.distance_to(player.global_position) < 60.0:
 			notified.emit("The fire has gone out"))
+	stations.rained_out.connect(func(station: Station) -> void:
+		Sounds.play_at(&"extinguish", station.global_position)
+		if station.global_position.distance_to(player.global_position) < 60.0:
+			notified.emit("The rain has put out the fire"))
 	_connect_wildlife()
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
@@ -392,5 +480,7 @@ func _on_footstep() -> void:
 	var wading := at.y < world.water_level_at(at.x, at.z) - 0.06
 	var base := buildings.part_below(at)
 	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
+	if base == null and not wading and player.snow_depth > 0.10:
+		surface = &"step_snow"
 	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
 	Sounds.play_at(surface, at, loudness)

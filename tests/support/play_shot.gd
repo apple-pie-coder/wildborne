@@ -28,6 +28,9 @@ func _start() -> void:
 		return
 	Session.world_seed = 1234
 	Session.world_name = "Alder Valley"
+	# Earlier runs may have changed them.
+	for key: StringName in [&"show_minimap", &"minimap_range", &"show_guide", &"knows_controls"]:
+		Settings.write(key, Settings.DEFAULTS[key])
 	_game = (load(Session.GAME_SCENE) as PackedScene).instantiate() as Game
 	get_tree().root.add_child(_game)
 	while not _game.is_running:
@@ -249,13 +252,74 @@ func _scene_craft() -> void:
 	_player.crafting.add(Session.recipes.find(&"stone_knife"), 1, _player.inventory)
 	await _frames(14)
 	await _snap("craft")
-	(_ui._crafting._rows[-1] as RecipeRow).grab_focus()
+	var panel := _ui._crafting
+	# An axe from nothing but raw things, then one of its parts.
+	panel._go_to(Session.recipes.find(&"stone_axe"))
+	await _frames(6)
+	await _snap("craft_axe")
+	panel._follow(Session.recipes.find(&"cord"))
+	await _frames(6)
+	await _snap("craft_part")
+	panel._start()
+	panel._open_tab(RecipeDefinition.Group.FOOD)
+	panel._go_to(Session.recipes.find(&"hearty_stew"))
+	await _frames(6)
+	await _snap("craft_food")
+	panel._open_tab(RecipeDefinition.Group.FURNITURE)
+	await _frames(6)
+	await _snap("craft_furniture")
+	for slot in _player.inventory.size():
+		_player.inventory.take(slot)
+	for job in _player.crafting.jobs.duplicate():
+		_player.crafting.cancel(_player.crafting.jobs.find(job))
+	_ui.open_crafting(null)
 	await _frames(4)
-	await _snap("craft_low")
+	await _snap("craft_empty")
+	panel._open_tab(CraftingPanel.READY)
+	await _frames(4)
+	await _snap("craft_nothing")
+	_have({&"stick": 9, &"stone": 8, &"plant_fibre": 14})
+	panel._go_to(Session.recipes.find(&"stone_knife"))
+	panel._start()
 	_ui.open(GameUI.Screen.NONE)
 	_player.reads_devices = false
 	await _frames(6)
 	await _snap("craft_hud")
+
+
+## Parts of a house and a fire while they fly together, and hands at work.
+func _scene_assemble() -> void:
+	await _start()
+	_have({&"stick": 30, &"stone": 12, &"plant_fibre": 30, &"cord": 8, &"boards": 60, &"log": 20, &"reed": 60})
+	_player.camera_rig.yaw = 0.0
+	var at := _player.global_position + Vector3(0.0, 0.0, -4.2)
+	at.y = _game.world.height_at(at.x, at.z)
+	var building := Building.new(at + Vector3.UP * 0.5, 0.0)
+	_game.buildings._adopt(building)
+	var made: Array[PlacedPart] = []
+	for wanted: Array in [[&"foundation", Vector4i(0, 0, 0, 0)], [&"wall", Vector4i(0, 0, 0, 0)]]:
+		var placed := PlacedPart.new(_game.buildings.find_part(wanted[0]), wanted[1])
+		building.put(placed)
+		made.append(placed)
+	_game.buildings._show(building)
+	var view: BuildingView = _game.buildings._views[building]
+	for moment: float in [0.25, 0.5, 0.75, 1.0]:
+		for placed in made:
+			view.assemble(placed)
+			view._rising[placed].set_process(false)
+			view._rising[placed].set_instance_shader_parameter(&"share", moment)
+		await _frames(2)
+		await _snap("assemble_%d" % roundi(moment * 100.0))
+		for placed in made:
+			view._rising[placed].queue_free()
+			view._rising.erase(placed)
+	# The hands, from the front.
+	_player.crafting.add_plan(CraftingPlan.of(Session.recipes.find(&"stone_axe"), 1, _player.inventory, Session.recipes), _player.inventory)
+	_player.camera_rig.yaw = _player.animator.rotation.y + PI * 0.92
+	_player.camera_rig.pitch = -0.12
+	for i in 3:
+		await _frames(7)
+		await _snap("assemble_hands_%d" % i)
 
 
 func _scene_cook() -> void:
@@ -266,6 +330,18 @@ func _scene_cook() -> void:
 	_ui.open_crafting(fire)
 	await _frames(20)
 	await _snap("cook")
+	# Hands and fire at work together, at a workbench without parts, and on a small window.
+	_have({&"plant_fibre": 12, &"boards": 9, &"log": 3})
+	_player.crafting.add_plan(CraftingPlan.of(Session.recipes.find(&"cord"), 2, _player.inventory, Session.recipes), _player.inventory)
+	_ui._crafting._go_to(Session.recipes.find(&"hearty_stew"))
+	await _frames(8)
+	await _snap("cook_both")
+	var bench := _game.stations.place(load("res://data/stations/workbench.tres") as StationDefinition, fire.global_position + Vector3(3, 0, 0), 0.0)
+	_ui.open(GameUI.Screen.NONE)
+	_ui.open_crafting(bench)
+	_ui._crafting._go_to(Session.recipes.find(&"chest"))
+	await _frames(8)
+	await _snap("cook_bench")
 	_ui.open(GameUI.Screen.NONE)
 	_player.reads_devices = false
 
@@ -464,6 +540,30 @@ func _scene_credits() -> void:
 	await _frames(4)
 	await _snap_flat("credits_small")
 	menu.queue_free()
+
+
+## The controls from the menu and in play, and the card for someone new.
+func _scene_help() -> void:
+	await _start()
+	await _frames(4)
+	_ui.open_controls()
+	await _frames(3)
+	await _snap_flat("help_keys")
+	_ui._controls.show_page(ControlsPanel.Page.CONTROLLER)
+	await _frames(3)
+	await _snap_flat("help_pad")
+	_ui._controls.show_page(ControlsPanel.Page.FIRST_DAY)
+	await _frames(3)
+	await _snap_flat("help_day")
+	_ui.open(GameUI.Screen.PAUSE)
+	await _frames(3)
+	await _snap_flat("help_pause")
+	_ui.open(GameUI.Screen.NONE)
+	_player.inventory.take(1)
+	_player.inventory.add(Session.catalogue.find(&"campfire_kit"), 1)
+	_player.select_slot(1)
+	await _frames(4)
+	await _snap("help_hand")
 
 
 func _scene_full() -> void:
@@ -1189,3 +1289,184 @@ func _scene_bitten() -> void:
 			break
 	await _snap("bitten")
 
+
+
+## Beds with crops of every age, and the screen of one of them.
+func _scene_garden() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.5 * 60.0
+	var ahead := -Vector3(sin(_player.camera_rig.yaw), 0.0, cos(_player.camera_rig.yaw))
+	var side := ahead.cross(Vector3.UP)
+	var bed := load("res://data/stations/garden_bed.tres") as StationDefinition
+	var crops := [&"turnip", &"beans", &"barley", &"berry_bush"]
+	var at := _player.global_position
+	var last: Station
+	for column in 4:
+		for row in 4:
+			var spot := at + ahead * (3.0 + row * 1.5) + side * ((column - 1.5) * 2.3)
+			var station := _game.stations.place(bed, _game.world.ground_point(spot) if _game.world.has_method("ground_point") else Vector3(spot.x, _game.world.height_at(spot.x, spot.z), spot.z), _player.camera_rig.yaw)
+			var garden := station.state.garden
+			if row < 3:
+				garden.crop = CropDefinition.find(crops[column])
+				garden.growth = [1.0, 0.62, 0.16][row]
+			garden.moisture = [0.2, 0.5, 0.8, 0.05][row]
+			garden.changed.emit()
+			last = station
+	var heap := at + ahead * 2.6 + side * 5.2
+	_game.stations.place(load("res://data/stations/compost_heap.tres") as StationDefinition, Vector3(heap.x, _game.world.height_at(heap.x, heap.z), heap.z), _player.camera_rig.yaw + 0.3)
+	_have({&"barley_grain": 9, &"turnip_seeds": 2, &"beans": 2, &"bowl_of_water": 3, &"compost": 2})
+	await _renew_sky()
+	await _frames(4)
+	var camera := _look_at(at + ahead * 5.0 + Vector3.UP * 0.4, Vector3(0.6, 3.0, 6.4))
+	await _snap("garden_beds")
+	camera.global_position = at + ahead * 1.6 + Vector3.UP * 1.2 - side * 0.6
+	camera.look_at(at + ahead * 3.6 + Vector3.UP * 0.35)
+	await _snap("garden_near")
+	camera.queue_free()
+	_player.camera_rig.camera.current = true
+	_ui.use_station(last)
+	await _frames(4)
+	await _snap("garden_empty")
+	var grown := _game.stations.all().filter(func(station: Station) -> bool: return station.state.garden != null and not station.state.garden.is_empty() and station.state.garden.growth < 0.3)[0] as Station
+	_ui.use_station(grown)
+	await _frames(4)
+	await _snap("garden_young")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+
+
+## The guide: its card at different steps, the pin, and the whole list.
+func _scene_guide() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	await _renew_sky()
+	var guide := _game.guide
+	await _frames(20)
+	await _snap("guide_start")
+	guide._finish_chapter(0)
+	guide.finished[&"drink"] = true
+	guide.finished[&"eat"] = true
+	guide.follow(1)
+	guide._seek()
+	await _frames(12)
+	await _snap("guide_cord")
+	guide.follow(2)
+	guide.finished[&"fell"] = true
+	guide.finished[&"mallet"] = true
+	_have({&"stick": 6, &"mallet": 1, &"log": 1})
+	guide._seek()
+	guide.changed.emit()
+	await _frames(40)
+	await _snap("guide_house")
+	guide._tick_off(guide.current_step(), false)
+	await _frames(6)
+	await _snap("guide_praise")
+	await get_tree().create_timer(2.6).timeout
+	_ui._hud.guide_card.use_gamepad(true)
+	_ui._hud.guide_card.refresh()
+	guide.follow(4)
+	await _frames(20)
+	await _snap("guide_pad")
+	_ui._hud.guide_card.use_gamepad(false)
+	_ui.open(GameUI.Screen.PAUSE)
+	await _frames(4)
+	await _snap_flat("guide_pause")
+	guide.follow(2)
+	_ui.open_guide()
+	await _frames(4)
+	await _snap_flat("guide_list")
+	_ui._guide._seen = 4
+	_ui._guide.refresh()
+	await _frames(3)
+	await _snap_flat("guide_garden")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+
+
+## One kind of weather in one season, long enough for the ground to show it.
+func _under_the_sky(title: String, season: String, kind: String, hours: int) -> void:
+	await _start()
+	Settings.write(&"show_guide", false)
+	var commands := DebugCommands.new(_game)
+	var weather := _game.world.weather
+	if season != "spring":
+		commands.run("season " + season)
+	_game.world.clock.total_minutes = floorf(_game.world.clock.total_minutes / 1440.0) * 1440.0 + 11.0 * 60.0
+	commands.run("weather " + kind)
+	weather.ground = GroundWeather.new()
+	for hour in hours:
+		weather.ground.step(weather.now, _game.world.clock.year(), 12.0)
+	weather.ground.hour = floori(_game.world.clock.total_minutes / 60.0)
+	_game.weather_view._ground_hour = -1
+	_game.world.show_season()
+	await _renew_sky()
+	await _frames(12)
+	await _snap(title)
+	_player.camera_rig.yaw += 2.2
+	await _frames(3)
+	await _snap(title + "_2")
+
+
+func _scene_rain() -> void:
+	await _under_the_sky("rain", "spring", "rain", 5)
+
+
+func _scene_storm() -> void:
+	await _under_the_sky("storm", "summer", "storm", 5)
+
+
+func _scene_autumn() -> void:
+	await _under_the_sky("autumn", "autumn", "clear", 0)
+
+
+func _scene_winter() -> void:
+	await _under_the_sky("winter", "winter", "drizzle", 14)
+
+
+func _scene_thaw() -> void:
+	await _under_the_sky("thaw", "winter", "clear", 0)
+
+
+## The mini map in the meadow, in the woods and beside a camp.
+func _scene_minimap() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	_game.atlas.survey.wait()
+	_game.atlas.survey.poll()
+	await _renew_sky()
+	await _frames(20)
+	_ui._hud.mini_map.explain()
+	await _frames(2)
+	await _snap("minimap_shore")
+	await _light_fire(17.5)
+	_game.atlas.markers.add(Vector2(_player.global_position.x + 20.0, _player.global_position.z - 14.0), "Camp")
+	MiniMap.step_range()
+	await _frames(20)
+	await _snap("minimap_camp")
+	MiniMap.step_range()
+	MiniMap.step_range()
+	_stand_by(_nearest(&"fir"), 4.0)
+	_game.world.focus_on(_player.global_position)
+	await _frames(20)
+	await _snap("minimap_near")
+
+
+## Rain from inside a house, with a fire, to see that it stays outside.
+func _scene_rainhut() -> void:
+	await _start()
+	Settings.write(&"show_guide", false)
+	var commands := DebugCommands.new(_game)
+	commands.run("time 14:00")
+	commands.run("weather rain")
+	commands.run("build hut")
+	await _frames(6)
+	await _renew_sky()
+	await _frames(20)
+	await _snap("rainhut_in")
+	_player.camera_rig.yaw += PI
+	await _frames(6)
+	await _snap("rainhut_door")
+	_player.global_position += Vector3(7.0, 0.6, 7.0)
+	_player.camera_rig.yaw = PI * 0.25
+	await _frames(24)
+	await _snap("rainhut_out")

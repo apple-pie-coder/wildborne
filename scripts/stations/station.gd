@@ -4,13 +4,16 @@ extends StaticBody3D
 
 const SEEN_TO := 120.0
 
+var _model: MeshInstance3D
 var state: StationState
 
 var _fire: FireView
 var _load: MeshInstance3D
+var _garden: GardenView
 
 
-func setup(p_state: StationState) -> void:
+## `warmth` is how warm the place is, see TerrainSampler.
+func setup(p_state: StationState, warmth: float = 0.56) -> void:
 	state = p_state
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	collision_layer = GameLayers.SCENERY
@@ -21,10 +24,15 @@ func setup(p_state: StationState) -> void:
 	model.transform = look.local_transform()
 	model.visibility_range_end = SEEN_TO
 	add_child(model)
+	_model = model
 	var shape := CollisionShape3D.new()
 	shape.shape = state.definition.make_shape()
-	shape.position.y = state.definition.collider_height * 0.5
+	shape.position.y = state.definition.solid_height() * 0.5
 	add_child(shape)
+	if state.garden != null:
+		_garden = GardenView.new()
+		add_child(_garden)
+		_garden.setup(state.garden, model, warmth)
 	if state.definition.busy_visual != null:
 		_load = MeshInstance3D.new()
 		_load.mesh = state.definition.busy_visual.get_matt_mesh()
@@ -38,6 +46,16 @@ func setup(p_state: StationState) -> void:
 		add_child(_fire)
 		state.changed.connect(_show_fire)
 		_show_fire()
+
+
+## Shows it being set up, stone by stone.
+func assemble() -> void:
+	if DisplayServer.get_name() == "headless" or state.garden != null:
+		return
+	var rising := Assembling.create(_model.mesh, _model.transform, 0.9)
+	_model.visible = false
+	add_child(rising)
+	rising.done.connect(func() -> void: _model.visible = true)
 
 
 ## Call after loading, so that a burning fire does not flare up from nothing.
@@ -58,7 +76,18 @@ func heat_at(at: Vector3) -> float:
 func verb() -> String:
 	if has_catch():
 		return "Take the catch"
+	if state.garden != null and not state.garden.is_empty():
+		return "Harvest" if state.garden.is_ripe() else ("Clear" if state.garden.is_dead() else "Look after")
 	return "Tend" if state.is_lit else state.definition.verb
+
+
+func is_ripe() -> bool:
+	return state.garden != null and state.garden.is_ripe()
+
+
+## Its name, or that of what grows in it.
+func title() -> String:
+	return state.garden.crop.display_name if state.garden != null and not state.garden.is_empty() else state.definition.display_name
 
 
 ## Something is caught in it.

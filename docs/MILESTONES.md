@@ -8,7 +8,7 @@
 | 3 | Inventory, equipment, tools, crafting, cooking | Done, 28 December 2026 |
 | 4 | Building, shelter, storage, workstations | Done, 28 December 2026 |
 | 5 | Wildlife and ecosystem; also map, markers and self-updating downloads | Done, 29 December 2026 |
-| 6 | Weather, seasons, farming, water, food | Next |
+| 6 | Weather, seasons, farming, water, food | In work: 1, 2, 3, 7 and 8 done; 4, 5 and 6 open |
 | 7 | Exploration, caves, progression | |
 | 8 | Art, animation, audio, interface, accessibility | |
 | 9 | Android, performance, exports, regression, packaging | |

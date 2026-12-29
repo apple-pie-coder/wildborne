@@ -10,11 +10,35 @@ static func effects(item: ItemDefinition) -> String:
 			facts.append("%+d %s" % [effect[1], effect[0]])
 	if item.insulation_c > 0.0:
 		facts.append("Keeps out %d °C of cold" % roundi(item.insulation_c))
+	if item.rain_cover > 0.0:
+		facts.append("Keeps off %d %% of the rain" % roundi(item.rain_cover * 100.0))
 	if item.carry_bonus_kg > 0.0:
 		facts.append("Carry %d kg more" % roundi(item.carry_bonus_kg))
 	if item.max_durability > 0:
 		facts.append("Burns %d h" % roundi(item.max_durability / 60.0) if item.light_range > 0.0 else "%d uses" % item.max_durability)
 	return " · ".join(facts)
+
+
+## What the button does with it while it is in the hand, or nothing when there is nothing to say.
+static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
+	var use := "Right trigger" if gamepad else "Left click"
+	if item.tool_tag == PlayerBuilder.TOOL:
+		return "%s: choose what to build" % InputActions.prompt(&"build_menu", gamepad)
+	if PlayerAngler.handles(item):
+		return "%s at the water: cast. Again when the float goes under" % use
+	if item.shoots != &"":
+		return "Hold %s to aim, let go to shoot" % use.to_lower()
+	if PlayerWeapons.handles(item):
+		return "%s: thrust. Hold it to aim, let go to throw" % use
+	if item.places != null:
+		return "%s: set it up" % use
+	if item.is_clothing():
+		return "%s: put it on" % use
+	if item.fills_into != &"":
+		return "%s at the water: fill it" % InputActions.prompt(&"interact", gamepad)
+	if item.is_consumable():
+		return "%s: %s" % [use, "use it" if item.category == ItemDefinition.Category.MEDICAL else ("drink it" if item.use_sound == &"drink" else "eat it")]
+	return ""
 
 
 static func of_stack(stack: ItemStack) -> String:

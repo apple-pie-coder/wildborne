@@ -29,3 +29,4 @@ visual = SubResource("r1")
 wear_slot = 1
 insulation_c = 2.0
 worn_visual = SubResource("r2")
+rain_cover = 0.3

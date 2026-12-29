@@ -7,10 +7,12 @@ signal ended(reason: String)
 
 ## In-game hours that pass in one real second.
 const PACE := 0.9
-const MORNING := 6.2
-const EVENING := 19.5
+## Hours after sunrise, and before sunset.
+const MORNING := 0.2
+const EVENING := 0.5
 const LONGEST_HOURS := 14.0
-const TIRED_BELOW := 85.0
+## Whoever is not tired can still lie down by day and let some time go by.
+const NAP_HOURS := 2.0
 ## Whoever sleeps wakes up when a need falls this low.
 const WAKES_AT := 12.0
 
@@ -33,13 +35,16 @@ func problem() -> String:
 	for need in needs:
 		if need[0] <= WAKES_AT + 3.0:
 			return need[1]
-	if _body.rest >= TIRED_BELOW and not is_night():
-		return "You are not tired"
 	return ""
 
 
+## In the sleep that is going on, or the last one.
+func hours_slept() -> float:
+	return _slept
+
+
 func is_night() -> bool:
-	return _clock.hour() >= EVENING or _clock.hour() < MORNING
+	return _clock.hour() >= _clock.sunset() - EVENING or _clock.hour() < _clock.sunrise() + MORNING
 
 
 func begin(comfort: float) -> bool:
@@ -71,7 +76,7 @@ func watch(passed: float) -> void:
 		end("Thirst wakes you")
 	elif _body.hunger <= WAKES_AT:
 		end("Hunger wakes you")
-	elif _slept >= LONGEST_HOURS or (_body.rest >= 99.5 and not is_night()):
+	elif _slept >= LONGEST_HOURS or (_body.rest >= 99.5 and not is_night() and _slept >= NAP_HOURS):
 		end("You wake up rested" if _body.rest > 70.0 else "You wake up, still tired")
 
 

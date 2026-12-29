@@ -101,6 +101,19 @@ static func over_world(target: Label) -> Label:
 	return target
 
 
+## A key or button as it looks on the keyboard, for prompts and lists.
+static func key_cap(text: String, size: int = 18) -> PanelContainer:
+	var cap := PanelContainer.new()
+	cap.add_theme_stylebox_override("panel", box(TEXT, 4, Color.TRANSPARENT, 1, 8))
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var word := label(text, size, Color("17140f"), BOLD_FONT)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.custom_minimum_size.x = size * 0.7
+	cap.add_child(word)
+	return cap
+
+
 static func button(text: String, action: Callable, wide: bool = true) -> Button:
 	var result := Button.new()
 	result.text = text

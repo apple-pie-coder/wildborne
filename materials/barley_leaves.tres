@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://assets/foliage/barley.png" id="t"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/picture = ExtResource("t")
+shader_parameter/cutoff = 0.34
+shader_parameter/sway = 0.22
+shader_parameter/flutter = 0.012
+shader_parameter/translucency = 0.35
+shader_parameter/hue_variation = 0.08

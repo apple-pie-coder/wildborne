@@ -4,6 +4,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // with snow and mud over them.
 // Colour textures carry height in alpha, normal textures carry roughness in alpha.
 
+#include "res://shaders/weather.gdshaderinc"
+
 uniform sampler2D grass_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D forest_colour : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -18,12 +20,14 @@ varying vec3 world_position;
 varying vec3 world_normal;
 varying vec4 cover;
 varying vec2 detail;
+varying vec2 lying;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = NORMAL;
 	cover = COLOR;
 	detail = UV2;
+	lying = weather_on(world_position);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -66,20 +70,31 @@ void fragment() {
 
 	vec3 grass = grass_c.rgb * mix(vec3(0.82, 0.84, 0.74), vec3(1.14, 1.08, 0.98), broad.g);
 	grass = mix(grass, grass * vec3(1.35, 1.12, 0.72), smoothstep(0.50, 0.80, broad.r) * 0.6);
-	// Parched grassland turns to straw.
-	grass = mix(grass, vec3(dot(grass, vec3(0.45))) * vec3(1.55, 1.22, 0.62), detail.y * 0.75);
+	grass = mix(grass, grass * vec3(0.86, 1.10, 0.80), season_look.z * 0.5);
+	// Parched grassland turns to straw, and so does all grass in winter.
+	grass = mix(grass, vec3(dot(grass, vec3(0.45))) * vec3(1.55, 1.22, 0.62), max(detail.y * 0.75, season_look.w * 0.62));
 	vec3 colour = grass * w.x + forest_c.rgb * mix(0.78, 1.12, broad.b) * w.y + rock_c.rgb * mix(0.8, 1.15, patches) * w.z + shore_c.rgb * w.w;
 	vec4 n = grass_n * w.x + forest_n * w.y + rock_n * w.z + shore_n * w.w;
 	float wet = smoothstep(0.38, 0.02, height);
 	float mud = smoothstep(0.25, 0.8, cover.b + (patches - 0.5) * 0.7) * (1.0 - w_rock);
 	colour = mix(colour, forest_c.rgb * vec3(0.52, 0.47, 0.36), mud * 0.8);
 	wet = max(wet, mud * smoothstep(1.1, 0.1, height) * 0.85);
+	// Rain soaks the ground, and gathers in puddles where it is flat.
+	float puddle = smoothstep(0.68, 0.76, lying.y * 0.86 + (broad.r - 0.5) * 0.55 + (patches - 0.5) * 0.35 - w.x * 0.10) * smoothstep(0.975, 0.995, world_normal.y) * (1.0 - far);
+	float damp = lying.y * mix(0.55, 0.75, w_forest);
 	// Snow lies where it is flat enough, first in the hollows of the ground.
-	float snow = smoothstep(0.35, 0.65, cover.g + (patches - 0.5) * 0.35 - (forest_c.a - 0.5) * 0.12) * smoothstep(0.58, 0.78, world_normal.y + (patches - 0.5) * 0.12) * (1.0 - wet);
-	colour = mix(colour, vec3(0.70, 0.74, 0.80) * mix(0.90, 1.05, broad.b), snow);
-	ALBEDO = colour * mix(1.0, 0.50, wet);
-	NORMAL_MAP = n.rgb;
+	float fallen = smoothstep(0.03, 0.20, lying.x + (patches - 0.5) * 0.10 * smoothstep(0.4, 0.1, lying.x) - (forest_c.a - 0.5) * 0.08);
+	float snow = max(smoothstep(0.35, 0.65, cover.g + (patches - 0.5) * 0.35 - (forest_c.a - 0.5) * 0.12), fallen) * smoothstep(0.58, 0.78, world_normal.y + (patches - 0.5) * 0.12) * (1.0 - wet);
+	puddle *= 1.0 - snow;
+	colour *= mix(1.0, 0.50, max(wet, damp));
+	colour = mix(colour, colour * vec3(0.62, 0.66, 0.70), puddle);
+	ALBEDO = mix(colour, SNOW_COLOUR * mix(0.90, 1.05, broad.b), snow);
+	vec3 bumps = mix(n.rgb, vec3(0.5, 0.5, 1.0), puddle);
+	if (puddle > 0.05 && weather_now.x > 0.01) {
+		bumps.xy += rain_rings(p, TIME) * 0.20 * puddle * min(weather_now.x * 2.5, 1.0);
+	}
+	NORMAL_MAP = bumps;
 	NORMAL_MAP_DEPTH = mix(1.0, 0.45, far) * mix(1.0, 0.25, snow);
-	ROUGHNESS = mix(mix(clamp(n.a, 0.55, 1.0), 0.28, wet), 0.62, snow);
+	ROUGHNESS = mix(mix(mix(clamp(n.a, 0.55, 1.0), 0.28, max(wet, damp * 0.7)), 0.05, puddle), 0.62, snow);
 	SPECULAR = 0.35;
 }

@@ -217,7 +217,7 @@ func _begin_waiting() -> void:
 	var habitat := _wildlife.habitat
 	var square := habitat.square_at(float_at.x, float_at.z)
 	var fullness := _wildlife.population.numbers[_kind][square] / maxf(habitat.room[_kind][square], 0.01)
-	var awake := habitat.species[_kind].wakefulness(_player.world.clock.hour())
+	var awake := habitat.species[_kind].wakefulness(_player.world.clock.sun_hour())
 	if _wildlife.population.numbers[_kind][square] < 1.0:
 		_kind = -1
 		return

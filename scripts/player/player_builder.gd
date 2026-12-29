@@ -57,6 +57,9 @@ func take_mallet() -> bool:
 
 
 func choose(part: BuildingPart) -> void:
+	# Taken into its logs now, so that nothing stutters when it is built.
+	if part != null and part.visual != null and DisplayServer.get_name() != "headless":
+		Assembling.of(part.visual.get_matt_mesh())
 	if part != chosen:
 		turns = 0
 	chosen = part

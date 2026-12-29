@@ -71,6 +71,13 @@ func test_everything_can_be_reached_from_nothing() -> void:
 						_learn_from(kind.id, known)
 			if PlayerAngler.handles(item):
 				_learn_from(&"pike", known)
+			if item.places != null and item.places.grows:
+				for find: Array in Digging.FINDS:
+					known[find[0]] = true
+				for crop in CropDefinition.all():
+					if known.has(crop.seed_item):
+						for given in crop.yields:
+							known[given.item.id] = true
 		grew = known.size() > before
 	check(known.has(&"hearty_stew"), "a stew without anything from the pack at the start")
 	for recipe in book.all():
@@ -321,3 +328,66 @@ func test_old_saves_get_the_new_parts() -> void:
 	equal([fourth["world"]["buildings"].size(), fourth["world"]["stations"].size()], [1, 1], "version 4 keeps its hut and its chest")
 	check(fourth["world"].has("wildlife"), "and has room for animals")
 	store.delete(4)
+	DirAccess.copy_absolute("res://tests/fixtures/version_5.save", store.slot_path(5))
+	var fifth: Dictionary = store.read(5)["payload"]
+	equal([int(fifth["world"]["season_days"]), fifth["world"]["weather"]], [Calendar.USUAL_SEASON_DAYS, {}], "version 5 gets seasons and weather")
+	store.delete(5)
+
+
+func test_a_plan_makes_the_parts_first() -> void:
+	var pack := Inventory.new(20)
+	var knife := book.find(&"stone_knife")
+	var plan := CraftingPlan.of(knife, 1, pack, book)
+	check(not plan.is_possible(), "nothing from nothing")
+	equal(plan.missing, {&"stone": 1, &"stick": 1, &"plant_fibre": 3} as Dictionary[StringName, int], "tells the raw things that are lacking")
+	for part: Array in [[&"stone", 1], [&"stick", 1], [&"plant_fibre", 3]]:
+		pack.add(catalogue.find(part[0]), part[1])
+	plan = CraftingPlan.of(knife, 1, pack, book)
+	check(plan.is_possible(), "enough now")
+	equal(plan.steps.map(func(step: Dictionary) -> StringName: return step["recipe"].id), [&"stone_flake", &"cord", &"stone_knife"], "flake, cord, knife")
+	near(plan.minutes(), 15.0, "it takes as long as all of it")
+	var queue := CraftingQueue.new(book)
+	equal(queue.add_plan(plan, pack), "", "begun")
+	check(pack.count_of(&"stone") == 0 and pack.count_of(&"plant_fibre") == 0, "raw things are paid at once")
+	equal([queue.jobs[2].is_owed, pack.count_of(&"stick")], [true, 1], "the knife waits for its parts")
+	check(not CraftingPlan.of(book.find(&"torch"), 1, pack, book, queue.reserved()).is_possible(), "its stick is spoken for")
+	var kept := CraftingQueue.new(book)
+	kept.load_data(JSON.parse_string(JSON.stringify(queue.to_data())))
+	equal(kept.jobs.map(func(job: CraftingQueue.Job) -> bool: return job.is_owed), [false, false, true], "a save remembers what is not paid yet")
+	kept.advance(20.0, pack, pack)
+	equal([pack.count_of(&"stone_knife"), pack.count_of(&"stone_flake"), pack.count_of(&"cord"), pack.count_of(&"stick")], [1, 1, 0, 0], "one knife, and the second flake is left")
+
+
+func test_stopping_a_part_stops_what_waits_for_it() -> void:
+	var pack := Inventory.new(20)
+	for part: Array in [[&"stone", 3], [&"stick", 3], [&"plant_fibre", 8]]:
+		pack.add(catalogue.find(part[0]), part[1])
+	var before := pack.to_data()
+	var queue := CraftingQueue.new(book)
+	queue.add_plan(CraftingPlan.of(book.find(&"stone_axe"), 1, pack, book), pack)
+	equal(queue.jobs.size(), 2, "cord and axe")
+	equal(queue.jobs[0].count, 2, "both cords in one go")
+	for stack in queue.cancel(0):
+		pack.add(stack.item, stack.count)
+	check(queue.jobs.is_empty(), "no axe without cord")
+	equal(pack.to_data(), before, "and everything is back")
+
+
+## However deep the parts go, nothing is made from nothing and nothing is lost.
+func test_every_recipe_can_be_made_from_what_its_plan_asks_for() -> void:
+	for recipe in book.all():
+		var pack := Inventory.new(60)
+		var tools: Array[StringName] = [&"stone_knife", &"stone_axe", &"mallet"]
+		for tool_ in tools:
+			pack.add(catalogue.find(tool_), 1)
+		var plan := CraftingPlan.of(recipe, 2, pack, book)
+		equal(plan.missing_tool, &"", "%s has its tool" % recipe.id)
+		for id in plan.missing:
+			pack.add(catalogue.find(id), plan.missing[id])
+		plan = CraftingPlan.of(recipe, 2, pack, book)
+		check(plan.is_possible(), "%s is possible with all that was asked for" % recipe.id)
+		var queue := CraftingQueue.new(book)
+		equal(queue.add_plan(plan, pack), "", "%s fits into the queue" % recipe.id)
+		queue.advance(100000.0, pack, pack)
+		check(queue.jobs.is_empty(), "%s: all steps done, waits for '%s'" % [recipe.id, queue.waiting_for])
+		check(pack.count_of(recipe.main_result()) >= recipe.results[recipe.main_result()] * 2, "%s is made" % recipe.id)

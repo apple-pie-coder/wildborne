@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert_wrap, specular_schlick_ggx;
 // Leaves, needles and grass. COLOR.r is how far it sways, .g its phase, .b shading.
 
+#include "res://shaders/weather.gdshaderinc"
+
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float cutoff : hint_range(0.0, 1.0) = 0.42;
@@ -13,6 +15,12 @@ uniform float hue_variation = 0.12;
 uniform float fade_distance = 0.0;
 // Only drawn beyond the loaded chunks.
 uniform bool distant = false;
+// Leaves that turn in autumn, into this colour, and then fall.
+uniform float turns = 0.0;
+uniform vec3 autumn_tint : source_color = vec3(0.86, 0.52, 0.12);
+// Green parts that die back in winter, and how flat they lie then.
+uniform float wilts = 0.0;
+uniform float lies_down = 0.0;
 
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
@@ -22,6 +30,8 @@ varying float shade;
 varying vec3 instance_tint;
 varying float fade;
 varying vec2 weather;
+varying float wetness;
+varying float turned;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -35,6 +45,18 @@ void vertex() {
 	weather = INSTANCE_CUSTOM.xy;
 	float a = fract(sin(dot(root.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	instance_tint = mix(vec3(1.0), vec3(1.0 + a * 0.9, 1.0 + a * 0.25, 0.82), hue_variation) * mix(0.84, 1.10, fract(a * 7.3));
+	vec2 lying = weather_on(root);
+	// Snow slides off sooner than it melts below, and wind shakes it out.
+	weather.x = max(weather.x, smoothstep(0.03, 0.45, lying.x));
+	weather.y = max(weather.y, season_look.w * wilts);
+	wetness = lying.y;
+	// Every tree and every bough has its own time.
+	float when = fract(a * 3.7) * 0.45 + fract(COLOR.g * 5.3) * 0.55;
+	turned = turns * smoothstep(when - 0.25, when + 0.15, season_look.x * 1.3 - 0.15);
+	if (turns > 0.0 && when * 0.94 + 0.03 < season_look.y) {
+		VERTEX = vec3(0.0);
+	}
+	VERTEX.y *= 1.0 - max(season_look.w * lies_down, fade_distance > 0.0 ? 0.85 * smoothstep(0.05, 0.9, lying.x) : 0.0);
 	fade = 1.0;
 	if (distant && distance(root.xz, near_ground.xy) < near_ground.z) {
 		VERTEX = vec3(0.0, -1000.0, 0.0);
@@ -58,9 +80,13 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	vec3 leaf = c.rgb * tint * instance_tint * mix(0.42, 1.0, shade);
 	leaf = mix(leaf, vec3(dot(leaf, vec3(0.5))) * vec3(1.55, 1.20, 0.58), weather.y * 0.7);
+	leaf = mix(leaf, dot(c.rgb, vec3(0.6, 0.9, 0.3)) * autumn_tint * mix(0.8, 1.35, fract(instance_tint.r * 37.0)) * mix(0.42, 1.0, shade) * 1.6, turned);
+	leaf *= mix(1.0, 0.74, wetness);
 	// Snow rests on what faces the sky.
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float bright = dot(c.rgb, vec3(0.3, 0.6, 0.1));
+	// Blades of grass have no upper side. They are white from the tips down.
+	up.y = fade_distance > 0.0 ? mix(0.25, 0.95, shade) : up.y;
 	float snow = weather.x * smoothstep(0.22, 0.85, up.y + (bright - 0.18) * 1.6) * smoothstep(0.35, 0.8, shade);
 	// The needles below still show through.
 	ALBEDO = mix(leaf, vec3(0.70, 0.75, 0.82) * clamp(0.50 + bright * 2.2, 0.5, 1.0), snow * 0.72);
@@ -68,8 +94,8 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = 0.82;
+	ROUGHNESS = mix(0.82, 0.48, wetness * (1.0 - snow));
 	SPECULAR = 0.22;
 	AO = mix(fade_distance > 0.0 ? 0.8 : 0.5, 1.0, shade);
-	BACKLIGHT = c.rgb * tint * vec3(1.0, 1.0, 0.45) * translucency * shade;
+	BACKLIGHT = c.rgb * tint * mix(vec3(1.0, 1.0, 0.45), autumn_tint * 1.4, turned) * translucency * shade;
 }

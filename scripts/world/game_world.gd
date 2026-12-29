@@ -24,6 +24,8 @@ var sampler: TerrainSampler
 var clock := WorldClock.new()
 var changes := WorldChanges.new()
 var cover := GroundCover.new()
+## There once the world was built.
+var weather: Weather
 ## How far full detail reaches, in metres.
 var view_distance: float = 256.0:
 	set(value):
@@ -40,6 +42,7 @@ var _shapes := ColliderShapes.new()
 var _attention := Vector3.ZERO
 var _is_built: bool = false
 var _sea: MeshInstance3D
+var _season := Calendar.Season.SPRING
 
 
 static func load_definitions() -> Array[ResourceDefinition]:
@@ -54,7 +57,8 @@ func _ready() -> void:
 	cover.changed.connect(_on_cover_changed)
 	# Nothing here moves between physics steps, so there is nothing to interpolate.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	clock.hour_passed.connect(func(_day: int, _hour: int) -> void: regrow())
+	clock.hour_lived.connect(func(_day: int, _hour: int, _clock_hour: int) -> void: regrow())
+	clock.hour_passed.connect(func(_day: int, _hour: int) -> void: show_season())
 
 
 func _process(_delta: float) -> void:
@@ -90,6 +94,8 @@ func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Var
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
 	sampler = made[0]
+	weather = Weather.new(clock, sampler)
+	_season = clock.season()
 	build_progressed.emit(0.1)
 	_tiles = TileStreamer.new(TerrainChunk.SIZE, _detail_radius(), _compute_chunk, _add_chunk, _remove_chunk, _has_chunk)
 	_attention = centre if centre is Vector3 else sampler.spawn_point
@@ -121,7 +127,7 @@ func apply_changes() -> void:
 
 
 func mark_harvested(resource: PlacedResource) -> void:
-	changes.mark(resource.id, clock.total_minutes)
+	changes.mark(resource.id, clock.lived_minutes())
 	var chunk := _chunk_of(resource)
 	if chunk != null:
 		chunk.set_depleted(resource, true)
@@ -134,13 +140,22 @@ func is_harvested(resource: PlacedResource) -> bool:
 	return changes.harvested.has(resource.id)
 
 
+## Bushes that bear nothing at this time of the year stand bare.
+func show_season() -> void:
+	if clock.season() == _season:
+		return
+	_season = clock.season()
+	for chunk: ResourceChunk in _chunks.values():
+		chunk.season = _season
+
+
 ## Brings back whatever has had enough time to grow again, near or far.
 func regrow() -> void:
 	var grown: Array[StringName] = []
 	for id in changes.harvested:
 		var definition: ResourceDefinition = _kinds.get(StringName(String(id).get_slice(":", 0)))
 		if definition != null and definition.regrow_days > 0.0 \
-				and clock.total_minutes - changes.harvested[id] >= definition.regrow_days * WorldClock.MINUTES_PER_DAY:
+				and clock.lived_minutes() - changes.harvested[id] >= definition.regrow_days * WorldClock.MINUTES_PER_DAY:
 			grown.append(id)
 	if grown.is_empty():
 		return
@@ -281,6 +296,7 @@ func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
 			var batches: Dictionary[String, ResourceBatch] = data["batches"]
 			var placed: Array[PlacedResource] = data["resources"]
 			chunk.cover = cover
+			chunk.season = _season
 			chunk.setup(placed, batches, _shapes)
 			_apply_changes_to(chunk)
 			_chunks[at] = chunk,

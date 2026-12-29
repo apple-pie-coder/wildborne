@@ -215,7 +215,7 @@ func _think(passed: float) -> void:
 	facts.dice = _random.randf()
 	facts.spent += passed
 	facts.health = health / kind.health
-	facts.wakefulness = kind.wakefulness(field.world.clock.hour())
+	facts.wakefulness = kind.wakefulness(field.world.clock.sun_hour())
 	facts.is_tired = _tired >= 1.0
 	facts.hunger = minf(facts.hunger + passed * 0.0025, 1.0)
 	facts.knows_water = herd.water is Vector3

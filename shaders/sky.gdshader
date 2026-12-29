@@ -10,6 +10,9 @@ uniform vec3 sun_colour : source_color = vec3(1.0, 0.85, 0.62);
 uniform float glow = 0.4;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.45;
+// A closed grey sheet instead of single clouds.
+uniform float overcast : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 cloud_drift = vec2(0.0);
 uniform vec3 cloud_light : source_color = vec3(1.0);
 uniform vec3 cloud_shadow : source_color = vec3(0.45, 0.5, 0.58);
 uniform sampler2D cloud_noise : filter_linear_mipmap, repeat_enable;
@@ -30,13 +33,16 @@ void sky() {
 	if (AT_HALF_RES_PASS) {
 		vec4 result = vec4(0.0);
 		if (EYEDIR.y > 0.015) {
-			vec2 p = EYEDIR.xz / (EYEDIR.y + 0.14) * 0.085 + vec2(TIME * 0.0011, TIME * 0.0006);
-			float density = clouds(p);
+			vec2 p = EYEDIR.xz / (EYEDIR.y + 0.14) * 0.085 + cloud_drift;
+			float density = mix(clouds(p), 1.0, overcast * 0.94);
 			if (density > 0.0) {
 				float towards_sun = clouds(p + normalize(sun_direction.xz + 0.001) * 0.013);
 				float lit = clamp(1.0 - towards_sun * 0.75 + (1.0 - density) * 0.35, 0.0, 1.0);
+				// Even a closed sheet has darker and lighter folds.
+				float folds = texture(cloud_noise, p * 0.9).r * 0.6 + texture(cloud_noise, p * 2.9 + 0.4).r * 0.4;
+				lit = mix(lit, smoothstep(0.25, 0.8, folds), overcast);
 				vec3 colour = mix(cloud_shadow, cloud_light, lit);
-				colour += sun_colour * pow(max(dot(EYEDIR, sun_direction), 0.0), 12.0) * (1.0 - density) * 0.8 * (1.0 - night);
+				colour += sun_colour * pow(max(dot(EYEDIR, sun_direction), 0.0), 12.0) * (1.0 - density) * 0.8 * (1.0 - night) * (1.0 - overcast);
 				result = vec4(colour, density * smoothstep(0.015, 0.16, EYEDIR.y));
 			}
 		}

@@ -11,6 +11,8 @@ uniform vec2 view = vec2(1000.0, 800.0);
 uniform float metres_per_pixel = 2.0;
 uniform float world_size = 8192.0;
 uniform bool is_measured = false;
+// Round, of the next surroundings only: no drawn trees, and nothing is unknown there.
+uniform bool is_small = false;
 
 const vec3 PAPER = vec3(0.800, 0.722, 0.565);
 const vec3 INK = vec3(0.215, 0.150, 0.090);
@@ -124,7 +126,8 @@ void fragment() {
 		vec3 ground = mix(paper, paper * (0.42 + country.rgb * 1.02), 0.72) * light;
 		ground = mix(ground, ground * INK * 1.4, level_line(here.r, 20.0, 1.0) * 0.34);
 		ground = mix(ground, ground * INK * 1.2, level_line(here.r, 100.0, 1.6) * 0.42);
-		float woods = trees(at) * (1.0 - wet);
+		float woods = is_small ? 0.0 : trees(at) * (1.0 - wet);
+		ground = mix(ground, ground * vec3(0.72, 0.80, 0.60), is_small ? smoothstep(0.2, 0.8, country.a) * 0.6 : 0.0);
 		ground = mix(ground, mix(vec3(0.20, 0.27, 0.15), INK, 0.25), woods * 0.72);
 		vec3 sea = mix(paper * WATER * 1.75, paper * WATER * 1.12, smoothstep(0.0, 26.0, depth));
 		float rings = max(level_line(depth, 3.0, 0.9) * step(depth, 10.0) * step(1.5, depth), 0.0);
@@ -132,10 +135,10 @@ void fragment() {
 		vec3 drawn = mix(ground, sea, wet);
 		drawn = mix(drawn, INK, (1.0 - smoothstep(0.45, 1.65, abs(share) / change)) * smoothstep(0.004, 0.02, change / metres_per_pixel * 2.0) * 0.88);
 		float known = texture(seen, uv).r + (noise(at / 26.0) - 0.5) * 0.34 + (noise(at / 7.0) - 0.5) * 0.12;
-		float shown = smoothstep(0.34, 0.60, known);
+		float shown = is_small ? 1.0 : smoothstep(0.34, 0.60, known);
 		colour = mix(paper, drawn, shown);
 		// The wash of the brush gathers at the end of the known.
-		colour *= 1.0 - 0.20 * shown * (1.0 - smoothstep(0.60, 0.86, known));
+		colour *= 1.0 - (is_small ? 0.0 : 0.20) * shown * (1.0 - smoothstep(0.60, 0.86, known));
 	}
 	// The sheet ends where the world does.
 	vec2 off = abs(uv - 0.5) - 0.5;
@@ -144,4 +147,9 @@ void fragment() {
 	colour *= 1.0 - 0.25 * smoothstep(-26.0, 0.0, beyond);
 	colour = mix(colour, vec3(0.050, 0.047, 0.038), step(0.0, beyond));
 	COLOR = vec4(colour, 1.0);
+	if (is_small) {
+		float edge = length(pixel - view * 0.5) - view.x * 0.5 + 2.0;
+		COLOR.rgb *= 1.0 - 0.30 * smoothstep(-26.0, 0.0, edge);
+		COLOR.a = 0.94 * smoothstep(1.0, -1.0, edge);
+	}
 }

@@ -97,15 +97,52 @@ func test_the_build_menu_brings_out_the_mallet() -> void:
 	equal(player.builder.chosen, door, "chosen")
 
 
+func test_help_opens_from_play_and_from_the_pause_menu() -> void:
+	var ui := game.get_node("GameUI") as GameUI
+	await _press(&"controls")
+	equal(ui.screen, GameUI.Screen.CONTROLS, "H opens the controls")
+	check(tree.paused, "nothing happens meanwhile")
+	await _press(&"controls")
+	equal(ui.screen, GameUI.Screen.NONE, "H closes them, back in the game")
+	ui.open(GameUI.Screen.PAUSE)
+	ui.open_controls()
+	ui._controls.closed.emit()
+	equal(ui.screen, GameUI.Screen.PAUSE, "from the pause menu one returns there")
+	ui.open_controls()
+	await _press(&"pause")
+	equal(ui.screen, GameUI.Screen.PAUSE, "with Esc as well")
+	ui.open(GameUI.Screen.NONE)
+
+
+func test_the_help_names_every_control() -> void:
+	var told: PackedStringArray = []
+	for group in ControlsPanel.GROUPS:
+		for row: Array in group["rows"]:
+			for page in 2:
+				for cap in ControlsPanel.caps(row[page + 1], page == 1):
+					check(not cap.is_empty() and cap != "?" and cap != "Pad", "%s has a name on page %d: %s" % [row[0], page, cap])
+			told.append_array(PackedStringArray(row[1]))
+	for action: StringName in InputActions.LABELS:
+		if action not in [&"use_item", &"quick_next", &"quick_previous"]:
+			check("@" + action in told, "%s is explained" % action)
+
+
+func test_what_lies_in_the_hand_says_how_it_is_used() -> void:
+	for item: Array in [[&"campfire_kit", "set it up"], [&"bow", "aim"], [&"spear", "thrust"], [&"fishing_rod", "cast"], [&"mallet", "build"], [&"dried_meat", "eat"], [&"bowl_of_water", "drink"], [&"bandage", "use"], [&"reed_hat", "put it on"], [&"wooden_bowl", "fill"]]:
+		for gamepad: bool in [false, true]:
+			check(item[1] in ItemFacts.how_to_use(Session.catalogue.find(item[0]), gamepad), "%s: %s" % [item[0], ItemFacts.how_to_use(Session.catalogue.find(item[0]), gamepad)])
+	equal(ItemFacts.how_to_use(Session.catalogue.find(&"stick"), false), "", "a stick needs no words")
+
+
 func test_every_screen_opens_alone() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var chest := _set_up("chest")
-	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
+	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
 		ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
 		ui.open(wanted)
 		await tree.process_frame
 		var shown := 0
-		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map]:
+		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide]:
 			shown += int(panel.is_visible_in_tree())
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
@@ -156,13 +193,13 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 		for factor: float in [0.8, 1.0, 1.4]:
 			window.size = size
 			window.content_scale_factor = factor
-			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.TRAP, GameUI.Screen.MAP]:
+			for wanted: GameUI.Screen in [GameUI.Screen.INVENTORY, GameUI.Screen.CRAFTING, GameUI.Screen.PAUSE, GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.TRAP, GameUI.Screen.CONTROLS, GameUI.Screen.MAP]:
 				ui._station = null if wanted == GameUI.Screen.CRAFTING else (snare if wanted == GameUI.Screen.TRAP else chest)
 				ui.open(wanted)
 				for i in 2:
 					await tree.process_frame
 				var panel: Control = {GameUI.Screen.INVENTORY: ui._inventory, GameUI.Screen.CRAFTING: ui._crafting, GameUI.Screen.BUILDING: ui._building, GameUI.Screen.STORAGE: ui._storage}.get(wanted, null)
-				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.RESTING: ui._rest, GameUI.Screen.TRAP: ui._trap, GameUI.Screen.MAP: ui._map}[wanted] as Control
+				panel = panel.get_child(0) as Control if panel != null else {GameUI.Screen.PAUSE: ui._pause, GameUI.Screen.SETTINGS: ui._settings, GameUI.Screen.SLOTS: ui._slots, GameUI.Screen.CONTROLS: ui._controls, GameUI.Screen.RESTING: ui._rest, GameUI.Screen.TRAP: ui._trap, GameUI.Screen.MAP: ui._map}[wanted] as Control
 				var whole := ui._root.get_global_rect()
 				if wanted == GameUI.Screen.MAP:
 					for state in 2:
@@ -179,3 +216,56 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 	ui.open(GameUI.Screen.NONE)
 	window.content_scale_factor = 1.0
 	window.size = usual
+
+
+func test_the_mini_map_shows_what_is_near() -> void:
+	Settings.write(&"show_minimap", true)
+	Settings.write(&"minimap_range", 1)
+	var ui := game.get_node("GameUI") as GameUI
+	var map: MiniMap = ui._hud.mini_map
+	map.look_around()
+	check(map.visible, "it is there")
+	var shown := map.shown_resources()
+	check(shown.size() > 5, "with %d things to gather" % shown.size())
+	for one in shown:
+		check(one.transform.origin.distance_to(player.global_position) < map.reach() + 4.0, "all of them near")
+	var plant := nearest(&"nettles")
+	check(shown.has(plant), "the nearest nettles are on it")
+	# Straight ahead is up, whichever way the player looks.
+	for yaw: float in [0.0, 1.3, -2.6]:
+		player.camera_rig.yaw = yaw
+		var ahead := Vector2(player.global_position.x, player.global_position.z) + Vector2(-sin(yaw), -cos(yaw)) * 30.0
+		var spot := map._pixel_of(ahead)
+		check(absf(spot.x - map.size.x * 0.5) < 0.5 and spot.y < map.size.y * 0.5 - 20.0, "ahead is up at %.1f: %s" % [yaw, spot])
+	await stand_by(plant.focus_point(), 1.0)
+	check(await interact_until(func() -> bool: return game.world.is_harvested(plant), 10.0), "gathered")
+	map.look_around()
+	check(not map.shown_resources().has(plant), "and gone from the map")
+	map.explain()
+	check(map._legend.visible and map._legend_rows.get_child_count() > 2, "the colours are explained")
+	for wanted: Array in [[true, 2], [false, 2], [true, 0], [true, 1]]:
+		MiniMap.step_range()
+		equal([Settings.read(&"show_minimap"), int(Settings.read(&"minimap_range"))], wanted, "one key steps through all")
+		equal(map.visible, wanted[0], "and shows it")
+
+
+func test_one_can_lie_down_anywhere() -> void:
+	var ui := game.get_node("GameUI") as GameUI
+	player.survival.rest = 20.0
+	ui.lie_down()
+	equal(ui.screen, GameUI.Screen.RESTING, "the bare ground offers sleep")
+	check(not ui._rest._pack.visible and not ui._rest._sleep.disabled, "and cannot be packed up")
+	ui._rest._sleep.pressed.emit()
+	check(await wait_until(func() -> bool: return game.sleeper.is_asleep, 2.0), "asleep")
+	check(await wait_until(func() -> bool: return player.survival.rest > 26.0 or not game.sleeper.is_asleep, 20.0) and player.survival.rest > 26.0, "it helps: %.0f" % player.survival.rest)
+	game.sleeper.end("")
+	ui.open(GameUI.Screen.NONE)
+	player.reads_devices = false
+	player.survival.rest = 100.0
+	game.world.clock.advance_minutes(fposmod(12.0 - game.world.clock.hour(), 24.0) * 60.0)
+	ui.lie_down()
+	check(not ui._rest._sleep.disabled and "two hours" in ui._rest._sleep.text, "wide awake at noon it is only a short rest")
+	ui._rest._sleep.pressed.emit()
+	check(await wait_until(func() -> bool: return not game.sleeper.is_asleep and game.world.clock.hour() > 13.9, 20.0), "two hours go by")
+	check(game.world.clock.hour() < 14.6, "and no more: %.1f" % game.world.clock.hour())
+	ui.open(GameUI.Screen.NONE)

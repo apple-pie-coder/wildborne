@@ -16,6 +16,8 @@ var rules_id: String = DEFAULT_RULES
 var world_seed: int = 0
 ## The version of the world generator this game began with.
 var generator: int = LandGenerators.CURRENT
+## Days in each season of this world.
+var season_days: int = Calendar.USUAL_SEASON_DAYS
 ## Saved data waiting to be applied, empty for a new game.
 var pending: Dictionary = {}
 ## Shown once in the game, for example that a backup was used.
@@ -31,11 +33,12 @@ func _ready() -> void:
 		add_child(UpdateProbe.new())
 
 
-func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String) -> void:
+func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS) -> void:
 	slot = p_slot
 	world_name = p_name.strip_edges() if not p_name.strip_edges().is_empty() else "New World"
 	world_seed = p_seed
 	generator = LandGenerators.CURRENT
+	season_days = p_season_days if p_season_days in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
 	rules_id = p_rules if p_rules in rule_ids() else DEFAULT_RULES
 	pending = {}
 	notice = ""
@@ -66,6 +69,8 @@ func adopt(p_slot: int, payload: Dictionary) -> String:
 		return "this save needs a world generator this version does not have"
 	slot = p_slot
 	generator = int(world["generator"])
+	var days: Variant = world.get("season_days", Calendar.USUAL_SEASON_DAYS)
+	season_days = int(days) if (days is float or days is int) and int(days) in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
 	world_name = str(world.get("name", "New World"))
 	world_seed = str(world["seed"]).to_int()
 	rules_id = str(world.get("rules", DEFAULT_RULES))

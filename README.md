@@ -11,7 +11,7 @@ You start alone beside a mountain lake with a worn hatchet, a little dried meat 
 ![Deer in the morning](docs/pictures/deer.jpg)
 ![The map with markers and a way to follow](docs/pictures/map.jpg)
 
-**State:** version 0.5.0, milestone 5 of 9. The island is about seven kilometres wide, with five kinds of country and seven kinds of animals. You can make stone tools,
+**State:** version 0.5.1, milestone 5 of 9. The island is about seven kilometres wide, with five kinds of country and seven kinds of animals. You can make stone tools,
 clothes and a campfire, hunt, fish, cook, build a house of timber or stone, store things, sleep, and find your way with a map, markers and a compass. What works, what does not and what comes next is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/MILESTONES.md](docs/MILESTONES.md).
 
 ## Play it
@@ -23,7 +23,7 @@ itself up to date from then on. See [docs/SETUP.md](docs/SETUP.md#just-play) for
 The first start imports the assets, which takes about a minute.
 
 The controls are in [docs/CONTROLS.md](docs/CONTROLS.md). The short version: WASD to move, mouse to look,
-Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, **M** for the map, Esc to pause.
+Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, **M** for the map, **H** for all controls, Esc to pause.
 
 Played from a Git clone, the game keeps itself up to date: it notices a new push, installs it in the background and
 offers to reload. See [docs/SETUP.md](docs/SETUP.md#updates).

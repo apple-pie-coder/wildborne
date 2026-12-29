@@ -52,6 +52,14 @@ func insulation_c() -> float:
 	return _sum(func(stack: ItemStack) -> float: return stack.item.insulation_c)
 
 
+## Share of the rain that still gets through.
+func rain_share() -> float:
+	var through := 1.0
+	for stack: ItemStack in _worn.values():
+		through *= 1.0 - stack.item.rain_cover
+	return through
+
+
 func carry_bonus_kg() -> float:
 	return _sum(func(stack: ItemStack) -> float: return stack.item.carry_bonus_kg)
 

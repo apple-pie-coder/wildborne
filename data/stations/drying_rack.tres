@@ -26,3 +26,4 @@ collider_box = Vector3(1.5, 1.3, 0.6)
 room = 0.45
 salvage = Dictionary[StringName, int]({&"drying_rack": 1})
 verb = "Use"
+needs_dry_air = true

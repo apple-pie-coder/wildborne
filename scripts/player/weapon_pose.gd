@@ -4,7 +4,7 @@ extends SkeletonModifier3D
 ## whatever the legs do. Hands are placed by solving the arm, so they really touch what
 ## they hold. Everything is in the space of the skeleton: x to the left hand, y up, z ahead.
 
-enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST }
+enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK }
 
 ## Every change of pose is blended over this time.
 const SECONDS := 0.22
@@ -77,6 +77,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			_thrust(skeleton, weight)
 		Style.CAST:
 			_cast(skeleton, weight)
+		Style.WORK:
+			_work(skeleton, weight)
 	if _change > 0.0:
 		var back := smoothstep(0.0, 1.0, _change)
 		for i in _bones.size():
@@ -145,6 +147,18 @@ func _cast(skeleton: Skeleton3D, weight: float) -> void:
 	var lift := lerpf(0.72, 1.75, back)
 	var tip := Vector3(0.0, sin(lift), cos(lift))
 	_place(skeleton, _right, _beside(skeleton, Vector3(-0.20, lerpf(-0.34, 0.02, back), lerpf(0.34, 0.12, back))), tip, Vector3(0.0, -cos(lift), sin(lift)), weight)
+
+
+## Both hands in front of the belly, the left one holding, the right one busy with it.
+## `share` counts the knocks.
+func _work(skeleton: Skeleton3D, weight: float) -> void:
+	var beat := fposmod(share, 1.0)
+	# Lifts slowly, comes down fast.
+	var lift := smoothstep(0.0, 0.55, beat) * (1.0 - smoothstep(0.62, 0.78, beat))
+	var turn := sin(share * TAU * 0.5) * 0.02
+	_turn_back(skeleton, weight, 0.0, 0.10)
+	_place(skeleton, _left, _beside(skeleton, Vector3(0.05 + turn, -0.40, 0.33)), Vector3(-0.55, 0.55, 0.62), Vector3(0.2, -0.7, 0.7), weight, Vector3(0.8, -0.8, -0.35))
+	_place(skeleton, _right, _beside(skeleton, Vector3(-0.09 - turn, -0.34 + lift * 0.13, 0.35 - lift * 0.05)), Vector3(0.35, 0.45 + lift * 0.5, 0.75), Vector3(0.6, -0.8, 0.1), weight, Vector3(-0.8, -0.7, -0.35))
 
 
 ## Turns the back so that the shoulders stand right for the aim, and keeps the eyes on it.

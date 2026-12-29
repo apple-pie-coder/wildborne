@@ -3,7 +3,7 @@ extends RefCounted
 ## Development commands, one line of text in and one answer out. They only use
 ## the same public functions as the game itself.
 
-const HELP := "time 18:30 · day_length 24 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · build hut · sleep · regrow · animals · bring wolf 3 · map · info"
+const HELP := "time 18:30 · weather rain · season winter · day_length 120 · give log 5 · spawn log 5 · empty · set hunger 40 · hurt 20 · heal · go X Z · go lake · find fir · find wetland · fire · build hut · sleep · regrow · animals · bring wolf 3 · map · info"
 
 var _game: Game
 
@@ -20,6 +20,8 @@ func run(line: String) -> String:
 	match words[0]:
 		"help": return HELP
 		"time": return _time(rest)
+		"weather": return _weather(rest)
+		"season": return _season(rest)
 		"day_length": return _day_length(rest)
 		"give": return _give(rest)
 		"spawn": return _spawn(rest)
@@ -53,9 +55,49 @@ func _time(words: PackedStringArray) -> String:
 	return "It is now %s on day %d" % [clock.clock_text(), clock.day()]
 
 
+## Holds one kind of weather until "weather off".
+func _weather(words: PackedStringArray) -> String:
+	var kinds: Dictionary[String, Array] = {
+		"clear": [0.05, 0.0, 0.0, 0.0, 0.15], "cloudy": [0.55, 0.0, 0.0, 0.0, 0.35], "drizzle": [0.8, 0.2, 0.0, 0.1, 0.2], "rain": [0.95, 0.5, 0.0, 0.0, 0.4],
+		"storm": [1.0, 0.95, 0.9, 0.0, 0.9], "fog": [0.5, 0.0, 0.0, 0.8, 0.05], "wind": [0.5, 0.0, 0.0, 0.0, 0.95],
+	}
+	var weather := _game.world.weather
+	if words.size() == 1 and words[0] == "off":
+		weather.forced = null
+	elif words.size() == 1 and kinds.has(words[0]):
+		var sky := SkyState.new()
+		var numbers := kinds[words[0]]
+		sky.cloud = numbers[0]
+		sky.falling = numbers[1]
+		sky.storm = numbers[2]
+		sky.fog = numbers[3]
+		sky.wind = numbers[4]
+		sky.wind_angle = weather.now.wind_angle
+		weather.forced = sky
+	else:
+		return "Use: weather %s off" % " ".join(PackedStringArray(kinds.keys()))
+	weather.advance()
+	return "%s, %d °C" % [weather.now.describe(_game.air_c), roundi(_game.air_c)]
+
+
+## Goes on to the middle of the next such season.
+func _season(words: PackedStringArray) -> String:
+	var wanted := -1
+	for i in Calendar.NAMES.size():
+		if words.size() == 1 and Calendar.NAMES[i].to_lower() == words[0]:
+			wanted = i
+	if wanted < 0:
+		return "Use: season spring, summer, autumn or winter"
+	var clock := _game.world.clock
+	var days := fposmod((wanted + 0.5) / 4.0 - clock.year(), 1.0) * clock.season_days * 4.0
+	clock.advance_minutes(roundf(days) * WorldClock.MINUTES_PER_DAY)
+	_game.world.weather.advance()
+	return "%s, day %d" % [Calendar.NAMES[clock.season()], clock.day()]
+
+
 func _day_length(words: PackedStringArray) -> String:
 	if words.size() != 1 or not words[0].is_valid_float() or words[0].to_float() < 0.1:
-		return "Use: day_length 24 (real minutes)"
+		return "Use: day_length 120 (real minutes)"
 	_game.world.clock.day_length_minutes = words[0].to_float()
 	return "A day now takes %s real minutes" % words[0]
 

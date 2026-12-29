@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"compost_from_nettles"
+group = 3
+ingredients = Dictionary[StringName, int]({&"nettle_leaves": 6})
+results = Dictionary[StringName, int]({&"compost": 1})
+minutes = 300.0
+order = 2
+station = &"compost_heap"

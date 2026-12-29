@@ -137,13 +137,20 @@ func _process(delta: float) -> void:
 
 
 func _take_survey() -> void:
-	for part: Array in [[&"land", _atlas.survey.land], [&"water", _atlas.survey.water], [&"tint", _atlas.survey.tint]]:
+	show_survey(_atlas.survey, _look)
+
+
+## Hands the measured land to a material of the map shader. The pictures are made once.
+static func show_survey(survey: MapSurvey, look: ShaderMaterial) -> void:
+	for part: Array in [[&"land", survey.land], [&"water", survey.water], [&"tint", survey.tint]]:
 		var picture := part[1] as Image
 		# Smaller copies keep the drawing calm from far away.
 		if not picture.has_mipmaps():
 			picture.generate_mipmaps()
-		_look.set_shader_parameter(part[0], ImageTexture.create_from_image(picture))
-	_look.set_shader_parameter(&"is_measured", true)
+		if not picture.has_meta(&"drawn"):
+			picture.set_meta(&"drawn", ImageTexture.create_from_image(picture))
+		look.set_shader_parameter(part[0], picture.get_meta(&"drawn"))
+	look.set_shader_parameter(&"is_measured", true)
 
 
 func _refresh() -> void:

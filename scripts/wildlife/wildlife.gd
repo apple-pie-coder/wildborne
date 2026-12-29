@@ -70,8 +70,9 @@ func setup(p_world: GameWorld, p_buildings: BuildingField, p_stations: StationFi
 		await get_tree().process_frame
 	_end_task()
 	population = Population.new(habitat)
-	population.day = world.clock.day()
-	world.clock.hour_passed.connect(_on_hour)
+	population.season_days = world.clock.season_days
+	population.day = world.clock.lived_day()
+	world.clock.hour_lived.connect(_on_hour)
 
 
 func _exit_tree() -> void:
@@ -208,7 +209,7 @@ func on_death(animal: Animal, by_person: bool) -> void:
 	population.take_one(animal.herd.index, animal.herd.square, not by_person)
 	animals.erase(animal)
 	carcasses.append(animal)
-	animal.died_at = world.clock.total_minutes
+	animal.died_at = world.clock.lived_minutes()
 	animal.herd.remove(animal)
 	if animal.herd.members.is_empty():
 		herds.erase(animal.herd)
@@ -301,7 +302,8 @@ func load_data(data: Variant) -> void:
 	carcasses.clear()
 	_plans.clear()
 	population = Population.new(habitat)
-	population.day = world.clock.day()
+	population.season_days = world.clock.season_days
+	population.day = world.clock.lived_day()
 	if not data is Dictionary:
 		return
 	if data.get("population") is Dictionary:
@@ -343,7 +345,7 @@ func _load_carcass(entry: Variant) -> void:
 	animal.herd = herd
 	add_child(animal)
 	animal.setup(self, herd.kind, int(entry.get("look", 0)), at, float(entry.get("turn", 0.0)), 1)
-	animal.lie_dead(float(entry.get("died", world.clock.total_minutes)))
+	animal.lie_dead(float(entry.get("died", world.clock.lived_minutes())))
 	animal.work_done = float(entry.get("work", 0.0))
 	animal.eaten = clampf(float(entry.get("eaten", 0.0)), 0.0, 1.0)
 	if entry.get("arrows") is Array:
@@ -429,7 +431,7 @@ func _plan_for(index: int, square: int) -> HerdPlan:
 	if not _plans.has(key):
 		_plans[key] = HerdPlan.new()
 	var plan := _plans[key]
-	var today := world.clock.day()
+	var today := world.clock.lived_day()
 	if plan.day != today:
 		plan.day = today
 		plan.homes.clear()
@@ -592,13 +594,14 @@ func _guide(herd: Herd, delta: float) -> void:
 			return
 
 
-func _on_hour(day: int, hour: int) -> void:
+func _on_hour(day: int, hour: int, _clock_hour: int) -> void:
 	if hour == 0:
 		population.advance_to(day)
 	for carcass in carcasses.duplicate():
-		if world.clock.total_minutes - carcass.died_at > GONE_AFTER:
+		if world.clock.lived_minutes() - carcass.died_at > GONE_AFTER:
 			remove_carcass(carcass)
-	var light := DayNight.daylight(float(hour))
+	var sun_hour := world.clock.sun_hour()
+	var light := DayNight.daylight(sun_hour)
 	var square := habitat.square_at(presence.at.x, presence.at.z)
 	for index in habitat.species.size():
 		var kind := habitat.species[index]
@@ -606,7 +609,7 @@ func _on_hour(day: int, hour: int) -> void:
 		if here < 1.0:
 			continue
 		var is_hunter := kind.temper == SpeciesDefinition.Temper.HUNTER
-		if kind.call_sound != &"" and _random.randf() < 0.35 * kind.wakefulness(float(hour)) and (not is_hunter or light < 0.3) and not presence.is_asleep and not presence.is_travelling:
+		if kind.call_sound != &"" and _random.randf() < 0.35 * kind.wakefulness(sun_hour) and (not is_hunter or light < 0.3) and not presence.is_asleep and not presence.is_travelling:
 			var way := Vector2.from_angle(_random.randf() * TAU) * 45.0
 			called.emit(kind.call_sound, presence.at + Vector3(way.x, 6.0, way.y), -7.0)
 		if is_hunter and (presence.is_asleep or presence.is_travelling) and not presence.is_sheltered and light < 0.3 and not presence.is_spared \

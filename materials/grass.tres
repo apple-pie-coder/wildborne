@@ -13,3 +13,5 @@ shader_parameter/translucency = 0.22
 shader_parameter/hue_variation = 0.13
 shader_parameter/tint = Color(0.74, 0.84, 0.74, 1)
 shader_parameter/fade_distance = 46.0
+shader_parameter/wilts = 0.85
+shader_parameter/lies_down = 0.2

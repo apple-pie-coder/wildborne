@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/garden.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "compost_heap"
+
+[resource]
+script = ExtResource("1")
+id = &"compost_heap"
+display_name = "Compost Heap"
+visual = SubResource("r1")
+collider_radius = 0.55
+collider_height = 0.45
+barrier_height = 0.65
+collider_box = Vector3(1.05, 0.42, 1.05)
+room = 0.7
+output_slots = 4
+verb = "Fill"
+salvage = Dictionary[StringName, int]({&"stick": 8, &"cord": 1})

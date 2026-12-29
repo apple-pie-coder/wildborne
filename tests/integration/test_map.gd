@@ -166,7 +166,7 @@ func test_travelling_costs_what_walking_costs() -> void:
 	check(await wait_until(func() -> bool: return not game.traveller.is_travelling, 20.0), "it ends")
 	check(_here().distance_to(mark.at) < 25.0, "at the mark: %.1f m away" % _here().distance_to(mark.at))
 	check(absf(game.world.clock.total_minutes - before[0] - plan.minutes) < 3.0, "after the time it was said to take")
-	check(plan.minutes >= 420.0 / Traveller.METRES_PER_MINUTE, "which is that of a walk")
+	check(plan.lived >= 420.0 / Traveller.METRES_PER_MINUTE, "which is that of a walk")
 	check(absf(before[1] - body.hunger - plan.hunger) < 0.5, "food")
 	check(absf(before[2] - body.thirst - plan.thirst) < 0.5, "water")
 	equal(ui.screen, GameUI.Screen.NONE, "the map closes")

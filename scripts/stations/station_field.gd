@@ -5,11 +5,15 @@ extends Node3D
 
 signal work_finished(station: Station, recipe: RecipeDefinition)
 signal went_out(station: Station)
+## The same, because of rain.
+signal rained_out(station: Station)
 
 const FOLDER := "res://data/stations"
 ## How far below water something may stand: not at all.
 const DRY := 0.12
 ## Water that a fish trap needs.
+## In-game minutes that count as one piece of time.
+const LONGEST_STEP := 12.0
 const TRAP_DEPTH := Vector2(0.12, 1.1)
 
 var world: GameWorld
@@ -17,7 +21,11 @@ var buildings: BuildingField
 var book: RecipeBook
 
 var _definitions: Dictionary[StringName, StationDefinition] = {}
+var _last_lived: float = 0.0
 var _last_minute: float = -1.0
+## Share of the sky over each station that is open.
+var _open_sky: Dictionary[Station, float] = {}
+var _warmth: Dictionary[Station, float] = {}
 
 
 static func load_definitions() -> Array[StationDefinition]:
@@ -34,20 +42,57 @@ func setup(p_world: GameWorld, p_book: RecipeBook, p_buildings: BuildingField) -
 	book = p_book
 	for definition in load_definitions():
 		_definitions[definition.id] = definition
-	_last_minute = world.clock.total_minutes
+	_remember_time()
+	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: _open_sky.clear())
+	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: _open_sky.clear())
 
 
 ## Follows the clock, however far it has moved since the last call.
 func advance() -> void:
 	var minutes := world.clock.total_minutes - _last_minute
-	_last_minute = world.clock.total_minutes
+	var lived := world.clock.lived_minutes() - _last_lived
+	_remember_time()
 	if minutes <= 0.0:
 		return
+	# A long jump is taken in pieces, each with the weather of its time.
+	var pieces := ceili(maxf(minutes, lived) / LONGEST_STEP)
+	for i in pieces:
+		var step := minutes / pieces
+		var at := world.clock.total_minutes - minutes + step * (i + 0.5)
+		_advance_all(step, world.weather.now if pieces == 1 else world.weather.sky_at(at), at, lived / pieces)
+
+
+func _remember_time() -> void:
+	_last_minute = world.clock.total_minutes
+	_last_lived = world.clock.lived_minutes()
+
+
+func _advance_all(minutes: float, sky: SkyState, at: float, lived: float) -> void:
 	for station in all():
 		var burned := station.state.is_lit
-		station.state.advance(minutes)
+		var fuel := station.state.fuel_minutes
+		var air_c := world.weather.air_c_at(_warmth_of(station), at) if station.state.garden != null else 15.0
+		station.state.advance(minutes, sky.falling * open_sky(station) if sky.falling > 0.0 else 0.0, air_c, lived)
 		if burned and not station.state.is_lit:
-			went_out.emit(station)
+			(rained_out if fuel > minutes * 2.5 else went_out).emit(station)
+
+
+## What falls on a station right now, snow included, 0 to 1. Nothing does under a roof.
+func rain_on(station: Station) -> float:
+	var falling := world.weather.now.falling
+	return falling * open_sky(station) if falling > 0.0 else 0.0
+
+
+func open_sky(station: Station) -> float:
+	if not _open_sky.has(station):
+		_open_sky[station] = 1.0 - buildings.room_at(station.global_position).cover
+	return _open_sky[station]
+
+
+func _warmth_of(station: Station) -> float:
+	if not _warmth.has(station):
+		_warmth[station] = world.weather.warmth_of(station.global_position)
+	return _warmth[station]
 
 
 func all() -> Array[Station]:
@@ -71,6 +116,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 			return "It has to lie in the water"
 		if depth > TRAP_DEPTH.y:
 			return "The water is too deep"
+	elif definition.grows and base != null:
+		return "A bed needs open ground"
 	elif base != null:
 		# On a floor the ground below does not matter any more.
 		if definition.burns and not base.part.on_ground:
@@ -79,6 +126,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return "The ground is too wet"
 	elif world.sampler.normal(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"
+	elif definition.grows and not Digging.problem_at(world, at).is_empty():
+		return Digging.problem_at(world, at)
 	for station in all():
 		if station.global_position.distance_to(at) < station.state.definition.room + definition.room:
 			return "Something stands in the way"
@@ -105,7 +154,10 @@ func _is_blocked(definition: StationDefinition, at: Vector3, turn: float) -> boo
 
 
 func place(definition: StationDefinition, at: Vector3, turn: float) -> Station:
-	return _add(StationState.new(definition, book), at, turn)
+	var state := StationState.new(definition, book)
+	if state.garden != null:
+		state.garden.fertility = Digging.fertility_at(world, at)
+	return _add(state, at, turn)
 
 
 ## Back into the pack, once it is empty and cold.
@@ -122,6 +174,10 @@ func pack_up(station: Station, player: Player) -> bool:
 
 
 func remove(station: Station) -> void:
+	_open_sky.erase(station)
+	_warmth.erase(station)
+	if station.state.garden != null:
+		world.cover.set_patch(_patch_of(station), Transform2D.IDENTITY, {}, 1.0)
 	station.queue_free()
 
 
@@ -159,9 +215,11 @@ func to_data() -> Array:
 ## Returns stacks that have no place any more, with where they belong.
 func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	var loose: Array[Dictionary] = []
+	_open_sky.clear()
+	_warmth.clear()
 	for station in all():
-		station.queue_free()
-	_last_minute = world.clock.total_minutes
+		remove(station)
+	_remember_time()
 	if data is Array:
 		for entry: Variant in data:
 			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 3:
@@ -178,11 +236,26 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	return loose
 
 
+## Buildings count upwards from one, so beds count downwards.
+func _patch_of(station: Station) -> int:
+	return -absi(station.get_instance_id())
+
+
 func _add(state: StationState, at: Vector3, turn: float) -> Station:
 	var station := Station.new()
 	add_child(station)
 	station.global_position = at
 	station.rotation.y = turn
-	station.setup(state)
+	station.setup(state, world.weather.warmth_of(at))
+	if state.garden != null:
+		state.garden.haste = float(Calendar.USUAL_SEASON_DAYS) / world.clock.season_days
+		# No grass between the crops.
+		var cells: Dictionary[Vector2i, bool] = {}
+		for x in range(-4, 4):
+			for z in range(-3, 3):
+				cells[Vector2i(x, z)] = true
+		var side := station.global_basis.x
+		var ahead := station.global_basis.z
+		world.cover.set_patch(_patch_of(station), Transform2D(Vector2(side.x, side.z), Vector2(ahead.x, ahead.z), Vector2(at.x, at.z)), cells, 0.27)
 	state.queue.finished.connect(func(recipe: RecipeDefinition) -> void: work_finished.emit(station, recipe))
 	return station

@@ -20,7 +20,7 @@ var _wildlife: Wildlife
 func setup(stations: StationField, wildlife: Wildlife) -> void:
 	_stations = stations
 	_wildlife = wildlife
-	stations.world.clock.hour_passed.connect(_on_hour)
+	stations.world.clock.hour_lived.connect(_on_hour)
 
 
 ## Lets a catch be seen where it was caught. Call after loading.
@@ -44,8 +44,8 @@ func outlook(station: Station) -> Array:
 	if a_day < 0.25:
 		return ["A poor place. A %s seldom comes by." % name_, false]
 	if a_day < 0.6:
-		return ["A fair place. A %s comes by every few days." % name_, true]
-	return ["A good place. A %s should come by within a day or so." % name_, true]
+		return ["A fair place. A %s comes by now and then." % name_, true]
+	return ["A good place. A %s should come by before long." % name_, true]
 
 
 func _watch(station: Station) -> void:
@@ -69,7 +69,7 @@ func _show_catch(station: Station) -> void:
 		body.rotation.y = 1.2
 
 
-func _on_hour(day: int, hour: int) -> void:
+func _on_hour(day: int, hour: int, clock_hour: int) -> void:
 	for station in _stations.all():
 		var catches := station.state.definition.catches
 		if catches.is_empty() or not station.state.output.is_empty():
@@ -80,7 +80,7 @@ func _on_hour(day: int, hour: int) -> void:
 		var random := RandomNumberGenerator.new()
 		random.seed = hash([_wildlife.world.sampler.world_seed, day, hour, roundi(at.x * 4.0), roundi(at.z * 4.0)])
 		for id in catches:
-			if random.randf() < chance(id, at, hour):
+			if random.randf() < chance(id, at, clock_hour):
 				_catch(station, id, random)
 				break
 

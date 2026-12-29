@@ -4,6 +4,8 @@ extends Node3D
 
 const SUNRISE := 6.0
 const SUNSET := 20.0
+## Height of the noon sun that all the light is made for.
+const HIGHEST := 0.88
 
 @export var sun: DirectionalLight3D
 @export var moon: DirectionalLight3D
@@ -12,12 +14,24 @@ const SUNSET := 20.0
 ## How far the player is under a roof, from 0 to 1. Eyes get used to the dark, and the
 ## light in a room comes off the walls more than from the sky.
 var indoors: float = 0.0
+## What falls thickens the air.
+var thickness: float = 0.0
 
 const EXPOSURE := 1.05
 const INDOOR_EXPOSURE := 2.1
 const ROOM_LIGHT := Color(0.46, 0.38, 0.28)
 
+## Clouds as dense as this close the sky, and the light turns flat and grey.
+const CLOSING := Vector2(0.5, 0.95)
+
+## A bolt lights up the land, 1 at its brightest.
+var flash: float = 0.0
+
 var _sky: ShaderMaterial
+var _air_light := Vector3.ONE * 0.6
+## How far the wind has carried the clouds.
+var _drift := Vector2.ZERO
+var _calm := SkyState.new()
 
 ## Sun height (-1 to 1) to colours. Keys must stay in ascending order.
 var _zenith := _gradient([-0.30, Color(0.032, 0.052, 0.125), -0.08, Color(0.035, 0.055, 0.13), 0.04, Color(0.12, 0.20, 0.38), 0.25, Color(0.10, 0.24, 0.52), 1.0, Color(0.07, 0.21, 0.52)])
@@ -38,13 +52,31 @@ static func daylight(hour: float) -> float:
 static func sun_height(hour: float) -> float:
 	var length := SUNSET - SUNRISE
 	if hour >= SUNRISE and hour <= SUNSET:
-		return sin((hour - SUNRISE) / length * PI) * 0.88
+		return sin((hour - SUNRISE) / length * PI) * HIGHEST
 	var since := fposmod(hour - SUNSET, 24.0)
 	return -sin(since / (24.0 - length) * PI) * 0.75
 
 
-func show_time(hour: float) -> void:
+## How bright and in what colour something small in the air looks, like a raindrop.
+func air_light() -> Vector3:
+	return _air_light
+
+
+func show_sky(clock: WorldClock, sky: SkyState) -> void:
+	_drift += sky.wind_direction() * (0.6 + sky.wind * 3.0) * get_process_delta_time()
+	show_time(clock.sun_hour(), Calendar.around(Calendar.NOON_HEIGHTS, clock.year()), sky)
+
+
+## `noon` is how high the sun climbs today.
+func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void:
+	if sky == null:
+		sky = _calm
 	var height := sun_height(hour)
+	if height > 0.0:
+		height *= noon / HIGHEST
+	var closed := smoothstep(CLOSING.x, CLOSING.y, sky.cloud)
+	# Thick clouds let less light through than thin ones.
+	var gloom := closed * (0.20 * sky.falling + 0.22 * sky.storm)
 	var day := daylight(hour)
 	var angle := (hour - SUNRISE) / (SUNSET - SUNRISE) * PI
 	var towards_sun := Vector3(cos(angle), height, 0.42).normalized()
@@ -52,38 +84,50 @@ func show_time(hour: float) -> void:
 	_aim(sun, towards_sun)
 	_aim(moon, towards_moon)
 	var up := smoothstep(-0.03, 0.10, height)
-	sun.light_energy = 2.9 * up
+	sun.light_energy = 2.9 * up * lerpf(1.0, 0.05, closed)
 	sun.light_color = _sunlight.sample(height)
 	sun.visible = up > 0.001
-	moon.light_energy = 0.45 * (1.0 - day)
-	moon.visible = day < 0.95
+	moon.light_energy = 0.45 * (1.0 - day) * (1.0 - 0.75 * closed) + flash * 2.5
+	moon.visible = day < 0.95 or flash > 0.0
 	var zenith := _zenith.sample(height)
 	var horizon := _horizon.sample(height)
+	var grey := horizon.lerp(zenith, 0.35).get_luminance() * (1.0 - gloom)
+	zenith = zenith.lerp(Color(0.93, 0.98, 1.06) * grey * 0.86, closed * 0.92)
+	horizon = horizon.lerp(Color(0.97, 1.0, 1.04) * grey * 1.08, closed * 0.88)
+	var bolt := Color(0.75, 0.82, 1.0) * flash * 0.7
+	zenith += bolt
+	horizon += bolt
 	_sky.set_shader_parameter("sun_direction", towards_sun)
 	_sky.set_shader_parameter("moon_direction", towards_moon)
 	_sky.set_shader_parameter("zenith", zenith)
 	_sky.set_shader_parameter("horizon", horizon)
 	_sky.set_shader_parameter("sun_colour", sun.light_color)
-	_sky.set_shader_parameter("glow", lerpf(1.6, 0.5, smoothstep(0.0, 0.4, height)) * smoothstep(-0.2, 0.0, height))
+	_sky.set_shader_parameter("glow", lerpf(1.6, 0.5, smoothstep(0.0, 0.4, height)) * smoothstep(-0.2, 0.0, height) * (1.0 - closed))
 	_sky.set_shader_parameter("night", 1.0 - day)
-	_sky.set_shader_parameter("cloud_light", horizon.lerp(Color(1.0, 0.99, 0.97), 0.72 * day))
+	_sky.set_shader_parameter("cloud_cover", lerpf(0.12, 1.0, sky.cloud))
+	_sky.set_shader_parameter("overcast", closed)
+	_sky.set_shader_parameter("cloud_drift", _drift * 0.001)
+	_sky.set_shader_parameter("cloud_light", horizon.lerp(Color(1.0, 0.99, 0.97), 0.72 * day * (1.0 - closed * 0.85)))
 	_sky.set_shader_parameter("cloud_shadow", horizon.lerp(zenith, 0.45) * lerpf(0.7, 0.92, day))
+	var air := horizon.lerp(zenith, 0.2).srgb_to_linear() * lerpf(0.35, 1.25, day)
+	_air_light = Vector3(air.r, air.g, air.b) * (1.0 + 0.5 * closed * day)
 	if DisplayServer.get_name() != "headless":
 		var sheen := horizon.srgb_to_linear() * (1.0 - day) * 0.8
 		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
-	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0))
+	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0)) + 1.0 * closed * day
 	var inside := indoors * day
-	environment.tonemap_exposure = EXPOSURE * lerpf(1.0, INDOOR_EXPOSURE, inside)
+	environment.tonemap_exposure = EXPOSURE * lerpf(1.0, INDOOR_EXPOSURE, inside) * (1.0 + 0.75 * closed * day * (1.0 - inside))
 	environment.ambient_light_color = ROOM_LIGHT
 	environment.ambient_light_sky_contribution = 1.0 - 0.6 * inside
 	environment.fog_light_color = horizon.lerp(zenith, 0.25)
 	environment.fog_light_energy = lerpf(0.75, 0.85, day)
 	environment.fog_sun_scatter = lerpf(0.30, 0.10, smoothstep(0.0, 0.4, height)) * up
 	# Mist gathers over the valley around dawn.
-	var mist := exp(-pow((hour - 6.6) / 1.3, 2.0))
-	environment.fog_density = lerpf(0.0011, 0.0045, mist) + 0.0006 * (1.0 - day)
+	var mist := exp(-pow((hour - 6.6) / 1.3, 2.0)) * (1.0 - smoothstep(0.3, 0.7, sky.wind)) * (1.0 - 0.6 * closed)
+	environment.fog_density = lerpf(0.0011, 0.0045, mist) + 0.0006 * (1.0 - day) + 0.032 * pow(sky.fog, 1.5) + thickness
+	environment.fog_sky_affect = lerpf(0.12, 0.92, clampf(sky.fog * 1.3 + thickness * 60.0, 0.0, 1.0))
 	environment.fog_height_density = 0.10 * mist
 
 

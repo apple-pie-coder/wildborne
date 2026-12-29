@@ -19,7 +19,7 @@ const SPARE := 6.0
 var is_travelling: bool = false
 var marker: MapMarker
 var route := PackedVector2Array()
-## In-game minutes the whole way takes, and those already walked.
+## Lived minutes the whole way takes, and those already walked.
 var minutes: float = 0.0
 var walked: float = 0.0
 
@@ -34,6 +34,8 @@ class Plan:
 	var problem: String = ""
 	var route := PackedVector2Array()
 	var metres: float = 0.0
+	## What it costs the body, and what the clock will show.
+	var lived: float = 0.0
 	var minutes: float = 0.0
 	var hunger: float = 0.0
 	var thirst: float = 0.0
@@ -65,9 +67,10 @@ func plan_to(at: Vector2) -> Plan:
 	plan.metres = 0.0
 	for i in plan.route.size() - 1:
 		plan.metres += plan.route[i].distance_to(plan.route[i + 1])
-	plan.minutes = _atlas.effort_of(plan.route) / METRES_PER_MINUTE
+	plan.lived = _atlas.effort_of(plan.route) / METRES_PER_MINUTE
+	plan.minutes = plan.lived * WorldClock.RATE
 	var body := _player.survival
-	var hours := plan.minutes / 60.0
+	var hours := plan.lived / 60.0
 	plan.hunger = body.hunger_cost(hours, SurvivalState.Exertion.WALKING)
 	plan.thirst = body.thirst_cost(hours, SurvivalState.Exertion.WALKING)
 	plan.problem = _problem(plan, hours)
@@ -88,7 +91,7 @@ func _problem(plan: Plan, hours: float) -> String:
 		return "Too far without eating first"
 	if body.warmth < Sleeper.WAKES_AT + SPARE:
 		return "You are too cold to set out"
-	if body.rest - body.rules.rest_loss_per_hour * hours < 2.0:
+	if body.rest - body.rules.rest_loss_per_hour * hours * WorldClock.RATE < 2.0:
 		return "Too far without sleeping first"
 	return ""
 
@@ -102,7 +105,7 @@ func begin(to: MapMarker) -> String:
 		return plan.problem
 	marker = to
 	route = plan.route
-	minutes = plan.minutes
+	minutes = plan.lived
 	walked = 0.0
 	_health = _player.survival.health
 	is_travelling = true
@@ -110,7 +113,7 @@ func begin(to: MapMarker) -> String:
 	return ""
 
 
-## In-game hours to pass in this frame, instead of the clock's own.
+## Lived hours to pass in this frame, instead of the clock's own.
 func hours(delta: float) -> float:
 	var pace := maxf(minutes / LONGEST_SECONDS, SLOWEST_PACE)
 	return minf(minf(delta, 0.1) * pace, minutes - walked) / 60.0

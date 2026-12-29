@@ -9,6 +9,13 @@ const BATCHES_PER_STEP := 8
 var resources: Array[PlacedResource] = []
 ## Where something was built.
 var cover: GroundCover
+var season := Calendar.Season.SPRING:
+	set(value):
+		var before := season
+		season = value
+		for resource in resources:
+			if resource.definition.is_bare_in(before) != resource.definition.is_bare_in(value):
+				_show(resource)
 
 var _batches: Dictionary[String, ResourceBatch] = {}
 var _near: Dictionary[String, MultiMeshInstance3D] = {}
@@ -25,6 +32,9 @@ func setup(placed: Array[PlacedResource], batches: Dictionary[String, ResourceBa
 	resources = placed
 	_batches = batches
 	_shapes = shapes
+	for resource in resources:
+		if resource.definition.is_bare_in(season):
+			_show(resource)
 
 
 ## Puts the next few batches on screen, starting with this one. Whatever is depleted by
@@ -60,8 +70,9 @@ func refresh_cover(area: Rect2) -> void:
 
 func _show(resource: PlacedResource) -> void:
 	var covered := cover != null and cover.covers(Vector2(resource.transform.origin.x, resource.transform.origin.z))
-	var hidden := covered or is_depleted(resource)
 	var variant := resource.definition.variants[resource.variant]
+	var is_bare := is_depleted(resource) or (variant.depleted != null and resource.definition.is_bare_in(season))
+	var hidden := covered or is_bare
 	if hidden != _hidden.has(resource.id):
 		var key := ResourceBatch.key_of(resource)
 		var batch := _batches[key]
@@ -76,10 +87,10 @@ func _show(resource: PlacedResource) -> void:
 			_hidden[resource.id] = true
 		else:
 			_hidden.erase(resource.id)
-	var leaves_remains := is_depleted(resource) and not covered and variant.depleted != null
+	var leaves_remains := is_bare and not covered and variant.depleted != null
 	if leaves_remains and not _remains.has(resource.id):
 		var remains := MeshInstance3D.new()
-		remains.mesh = variant.depleted.get_mesh()
+		remains.mesh = Weathered.of(variant.depleted.get_mesh())
 		remains.visibility_range_end = 140.0
 		add_child(remains)
 		remains.global_transform = resource.transform * variant.depleted.local_transform()
@@ -119,13 +130,13 @@ func _draw_batches(keys: Array) -> void:
 		var batch := _batches[key]
 		var definition := batch.definition
 		var variant := definition.variants[batch.variant]
-		_near[key] = ResourceBatch.instance(batch.near, variant.near.get_mesh())
+		_near[key] = ResourceBatch.instance(batch.near, Weathered.of(variant.near.get_mesh()))
 		_near[key].visibility_range_end = definition.near_distance
 		_near[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if definition.casts_shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_near[key])
 		if variant.far != null:
-			_far[key] = ResourceBatch.instance(batch.far, variant.far.get_mesh())
+			_far[key] = ResourceBatch.instance(batch.far, Weathered.of(variant.far.get_mesh()))
 			_far[key].visibility_range_begin = definition.near_distance
 			_far[key].visibility_range_end = definition.far_distance
 			add_child(_far[key])

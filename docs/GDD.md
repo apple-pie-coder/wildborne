@@ -46,8 +46,18 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 
 ### Time
 
-A day lasts 24 real minutes and a new game starts at 08:00. The sun rises at 6 and sets at 20. Mist gathers around
-dawn, crickets sing at night.
+A day lasts two real hours, the same for every game; there is no setting. A new game starts at 08:00 in spring. Sun, seasons,
+weather, fires, torches, cold and tiredness follow this clock. Mist gathers around dawn, crickets sing at night.
+
+Life goes faster than the clock, or nothing would grow or happen while one plays. Hunger, thirst, healing, crops, regrowth, traps, the
+numbers of animals and all work go by *lived time*: one minute for every second awake. Asleep, both times pass alike. The first turnips
+are ripe after an hour or so of play, sooner with sleep. Anybody can lie down at any time; wide awake by day it is a rest of two hours.
+
+### Making things
+
+Every recipe shows what it is made from, where each part comes from and what else it is good for. Making something also makes the parts that
+are missing, if the raw things are in the backpack. Cord takes 3 seconds, a knife 8, an axe 14, a bed 60. The parts fly together in a
+picture that takes on colour from below; the survivor works with both hands while standing still; house parts come together log by log.
 
 ### Country
 

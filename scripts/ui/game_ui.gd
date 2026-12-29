@@ -2,10 +2,10 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE }
 
 ## Open while the world goes on. Opening another one of them closes the first.
-const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP]
+const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN]
 
 const MOUSE_SPEED := 0.0024
 
@@ -23,12 +23,17 @@ var _storage := StoragePanel.new()
 var _rest := RestPanel.new()
 var _trap := TrapPanel.new()
 var _map := MapPanel.new()
+var _garden := GardenPanel.new()
 var _sleep := SleepShade.new()
 ## The one that is being used, or null while crafting by hand.
 var _station: Station
 var _pause := PanelContainer.new()
 var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
+var _controls := ControlsPanel.new()
+var _guide := GuidePanel.new()
+## Where closing the controls leads to: the pause menu, or back into the game.
+var _before_controls := Screen.PAUSE
 var _slots := SlotsPanel.new()
 var _dead := VBoxContainer.new()
 var _dead_cause := WildTheme.label("", 26, WildTheme.MUTED)
@@ -55,23 +60,26 @@ func _ready() -> void:
 	_root.add_child(_crafting)
 	for panel: Control in [_building, _storage, _map]:
 		_root.add_child(panel)
-	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map]:
+	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden]:
 		panel.visible = false
 	_building.closed.connect(func() -> void: open(Screen.NONE))
 	_storage.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.closed.connect(func() -> void: open(Screen.NONE))
 	_trap.closed.connect(func() -> void: open(Screen.NONE))
+	_garden.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.sleep_wanted.connect(func(station: Station) -> void: game.fall_asleep(station))
 	_crafting.backpack_wanted.connect(func() -> void: open(Screen.INVENTORY))
 	_crafting.closed.connect(func() -> void: open(Screen.NONE))
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _slots, _dead, _rest, _trap]:
+	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
 	_settings.closed.connect(func() -> void: open(Screen.PAUSE))
+	_controls.closed.connect(func() -> void: open(_before_controls))
+	_guide.closed.connect(func() -> void: open(_before_controls))
 	_slots.closed.connect(func() -> void: open(Screen.PAUSE))
 	_slots.picked.connect(_save_to)
 	_build_death()
@@ -100,16 +108,20 @@ func open(wanted: Screen) -> void:
 	_pause.visible = screen == Screen.PAUSE
 	_dead.visible = screen == Screen.DEAD
 	_settings.visible = false
+	_controls.visible = false
+	_guide.visible = false
 	_inventory.visible = false
 	_crafting.close()
 	_building.visible = false
 	_storage.close()
 	_rest.visible = false
 	_trap.visible = false
+	_garden.visible = false
 	_map.close()
 	_slots.visible = false
 	if _console != null:
 		_console.visible = false
+	game.guide.see_screen(screen)
 	if playing:
 		_hud.set_quiet(screen in AT_HAND or screen == Screen.ASLEEP)
 	game.player.reads_devices = screen == Screen.NONE
@@ -118,7 +130,7 @@ func open(wanted: Screen) -> void:
 		Screen.INVENTORY:
 			_inventory.open()
 		Screen.CRAFTING:
-			_crafting.open(_station)
+			_crafting.open(_station, _wanted_recipe())
 		Screen.BUILDING:
 			_building.open()
 		Screen.STORAGE:
@@ -127,6 +139,8 @@ func open(wanted: Screen) -> void:
 			_rest.open(_station)
 		Screen.TRAP:
 			_trap.open(_station)
+		Screen.GARDEN:
+			_garden.open(_station)
 		Screen.MAP:
 			_map.open()
 		Screen.CONSOLE:
@@ -135,6 +149,10 @@ func open(wanted: Screen) -> void:
 			_resume.grab_focus.call_deferred()
 		Screen.SETTINGS:
 			_settings.open()
+		Screen.CONTROLS:
+			_controls.open(_hud.uses_gamepad())
+		Screen.GUIDE:
+			_guide.open(_hud.uses_gamepad())
 		Screen.SLOTS:
 			_slots.open(SlotsPanel.Purpose.SAVE)
 		Screen.DEAD:
@@ -143,10 +161,43 @@ func open(wanted: Screen) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if screen in [Screen.NONE, Screen.ASLEEP] else Input.MOUSE_MODE_VISIBLE
 
 
+## Shows every key, and goes back to where it was opened from.
+func open_controls() -> void:
+	_before_controls = screen
+	open(Screen.CONTROLS)
+
+
+## Offers to sleep right where the player stands.
+func lie_down() -> void:
+	open(Screen.NONE)
+	var problem := game.ground_problem()
+	if not problem.is_empty():
+		game.notified.emit(problem)
+		return
+	_station = null
+	open(Screen.RESTING)
+
+
+func open_guide() -> void:
+	_before_controls = screen
+	open(Screen.GUIDE)
+
+
 ## Opens the recipes for a station, or for bare hands when it is null.
 func open_crafting(station: Station) -> void:
 	_station = station
 	open(Screen.CRAFTING)
+
+
+## What the guide asks to be made next. The list opens there.
+func _wanted_recipe() -> RecipeDefinition:
+	if not game.guide.is_wanted():
+		return null
+	var step := game.guide.current_step()
+	var lack := game.guide.next_lack(step)
+	if not lack.is_empty():
+		return lack["recipe"] as RecipeDefinition
+	return game.guide.recipe_for(step["make"]) if step.has("make") else null
 
 
 ## Shows what a station is for: sleeping, keeping things, or making them.
@@ -156,6 +207,8 @@ func use_station(station: Station) -> void:
 		open(Screen.RESTING)
 	elif not station.state.definition.catches.is_empty():
 		open(Screen.TRAP)
+	elif station.state.garden != null:
+		open(Screen.GARDEN)
 	elif station.state.storage != null:
 		Sounds.play_at(&"chest_open", station.global_position)
 		open(Screen.STORAGE)
@@ -166,6 +219,9 @@ func use_station(station: Station) -> void:
 ## The mallet comes into the hand by itself when there is one.
 func open_building() -> void:
 	if game.player.builder.take_mallet():
+		var parts: Dictionary = game.guide.current_step().get("parts", {}) if game.guide.is_wanted() else {}
+		if not parts.is_empty():
+			game.player.builder.choose(game.buildings.find_part(parts.keys()[0]))
 		open(Screen.BUILDING)
 	else:
 		_hud.show_message("You need a mallet to build")
@@ -208,6 +264,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		open(Screen.NONE if screen == Screen.INVENTORY else Screen.INVENTORY)
 	elif event.is_action_pressed(&"map") and (screen == Screen.NONE or screen in AT_HAND):
 		open(Screen.NONE if screen == Screen.MAP else Screen.MAP)
+	elif event.is_action_pressed(&"controls") and screen in [Screen.NONE, Screen.PAUSE, Screen.CONTROLS]:
+		if screen == Screen.CONTROLS:
+			open(_before_controls)
+		else:
+			open_controls()
+	elif event.is_action_pressed(&"lie_down") and screen == Screen.NONE:
+		lie_down()
+	elif event.is_action_pressed(&"zoom_minimap") and screen == Screen.NONE:
+		MiniMap.step_range()
+		_hud.mini_map.explain()
+		Sounds.play_flat(&"ui_move")
+	elif event.is_action_pressed(&"guide") and screen in [Screen.NONE, Screen.PAUSE, Screen.GUIDE]:
+		if screen == Screen.GUIDE:
+			open(_before_controls)
+		else:
+			open_guide()
 	elif event.is_action_pressed(&"mark_place") and screen == Screen.NONE:
 		game.mark_here()
 	elif event.is_action_pressed(&"build_menu") and (screen == Screen.NONE or screen == Screen.BUILDING):
@@ -246,9 +318,12 @@ func _go_back() -> void:
 	match screen:
 		Screen.NONE:
 			open(Screen.PAUSE)
-		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.PAUSE, Screen.CONSOLE:
+		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.PAUSE, Screen.CONSOLE:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.NONE)
+		Screen.CONTROLS, Screen.GUIDE:
+			Sounds.play_flat(&"ui_back")
+			open(_before_controls)
 		Screen.SETTINGS, Screen.SLOTS:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.PAUSE)
@@ -263,6 +338,8 @@ func _on_ready_to_play() -> void:
 	_rest.setup(game.player, game.stations, game.sleeper)
 	_trap.setup(game.player, game.stations, game.traps)
 	_map.setup(game)
+	_garden.setup(game)
+	_guide.setup(game.guide)
 	_sleep.setup(game.world.clock)
 	game.journey_ended.connect(func(reason: String) -> void:
 		if screen == Screen.MAP:
@@ -349,6 +426,9 @@ func _build_pause() -> void:
 	column.add_child(_resume)
 	column.add_child(WildTheme.button("Save game", func() -> void: _save_to(Session.slot)))
 	column.add_child(WildTheme.button("Save in another slot", func() -> void: open(Screen.SLOTS)))
+	column.add_child(WildTheme.button("Lie down", lie_down))
+	column.add_child(WildTheme.button("Guide", open_guide))
+	column.add_child(WildTheme.button("Controls", open_controls))
 	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))
 	column.add_child(WildTheme.button("Save and return to menu", _save_and_leave))
 

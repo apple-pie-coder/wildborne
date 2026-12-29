@@ -8,13 +8,16 @@
 | Walk slowly | Alt | Tilt the stick a little |
 | Jump | Space | A |
 | Crouch | C or Ctrl | B |
-| Gather, chop, break, pick up, drink, tend a fire | E (hold to keep working) | X |
-| Use the held item: eat, put on, place, fill a bowl at the water | Left mouse button | Right trigger |
+| Gather, chop, break, pick up, drink, fill a bowl, tend a fire | E (hold to keep working) | X |
+| Use the held item: eat, put on, place | Left mouse button | Right trigger |
 | Bow and spear: aim, then shoot or throw | Hold the left mouse button, let go | Hold the right trigger, let go |
 | Spear: thrust | Tap the left mouse button | Tap the right trigger |
 | Fishing rod: cast, and pull when the float goes under | Left mouse button | Right trigger |
 | Map | M | View (Back) |
 | Mark the place where you stand | N | On the map |
+| Mini map: nearer, further, off | V | In the settings |
+| Guide: all chapters and steps | J | Start, then *Guide* |
+| Lie down where you stand | Z | Start, then *Lie down* |
 | Backpack | Tab or I | Y |
 | Crafting | Q | D-pad up |
 | Choose a building part | B | D-pad left |
@@ -23,7 +26,10 @@
 | Take the aimed part down | X | Press right stick |
 | Drop the held item | G | D-pad down |
 | Quick slots | 1–8 or mouse wheel | Shoulder buttons |
+| **All controls, in the game** | H, or *Controls* in the menus | Start, then *Controls* |
 | Pause, back | Esc | Start |
+
+A guide leads from the first steps to a house, a garden and the hunt. Its card stands at the left; J shows all chapters, skips or hides it.
 
 In the backpack: drag to move, right-click to split, double-click to use or put on.
 
@@ -50,7 +56,7 @@ Debug builds and the editor open a console with **F1**. Release builds do not ha
 | Command | Effect |
 | --- | --- |
 | `time 18:30` | Moves the clock forward to that hour |
-| `day_length 2` | Real minutes per day (normally 24) |
+| `day_length 2` | Real minutes per day (normally 120) |
 | `give log 5`, `spawn stone 3`, `empty` | Backpack, ground, empty the backpack |
 | `set hunger 40`, `set warmth 30`, `set rest 20`, `hurt 20`, `heal` | Needs and health |
 | `fire` | A burning campfire in front of you |

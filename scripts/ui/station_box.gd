@@ -92,7 +92,7 @@ func refresh() -> void:
 		_feed[i].text = str(have)
 		_feed[i].disabled = have == 0
 	_flame.text = "Put out the fire" if state.is_lit else "Light the fire"
-	_flame.disabled = not state.is_lit and state.fuel_minutes <= 0.0
+	_flame.disabled = not state.is_lit and (state.fuel_minutes <= 0.0 or state.is_too_damp())
 	for slot in _ready_slots:
 		slot.show_stack(state.output.stack_at(slot.index))
 	_collect.disabled = state.output.is_empty()
@@ -106,9 +106,13 @@ func _process(_delta: float) -> void:
 	_bar.value = state.fuel_minutes / state.definition.most_fuel_minutes
 	if state.fuel_minutes <= 0.0:
 		_status.text = "Add wood to begin"
+	elif state.is_too_damp():
+		_status.text = "Too wet to light. Let it dry, or build a roof over it"
 	else:
 		_status.text = ("Burns for %s" if state.is_lit else "Not lit · wood for %s") % _hours(state.fuel_minutes)
-	_status.add_theme_color_override("font_color", WildTheme.EMBER if state.is_lit else WildTheme.MUTED)
+	if state.is_lit and _stations.rain_on(station) > 0.05:
+		_status.text += " · rain is putting it out" if state.dampness > 0.5 else " · it rains into the fire"
+	_status.add_theme_color_override("font_color", WildTheme.WATER if state.is_too_damp() else (WildTheme.EMBER if state.is_lit else WildTheme.MUTED))
 
 
 func _add_fuel(id: StringName) -> void:

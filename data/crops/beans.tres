@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/items/garden.glb" id="g"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="p"]
+[ext_resource type="Resource" path="res://data/items/beans.tres" id="i0"]
+[ext_resource type="Material" path="res://materials/bean_leaves.tres" id="m0"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("i0")
+minimum = 13
+maximum = 18
+chance = 1.0
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("g")
+mesh_name = "bean_small"
+scale = 1.0
+surface_materials = Array[Material]([ExtResource("m0")])
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("g")
+mesh_name = "bean_vine"
+scale = 1.0
+surface_materials = Array[Material]([ExtResource("m0")])
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("g")
+mesh_name = "bean_ripe"
+scale = 1.0
+surface_materials = Array[Material]([ExtResource("m0")])
+
+[resource]
+script = ExtResource("1")
+id = &"beans"
+display_name = "Beans"
+seed_item = &"beans"
+seeds_needed = 3
+days = 3.0
+lowest_c = 6.0
+best_c = 16.0
+frost_c = -1.0
+takes = -0.12
+yields = Array[ExtResource("2")]([SubResource("y0")])
+stages = Array[ExtResource("3")]([SubResource("v0"), SubResource("v1"), SubResource("v2")])
+rows = 2
+plants_in_row = 4

@@ -9,6 +9,8 @@ extends Resource
 @export var collider_height: float = 0.3
 ## Width, height and depth of a solid box. Zero uses the round outline above.
 @export var collider_box := Vector3.ZERO
+## Nobody can step onto it, however low it is: height of the barrier. Zero has none.
+@export var barrier_height: float = 0.0
 ## Free space it needs around itself.
 @export var room: float = 0.6
 ## Steepest ground it stands on, 1 is level.
@@ -25,6 +27,13 @@ extends Resource
 @export_range(0.0, 1.5, 0.05) var comfort: float = 0.0
 ## What you get back when it is taken apart. Item id to amount.
 @export var salvage: Dictionary[StringName, int] = {}
+
+## Work on it stands still while rain falls on it.
+@export var needs_dry_air: bool = false
+
+@export_group("Garden")
+## A bed of soil that crops grow in.
+@export var grows: bool = false
 
 @export_group("Trap")
 ## Species ids that get caught in it while nobody is near.
@@ -44,12 +53,27 @@ extends Resource
 func make_shape() -> Shape3D:
 	if collider_box != Vector3.ZERO:
 		var box := BoxShape3D.new()
-		box.size = collider_box
+		box.size = Vector3(collider_box.x, solid_height(), collider_box.z)
 		return box
+	if barrier_height > 0.0:
+		# Too steep to stand on, so that whoever jumps onto it slides off.
+		var cone := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array([Vector3(0.0, barrier_height * 0.5, 0.0)])
+		for i in 14:
+			var side := Vector2.from_angle(i * TAU / 14.0) * collider_radius
+			points.append(Vector3(side.x, -barrier_height * 0.5, side.y))
+			points.append(Vector3(side.x, minf(collider_height, 0.5) - barrier_height * 0.5, side.y))
+		cone.points = points
+		return cone
 	var drum := CylinderShape3D.new()
 	drum.radius = collider_radius
 	drum.height = collider_height
 	return drum
+
+
+## Height that the shape reaches up to.
+func solid_height() -> float:
+	return maxf(collider_box.y if collider_box != Vector3.ZERO else collider_height, barrier_height)
 
 
 func validation_errors() -> PackedStringArray:

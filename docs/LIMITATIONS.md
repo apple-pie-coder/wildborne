@@ -1,4 +1,4 @@
-# Known limitations of version 0.5.0
+# Known limitations of version 0.6.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- Windows and macOS builds have been exported but never started. Android has not been exported (9).
+- The Windows build has never been started, and how the macOS build runs has not been confirmed yet. Android has not been exported (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the sounds or their balance; the development machine has no speakers.
 - No person has played it yet. Feel, pace and difficulty need real play.
@@ -17,17 +17,19 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There are no overhangs, arches or natural caves in the land, because the ground is a height map. Caves will be
   separate places (7).
 - The sea holds nothing; fish live in lakes and rivers. There are no boats or rafts, so the island cannot be left.
-- No weather or seasons (6). Every day is dry and has the same length; temperature follows only place, height and hour.
+- Weather is the same for the whole island at a time. Fields and houses are not damaged by storms, and lightning strikes nothing.
+- A year lasts 80 hours of play without sleep. Shorter seasons cannot be chosen in the menu yet (6).
 - Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
-- The land cannot be dug, raised or flattened, and nothing can be planted (planting: 6).
+- The land cannot be raised or flattened. Only garden beds can be dug.
 - Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
 
 ## Survival
 
 - No injuries, illness, poisoning or spoilage, and no balance between kinds of food (6).
 - Fresh water is always safe, so hot water only warms and quenches better. Clean and unsafe water come later (6).
-- Sleep is possible only in a bed or on a mat, at night or when tired, and only while not very hungry, thirsty or cold.
+- Nobody can sleep while very hungry, thirsty or cold.
+- Hunger goes on faster than the clock, so one eats many times in a day of the game.
 - Only wolves come for people, nearly always at night. Wounds are lost health; bleeding, infection and bandaging by place do not exist (6).
 - Swimming is on the surface only. There is no diving.
 - There is no climbing. Ledges up to 45 cm are stepped onto, higher ones need a jump.
@@ -65,7 +67,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There is no taming, keeping or riding.
 - Animals far from the player are numbers for each part of the island, not bodies. One that runs out of sight may
   be another one the next time.
-- Seasons change nothing yet, although births already follow them in the numbers (6).
+- Births follow lived time, so they are not in step with the season one sees.
 - Animals tilt with the ground, but their feet do not reach for it. Models are simpler than the survivor, and the wolf, fox and boar have a plain coat close up.
 - There is only one kind of fish.
 - Arrows and spears fly through leaves and bushes.
@@ -85,7 +87,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - One survivor. Looks, body and voice cannot be chosen.
 - Standing, walking, running, sprinting and the crouched walk are recorded from people. Chopping, breaking stone,
   gathering, eating, jumping, swimming and falling are made by hand and look plainer (8).
-- Building uses the movement of chopping. Crafting has no movement at all.
+- Building uses the movement of chopping. Crafting has one movement of the hands for everything, and only while standing still.
+- Doors, garden beds and what is taken down appear and vanish without an animation.
 - Asleep, the screen goes dark and the survivor is not seen lying down.
 - Feet do not adapt to slopes or stairs yet (8).
 - Bowls are eaten from without a spoon or a visible change of what is inside.
@@ -103,9 +106,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Controls and interface
 
-- Keys and buttons cannot be changed, and there is no list of controls in the game (8). They are in [CONTROLS.md](CONTROLS.md).
+- Keys and buttons cannot be changed (8).
 - Touch controls do not exist (9).
-- There is no introduction beyond a few hints.
 - There is no way to write notes, apart from the names of markers (7).
 - The camera always looks from behind the survivor. There is no first-person view or photo mode.
 - English only.
@@ -133,7 +135,6 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
   that there is a new version.
 - An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.
 - Android builds do not update themselves (9).
-- The automatic release on GitHub has been written and its parts were tried here, but it runs for the first time with the next push.
 - While an update installs, a second Godot runs without a window. This can cost some smoothness on small computers, and
   needs disk space for a second copy of the project in `.cache/update`.
 - An update cannot be undone from the game, only with Git or by downloading an older release. Saves have their usual backups.

@@ -9,6 +9,7 @@ extends RefCounted
 enum Surface { GRASS, FOREST, STONE, SHORE, SNOW, MUD }
 
 const SEA_LEVEL := 0.0
+const VALLEY_WARMTH := 0.56
 const SURFACE_NAMES: Dictionary[Surface, StringName] = {
 	Surface.GRASS: &"grass", Surface.FOREST: &"forest", Surface.STONE: &"stone", Surface.SHORE: &"shore",
 	Surface.SNOW: &"snow", Surface.MUD: &"mud",
@@ -112,7 +113,15 @@ func _setup(noise: FastNoiseLite, salt: int, frequency: float, octaves: int) -> 
 
 ## Climate of a place from 0, icy, to 1, hot.
 func warmth(_x: float, _z: float, _ground: float) -> float:
-	return 0.56
+	return VALLEY_WARMTH
+
+
+## The same for shaders: a map of the warmth at sea level, where its corner lies, how
+## wide it is, and how much a metre upwards cools.
+func warmth_map() -> Dictionary:
+	var map := Image.create_empty(2, 2, false, Image.FORMAT_RF)
+	map.fill(Color(VALLEY_WARMTH, 0.0, 0.0))
+	return {"image": map, "corner": Vector2.ONE * -half_size, "size": half_size * 2.0, "cooling": 0.0}
 
 
 ## What people would call this area, or nothing where there is only one.

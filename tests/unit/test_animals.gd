@@ -140,7 +140,8 @@ func test_senses_reward_care() -> void:
 func test_scent_follows_the_wind() -> void:
 	var deer := kinds[&"deer"]
 	var person := Presence.new()
-	var wind := Vector3(Presence.WIND.x, 0.0, Presence.WIND.y)
+	var towards := Presence.new().wind
+	var wind := Vector3(towards.x, 0.0, towards.y)
 	person.at = -wind * 12.0
 	var downwind := person.noticed_by(deer, Vector3.ZERO, wind).z
 	person.at = wind * 12.0

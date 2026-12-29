@@ -50,6 +50,8 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 ## Degrees of cold it keeps out.
 @export var insulation_c: float = 0.0
 @export var carry_bonus_kg: float = 0.0
+## Share of the rain it keeps off, 0 to 1.
+@export_range(0.0, 1.0, 0.01) var rain_cover: float = 0.0
 ## Hangs on the body, in the axes of the head or chest.
 @export var worn_visual: VisualSource
 ## A part of the character model that is shown while it is worn.
@@ -60,7 +62,11 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var fuel_minutes: float = 0.0
 ## Item id it becomes when it is filled at fresh water.
 @export var fills_into: StringName = &""
-## What is built when it is used on the ground.
+## How much it wets a garden bed, as a share of what the soil can hold.
+@export_range(0.0, 1.0, 0.05) var waters: float = 0.0
+## Makes soil richer.
+@export var is_compost: bool = false
+## What is built when it is used on the ground. A tool does it by itself and only wears.
 @export var places: StationDefinition
 ## Light while it is held. It then loses one use per in-game minute.
 @export var light_range: float = 0.0

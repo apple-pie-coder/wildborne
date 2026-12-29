@@ -15,7 +15,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		# As text, because JSON numbers cannot hold every 64-bit seed.
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"],
-			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "changes": world.changes.to_data(), "pickups": pickups.to_data(),
+			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "pickups": pickups.to_data(),
 			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(),
 		},
 		"player": {
@@ -23,6 +23,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 			"look": [player.camera_rig.yaw, player.camera_rig.pitch], "crouching": player.is_crouching,
 			"held_slot": player.held_slot, "needs": player.survival.to_data(), "inventory": player.inventory.to_data(),
 			"worn": player.equipment.to_data(), "crafting": player.crafting.to_data(),
+			"guide": facts.get("guide", {}),
 		},
 	}
 
@@ -32,6 +33,9 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	var problems: PackedStringArray = []
 	var world_data := _dictionary(data, "world")
 	world.clock.total_minutes = maxf(_number(world_data.get("minutes"), WorldClock.FIRST_MORNING), 0.0)
+	world.clock.ahead_minutes = maxf(_number(world_data.get("ahead"), 0.0), 0.0)
+	world.weather.load_data(world_data.get("weather"))
+	world.show_season()
 	world.changes.load_data(_dictionary(world_data, "changes"))
 	world.apply_changes()
 	# Floors come first, because other things stand on them.

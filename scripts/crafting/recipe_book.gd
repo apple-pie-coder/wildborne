@@ -7,6 +7,8 @@ const FOLDER := "res://data/recipes"
 var catalogue: ItemCatalogue
 
 var _recipes: Dictionary[StringName, RecipeDefinition] = {}
+## Item id to the recipe that makes it with bare hands, or null.
+var _by_hand: Dictionary[StringName, RecipeDefinition] = {}
 
 
 static func load_default(p_catalogue: ItemCatalogue) -> RecipeBook:
@@ -30,6 +32,7 @@ func register(recipe: RecipeDefinition) -> bool:
 	if not errors.is_empty():
 		return false
 	_recipes[recipe.id] = recipe
+	_by_hand.clear()
 	return true
 
 
@@ -46,6 +49,17 @@ func for_station(station: StringName) -> Array[RecipeDefinition]:
 	found.sort_custom(func(a: RecipeDefinition, b: RecipeDefinition) -> bool:
 		return a.group < b.group if a.group != b.group else (a.order < b.order if a.order != b.order else String(a.id) < String(b.id)))
 	return found
+
+
+## The easiest way to make an item without a station, or null.
+func by_hand(item: StringName) -> RecipeDefinition:
+	if not _by_hand.has(item):
+		var best: RecipeDefinition
+		for recipe: RecipeDefinition in _recipes.values():
+			if recipe.station == &"" and recipe.main_result() == item and (best == null or recipe.order < best.order):
+				best = recipe
+		_by_hand[item] = best
+	return _by_hand[item]
 
 
 func all() -> Array[RecipeDefinition]:

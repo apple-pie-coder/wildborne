@@ -8,6 +8,7 @@ var _menu := VBoxContainer.new()
 var _new_game := PanelContainer.new()
 var _settings := SettingsPanel.new()
 var _slots := SlotsPanel.new()
+var _controls := ControlsPanel.new()
 var _credits := CreditsPanel.new()
 var _continue: Button
 var _name := LineEdit.new()
@@ -29,12 +30,13 @@ func _ready() -> void:
 	_build_backdrop()
 	_build_menu()
 	_build_new_game()
-	for panel: Control in [_new_game, _settings, _slots, _credits]:
+	for panel: Control in [_new_game, _settings, _slots, _controls, _credits]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		add_child(centre)
 	_settings.closed.connect(show_menu)
 	_slots.closed.connect(show_menu)
+	_controls.closed.connect(show_menu)
 	_credits.closed.connect(show_menu)
 	_slots.picked.connect(_on_slot_picked)
 	show_menu()
@@ -59,6 +61,7 @@ func show_menu() -> void:
 	_new_game.visible = false
 	_settings.visible = false
 	_slots.visible = false
+	_controls.visible = false
 	_credits.visible = false
 	_menu.visible = true
 	var latest := Session.latest_slot()
@@ -102,6 +105,7 @@ func _build_menu() -> void:
 	_menu.add_child(WildTheme.button("New game", func() -> void: _open_slots(SlotsPanel.Purpose.NEW_GAME)))
 	_menu.add_child(WildTheme.button("Load game", func() -> void: _open_slots(SlotsPanel.Purpose.LOAD)))
 	_menu.add_child(WildTheme.button("Settings", _open_settings))
+	_menu.add_child(WildTheme.button("Controls", _open_controls))
 	_menu.add_child(WildTheme.button("Credits", _open_credits))
 	if not OS.has_feature("web"):
 		_menu.add_child(WildTheme.button("Quit", func() -> void: get_tree().quit()))
@@ -122,6 +126,11 @@ func _build_menu() -> void:
 	_update.offset_right = -36
 	_update.offset_bottom = -36
 	_update.reload_wanted.connect(func() -> void: Updates.reload())
+
+
+func _open_controls() -> void:
+	_menu.visible = false
+	_controls.open(not Input.get_connected_joypads().is_empty())
 
 
 func _open_credits() -> void:

@@ -2,7 +2,10 @@ class_name Presence
 extends RefCounted
 ## The player as animals notice them: where, how visible, how loud, and with what fire.
 
-const WIND := Vector2(0.8, 0.6)
+## Where the wind blows to.
+var wind := Vector2(0.8, 0.6)
+## Rain and gales swallow sounds and scents, 0 to 1.
+var din: float = 0.0
 
 var at := Vector3.ZERO
 var velocity := Vector3.ZERO
@@ -42,10 +45,10 @@ func noticed_by(kind: SpeciesDefinition, from: Vector3, facing: Vector3) -> Vect
 		var angle := acos(clampf(way.dot(Vector2(facing.x, facing.z)), -1.0, 1.0))
 		# The edges of the view are dim.
 		sight = (1.0 - gap / reach) * (1.0 - smoothstep(0.8, 1.05, angle / deg_to_rad(kind.view_degrees * 0.5)))
-	var sound := maxf(loudness_m, noise_m) * kind.hearing
+	var sound := maxf(loudness_m, noise_m) * kind.hearing * (1.0 - 0.55 * din)
 	var hearing := clampf(1.0 - gap / sound, 0.0, 1.0) if sound > 0.0 else 0.0
 	var smell := 0.0
 	if kind.smell_m > 0.0 and gap < kind.smell_m:
 		# The wind carries the scent from the player towards those behind them.
-		smell = (1.0 - gap / kind.smell_m) * smoothstep(0.35, 0.9, (-way).dot(WIND))
+		smell = (1.0 - gap / kind.smell_m) * smoothstep(0.35, 0.9, (-way).dot(wind)) * (1.0 - 0.6 * din)
 	return Vector3(sight, hearing, smell)

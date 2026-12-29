@@ -7,7 +7,7 @@ signal changed
 signal finished(recipe: RecipeDefinition)
 signal tool_broke(item: ItemDefinition)
 
-const JOB_LIMIT := 6
+const JOB_LIMIT := 10
 const MOST_AT_ONCE := 50
 
 
@@ -18,6 +18,8 @@ class Job:
 	var count: int
 	## What was really paid for each. A recipe may change between versions.
 	var paid: Dictionary[StringName, int]
+	## Waits for parts that are made before it, and is paid when its turn comes.
+	var is_owed: bool = false
 	## In-game minutes of work already done on the current one.
 	var progress: float = 0.0
 
@@ -74,6 +76,54 @@ func add(recipe: RecipeDefinition, count: int, from: Inventory) -> String:
 	return ""
 
 
+## Makes something with all its parts, the parts first. What can be paid now is paid now, the
+## rest when its turn comes, out of what was made until then.
+func add_plan(plan: CraftingPlan, from: Inventory) -> String:
+	if not plan.is_possible():
+		return "You need more %s" % _book.catalogue.find(plan.missing.keys()[0]).display_name.to_lower() if plan.missing_tool == &"" else "You need " + ItemDefinition.a_tool(plan.missing_tool)
+	if jobs.size() + plan.steps.size() > JOB_LIMIT:
+		return "Too many jobs are waiting already"
+	for step in plan.steps:
+		var job := Job.new()
+		job.recipe = step["recipe"]
+		job.count = step["count"]
+		job.is_owed = true
+		jobs.append(job)
+	for job in jobs:
+		if job.is_owed and _lack_of(job, from) == &"":
+			_pay(job, from)
+	changed.emit()
+	return ""
+
+
+## What jobs that are not paid yet will take, less what the work itself still makes.
+func reserved() -> Dictionary[StringName, int]:
+	var sum: Dictionary[StringName, int] = {}
+	for job in jobs:
+		if job.is_owed:
+			for id in job.recipe.ingredients:
+				sum[id] = sum.get(id, 0) + job.recipe.ingredients[id] * job.count
+	for job in jobs:
+		for id in job.recipe.results:
+			if sum.has(id):
+				sum[id] = maxi(sum[id] - job.recipe.results[id] * job.count, 0)
+	return sum
+
+
+func _lack_of(job: Job, from: Inventory) -> StringName:
+	for id in job.recipe.ingredients:
+		if from.count_of(id) < job.recipe.ingredients[id] * job.count:
+			return id
+	return &""
+
+
+func _pay(job: Job, from: Inventory) -> void:
+	for id in job.recipe.ingredients:
+		from.remove(id, job.recipe.ingredients[id] * job.count)
+	job.paid = job.recipe.ingredients.duplicate()
+	job.is_owed = false
+
+
 ## Ends a job and hands back everything that was not used up.
 func cancel(index: int) -> Array[ItemStack]:
 	if index < 0 or index >= jobs.size():
@@ -81,8 +131,16 @@ func cancel(index: int) -> Array[ItemStack]:
 	var job := jobs[index]
 	jobs.remove_at(index)
 	waiting_for = ""
+	# What was only waiting for this goes too. Nothing was paid for it yet.
+	var gone: Array[Job] = [job]
+	while not gone.is_empty():
+		var part: StringName = gone.pop_back().recipe.main_result()
+		for other: Job in jobs.duplicate():
+			if other.is_owed and other.recipe.ingredients.has(part):
+				jobs.erase(other)
+				gone.append(other)
 	changed.emit()
-	return _stacks_of(job.paid, job.count)
+	return _stacks_of(job.paid, job.count) if not job.is_owed else ([] as Array[ItemStack])
 
 
 ## Works for a while. Results go into one inventory, tools come from another.
@@ -90,6 +148,12 @@ func advance(minutes: float, into: Inventory, tools: Inventory) -> void:
 	var left := minutes
 	while left > 0.0 and not jobs.is_empty():
 		var job := jobs[0]
+		if job.is_owed:
+			var lack := _lack_of(job, tools)
+			if lack != &"":
+				_wait("Needs more " + _book.catalogue.find(lack).display_name.to_lower())
+				return
+			_pay(job, tools)
 		var tool_slot := Inventory.NO_SLOT
 		if job.recipe.tool != &"":
 			tool_slot = tools.find_tool(job.recipe.tool)
@@ -126,7 +190,7 @@ func to_data() -> Array:
 		var paid := {}
 		for id in job.paid:
 			paid[String(id)] = job.paid[id]
-		return {"recipe": String(job.recipe.id), "count": job.count, "progress": job.progress, "paid": paid})
+		return {"recipe": String(job.recipe.id), "count": job.count, "progress": job.progress, "paid": paid, "owed": job.is_owed})
 
 
 ## Returns what was paid for jobs that no longer exist, so the player gets it back.
@@ -150,6 +214,7 @@ func load_data(data: Variant) -> Array[ItemStack]:
 				job.recipe = recipe
 				job.count = count
 				job.paid = paid
+				job.is_owed = entry.get("owed") == true
 				job.progress = clampf(float(entry.get("progress", 0.0)), 0.0, recipe.minutes)
 				jobs.append(job)
 	changed.emit()

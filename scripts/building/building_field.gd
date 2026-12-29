@@ -101,6 +101,7 @@ func place(plan: BuildPlan) -> PlacedPart:
 	if not _views.has(building):
 		_show(building)
 		_views[building].set_solid(true)
+	_views[building].assemble(plan.placed)
 	built.emit(plan.placed, building.frame * plan.placed.centre())
 	return old
 

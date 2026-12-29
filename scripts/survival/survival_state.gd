@@ -36,14 +36,17 @@ func _init(p_rules: SurvivalRules) -> void:
 
 
 ## Hunger, thirst, warmth, damage and healing over in-game time. `felt_c` is the air
-## around the body with fire and clothing counted in.
-func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING, felt_c: float = 20.0) -> void:
+## around the body with fire and clothing counted in, `rain` what gets through to the skin.
+## Hunger, thirst, healing and getting warm go by lived time. Tiredness, cold and rain go by
+## the clock, because nights and showers do. See WorldClock.
+func advance_needs(hours: float, exertion: Exertion = Exertion.RESTING, felt_c: float = 20.0, rain: float = 0.0, lived: float = -1.0) -> void:
+	var haste := lived / hours if lived >= 0.0 and hours > 0.0 else 1.0
 	var left := hours
 	while left > 0.0 and not is_dead:
 		var step := minf(left, MAX_STEP_HOURS)
 		left -= step
-		_advance_warmth(step, felt_c + _own_heat(exertion))
-		_advance_step(step, _need_factor(exertion))
+		_advance_warmth(step, felt_c + _own_heat(exertion), rain, haste)
+		_advance_step(step * haste, _need_factor(exertion))
 		var change := rules.rest_gain_per_hour * comfort if exertion == Exertion.SLEEPING else -rules.rest_loss_per_hour
 		rest = clampf(rest + change * step, 0.0, MAXIMUM)
 
@@ -175,16 +178,17 @@ func _advance_step(hours: float, factor: float) -> void:
 		health = minf(health + rules.healing_per_hour * hours, MAXIMUM)
 
 
-func _advance_warmth(hours: float, felt_c: float) -> void:
+func _advance_warmth(hours: float, felt_c: float, rain: float, haste: float) -> void:
 	var gap := felt_c - rules.wet_chill_c * wetness - rules.comfortable_c
 	if gap < 0.0:
 		warmth = maxf(warmth + gap * rules.cooling_per_degree * hours, 0.0)
 	else:
-		warmth = minf(warmth + (rules.warming_per_hour + gap * rules.warming_per_degree) * hours, MAXIMUM)
+		warmth = minf(warmth + (rules.warming_per_hour + gap * rules.warming_per_degree) * hours * haste, MAXIMUM)
 	if warmth <= 0.0:
 		damage(rules.freezing_damage_per_hour * hours, "You froze to death")
-	# A fire dries clothes much faster than the wind does.
-	wetness = maxf(wetness - rules.drying_per_hour * (1.0 + maxf(gap, 0.0) * 0.15) * hours, 0.0)
+	# A fire dries clothes much faster than the wind does. Light rain never soaks to the skin.
+	var most := maxf(wetness, minf(0.3 + rain, 1.0))
+	wetness = clampf(wetness + rules.soaking_per_hour * rain * hours - rules.drying_per_hour * (1.0 + maxf(gap, 0.0) * 0.15) * (1.0 - minf(rain * 4.0, 1.0)) * hours * haste, 0.0, most)
 
 
 ## Degrees that moving adds.

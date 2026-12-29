@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 5
+const CURRENT_VERSION := 6
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -15,6 +15,7 @@ func _init() -> void:
 	steps[2] = _add_crafting
 	steps[3] = _add_buildings
 	steps[4] = _add_wildlife
+	steps[5] = _add_weather
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -32,6 +33,14 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 6 knows seasons and weather. Without records the past weather is worked out anew.
+static func _add_weather(data: Dictionary) -> Dictionary:
+	if data.get("world") is Dictionary:
+		data["world"]["season_days"] = Calendar.USUAL_SEASON_DAYS
+		data["world"]["weather"] = {}
+	return data
 
 
 ## Version 5 knows the animals and the map. Without numbers the island starts out well

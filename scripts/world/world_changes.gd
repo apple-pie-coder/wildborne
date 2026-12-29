@@ -9,6 +9,8 @@ extends RefCounted
 var harvested: Dictionary[StringName, float] = {}
 ## Resource id to the effort already put into it.
 var progress: Dictionary[StringName, float] = {}
+## Garden beds dug so far.
+var beds_dug: int = 0
 
 ## Worker threads read a copy that is replaced as a whole and never changed.
 var _shared: Dictionary[StringName, float] = {}
@@ -42,7 +44,7 @@ func to_data() -> Dictionary:
 	var started := {}
 	for id in progress:
 		started[String(id)] = progress[id]
-	return {"harvested": done, "progress": started}
+	return {"harvested": done, "progress": started, "beds_dug": beds_dug}
 
 
 func load_data(data: Dictionary) -> void:
@@ -50,6 +52,8 @@ func load_data(data: Dictionary) -> void:
 	progress.clear()
 	_read(data.get("harvested"), harvested)
 	_read(data.get("progress"), progress)
+	var beds: Variant = data.get("beds_dug")
+	beds_dug = maxi(int(beds), 0) if beds is float or beds is int else 0
 	_share()
 
 

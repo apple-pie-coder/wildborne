@@ -8,7 +8,7 @@ enum Group { TOOLS, FIRE, CLOTHING, MATERIALS, FOOD, FURNITURE }
 @export var group: Group = Group.MATERIALS
 @export var ingredients: Dictionary[StringName, int] = {}
 @export var results: Dictionary[StringName, int] = {}
-## In-game minutes. At the normal length of a day that is one real second each.
+## Lived minutes, one real second each.
 @export_range(0.5, 1440.0, 0.5) var minutes: float = 10.0
 ## Kind of station that is needed. Empty means bare hands are enough.
 @export var station: StringName = &""

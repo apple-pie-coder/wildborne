@@ -102,6 +102,15 @@ func climate_at(x: float, z: float) -> Color:
 	return _between(climate, x, z)
 
 
+## The warmth of every node, for shaders.
+func warmth_image() -> Image:
+	var map := Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RF)
+	for i in climate.size():
+		@warning_ignore("integer_division")
+		map.set_pixel(i % SIDE, i / SIDE, Color(climate[i].r, 0.0, 0.0))
+	return map
+
+
 func wetness_at(x: float, z: float) -> Color:
 	return _between(wetness, x, z)
 

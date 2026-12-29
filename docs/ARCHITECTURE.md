@@ -83,6 +83,14 @@ Ingredients leave the backpack when a job is added, and the job remembers what w
 that, even if the recipe has changed since. A finished job that finds no room waits; nothing is dropped or lost.
 A job whose recipe no longer exists is refunded when the save is opened.
 
+`CraftingPlan` works out everything a recipe takes, parts of parts included, against what is in the backpack and not yet promised to other
+jobs (`CraftingQueue.reserved`). A plan becomes jobs in order; those whose parts are still being made are *owed* and paid when their turn
+comes. Stopping a part also removes what only waited for it. `ItemSources` reads from the data of plants, animals, crops and recipes where a
+thing comes from, so new ones explain themselves.
+
+`WorldClock` keeps two times. The clock moves sun, seasons, weather and fires; a day of it takes two real hours. Lived time (`lived_minutes`,
+`hour_lived`) is what bodies, plants, animals and work go by, one minute per second awake. Sleep and jumps move both alike.
+
 Work by hand goes on only while the player can work: not while swimming, chopping or eating. Stations follow the world's
 clock instead, however far it jumps, so a fire burns down and food gets done while the player is far away. A fire
 keeps a list of the real pieces laid on it, so taking it apart gives back only what has not burnt.
@@ -163,6 +171,8 @@ add a test with an old save.
 | 27 | Travelling charges the full price of the walk | Distance keeps its meaning; markers save the player's time, not the survivor's | It cannot be used to escape |
 | 28 | A downloaded game replaces its game file, not its program | One file, whole or not at all, on every system. Released Godot programs refuse to start another file | A new Godot version needs a fresh download |
 | 29 | GitHub publishes, not a person | Only what passed every test on a clean machine goes out, and no key to the repository lies anywhere else | Depends on GitHub |
+| 30 | Two times: a slow clock and a faster life | The owner wants a two-hour day; hunger, growth and work at that pace would stand still | Every new thing has to choose one of them |
+| 31 | House parts are taken apart by their mesh, not modelled in pieces | Every part, also future ones, gets the animation for free | Some milliseconds once per model, when it is chosen |
 
 ## Adding things
 

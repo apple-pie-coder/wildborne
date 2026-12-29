@@ -20,6 +20,8 @@ var _doors: Dictionary[PlacedPart, Node3D] = {}
 var _body: StaticBody3D
 var _owners: Dictionary[PlacedPart, PackedInt32Array] = {}
 var _parts_by_owner: Dictionary[int, PlacedPart] = {}
+## Parts whose logs and boards are still flying in.
+var _rising: Dictionary[PlacedPart, Assembling] = {}
 
 
 func setup(p_building: Building) -> void:
@@ -62,9 +64,33 @@ func part_of(body: Object, shape: int) -> PlacedPart:
 	return null
 
 
+## Shows a new part being put together. It is solid from the start.
+func assemble(placed: PlacedPart) -> void:
+	if DisplayServer.get_name() == "headless" or placed.part.visual == null or placed.part.layer == BuildingPart.Layer.DOOR:
+		return
+	var rising := Assembling.create(placed.part.visual.get_matt_mesh(), placed.transform() * placed.part.visual.local_transform())
+	_rising[placed] = rising
+	add_child(rising)
+	rising.done.connect(func() -> void:
+		_rising.erase(placed)
+		refresh())
+	refresh()
+
+
 func refresh() -> void:
+	if not _rising.is_empty():
+		var standing := building.parts()
+		for placed: PlacedPart in _rising.keys():
+			if placed not in standing:
+				_rising[placed].queue_free()
+				_rising.erase(placed)
 	if DisplayServer.get_name() != "headless":
 		var wanted := _wanted_models()
+		var roofing: Dictionary[VisualSource, bool] = {}
+		for placed in building.parts():
+			if placed.part.layer == BuildingPart.Layer.ROOF:
+				for source: VisualSource in [placed.part.visual, placed.part.side_trim, placed.part.top_trim]:
+					roofing[source] = true
 		for source: VisualSource in _batches.keys():
 			if not wanted.has(source):
 				_batches[source].queue_free()
@@ -72,7 +98,7 @@ func refresh() -> void:
 				_drawn.erase(source)
 		for source: VisualSource in wanted:
 			if _drawn.get(source) != wanted[source]:
-				_draw(source, wanted[source])
+				_draw(source, wanted[source], roofing.has(source))
 				_drawn[source] = wanted[source]
 	_match_doors()
 	if _body != null:
@@ -89,7 +115,8 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 		if part.layer == BuildingPart.Layer.DOOR:
 			continue
 		var at := placed.transform()
-		_want(wanted, part.visual, at)
+		if not _rising.has(placed):
+			_want(wanted, part.visual, at)
 		if part.post != null:
 			for i in 2:
 				var end := BuildingGrid.corner(BuildingGrid.ends(placed.at)[i]) + Vector3.UP * (placed.ends[i] if part.follows_ground else 0.0)
@@ -133,12 +160,12 @@ func _want(wanted: Dictionary[VisualSource, Array], source: VisualSource, at: Tr
 	wanted[source].append(at * source.local_transform())
 
 
-func _draw(source: VisualSource, places: Array) -> void:
+func _draw(source: VisualSource, places: Array, is_outside: bool) -> void:
 	if not _batches.has(source):
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = MultiMesh.new()
 		batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		batch.multimesh.mesh = source.get_matt_mesh()
+		batch.multimesh.mesh = Weathered.of(source.get_matt_mesh()) if is_outside else source.get_matt_mesh()
 		batch.visibility_range_end = SEEN_TO
 		add_child(batch)
 		_batches[source] = batch

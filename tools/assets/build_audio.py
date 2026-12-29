@@ -117,3 +117,10 @@ n = sec(.5); save("float_splash", band(noise(n), 700, 4200)*env(n, .004, .06)+dr
 n = sec(.8); save("fish_bite", band(noise(n), 250, 2600)*env(n, .008, .16)+drops(n, 9, 380, 1100, .45)*.45, .7)
 n = sec(.7); save("trap_snap", knock(n, 260)*1.1+.6*band(noise(n), 1200, 5200)*env(n, .002, .05)+.4*grains(n, 40, 900, 4600, .012, .08, .7, 1.3), .7)
 print(len(os.listdir(OUT)), "sounds,", sum(os.path.getsize(f"{OUT}/{f}") for f in os.listdir(OUT))//1024, "KB")
+# Weather. Rain is thousands of small drops, never a tone.
+n = sec(13); save("rain_loop", band(noise(n), 900, 7000)*slow(n, .8, .75, 1)+.5*band(noise(n), 250, 1200)*slow(n, 1.3, .6, 1)+.9*grains(n, 900, 1500, 7500, .004, .0, 1., 1.), .5)
+n = sec(11); save("rain_roof_loop", band(noise(n), 140, 700)*slow(n, .6, .7, 1)*1.1+1.3*grains(n, 700, 220, 1500, .009, .0, 1., 1.), .5)
+n = sec(15); save("storm_loop", band(noise(n), 60, 300)*slow(n, 1.6, .3, 1)**1.5*1.3+.8*band(noise(n), 350, 900)*slow(n, 1.1, 0, 1)**2.5+.3*band(noise(n), 1200, 3600)*slow(n, .8, 0, 1)**3, .65)
+for i in range(3):
+    n = sec(6.5); t = np.arange(n)/SR; roll = sum(np.exp(-((t-rng.uniform(.1, 3.6))/rng.uniform(.12, .5))**2)*rng.uniform(.3, 1) for _ in range(11)); near = [1., .5, .12][i]
+    save(["thunder_near", "thunder_far_1", "thunder_far_2"][i], band(noise(n), 24, 130)*roll*np.exp(-t/2.3)*3+band(noise(n), 110, 420)*roll*np.exp(-t/1.2)*near+near*1.6*band(noise(n), 400, 5000)*env(n, .004, .16), .95)

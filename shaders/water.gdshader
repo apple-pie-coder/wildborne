@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_always;
 
+#include "res://shaders/weather.gdshaderinc"
+
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -12,7 +14,8 @@ uniform bool flows = false;
 // Only drawn beyond the loaded chunks.
 uniform bool distant_only = false;
 
-global uniform vec2 wind_direction;
+// How far the wind has pushed the waves so far.
+global uniform vec2 wind_travel;
 global uniform float wind_strength;
 global uniform vec3 near_ground;
 // The dark sky mirrored in the water. Too faint for the reflection of the sky itself.
@@ -38,7 +41,7 @@ void fragment() {
 	if (distant_only && distance(p, near_ground.xy) < near_ground.z) {
 		discard;
 	}
-	vec2 drift = wind_direction * TIME;
+	vec2 drift = wind_travel;
 	vec3 a = texture(ripples, p * 0.055 + drift * 0.012).xyz;
 	vec3 b = texture(ripples, p.yx * 0.13 - drift * 0.021).xyz;
 	vec3 c = texture(ripples, p * 0.41 + drift.yx * 0.034).xyz;
@@ -54,8 +57,11 @@ void fragment() {
 		n = mix(n, mix(first, second, abs(fract(t) * 2.0 - 1.0)), clamp(speed * 1.2, 0.0, 0.85));
 	}
 	float distant = smoothstep(20.0, 140.0, length(VERTEX));
+	if (weather_now.x > 0.01 && distant < 0.3) {
+		n.xy += rain_rings(p, TIME) * 0.35 * min(weather_now.x * 2.0, 1.0) * (1.0 - distant * 3.0);
+	}
 	NORMAL_MAP = n;
-	NORMAL_MAP_DEPTH = mix(0.55, 0.16, distant) * clamp(wind_strength, 0.35, 1.5);
+	NORMAL_MAP_DEPTH = mix(0.55, 0.16, distant) * clamp(wind_strength, 0.35, 1.8);
 
 	float surface = -VERTEX.z;
 	vec2 bent = SCREEN_UV + (n.xy - 0.5) * 0.045 * clamp(scene_distance(SCREEN_UV, INV_PROJECTION_MATRIX) - surface, 0.0, 1.0);

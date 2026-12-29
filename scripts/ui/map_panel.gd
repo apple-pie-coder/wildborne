@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 	if _traveller.is_travelling:
 		view.walker = _traveller.place()
 		_journey_bar.value = _traveller.share()
-		_journey_text.text = "%s of walking left" % hours_text((1.0 - _traveller.share()) * _traveller.minutes)
+		_journey_text.text = "%s of walking left" % hours_text((1.0 - _traveller.share()) * _traveller.minutes * WorldClock.RATE)
 		return
 	_move_view(delta)
 	_plan_wait -= delta

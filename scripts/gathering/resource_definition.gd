@@ -60,6 +60,11 @@ func is_harvestable() -> bool:
 	return not yields.is_empty()
 
 
+## Whether there is nothing on it at this time of the year.
+func is_bare_in(season: int) -> bool:
+	return is_harvestable() and yields.all(func(given: HarvestYield) -> bool: return given.share_in(season) <= 0.0)
+
+
 func has_collider() -> bool:
 	return collides_as_mesh or collider_radius > 0.0
 

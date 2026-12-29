@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="CropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/farming/crop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/items/garden.glb" id="g"]
+[ext_resource type="PackedScene" path="res://assets/nature/plants.glb" id="p"]
+[ext_resource type="Resource" path="res://data/items/wild_berries.tres" id="i0"]
+[ext_resource type="Material" path="res://materials/shrub_foliage.tres" id="m0"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("i0")
+minimum = 12
+maximum = 17
+chance = 1.0
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("p")
+mesh_name = "berry_bush_bare"
+scale = 0.28
+surface_materials = Array[Material]([ExtResource("m0")])
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("p")
+mesh_name = "berry_bush_bare"
+scale = 0.62
+surface_materials = Array[Material]([ExtResource("m0")])
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("p")
+mesh_name = "berry_bush_full"
+scale = 0.66
+surface_materials = Array[Material]([ExtResource("m0"), null])
+
+[resource]
+script = ExtResource("1")
+id = &"berry_bush"
+display_name = "Berry Bushes"
+seed_item = &"wild_berries"
+seeds_needed = 8
+days = 5.0
+lowest_c = 3.0
+best_c = 14.0
+frost_c = -40.0
+takes = 0.1
+yields = Array[ExtResource("2")]([SubResource("y0")])
+stages = Array[ExtResource("3")]([SubResource("v0"), SubResource("v1"), SubResource("v2")])
+rows = 1
+plants_in_row = 3
+bears_again_days = 2.5

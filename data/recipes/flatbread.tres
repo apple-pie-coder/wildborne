@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flatbread"
+group = 4
+ingredients = Dictionary[StringName, int]({&"barley_grain": 5})
+results = Dictionary[StringName, int]({&"flatbread": 2})
+minutes = 16.0
+order = 12
+station = &"campfire"

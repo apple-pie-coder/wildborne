@@ -76,7 +76,7 @@ func advance() -> void:
 		_checked = (_checked + 1) % MOST
 		if _strength[_checked] <= 0.0:
 			continue
-		var left := 1.0 - (world.clock.total_minutes - _born[_checked]) / LASTS_MINUTES
+		var left := 1.0 - (world.clock.lived_minutes() - _born[_checked]) / LASTS_MINUTES
 		if left <= 0.0:
 			_strength[_checked] = 0.0
 			multimesh.set_instance_transform(_checked, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
@@ -103,7 +103,7 @@ func _holds(at: Vector3) -> float:
 func _put(kind: int, at: Vector3, yaw: float, size: float, strength: float, age: float) -> void:
 	var i := _next
 	_next = (_next + 1) % MOST
-	_born[i] = world.clock.total_minutes - age
+	_born[i] = world.clock.lived_minutes() - age
 	_strength[i] = strength
 	_kind[i] = kind
 	_places[i] = at

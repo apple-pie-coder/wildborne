@@ -73,6 +73,38 @@ func test_a_fire_is_placed_lit_warms_and_cooks() -> void:
 	check(player.survival.hunger > 50.0, "filling")
 
 
+func test_nobody_walks_over_a_fire_and_flames_burn() -> void:
+	var fire := await _make_fire()
+	var middle := fire.global_position
+	var way := (middle - player.global_position) * Vector3(1, 0, 1)
+	player.camera_rig.yaw = atan2(-way.x, -way.z)
+	for sprint: bool in [false, true]:
+		player.place_at(middle - way.normalized() * 2.2 + Vector3.UP * 0.3, 0.0)
+		await seconds(0.4)
+		player.input.move = Vector2(0.0, -1.0)
+		player.input.sprint = sprint
+		var highest := -INF
+		var nearest_gap := INF
+		for i in 100:
+			await tree.physics_frame
+			var gap := Vector2(player.global_position.x - middle.x, player.global_position.z - middle.z).length()
+			nearest_gap = minf(nearest_gap, gap)
+			if gap < 1.0:
+				highest = maxf(highest, player.global_position.y - middle.y)
+		player.input.move = Vector2.ZERO
+		player.input.sprint = false
+		check(nearest_gap > 0.62, "%s stops at the stones: %.2f m" % ["running" if sprint else "walking", nearest_gap])
+		check(highest < 0.35, "and does not climb onto them: %.2f m" % highest)
+	equal(player.survival.health, 100.0, "beside a fire nobody is burned")
+	# Falling into it from above is another matter.
+	player.place_at(middle + Vector3(0.05, 2.2, 0.0), 0.0)
+	check(await wait_until(func() -> bool: return player.survival.health < 99.0, 3.0), "flames burn")
+	await seconds(1.5)
+	var gap := Vector2(player.global_position.x - middle.x, player.global_position.z - middle.z).length()
+	check(gap > 0.55, "and nobody stays on top: %.2f m" % gap)
+	check(player.survival.health > 60.0, "it is not deadly at once: %.0f" % player.survival.health)
+
+
 func test_placing_is_refused_where_nothing_can_stand() -> void:
 	var campfire := load("res://data/stations/campfire.tres") as StationDefinition
 	var fir := nearest(&"fir").transform.origin
@@ -130,6 +162,20 @@ func test_a_bowl_is_filled_and_comes_back_empty() -> void:
 	check(player.actions.use_slot(_slot_of(&"bowl_of_water")), "drinking")
 	await wait_until(func() -> bool: return player.survival.thirst > 40.0, 4.0)
 	equal([player.inventory.count_of(&"wooden_bowl"), player.inventory.count_of(&"bowl_of_water")], [2, 0], "two bowls again")
+	# With the bowl somewhere in the pack, water tells how to fill it, or fills it for someone who is not thirsty.
+	player.select_slot(7)
+	player.survival.thirst = 50.0
+	check(await wait_until(func() -> bool: return player.actions.target != null and player.actions.target.verb == "Drink" and "to fill it" in player.actions.target.title, 2.0), "says how to fill it")
+	player.survival.thirst = 100.0
+	check(await wait_until(func() -> bool: return player.actions.target != null and player.actions.target.fills != null, 2.0), "not thirsty, so the bowl is offered")
+	check(await interact_until(func() -> bool: return player.inventory.count_of(&"bowl_of_water") == 1, 5.0), "filled from the pack")
+	# A click with the bowl in the hand does it as well.
+	player.select_slot(_slot_of(&"wooden_bowl"))
+	player.survival.thirst = 50.0
+	await seconds(0.3)
+	player.input.use_held = true
+	check(await wait_until(func() -> bool: return player.inventory.count_of(&"bowl_of_water") == 2, 5.0), "filled by a click")
+	player.input.use_held = false
 
 
 func test_a_basket_carries_and_a_torch_burns_down() -> void:
@@ -172,7 +218,7 @@ func test_the_crafting_screen() -> void:
 	panel._start()
 	equal(player.crafting.jobs[0].count, 3, "three cords in work")
 	equal(player.inventory.count_of(&"plant_fibre"), 3, "paid for")
-	panel._cancel(player.crafting.jobs[0])
+	panel._cancel(player.crafting, player.crafting.jobs[0])
 	equal(player.inventory.count_of(&"plant_fibre"), 12, "all of it back")
 	panel._chosen = Session.recipes.find(&"stone_axe")
 	panel._refresh()
@@ -192,6 +238,58 @@ func test_the_crafting_screen() -> void:
 	await tree.process_frame
 	check(game.stations.all().is_empty() and ui.screen == GameUI.Screen.NONE, "taken apart")
 	equal([player.inventory.count_of(&"firewood"), player.inventory.count_of(&"stone")], [3, 6], "whole pieces come back")
+
+
+func test_the_crafting_screen_leads_from_part_to_part() -> void:
+	var ui := game.get_node("GameUI") as GameUI
+	var panel := ui._crafting
+	for slot in player.inventory.size():
+		player.inventory.take(slot)
+	ui.open_crafting(null)
+	equal(panel._tab, int(RecipeDefinition.Group.TOOLS), "with nothing in the pack the tools are shown")
+	check(panel._make.disabled and "Still to get" in panel._problem.text, "and what is still to be found")
+	for tab in CraftingPanel.TAB_NAMES:
+		panel._open_tab(tab)
+		equal(panel._tab_buttons.values().filter(func(button: Button) -> bool: return button.button_pressed).size(), 1, "one tab is lit")
+	_have(&"stone", 4)
+	_have(&"stick", 6)
+	_have(&"plant_fibre", 9)
+	panel._go_to(Session.recipes.find(&"stone_knife"))
+	var tile := panel._parts.get_children().filter(func(one: PartTile) -> bool: return not one.disabled)[1] as PartTile
+	tile.pressed.emit()
+	equal(panel._chosen.id, &"cord", "a part leads to its own recipe")
+	check(panel._back.visible, "with a way back")
+	panel._go_back()
+	equal(panel._chosen.id, &"stone_knife", "back at the knife")
+	check(not panel._make.disabled and "first" in panel._problem.text, "it can be made with its parts")
+	panel._start()
+	equal(player.crafting.jobs.map(func(job: CraftingQueue.Job) -> StringName: return job.recipe.id), [&"stone_flake", &"cord", &"stone_knife"], "all steps in one go")
+	check(await wait_until(func() -> bool: return player.inventory.count_of(&"stone_knife") == 1, 25.0), "and a knife in the end")
+	equal(player.inventory.count_of(&"stick"), 5, "for one stick")
+	panel._open_tab(RecipeDefinition.Group.FOOD)
+	check(panel._make.disabled and "campfire" in panel._problem.text, "food says where it is cooked")
+	ui.open(GameUI.Screen.NONE)
+	player.reads_devices = false
+
+
+func test_parts_for_a_workbench_are_made_by_hand() -> void:
+	var ui := game.get_node("GameUI") as GameUI
+	var panel := ui._crafting
+	var bench := game.stations.place(load("res://data/stations/workbench.tres") as StationDefinition, player.global_position + Vector3(0, 0, 3), 0.0)
+	_have(&"boards", 8)
+	_have(&"stick", 2)
+	_have(&"plant_fibre", 6)
+	ui.open_crafting(bench)
+	panel._go_to(Session.recipes.find(&"chest"))
+	panel._start()
+	equal([player.crafting.jobs.size(), bench.state.queue.jobs.size()], [1, 0], "the cord first")
+	check(panel._make.disabled and "hands" in panel._problem.text, "not twice")
+	check(await wait_until(func() -> bool: return player.crafting.jobs.is_empty(), 12.0), "cord is there")
+	check(not panel._make.disabled, "now the chest")
+	panel._start()
+	equal(bench.state.queue.jobs.size(), 1, "in work at the bench")
+	ui.open(GameUI.Screen.NONE)
+	player.reads_devices = false
 
 
 func test_a_save_from_version_2_still_opens() -> void:

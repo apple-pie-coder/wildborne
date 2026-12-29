@@ -24,3 +24,4 @@ visual = SubResource("r1")
 wear_slot = 2
 insulation_c = 7.0
 worn_model_part = &"ReedCape"
+rain_cover = 0.6

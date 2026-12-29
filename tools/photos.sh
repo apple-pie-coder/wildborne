@@ -6,10 +6,10 @@ cd "$(dirname "$0")/.." || exit 1
 mkdir -p .cache/shots
 # A mistake in the script would otherwise only show after the time is up.
 if tools/wb godot --headless --quit-after 1 res://tests/support/play_shot.tscn 2>&1 | grep -A2 'Parse Error\|Compile Error'; then exit 1; fi
-export WB_DOCKER_ARGS="--memory 3g --memory-swap 3g"
+export WB_DOCKER_ARGS="--memory 3700m --memory-swap 3700m"
 for group in "$@"; do
-  # Each game takes over 2 GB, because the picture is drawn without a graphics card.
-  while [ "$(jobs -rp | wc -l)" -ge 2 ]; do wait -n; done
+  # Each game takes over 3 GB, because the picture is drawn without a graphics card.
+  while [ "$(jobs -rp | wc -l)" -ge 1 ]; do wait -n; done
   # No old picture may pass for a new one when a run fails.
   for scene in ${group//,/ }; do rm -f ".cache/shots/${scene#place_}.jpg" .cache/shots/"$scene"_*.jpg; done
   timeout 80 tools/wb shot --resolution "${RES:-1280x720}" --fixed-fps 12 res://tests/support/play_shot.tscn -- /game/.cache/shots ${group//,/ } 2>&1 \

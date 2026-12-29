@@ -146,14 +146,14 @@ func test_sleeping_in_the_open_is_dangerous() -> void:
 			presence.is_sheltered = case[1]
 			presence.is_spared = case[2]
 			presence.is_asleep = not case[3]
-			life._on_hour(2, 1)
+			life._on_hour(2, 1, 1)
 		equal(found.size(), 0, "safe %s" % case[0])
 	presence.is_sheltered = false
 	presence.is_spared = false
 	var nights := 0
 	while found.is_empty() and nights < 200:
 		presence.is_asleep = true
-		life._on_hour(2, 1)
+		life._on_hour(2, 1, 1)
 		nights += 1
 	check(not found.is_empty(), "wolves find who sleeps in the open (after %d hours)" % nights)
 	check(life.herds.any(func(herd: Herd) -> bool: return herd.kind.id == &"wolf" and herd.centre().distance_to(player.global_position) < 40.0), "and stand close by")
@@ -220,4 +220,16 @@ func test_a_save_from_version_4_still_opens() -> void:
 	equal([game.buildings.buildings.size(), game.stations.all().size()], [1, 1], "the hut and the chest")
 	equal(game.stations.all()[0].state.storage.count_of(&"boards"), 12, "with its boards")
 	check(game.wildlife.population.total(game.wildlife.habitat.index_of(&"deer")) > 100.0, "animals have moved in")
+	equal(game.save_game(), "", "and it can be saved again")
+
+
+func test_a_save_from_version_5_still_opens() -> void:
+	await end_game()
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	DirAccess.copy_absolute("res://tests/fixtures/version_5.save", Session.store.slot_path(1))
+	equal(Session.adopt(1, Session.store.read(1)["payload"]), "", "accepted")
+	await start_game()
+	equal([player.inventory.count_of(&"cord"), game.stations.all().size(), game.atlas.markers.all.size()], [3, 1, 1], "pack, fire and marker")
+	equal(game.world.clock.season(), Calendar.Season.SPRING, "it is spring there")
+	check(game.guide.finished.has(&"cord") and game.guide.finished.has(&"knife"), "the guide knows what was made already")
 	equal(game.save_game(), "", "and it can be saved again")

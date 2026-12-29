@@ -141,13 +141,13 @@ func test_a_snare_catches_while_nobody_is_near() -> void:
 	(game.get_node("GameUI") as GameUI).open(GameUI.Screen.NONE)
 	player.reads_devices = false
 	for hour in 72:
-		game.traps._on_hour(3 + hour / 24, hour % 24)
+		game.traps._on_hour(3 + hour / 24, hour % 24, hour % 24)
 	check(not snare.has_catch(), "nothing walks into it beside a person")
 	var home := player.global_position
 	life.presence.at = home + Vector3(300, 0, 0)
 	var hours := 0
 	while not snare.has_catch() and hours < 24 * 20:
-		game.traps._on_hour(3 + hours / 24, hours % 24)
+		game.traps._on_hour(3 + hours / 24, hours % 24, hours % 24)
 		hours += 1
 	check(snare.has_catch(), "a hare is caught within %d hours" % hours)
 	check(hours > 2, "but not at once")

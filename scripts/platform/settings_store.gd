@@ -12,6 +12,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"sensitivity": 1.0, &"invert_y": false, &"field_of_view": 65.0,
 	&"quality": Quality.HIGH, &"render_scale": 1.0, &"fullscreen": false, &"vsync": true,
 	&"hud_scale": 1.0, &"show_clock": true, &"show_compass": true, &"auto_update": true,
+	&"show_minimap": true, &"minimap_range": 1, &"show_guide": true, &"knows_controls": false,
 }
 
 var _values: Dictionary[StringName, Variant] = {}

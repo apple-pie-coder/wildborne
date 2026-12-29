@@ -27,14 +27,17 @@ var _name_tween: Tween
 var _uses_gamepad: bool = false
 var _bottom := VBoxContainer.new()
 var _work := HBoxContainer.new()
-var _work_icon := TextureRect.new()
+var _work_view := MakingView.new(76.0)
 var _work_name := WildTheme.over_world(WildTheme.label("", 20))
-var _work_bar := ProgressBar.new()
+var _work_time := WildTheme.over_world(WildTheme.label("", 18, Color(WildTheme.TEXT, 0.85)))
 var _build_card := BuildCard.new()
 var _compass := CompassBar.new()
 var _pin_ahead := WayPin.new()
 var _was_told_to_craft: bool = false
 var _aim := AimMark.new()
+var guide_card := GuideCard.new()
+var _guide_pin := GuidePin.new()
+var mini_map := MiniMap.new()
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
 ## How red the edges are, and the health seen last.
@@ -52,6 +55,7 @@ func setup(game: Game) -> void:
 	_player.actions.target_changed.connect(_show_target)
 	_player.actions.collected.connect(func(item: ItemDefinition, count: int) -> void: _add_to_feed(item.icon, "+%d  %s" % [count, item.display_name]))
 	_player.actions.notified.connect(show_message)
+	_player.crafting.finished.connect(_work_view.finish)
 	_player.crafting.finished.connect(func(recipe: RecipeDefinition) -> void:
 		for id in recipe.results:
 			var item := Session.catalogue.find(id)
@@ -68,6 +72,14 @@ func setup(game: Game) -> void:
 	_pin_ahead.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_compass.setup(_player, _game.atlas.markers)
 	_pin(_compass, Control.PRESET_CENTER_TOP, Vector2(0, 20))
+	guide_card.setup(_game.guide, _player)
+	_pin(guide_card, Control.PRESET_CENTER_LEFT, Vector2(28, -150))
+	mini_map.setup(_game)
+	_pin(mini_map, Control.PRESET_TOP_LEFT, Vector2(28, 24))
+	_guide_pin.setup(_game.guide, _player, guide_card)
+	add_child(_guide_pin)
+	move_child(_guide_pin, 0)
+	_guide_pin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_card.setup(_player)
 	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
 	_player.builder.view_changed.connect(_show_build_card)
@@ -84,10 +96,16 @@ func _show_build_card() -> void:
 func set_quiet(quiet: bool) -> void:
 	_bottom.visible = not quiet
 	_message.visible = not quiet
+	guide_card.modulate.a = 0.0 if quiet else 1.0
+	_guide_pin.visible = not quiet
 	_compass.visible = not quiet and Settings.read(&"show_compass")
 	_pin_ahead.visible = _compass.visible
 	_show_build_card()
 	_prompt.visible = not quiet and _player.actions.target != null
+
+
+func uses_gamepad() -> bool:
+	return _uses_gamepad
 
 
 func show_message(text: String, seconds: float = 2.6) -> void:
@@ -106,6 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_uses_gamepad = pad
 		_show_target(_player.actions.target)
 		_build_card.use_gamepad(pad)
+		guide_card.use_gamepad(pad)
 
 
 func _process(_delta: float) -> void:
@@ -126,9 +145,9 @@ func _process(_delta: float) -> void:
 	_stamina.self_modulate = WildTheme.DANGER if body.is_exhausted else Color.WHITE
 	var clock := _game.world.clock
 	_clock_box.visible = Settings.read(&"show_clock")
-	_day.text = "Day %d" % clock.day()
-	_clock.text = "%s  %s\n%d °C" % [clock.part_of_day(), clock.clock_text(), roundi(_game.air_c)]
-	_sky_icon.texture = preload("res://assets/ui/sun.svg") if DayNight.daylight(clock.hour()) > 0.4 else preload("res://assets/ui/moon.svg")
+	_day.text = "Day %d  ·  %s" % [clock.day(), Calendar.NAMES[clock.season()]]
+	_clock.text = "%s  %s\n%s  ·  %d °C" % [clock.part_of_day(), clock.clock_text(), _game.world.weather.now.describe(_game.air_c), roundi(_game.air_c)]
+	_sky_icon.texture = preload("res://assets/ui/sun.svg") if DayNight.daylight(clock.sun_hour()) > 0.4 else preload("res://assets/ui/moon.svg")
 	for slot in _quick:
 		if slot.is_selected != (slot.index == _player.held_slot):
 			slot.is_selected = slot.index == _player.held_slot
@@ -241,36 +260,30 @@ func _fit_quick_bar(needs: Control) -> void:
 
 ## What the hands are busy with, above the needs.
 func _build_work() -> void:
-	_work_icon.custom_minimum_size = Vector2(40, 40)
-	_work_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_work_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_work.add_child(_work_icon)
+	_work.add_child(_work_view)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_work.add_child(column)
 	column.add_child(_work_name)
-	_work_bar.max_value = 1.0
-	_work_bar.show_percentage = false
-	_work_bar.custom_minimum_size = Vector2(170, 5)
-	column.add_child(_work_bar)
+	column.add_child(_work_time)
 	_pin(_work, Control.PRESET_BOTTOM_LEFT, Vector2(32, -100))
 
 
 func _show_work() -> void:
 	var queue := _player.crafting
-	_work.visible = _bottom.visible and not queue.jobs.is_empty()
-	if not _work.visible:
+	_work.visible = _bottom.visible and (not queue.jobs.is_empty() or _work_view.is_finishing())
+	if not _work.visible or queue.jobs.is_empty():
 		return
 	var item := Session.recipes.picture_item(queue.jobs[0].recipe)
-	_work_icon.texture = item.icon
-	_work_name.text = item.display_name if queue.waiting_for.is_empty() else queue.waiting_for
-	_work_bar.value = queue.jobs[0].fraction()
+	_work_view.show_work(queue.jobs[0].recipe, queue.jobs[0].fraction(), queue.waiting_for.is_empty() and _player.can_work())
+	_work_name.text = item.display_name
+	_work_time.text = "%s left" % WorkStrip.time_text(WorkStrip.seconds_left(queue.jobs[0])) if queue.waiting_for.is_empty() else queue.waiting_for
 
 
 ## Once, early in a new game, as soon as there is something to make.
 func _hint_at_crafting() -> void:
-	if _was_told_to_craft or _game.played_seconds > 1200.0:
+	if _was_told_to_craft or _game.played_seconds > 1200.0 or _game.guide.is_wanted():
 		return
 	for recipe in Session.recipes.for_station(&""):
 		if _player.crafting.problem_with(recipe, 1, _player.inventory).is_empty():
@@ -299,12 +312,15 @@ func _refresh_quick_bar() -> void:
 
 func _show_held_name() -> void:
 	var stack := _player.held_stack()
+	var how := ItemFacts.how_to_use(stack.item, _uses_gamepad) if stack != null else ""
 	_held_name.text = stack.item.display_name if stack != null else ""
+	if not how.is_empty():
+		_held_name.text += "\n" + how
 	if _name_tween != null:
 		_name_tween.kill()
 	_held_name.modulate.a = 1.0
 	_name_tween = create_tween()
-	_name_tween.tween_interval(1.4)
+	_name_tween.tween_interval(1.4 if how.is_empty() else 4.0)
 	_name_tween.tween_property(_held_name, "modulate:a", 0.0, 0.5)
 
 

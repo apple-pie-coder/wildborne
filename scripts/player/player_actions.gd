@@ -15,9 +15,13 @@ signal swung
 signal tool_broke(item: ItemDefinition)
 signal station_opened(station: Station)
 signal station_placed(station: Station)
+## A bed was dug, sown, watered, fed or harvested.
+signal gardened(what: StringName, crop: CropDefinition)
 signal door_used(door: PlacedPart, at: Vector3)
 signal carcass_cut(carcass: Animal, is_done: bool)
 
+## Above this nobody needs a drink, and the water is offered for the bowl.
+const QUENCHED := 92.0
 const REACH := 2.5
 const LOOK_INTERVAL := 0.08
 const DRINK_AMOUNT := 18.0
@@ -105,6 +109,8 @@ func start(on: ActionTarget) -> bool:
 			_player.face_towards(on.point)
 			if on.station.has_catch():
 				_empty_trap(on.station)
+			elif on.station.is_ripe():
+				perform(&"gather", _harvest.bind(on.station))
 			else:
 				station_opened.emit(on.station)
 		return not _interact_was_held
@@ -121,7 +127,7 @@ func start(on: ActionTarget) -> bool:
 			clip = &"drink" if on.fills == null else &"gather"
 		ActionTarget.Kind.RESOURCE:
 			var definition := on.resource.definition
-			var check := HarvestRules.check(definition, _player.inventory, _player.held_slot)
+			var check := HarvestRules.check(definition, _player.inventory, _player.held_slot, _player.world.clock.season())
 			if not check["allowed"]:
 				return false
 			if not _player.survival.spend_stamina(definition.stamina_cost):
@@ -193,6 +199,11 @@ func _use_held_item(is_new_press: bool) -> void:
 	if stack.item.is_consumable():
 		if is_new_press:
 			use_slot(_player.held_slot)
+	elif stack.item.fills_into != &"":
+		if target != null and target.kind == ActionTarget.Kind.WATER:
+			start(target)
+		elif is_new_press:
+			notified.emit("Stand at a lake or a river to fill it")
 	elif stack.item.places != null or stack.item.is_clothing():
 		if is_new_press:
 			use_slot(_player.held_slot)
@@ -293,8 +304,15 @@ func _finish_placing() -> void:
 	var stack := _player.inventory.stack_at(_current_slot)
 	var spot := placement_spot()
 	if stack != null and stack.item.places == _placing and stations.problem_at(_placing, spot, _player.facing()).is_empty():
-		_player.inventory.take(_current_slot, 1)
-		station_placed.emit(stations.place(_placing, spot, _player.facing()))
+		if not stack.item.is_tool():
+			_player.inventory.take(_current_slot, 1)
+		elif _player.inventory.wear(_current_slot, 1):
+			tool_broke.emit(stack.item)
+			notified.emit("Your %s broke" % stack.item.display_name.to_lower())
+		var station := stations.place(_placing, spot, _player.facing())
+		station_placed.emit(station)
+		if station.state.garden != null:
+			_search_soil()
 	_placing = null
 
 
@@ -308,6 +326,64 @@ func _fill(result: ItemDefinition) -> void:
 			else:
 				notified.emit("Your pack is full")
 			return
+
+
+## Fresh ground is full of roots and wild seeds.
+func _search_soil() -> void:
+	var changes := _player.world.changes
+	var found := Digging.finds(_player.world.sampler.world_seed, changes.beds_dug)
+	changes.beds_dug += 1
+	gardened.emit(&"dug", null)
+	for id in found:
+		give(Session.catalogue.find(id), found[id])
+
+
+func _harvest(bed: Station) -> void:
+	if not is_instance_valid(bed) or not bed.is_ripe():
+		return
+	var crop := bed.state.garden.crop
+	var at := bed.global_position
+	var given := bed.state.garden.harvest(hash([_player.world.sampler.world_seed, roundi(at.x * 10.0), roundi(at.z * 10.0)]))
+	for item in given:
+		_give(item, given[item], at)
+	picked_up.emit()
+	gardened.emit(&"harvested", crop)
+
+
+## Returns what is wrong, or nothing.
+func sow(bed: Station, crop: CropDefinition) -> String:
+	var problem := bed.state.garden.sow(crop, _player.inventory)
+	if problem.is_empty():
+		gardened.emit(&"sowed", crop)
+	return problem
+
+
+## Empties one bowl of water over the bed.
+func water(bed: Station) -> String:
+	for slot in _player.inventory.size():
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.waters > 0.0:
+			var item := stack.item
+			if not bed.state.garden.water(item.waters):
+				return "The soil is wet enough"
+			_player.inventory.take(slot, 1)
+			if item.leaves_behind != &"":
+				give(Session.catalogue.find(item.leaves_behind), 1)
+			gardened.emit(&"watered", bed.state.garden.crop)
+			return ""
+	return "You need a bowl of water"
+
+
+func feed(bed: Station) -> String:
+	for slot in _player.inventory.size():
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.is_compost:
+			if not bed.state.garden.feed():
+				return "The soil is rich enough"
+			_player.inventory.take(slot, 1)
+			gardened.emit(&"fed", bed.state.garden.crop)
+			return ""
+	return "You have no compost"
 
 
 func _empty_trap(trap: Station) -> void:
@@ -340,7 +416,7 @@ func _work_on(resource: PlacedResource) -> void:
 	if world.is_harvested(resource):
 		return
 	var definition := resource.definition
-	var check := HarvestRules.check(definition, _player.inventory, _current_slot)
+	var check := HarvestRules.check(definition, _player.inventory, _current_slot, world.clock.season())
 	if not check["allowed"]:
 		return
 	resource_hit.emit(resource)
@@ -355,7 +431,7 @@ func _work_on(resource: PlacedResource) -> void:
 		return
 	world.mark_harvested(resource)
 	resource_finished.emit(resource)
-	var given := HarvestRules.roll(definition, resource.id, world.sampler.world_seed, world.clock.day())
+	var given := HarvestRules.roll(definition, resource.id, world.sampler.world_seed, world.clock.lived_day(), world.clock.season())
 	for item in given:
 		_give(item, given[item], resource.transform.origin)
 
@@ -430,7 +506,7 @@ func _find_target() -> ActionTarget:
 			best.station = station
 			best.point = point
 			best.verb = station.verb()
-			best.title = station.state.definition.display_name
+			best.title = station.title()
 	for found in buildings.doors_near(_player.global_position, REACH):
 		var score := _score(found["at"])
 		if score < best_score:
@@ -463,7 +539,7 @@ func _score(point: Vector3) -> float:
 
 func _describe(resource: PlacedResource) -> ActionTarget:
 	var definition := resource.definition
-	var check := HarvestRules.check(definition, _player.inventory, _player.held_slot)
+	var check := HarvestRules.check(definition, _player.inventory, _player.held_slot, _player.world.clock.season())
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.RESOURCE
 	found.resource = resource
@@ -490,6 +566,18 @@ func _describe_carcass(carcass: Animal, point: Vector3) -> ActionTarget:
 	return found
 
 
+func _is_empty_vessel(slot: int) -> bool:
+	var stack := _player.inventory.stack_at(slot)
+	return stack != null and stack.item.fills_into != &""
+
+
+func _empty_vessel() -> int:
+	for slot in _player.inventory.size():
+		if _is_empty_vessel(slot):
+			return slot
+	return Inventory.NO_SLOT
+
+
 func _find_water() -> ActionTarget:
 	var view := _player.camera_rig.forward()
 	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.0
@@ -501,10 +589,17 @@ func _find_water() -> ActionTarget:
 	found.point = Vector3(ahead.x, level, ahead.z)
 	found.title = "Fresh Water"
 	found.verb = "Drink"
-	var held := _player.held_stack()
-	if held != null and held.item.fills_into != &"":
-		found.fills = Session.catalogue.find(held.item.fills_into)
-		found.verb = "Fill %s" % held.item.display_name.to_lower()
+	# Whoever holds a bowl wants to fill it, and so does whoever is not thirsty.
+	var slot := _player.held_slot if _is_empty_vessel(_player.held_slot) else _empty_vessel()
+	if slot != Inventory.NO_SLOT:
+		var vessel := _player.inventory.stack_at(slot).item
+		if slot == _player.held_slot or _player.survival.thirst > QUENCHED:
+			found.fills = Session.catalogue.find(vessel.fills_into)
+			found.verb = "Fill %s" % vessel.display_name.to_lower()
+		elif slot < Player.QUICK_SLOTS:
+			found.title = "Fresh Water  ·  take %d in your hand to fill it" % (slot + 1)
+		else:
+			found.title = "Fresh Water  ·  hold your %s to fill it" % vessel.display_name.to_lower()
 	if _player.world.sampler.is_salt_water(ahead.x, ahead.z):
 		found.title = "Sea"
 		found.allowed = false

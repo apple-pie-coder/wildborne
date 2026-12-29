@@ -79,6 +79,10 @@ func warmth(x: float, z: float, ground: float) -> float:
 	return plan.climate_at(x, z).r - maxf(ground - 12.0, 0.0) * COOLING
 
 
+func warmth_map() -> Dictionary:
+	return {"image": plan.warmth_image(), "corner": Vector2.ONE * -(IslandPlan.HALF + IslandPlan.STEP * 0.5), "size": IslandPlan.SIDE * IslandPlan.STEP, "cooling": COOLING}
+
+
 ## Weights of all biomes at a spot, in the order of `biomes`. They add up to 1.
 func biome_weights(x: float, z: float, ground: float) -> PackedFloat32Array:
 	var weather := plan.climate_at(x, z)

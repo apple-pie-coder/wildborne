@@ -6,6 +6,7 @@ signal closed
 
 var _rows := VBoxContainer.new()
 var _back: Button
+var _toggles: Dictionary[StringName, CheckButton] = {}
 
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_slider("Interface size", &"hud_scale", 0.8, 1.4, 0.05, true)
 	_toggle("Show the clock", &"show_clock")
 	_toggle("Show the compass", &"show_compass")
+	_toggle("Show the mini map", &"show_minimap")
+	_toggle("Show the guide", &"show_guide")
 	if Updates.is_supported():
 		_section("Updates")
 		_toggle("Install new versions by itself", &"auto_update")
@@ -54,6 +57,9 @@ func _ready() -> void:
 
 func open() -> void:
 	visible = true
+	# Some switch themselves off while playing.
+	for key in _toggles:
+		_toggles[key].set_pressed_no_signal(Settings.read(key))
 	_back.grab_focus()
 
 
@@ -101,6 +107,7 @@ func _toggle(text: String, key: StringName) -> void:
 	toggle.toggled.connect(func(on: bool) -> void:
 		Sounds.play_flat(&"ui_accept")
 		Settings.write(key, on))
+	_toggles[key] = toggle
 	_row(text, toggle)
 
 

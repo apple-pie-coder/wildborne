@@ -6,14 +6,25 @@ extends RefCounted
 signal changed
 
 const TINDER := &"plant_fibre"
+## Rain on a fire in the open: how fast it eats the wood, soaks it and puts it out.
+const RAIN_BURNS := 1.5
+const DAMP_PER_HOUR := 1.2
+const DRY_PER_HOUR := 0.22
+const FIRE_DRIES_PER_HOUR := 0.5
+## Wood wetter than this does not catch fire.
+const TOO_DAMP := 0.55
 
 var definition: StationDefinition
 var queue: CraftingQueue
 var output: Inventory
 ## What the player put in, for chests and baskets. Null when it holds nothing.
 var storage: Inventory
+## The soil and what grows in it. Null for everything but garden beds.
+var garden: GardenState
 var is_lit: bool = false
 var fuel_minutes: float = 0.0
+## How wet the fireplace is, 0 to 1. At 1 a fire goes out.
+var dampness: float = 0.0
 ## What was laid on, the oldest first.
 var pile: Array[StringName] = []
 
@@ -25,23 +36,48 @@ func _init(p_definition: StationDefinition, book: RecipeBook) -> void:
 	if definition.storage_slots > 0:
 		storage = Inventory.new(definition.storage_slots)
 		storage.changed.connect(changed.emit)
+	if definition.grows:
+		garden = GardenState.new()
+		garden.changed.connect(changed.emit)
 	queue.changed.connect(changed.emit)
 	output.changed.connect(changed.emit)
 
 
-## Work only goes on while the fire burns.
-func advance(minutes: float) -> void:
-	var working := minutes
+## Work only goes on while the fire burns. `rain` is what really falls on it. Fires burn by
+## the clock, work and plants go by lived time.
+func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: float = -1.0) -> void:
+	var work := lived if lived >= 0.0 else minutes
+	if garden != null:
+		garden.advance(work, rain, air_c)
+		return
 	if definition.burns:
+		_get_wet(minutes, rain)
 		if not is_lit:
 			return
-		working = minf(minutes, fuel_minutes)
-		fuel_minutes -= working
-	queue.advance(working, output, output)
+		var working := minf(minutes, fuel_minutes / (1.0 + RAIN_BURNS * rain))
+		fuel_minutes = maxf(fuel_minutes - working * (1.0 + RAIN_BURNS * rain), 0.0)
+		work *= working / maxf(minutes, 0.0001)
+	elif definition.needs_dry_air and rain > 0.0:
+		return
+	queue.advance(work, output, output)
 	if definition.burns and fuel_minutes <= 0.0:
 		fuel_minutes = 0.0
 		is_lit = false
 		changed.emit()
+
+
+func _get_wet(minutes: float, rain: float) -> void:
+	var before := dampness
+	var drying := FIRE_DRIES_PER_HOUR if is_lit else (DRY_PER_HOUR if rain <= 0.0 else 0.0)
+	dampness = clampf(dampness + (rain * DAMP_PER_HOUR - drying) * minutes / 60.0, 0.0, 1.0)
+	if is_lit and dampness >= 1.0:
+		put_out()
+	elif (before > TOO_DAMP) != (dampness > TOO_DAMP):
+		changed.emit()
+
+
+func is_too_damp() -> bool:
+	return definition.burns and not is_lit and dampness > TOO_DAMP
 
 
 ## Takes one piece from the pack. Returns what is wrong, or nothing.
@@ -65,6 +101,8 @@ func add_fuel(id: StringName, from: Inventory, catalogue: ItemCatalogue) -> Stri
 func kindle(from: Inventory) -> String:
 	if fuel_minutes <= 0.0:
 		return "There is nothing to burn yet"
+	if is_too_damp():
+		return "The wood is too wet. It needs to dry, or a roof"
 	if from.find_tool(&"torch") == Inventory.NO_SLOT and not from.remove(TINDER, 1):
 		return "You need plant fibre as tinder"
 	light()
@@ -101,7 +139,7 @@ func collect(into: Inventory) -> Dictionary[ItemDefinition, int]:
 
 ## Whether it can be taken apart without losing anything.
 func is_empty() -> bool:
-	return not is_lit and queue.jobs.is_empty() and output.is_empty() and (storage == null or storage.is_empty())
+	return not is_lit and (garden == null or garden.is_empty()) and queue.jobs.is_empty() and output.is_empty() and (storage == null or storage.is_empty())
 
 
 func is_busy() -> bool:
@@ -125,7 +163,10 @@ func to_data() -> Dictionary:
 	if definition.burns:
 		data["lit"] = is_lit
 		data["fuel"] = fuel_minutes
+		data["damp"] = snappedf(dampness, 0.0001)
 		data["pile"] = pile.map(func(id: StringName) -> String: return String(id))
+	if garden != null:
+		data["garden"] = garden.to_data()
 	if storage != null:
 		data["storage"] = storage.to_data()
 	return data
@@ -135,6 +176,7 @@ func to_data() -> Dictionary:
 func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 	fuel_minutes = clampf(float(data.get("fuel", 0.0)), 0.0, definition.most_fuel_minutes)
 	is_lit = bool(data.get("lit", false)) and fuel_minutes > 0.0
+	dampness = clampf(float(data.get("damp", 0.0)), 0.0, 1.0)
 	pile.clear()
 	if data.get("pile") is Array:
 		for id: Variant in data["pile"]:
@@ -142,6 +184,8 @@ func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 				pile.append(StringName(str(id)))
 	var ready: Variant = data.get("output")
 	output.load_data(ready if ready is Array else [], catalogue)
+	if garden != null:
+		garden.load_data(data.get("garden"))
 	var kept: Variant = data.get("storage")
 	if storage != null:
 		storage.load_data(kept if kept is Array else [], catalogue)

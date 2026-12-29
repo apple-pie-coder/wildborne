@@ -1,0 +1,78 @@
+class_name GuideBook
+extends RefCounted
+## What the guide teaches, chapter by chapter. A step is done when one of its `done` words
+## is true; see Guide.is_true for what they mean. Adding a step means adding an entry.
+##
+## make: item that is crafted, its ingredients are listed.  need: items to have.
+## parts: pieces of a house, their material is listed.  seek: where the pin points to.
+## A key that begins with @ is an action and shows the key it really has.
+
+const CHAPTERS: Array[Dictionary] = [
+	{"id": &"feet", "title": "Find your feet", "about": "The keys you need all the time.", "steps": [
+		{"id": &"walk", "title": "Walk around", "how": "Hold Shift to run.", "keys": ["@move_forward", "@move_left", "@move_back", "@move_right"], "pad": ["Left stick"], "done": ["did:walked"]},
+		{"id": &"look", "title": "Look around", "how": "The world is as wide as it looks.", "keys": ["Mouse"], "pad": ["Right stick"], "done": ["did:looked"]},
+		{"id": &"gather", "title": "Gather something", "how": "Go up to a plant, a branch or a stone and hold the key until you have it.", "keys": ["@interact"], "pad": ["@interact"], "seek": "resource", "done": ["did:gathered"]},
+		{"id": &"pack", "title": "Look into your backpack", "how": "Drag what you use often into the first row. Those are the keys 1 to 8.", "keys": ["@inventory"], "pad": ["@inventory"], "done": ["did:saw_pack"]},
+		{"id": &"craft", "title": "See what you can make", "how": "What you can make already stands at the top.", "keys": ["@crafting"], "pad": ["@crafting"], "done": ["did:saw_crafting"]},
+		{"id": &"map", "title": "Open the map", "how": "Click on it to set markers. You can follow one, or travel there.", "keys": ["@map"], "pad": ["@map"], "done": ["did:saw_map"]},
+	]},
+	{"id": &"body", "title": "Look after yourself", "about": "Water, food, tools, fire and a place to sleep.", "steps": [
+		{"id": &"drink", "title": "Drink", "how": "Stand at the edge of the water, look at it and hold the key.", "keys": ["@interact"], "pad": ["@interact"], "seek": "water", "done": ["did:drank"]},
+		{"id": &"eat", "title": "Eat something", "how": "Pick berries, choose them with the number keys or the wheel, then click.", "keys": ["Left click"], "pad": ["Right trigger"], "seek": "berry_bush", "done": ["did:ate"]},
+		{"id": &"cord", "title": "Twist a cord", "how": "Nettles give the fibre. Almost everything you build needs cord.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"cord", "done": ["did:made:cord", "has:cord"]},
+		{"id": &"knife", "title": "Make a stone knife", "how": "First strike a stone into flakes, then bind a flake to a stick.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"stone_knife", "done": ["did:made:stone_knife", "has:stone_knife"]},
+		{"id": &"fire_kit", "title": "Gather a campfire", "how": "You want to have it before dark.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"campfire_kit", "done": ["has:campfire_kit", "stands:campfire", "did:placed:campfire"]},
+		{"id": &"fire_place", "title": "Lay out the campfire", "how": "Take it in your hand and click where it should be. Rain puts a fire out, so a roof over it is worth a lot.", "keys": ["Left click"], "pad": ["Right trigger"], "done": ["stands:campfire", "did:placed:campfire"]},
+		{"id": &"fire_light", "title": "Light it", "how": "Open the campfire, add sticks or logs, then light it with plant fibre.", "keys": ["@interact"], "pad": ["@interact"], "need": {&"stick": 2, &"plant_fibre": 1}, "seek": "station:campfire", "done": ["did:lit", "lit"]},
+		{"id": &"cook", "title": "Cook a meal", "how": "Reeds at the water's edge have roots you can roast. Open the fire and choose what to cook.", "keys": ["@interact"], "pad": ["@interact"], "need": {&"reed_root": 1}, "done": ["did:cooked"]},
+		{"id": &"mat", "title": "Weave a reed mat", "how": "Reeds grow along the shore.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"reed_mat", "done": ["has:reed_mat", "stands:reed_mat", "stands:bed", "stands:bedroll", "did:slept"]},
+		{"id": &"sleep", "title": "Sleep", "how": "Set the mat up beside the fire. Look at it, open it and sleep. By day you can rest for two hours. Without a mat you can lie down on the ground.", "keys": ["@interact", "@lie_down"], "pad": ["@interact"], "seek": "station:reed_mat", "done": ["did:slept"]},
+	]},
+	{"id": &"house", "title": "Build a house", "about": "A small hut keeps out rain, wind and wolves, and a fire warms all of it.", "steps": [
+		{"id": &"fell", "title": "Fell a tree", "how": "Take the hatchet in your hand and hit the trunk until it falls. Dead trees fall sooner.", "keys": ["@interact"], "pad": ["@interact"], "need": {&"log": 1}, "done": ["did:got:log", "has:log", "did:made:mallet", "has:mallet"]},
+		{"id": &"mallet", "title": "Make a mallet", "how": "With a mallet in your hand you build houses.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"mallet", "done": ["did:made:mallet", "has:mallet"]},
+		{"id": &"ground", "title": "Lay two foundations", "how": "Find level ground. Take the mallet, choose Foundation and click. Put the second one right beside the first.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"foundation": 2}, "done": ["built:ground:2"]},
+		{"id": &"doorway", "title": "Put up a doorway", "how": "Stand on the foundation and look at the edge where you want to go in.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"doorway": 1}, "done": ["built:doorway:1"]},
+		{"id": &"walls", "title": "Close the other sides with walls", "how": "Two foundations have six edges: one doorway and five walls. One log gives three boards.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"wall": 5}, "done": ["built:walls:5"]},
+		{"id": &"roof", "title": "Thatch the roof", "how": "Stand inside and look up. The two halves lean against each other by themselves.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"roof": 2}, "done": ["built:roof:2"]},
+		{"id": &"door", "title": "Hang a door", "how": "Choose Door and look at the doorway. Afterwards you open and close it with one key.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"door": 1}, "done": ["built:door:1"]},
+		{"id": &"gables", "title": "Close the gables", "how": "The triangles under the roof still let the wind in. When all are closed and the door is shut, the house is sound.", "keys": ["@build_menu", "Left click"], "pad": ["@build_menu", "Right trigger"], "parts": {&"gable": 4}, "done": ["built:gable:4", "sound_room"]},
+		{"id": &"home", "title": "Sleep in your own house", "how": "Set up a campfire and a bed inside. A fire warms the whole room.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:slept_inside"]},
+	]},
+	{"id": &"hunt", "title": "Hunt and fish", "about": "Meat, hides, bones and feathers.", "steps": [
+		{"id": &"spear", "title": "Make a spear", "how": "Good for a thrust and for a throw.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"spear", "done": ["did:made:spear", "has:spear", "did:made:bow", "has:bow"]},
+		{"id": &"tracks", "title": "Read the ground", "how": "Crouch near tracks. They become clear, and point where the animal went. Deer and hares are out at dawn and dusk.", "keys": ["@crouch"], "pad": ["@crouch"], "done": ["did:read_tracks", "did:killed"]},
+		{"id": &"kill", "title": "Bring down an animal", "how": "Crouch and come against the wind, or they smell you. Hold to aim, let go to throw. Hit the chest. A wounded animal leaves blood to follow.", "keys": ["Hold left click"], "pad": ["Hold right trigger"], "done": ["did:killed"]},
+		{"id": &"butcher", "title": "Cut it up", "how": "You need a knife. Hold the key beside it.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:butchered"]},
+		{"id": &"roast", "title": "Roast the meat", "how": "Raw meat makes you ill. Open a burning fire and roast it.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:campfire", "done": ["did:made:roasted_meat", "did:made:roasted_fish", "did:made:hearty_stew"]},
+		{"id": &"snare", "title": "Set a snare", "how": "Set it up where you see hare tracks, then go away. It catches while you do something else. Open it to hear how good the place is.", "keys": ["@crafting", "Left click"], "pad": ["@crafting", "Right trigger"], "make": &"snare", "done": ["stands:snare", "did:placed:snare"]},
+		{"id": &"bow", "title": "Make a bow and arrows", "how": "Ducks give the feathers. A bow reaches much further than a spear.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"bow", "done": ["did:made:bow", "has:bow"]},
+		{"id": &"rod", "title": "Make a fishing rod", "how": "The hook is a piece of bone.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"fishing_rod", "done": ["did:made:fishing_rod", "has:fishing_rod"]},
+		{"id": &"fish", "title": "Catch a fish", "how": "Click to cast out over deep water. Wait until the float goes under, then click again at once.", "keys": ["Left click"], "pad": ["Right trigger"], "seek": "water", "done": ["did:fished"]},
+	]},
+	{"id": &"garden", "title": "Start a garden", "about": "Food that grows beside your door.", "steps": [
+		{"id": &"hoe", "title": "Make a stone hoe", "how": "It breaks up the ground.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"stone_hoe", "done": ["did:made:stone_hoe", "has:stone_hoe", "did:dug"]},
+		{"id": &"dig", "title": "Dig a garden bed", "how": "Hold the hoe and click on grass or forest ground, best near water. You find wild seeds between the roots.", "keys": ["Left click"], "pad": ["Right trigger"], "done": ["did:dug", "stands:garden_bed"]},
+		{"id": &"sow", "title": "Sow the seeds", "how": "Open the bed and choose what to sow. Berries can be planted too.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:garden_bed", "done": ["did:sowed"]},
+		{"id": &"bowl", "title": "Carve a wooden bowl", "how": "To fill it, take it in your hand (keys 1 to 8), look at a lake or a river from the edge, and hold E.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"wooden_bowl", "done": ["did:made:wooden_bowl", "has:wooden_bowl", "has:bowl_of_water", "did:watered"]},
+		{"id": &"water", "title": "Water the bed", "how": "Bring a bowl of water, open the bed and choose Water it. Dry soil stops all growth. Rain waters it for you.", "keys": ["@interact"], "pad": ["@interact"], "need": {&"bowl_of_water": 1}, "done": ["did:watered"]},
+		{"id": &"heap", "title": "Set up a compost heap", "how": "Every harvest takes something from the soil. The heap turns fibre, nettles and berries into compost.", "keys": ["@crafting", "Left click"], "pad": ["@crafting", "Right trigger"], "make": &"compost_heap", "done": ["stands:compost_heap", "did:placed:compost_heap", "did:fed"]},
+		{"id": &"harvest", "title": "Harvest", "how": "Turnips are ripe first, after an hour or so, and sooner if you sleep. Look in now and then and water when the soil is dry. Meanwhile, do something else.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:garden_bed", "done": ["did:harvested"]},
+		{"id": &"feast", "title": "Cook your own harvest", "how": "Flatbread, porridge, roasted turnip or bean stew. Keep a few seeds for the next bed.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:campfire", "done": ["did:made:flatbread", "did:made:roasted_turnip", "did:made:barley_porridge", "did:made:bean_stew"]},
+	]},
+]
+## Plants and stones that give an item.
+const SOURCES: Dictionary[StringName, Array] = {
+	&"stick": [&"fallen_branch", &"shrub"], &"plant_fibre": [&"nettles"], &"nettle_leaves": [&"nettles"], &"stone": [&"loose_stone"], &"log": [&"dead_tree", &"fir", &"alder"],
+	&"reed": [&"reeds"], &"reed_root": [&"reeds"], &"wild_berries": [&"berry_bush"], &"bowl_of_water": [&"water"],
+}
+## Where the rest comes from, in words.
+const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold E"}
+
+
+static func find_step(id: StringName) -> Dictionary:
+	for chapter in CHAPTERS:
+		for step: Dictionary in chapter["steps"]:
+			if step["id"] == id:
+				return step
+	return {}

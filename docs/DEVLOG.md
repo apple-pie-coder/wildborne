@@ -1,5 +1,25 @@
 # Development log
 
+## 29 December 2026: guide, weather, farming, crafting screen, version 0.6.0 (first part of milestone 6)
+
+**Built, asked for by the owner.** A guide from the first step to a house, a garden and the hunt; a mini map; fires nobody can walk through; easier filling of
+bowls; lying down anywhere; a new crafting screen that shows what is made from what and makes the parts too; animations for making and building instead
+of a bar; a day of two real hours without a setting.
+
+**Built for milestone 6.** Weather and seasons that are seen and heard, rain on fires and gardens, farming with three crops and berry bushes. Save version 6.
+
+**Decided.** With a two-hour day everything alive would nearly stand still, so there are two times: the clock and lived time (`WorldClock`). A 20-hour day was
+tried on paper and dropped by the owner.
+
+**Found on the way.** The mini map had taken the key that marks the place one stands at. It moved to V, and a test now refuses two actions on one key.
+
+## 29 December 2026: help in the game, version 0.5.1
+
+**Built,** after the owner found no help anywhere: a screen with all controls and a page about the first day (H, main menu, pause menu), a card with first steps
+that ticks itself off, and a line about how the thing in the hand is used.
+
+**Found on the way.** The release workflow on GitHub ran for the first time and published 0.5.0 without a fault.
+
 ## 29 December 2026: milestone 5, version 0.5.0
 
 **Built.** Seven kinds of animals with senses, moods, herds, tracks and blood, counted for the whole island and given bodies near the player; spear,

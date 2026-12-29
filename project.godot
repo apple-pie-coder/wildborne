@@ -5,7 +5,7 @@ config_version=5
 config/name="Wildborne"
 config/description="A single-player, offline wilderness survival simulation."
 config/icon="res://icon.svg"
-config/version="0.5.0"
+config/version="0.6.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -48,6 +48,30 @@ near_ground={
 wind_strength={
 "type": "float",
 "value": 0.7
+}
+wind_travel={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+climate_map={
+"type": "sampler2D",
+"value": ""
+}
+climate_frame={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+ground_weather={
+"type": "sampler2D",
+"value": ""
+}
+season_look={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+weather_now={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 
 [display]
