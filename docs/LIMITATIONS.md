@@ -1,4 +1,4 @@
-# Known limitations of version 1.0.0
+# Known limitations of version 1.0.1
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check under Wine, picture included, but has never run on a Windows computer. How the macOS build runs has not been confirmed yet. Android builds are for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. The macOS build has not passed a check yet, because GitHub had no Mac free. Android builds are for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -148,8 +148,6 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Five places for games, with three backups each. Saves stay on the computer; there is no cloud copy.
 - The game saves itself every five minutes, on waking and when its window is closed, but never while swimming, falling, asleep or on a journey. Saving by hand has no such check
   for swimming and falling.
-- Replacing a save file has not been tested on Windows, where it may work differently. Backups protect
-  against a loss there.
 - Saves from a newer version of the game do not open in an older one.
 - Changing the island generator or a biome changes existing worlds. After a release that needs a new generator
   version (`LandGenerators`).
@@ -158,7 +156,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - The Windows build is not signed and the macOS build is not notarised by Apple. Both systems will warn before opening them (9).
 - There is no installer or store page (9).
-- Updating a downloaded game has been tried on Linux, and with the Windows build under Wine, by reloading and by quitting. On macOS and on a real Windows computer nobody has seen it yet. Games from a Git clone were only updated on Linux.
+- Updating a downloaded game has been tried on Linux and Windows, by reloading and by quitting. On macOS nobody has seen it yet. Games from a Git clone were only updated on Linux.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
 - An update of a downloaded game loads only the pieces that changed, but a version older than 0.10.0 still loads the whole file, about 175 MB, once.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say

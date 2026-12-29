@@ -11,10 +11,14 @@ const SNAP_EDGE := 1.5
 const SNAP_ROOF := 3.0
 const MOST_TRIES := 60
 const LEVEL_BONUS := 0.9
+## So much worse is a wall half hidden in the floor one stands on.
+const SUNK := 4.0
+## Better than every place that is only near to the look.
+const ON_TOP := -1.0
 ## A foundation goes this far into a slope, and stands this far out of it.
 const DEEPEST := 1.8
 const CLEARANCE := 0.06
-const MOST_LIFT := 0.45
+const MOST_LIFT := 0.6
 ## Turning a new building, in steps of this.
 const FREE_TURN := PI / 12.0
 
@@ -22,6 +26,8 @@ var _field: BuildingField
 var _stations: StationField
 ## Whether the look ended on something solid within reach.
 var _met: bool = false
+## The part it ended on, or null.
+var _seen: Removal
 ## The roofs that were worked out for one state of one building: a look around asks for the
 ## same ones again and again.
 var _roofs := RoofSurvey.new()
@@ -38,7 +44,10 @@ func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns:
 	var best: BuildPlan
 	var tries: Array[Dictionary] = []
 	for building in _field.near(aim, 3.0):
-		tries.append_array(_roofs_on(building, part, eye, view, aim, turns) if part.layer == BuildingPart.Layer.ROOF else _places_on(building, part, eye, view, aim))
+		tries.append_array(_roofs_on(building, part, eye, view, aim, body, turns) if part.layer == BuildingPart.Layer.ROOF else _places_on(building, part, eye, view, aim, body))
+	var top := _place_on_top(part, eye, body)
+	if not top.is_empty():
+		tries.append(top)
 	tries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] < b["score"])
 	for i in mini(tries.size(), MOST_TRIES):
 		var option := BuildPlan.new()
@@ -79,13 +88,45 @@ func _aim_point(eye: Vector3, view: Vector3, body: Vector3) -> Vector3:
 	var at: Vector3 = hit["position"] if not hit.is_empty() else to
 	var flat := Vector2(at.x - body.x, at.z - body.z)
 	_met = not hit.is_empty() and flat.length() <= REACH
+	_seen = _field.part_hit(hit) if _met else null
 	if flat.length() > REACH:
 		at = eye.lerp(at, REACH / flat.length())
 	return at
 
 
+## Who looks at a wall with another one like it in the hand wants it on top.
+func _place_on_top(part: BuildingPart, eye: Vector3, body: Vector3) -> Dictionary:
+	if part.layer != BuildingPart.Layer.EDGE or part.on_ground or part.is_gable or _seen == null or _seen.placed == null:
+		return {}
+	var below := _seen.placed.part
+	var building := _seen.building
+	if below.layer != BuildingPart.Layer.EDGE or not below.carries:
+		return {}
+	# Another kind of wall is meant to take its place, except along the upper end.
+	var high := (building.frame.affine_inverse() * _seen.at).y / BuildingGrid.STEP - _seen.placed.at.y
+	if below != part and high < below.steps_high * 0.75:
+		return {}
+	var at := _seen.placed.at + Vector4i(0, below.steps_high, 0, 0)
+	if building.find(BuildingPart.Layer.EDGE, at) != null or (building.is_sunk(_seen.placed.at) and _stands_above(building, _seen.placed.at, body)):
+		return {}
+	var beside := BuildingGrid.cells_beside(at)
+	if beside.any(func(cell: Vector3i) -> bool: return building.roof_at(cell) != null):
+		return {}
+	# Nobody builds above a ceiling without seeing it.
+	var from := building.frame.affine_inverse() * eye
+	var is_here := (from.z > at.z * BuildingGrid.CELL) if at.w == 0 else (from.x > at.x * BuildingGrid.CELL)
+	if from.y < at.y * BuildingGrid.STEP and building.floor_at(beside[0 if is_here else 1]) != null:
+		return {}
+	return {"building": building, "at": at, "score": ON_TOP}
+
+
+## Whether somebody stands on the higher one of two floors rather than beside the foot of a wall.
+func _stands_above(building: Building, at: Vector4i, body: Vector3) -> bool:
+	return (building.frame.affine_inverse() * body).y > (at.y + 0.6) * BuildingGrid.STEP
+
+
 ## Every place along the look where the part could go, with how well each one is meant.
-func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vector3, aim: Vector3) -> Array[Dictionary]:
+func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vector3, aim: Vector3, body: Vector3) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var inside := building.frame.affine_inverse()
 	var from := inside * eye
@@ -109,13 +150,23 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 							continue
 						seen[at] = true
 						var centre := (BuildingGrid.edge_centre(at) if on_edge else BuildingGrid.cell_centre(Vector3i(x, y, z))) + Vector3.UP * high
+						# Nobody means a wall behind their back.
+						if on_edge and (centre - from).dot(way) < 0.0:
+							continue
 						var along := clampf((centre - from).dot(way), 0.0, limit)
 						var gap := centre.distance_to(from + way * along)
 						if gap > (SNAP_EDGE if on_edge else SNAP_CELL):
 							continue
 						var score := gap + (centre.distance_to(point) * 0.25 if _met else along * 0.05)
+						if _met and part.layer == BuildingPart.Layer.EDGE and not part.is_gable:
+							# A look at the floor means the edge beside that spot, however high a wall gets.
+							var foot := centre - Vector3.UP * high
+							var nearest := Geometry3D.get_closest_points_between_segments(from, from + way * limit, foot, centre + Vector3.UP * high)
+							score = nearest[0].distance_to(nearest[1]) + Geometry3D.get_closest_point_to_segment(point, foot, centre + Vector3.UP * high).distance_to(point) * 0.5
 						if part.is_gable and _roof_beside(building, at) == null:
 							score += 4.0
+						if part.layer == BuildingPart.Layer.EDGE and not part.on_ground and building.is_sunk(at) and _stands_above(building, at, body):
+							score += SUNK
 						if part.layer == BuildingPart.Layer.FLOOR and _continues_floor(building, Vector3i(x, y, z)):
 							score -= LEVEL_BONUS
 						found.append({"building": building, "at": at, "score": score})
@@ -124,7 +175,7 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 
 ## Roofs belong to a plan for the whole house. Beyond its walls they go on from the roofs
 ## that are there.
-func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vector3, aim: Vector3, turns: int) -> Array[Dictionary]:
+func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vector3, aim: Vector3, body: Vector3, turns: int) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var inside := building.frame.affine_inverse()
 	var from := inside * eye
@@ -160,7 +211,7 @@ func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vecto
 			var is_there := placed not in open
 			var score := gap + (centre.distance_to(point) * 0.25 if _met else along * 0.05) + (10.0 if is_there else 0.0)
 			found.append({"building": building, "at": placed.at, "score": score, "roof": roof, "placed": placed})
-	for place in _places_on(building, part, eye, view, aim):
+	for place in _places_on(building, part, eye, view, aim, body):
 		var at: Vector4i = place["at"]
 		if not plans.any(func(known: RoofPlan) -> bool: return known.cells.has(Vector2i(at.x, at.z))):
 			place["score"] += 2.0
@@ -326,9 +377,11 @@ func _ground_at_ends(frame: Transform3D, at: Vector4i) -> Vector2:
 ## Lowest and highest ground under a cell, or under as many as `cells` side by side.
 func _ground_under(place: Transform3D, cells: float = 1.0) -> Vector2:
 	var range_ := Vector2(INF, -INF)
-	for i in 7:
-		for j in 7:
-			var spot := place * (Vector3(i / 6.0 - 0.5, 0.0, j / 6.0 - 0.5) * BuildingGrid.CELL * cells)
+	# As close together for many cells as for one, or a bump shows up only when the next one is laid.
+	var steps := roundi(6.0 * cells)
+	for i in steps + 1:
+		for j in steps + 1:
+			var spot := place * (Vector3(i / float(steps) - 0.5, 0.0, j / float(steps) - 0.5) * BuildingGrid.CELL * cells)
 			var height := _field.world.height_at(spot.x, spot.z)
 			range_ = Vector2(minf(range_.x, height), maxf(range_.y, height))
 	return range_

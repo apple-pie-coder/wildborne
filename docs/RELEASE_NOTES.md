@@ -1,4 +1,13 @@
-# Wildborne 1.0.0
+# Wildborne 1.0.1
+
+**Walls go where you look.** Look at a wall with another one in your hand, and it goes on top. Look at the floor beside an edge, and it goes on that edge. Until now it often ended up beside you or behind you.
+
+**No more sunken walls.** On a slope, a wall could stand with its lower half inside the higher floor. Build over one like that from the higher floor: the new wall takes its place, and you get
+the material of the old one back.
+
+**Straighter houses on slopes.** The first foundation stands a little higher, so that more of the house fits on one level.
+
+## New since 0.10.0
 
 **Closing the window saves.** The same as *Save and return to menu*. Until now, up to five minutes could be lost.
 
@@ -52,9 +61,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.0.0-windows.zip` |
-| macOS | `Wildborne-1.0.0-macos.zip` |
-| Linux | `Wildborne-1.0.0-linux.tar.gz` |
+| Windows | `Wildborne-1.0.1-windows.zip` |
+| macOS | `Wildborne-1.0.1-macos.zip` |
+| Linux | `Wildborne-1.0.1-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

@@ -103,6 +103,9 @@ func place(plan: BuildPlan) -> Array[PlacedPart]:
 	if plan.placed.part.layer == BuildingPart.Layer.ROOF:
 		for other in building.roofs_across(plan.placed):
 			gone.append_array(building.take(other))
+	var sunk := building.sunk_under(plan.placed)
+	if sunk != null:
+		gone.append_array(building.take(sunk))
 	var old := building.put(plan.placed)
 	if old != null:
 		gone.append(old)

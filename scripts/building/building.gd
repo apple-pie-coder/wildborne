@@ -59,8 +59,10 @@ func problem_with(wanted: PlacedPart) -> String:
 		return "Something else depends on what is there"
 	if wanted.part.layer == BuildingPart.Layer.EDGE:
 		var overlap := _wall_across(wanted, there)
-		if overlap != null:
+		if overlap != null and overlap != sunk_under(wanted):
 			return "Another wall is in the way"
+		if overlap != null and falls_with(overlap).size() > 1:
+			return "Take down the sunken wall here first"
 	if not _holds(wanted):
 		return "Put a low wall under it first" if wanted.part.is_gable else "It needs something to rest on"
 	if wanted.part.layer == BuildingPart.Layer.ROOF:
@@ -68,6 +70,23 @@ func problem_with(wanted: PlacedPart) -> String:
 			if falls_with(other).size() > 1:
 				return "Take down the old roof here first"
 	return ""
+
+
+## Whether a wall at an edge would stand with its lower half in the side of a foundation that
+## is one step higher.
+func is_sunk(at: Vector4i) -> bool:
+	return BuildingGrid.cells_beside(at).any(func(cell: Vector3i) -> bool:
+		var higher := floor_at(cell + Vector3i.UP)
+		return higher != null and higher.part.on_ground)
+
+
+## The sunken wall that makes way for one on the foundation it hides in, or null.
+func sunk_under(wanted: PlacedPart) -> PlacedPart:
+	if wanted.part.layer != BuildingPart.Layer.EDGE or wanted.part.on_ground:
+		return null
+	var below := wanted.at - Vector4i(0, 1, 0, 0)
+	var other := find(BuildingPart.Layer.EDGE, below)
+	return other if other != null and other.part.steps_high == 2 and is_sunk(below) else null
 
 
 ## Roofs over the same cell at another height. There is only one between two floors, so they

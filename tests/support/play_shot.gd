@@ -756,6 +756,39 @@ func _scene_build() -> void:
 	_player.reads_devices = false
 
 
+## What is offered to somebody who looks at a wall, at the floor, and at the edge of a higher floor.
+func _scene_walls() -> void:
+	await _start()
+	_game.world.clock.total_minutes = 10.0 * 60.0
+	_hold(&"mallet")
+	_have({&"boards": 40, &"stick": 20, &"cord": 8})
+	var at := _player.global_position
+	var top := -INF
+	for i in 81:
+		top = maxf(top, _game.world.height_at(at.x + (i % 9 - 4) * 0.9, at.z + (floorf(i / 9.0) - 4.0) * 0.9))
+	var house := Building.new(Vector3(at.x - 3.6, top + 0.1, at.z - 2.4), 0.0)
+	for x in 3:
+		for z in 2:
+			Huts.add(house, &"foundation", x, int(x == 2), z)
+	for edge: Vector4i in [Vector4i(0, 0, 0, 0), Vector4i(1, 0, 0, 0), Vector4i(0, 0, 0, 1)]:
+		Huts.add(house, &"wall", edge.x, edge.y, edge.z, edge.w)
+	_game.buildings.add(house)
+	_game.buildings.focus_on(at)
+	_player.builder.choose(_game.buildings.find_part(&"wall"))
+	for view: Array in [["walls_top", Vector3(1.2, 0.05, 3.4), Vector3(1.2, 1.5, 0.0)], ["walls_floor", Vector3(1.2, 0.05, 1.2), Vector3(1.2, 0.0, 4.5)],
+			["walls_step", Vector3(6.4, 1.25, 3.4), Vector3(4.8, 1.0, 3.6)]]:
+		_player.place_at(house.frame * (view[1] as Vector3), 0.0)
+		await _frames(6)
+		for i in 3:
+			var away: Vector3 = house.frame * (view[2] as Vector3) - _player.builder._eye()
+			_player.camera_rig.yaw = atan2(-away.x, -away.z)
+			_player.camera_rig.pitch = atan2(away.y, Vector2(away.x, away.z).length())
+			await _frames(3)
+		_player.face_towards(house.frame * (view[2] as Vector3))
+		await _frames(8)
+		await _snap(view[0])
+
+
 func _scene_doomed() -> void:
 	await _raise("hut")
 	_have({&"cut_stone": 9})

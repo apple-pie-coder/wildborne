@@ -1,5 +1,27 @@
 # Development log
 
+## 29 December 2026: walls where one looks, version 1.0.1
+
+Reported from play: walls sink into the ground, and nothing can be put on top of the upper ones.
+
+**Found.** Three faults in how a look is turned into a place for a wall:
+
+- Places were weighed by the middle of the wall, which is 1.2 m above the floor. A look at the floor beside an edge chose the right one of a large floor in 18 of 100 tries. Now the whole
+  height of the wall counts, and it is 100 of 100.
+- Looking over the top of a wall offered a place next to the player or behind their back, and looking at the wall itself did too. Now a look at a wall offers the place on top of it. Another kind of wall
+  still takes its place, except along the upper end.
+- Where a foundation lies one step higher than its neighbour, a look at its edge offered a wall on the lower one, with its lower half in the side of the higher one. It then blocked
+  the right place. Whoever stands on the higher one is now offered the wall on that floor, and a sunken wall makes way for it and is paid back, unless something rests on it.
+
+**Changed.** The first foundation may stand 60 cm above sloping ground instead of 45, and looks at the ground around it more closely. Where the ground differs by 1.2 to 1.6 m, nine cells fit on
+one level in 97% of all places instead of 75%.
+
+**The checks on GitHub.** A trial run of 1.0.0 passed all tests, and for the first time the Windows build started, drew, saved and loaded on a real Windows computer, and updated itself from an older
+version by reloading and by quitting. Android opened its menu in the emulator, and then the check gave up on the world after 60 seconds: it now counts in seconds of the game. No Mac with an Apple chip
+was free, so one with an Intel chip is asked as well.
+
+**Last test run, `tools/test.sh`:** 476 tests in 66 parts, 60,209 checks, no failures. The Linux build of 1.0.1 passed its check with a picture.
+
 ## 29 December 2026: the last round, version 1.0.0
 
 **Built.** Budgets for what each quality level may draw and store, and a scene that measures them in 40 seconds. Pictures shared between models. One careful reader for everything that

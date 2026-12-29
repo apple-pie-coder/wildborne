@@ -199,11 +199,11 @@ Added on the way: the survivor lies down and gets up, a leap while running, name
 | [ ] The Android build plays from the menu to a saved game in an emulator | Not yet seen to pass | `tools/emulator_check.sh` on GitHub |
 | [x] Speed: every level has a budget for draw calls, triangles and graphics memory, and keeps to it | Done | `budget_profile.tscn`, table in PERFORMANCE.md |
 | [x] Less memory | Low from 451 to 383 MB, the game file from 221 to 175 MB | `memory_profile.tscn` |
-| [x] Updates load only what changed | Done | `tools/download_test.sh` with Linux builds, and with Windows builds under Wine |
+| [x] Updates load only what changed | Done | `tools/download_test.sh` with Linux builds and with Windows builds under Wine; `tools/update_check.sh` on a Windows computer of GitHub |
 | [x] Long games | Four islands, 24 days each, no growing memory | `tools/long_play.sh` |
 | [x] Damaged saves | Done | `test_nonsense_saves`, `test_saves` |
 | [x] Licences | Every source is in ASSETS.md and in the credits of the game | Read through |
-| [ ] Every platform started once | Linux and Windows under Wine; Windows, macOS and Android on GitHub's computers | `tools/start_check.sh` |
+| [ ] Every platform started once | Linux, and Windows on a computer of GitHub, passed. Open: macOS, no computer free there yet, and Android | `tools/start_check.sh` |
 | [x] The oldest save still opens | Done | `test_streaming`, version 1 |
 
 Needs the owner: a phone to try it on, a Windows computer, a decision about paid signing for Windows and macOS, the two secrets for Android's key
