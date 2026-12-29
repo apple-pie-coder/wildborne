@@ -229,9 +229,10 @@ func load_data(data: Variant) -> Array[Dictionary]:
 		_forget(building)
 	if data is Array:
 		for entry: Variant in data:
-			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 3:
+			var place: Variant = Saved.point(entry.get("at")) if entry is Dictionary else null
+			if place == null:
 				continue
-			var building := Building.new(Vector3(entry["at"][0], entry["at"][1], entry["at"][2]), float(entry.get("turn", 0.0)))
+			var building := Building.new(place, Saved.number(entry, "turn"))
 			for paid: Dictionary in building.load_data(entry.get("parts"), _book):
 				loose.append({"paid": paid, "at": building.frame.origin})
 			if building.size() > 0:

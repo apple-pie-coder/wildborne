@@ -349,18 +349,18 @@ func load_data(data: Array, catalogue: ItemCatalogue) -> PackedStringArray:
 		if not entry is Dictionary:
 			problems.append("an entry is not readable")
 			continue
-		var id := StringName(str(entry.get("item", "")))
-		var slot := int(entry.get("slot", NO_SLOT))
-		var count := int(entry.get("count", 0))
+		var id := Saved.name(entry, "item")
+		var slot := Saved.whole(entry, "slot", NO_SLOT)
+		var count := Saved.whole(entry, "count")
 		var item := catalogue.find(id)
 		if item == null:
 			problems.append("unknown item '%s'" % id)
 		elif not _is_valid(slot) or _slots[slot] != null:
 			problems.append("%s is in an unusable slot (%d)" % [id, slot])
-		elif count < 1 or (item.max_durability > 0 and int(entry.get("durability", 1)) < 1):
+		elif count < 1 or (item.max_durability > 0 and Saved.whole(entry, "durability", 1) < 1):
 			problems.append("%s has an impossible amount or wear" % id)
 		else:
-			_slots[slot] = ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)), ItemStack.staleness_in(entry))
+			_slots[slot] = ItemStack.new(item, mini(count, item.max_stack), Saved.whole(entry, "durability", -1), ItemStack.staleness_in(entry))
 			if count > item.max_stack:
 				problems.append("%s was over its stack limit" % id)
 	changed.emit()

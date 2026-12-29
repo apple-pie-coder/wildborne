@@ -29,12 +29,20 @@ var notice: String = ""
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	catalogue = ItemCatalogue.load_default()
 	recipes = RecipeBook.load_default(catalogue)
 	if OS.get_cmdline_user_args().has(SmokeTest.FLAG):
 		add_child(SmokeTest.new())
 	elif UpdateProbe.is_wanted():
 		add_child(UpdateProbe.new())
+
+
+## The window is being closed. A running game saves itself, see GameUI.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# Everybody hears of it first, and nothing can be added to the tree meanwhile.
+		Farewell.quit.call_deferred(get_tree())
 
 
 func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS, p_tuning: Dictionary[StringName, float] = {}) -> void:
@@ -71,15 +79,15 @@ func adopt(p_slot: int, payload: Dictionary) -> String:
 	var world: Variant = payload.get("world")
 	if not world is Dictionary or not str(world.get("seed", "")).is_valid_int():
 		return "this save does not describe a world"
-	if not LandGenerators.has(int(world.get("generator", 0))):
+	if not LandGenerators.has(Saved.whole(world, "generator")):
 		return "this save needs a world generator this version does not have"
 	slot = p_slot
-	generator = int(world["generator"])
-	var days: Variant = world.get("season_days", Calendar.USUAL_SEASON_DAYS)
-	season_days = int(days) if (days is float or days is int) and int(days) in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
-	world_name = str(world.get("name", "New World"))
+	generator = Saved.whole(world, "generator")
+	var days := Saved.whole(world, "season_days", Calendar.USUAL_SEASON_DAYS)
+	season_days = days if days in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
+	world_name = Saved.text(world, "name", "New World")
 	world_seed = str(world["seed"]).to_int()
-	rules_id = str(world.get("rules", DEFAULT_RULES))
+	rules_id = Saved.text(world, "rules", DEFAULT_RULES)
 	if rules_id not in rule_ids():
 		rules_id = DEFAULT_RULES
 	tuning = Difficulty.clean(world.get("tuning"))
@@ -132,7 +140,7 @@ func latest_slot() -> int:
 	var latest := 0
 	var newest := -1.0
 	for candidate in range(1, SaveStore.SLOT_COUNT + 1):
-		var saved_at := float(describe(candidate).get("saved_at", -1.0))
+		var saved_at := Saved.number(describe(candidate), "saved_at", -1.0, -1.0, 1e12)
 		if saved_at > newest:
 			newest = saved_at
 			latest = candidate

@@ -37,7 +37,7 @@ func _ready() -> void:
 	_is_over = true
 	Session.store.delete(1)
 	print("smoke: %s" % ("PASS" if _failures == 0 else "FAIL"))
-	get_tree().quit(mini(_failures, 1))
+	Farewell.quit(get_tree(), mini(_failures, 1))
 
 
 func _play(game: Game) -> void:
@@ -82,6 +82,8 @@ func _play(game: Game) -> void:
 	if picture.ends_with(".png"):
 		_check(get_viewport().get_texture().get_image().save_png(picture) == OK, "a picture was saved")
 	_check(game.save_game().is_empty(), "the game was saved")
+	# Every system has its own idea of replacing a file.
+	_check(game.save_game().is_empty() and game.save_game().is_empty(), "and saved again over it, twice")
 	var saved_at := player.global_position
 	_check(Session.start_saved(1).is_empty(), "the save was read")
 	await get_tree().process_frame

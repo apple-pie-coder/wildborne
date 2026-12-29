@@ -113,3 +113,22 @@ func _state() -> Dictionary:
 		"items": JSON.stringify(player.inventory.to_data()), "slot": player.held_slot,
 		"hunger": player.survival.hunger, "yaw": player.camera_rig.yaw, "name": Session.world_name,
 	}
+
+
+func test_closing_the_window_saves() -> void:
+	await start_game()
+	await seconds(0.3)
+	player.survival.hunger = 41.0
+	check(not Session.store.exists(1), "nothing is saved yet")
+	game.get_node("GameUI").notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(Session.store.exists(1), "closing the window saves")
+	near(Session.store.read(1)["payload"]["player"]["needs"]["hunger"], 41.0, "as things were", 0.5)
+	# The rest of the way out, without really going.
+	var farewell := Farewell.new()
+	tree.root.add_child(farewell)
+	var took := await farewell.finish_work()
+	check(took >= Farewell.LAST_ONES and took < Farewell.LONGEST_WAIT, "what waits is finished, in %d ms" % took)
+	farewell.queue_free()
+	tree.paused = false
+	tree.root.disable_3d = false
+	AudioServer.set_bus_mute(0, false)

@@ -26,4 +26,4 @@ static func decode(text: String) -> Dictionary:
 		return {"error": "the contents do not match their checksum"}
 	if reader.parse(body) != OK or not reader.data is Dictionary:
 		return {"error": "the contents are not readable"}
-	return {"payload": reader.data, "version": int(envelope.get("version", 0))}
+	return {"payload": reader.data, "version": Saved.whole(envelope, "version")}

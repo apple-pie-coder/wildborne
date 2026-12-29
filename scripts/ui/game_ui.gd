@@ -281,6 +281,10 @@ func _notification(what: int) -> void:
 		if what == NOTIFICATION_APPLICATION_PAUSED:
 			# A phone may end the game at any time from now on.
 			game.save_game()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# The same as leaving through the menu. In the middle of a journey it counts from here.
+		game.traveller.end("", false)
+		game.save_game()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
 

@@ -88,6 +88,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.version.outputs.is_new == 'true'
         with: { name: release, path: builds/release, compression-level: 0, retention-days: 3 }
+      - name: Export games that take themselves for older ones, to try the update with
+        if: steps.version.outputs.is_new == 'true'
+        run: |
+          sudo WB_EXPORT=debug WB_VERSION=0.0.1 tools/export.sh windows macos
+          mkdir -p older; sudo mv builds/windows builds/macos older/
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.is_new == 'true'
+        with: { name: older, path: older, compression-level: 0, retention-days: 3 }
       - uses: actions/upload-artifact@v4
         if: steps.version.outputs.is_new == 'true'
         with: { name: emulator, path: emulator, compression-level: 0, retention-days: 3 }
@@ -103,12 +111,17 @@ jobs:
         with: { sparse-checkout: tools }
       - uses: actions/download-artifact@v4
         with: { name: release, path: release }
+      # The way that every Windows has. The Bash there knows no unzip.
+      - run: Expand-Archive -Path (Get-Item release/Wildborne-*-windows.zip) -DestinationPath .
+        shell: pwsh
       - run: |
-          unzip -q release/Wildborne-*-windows.zip
           tools/start_check.sh Windows ./Wildborne/Wildborne.exe windows.png
+      - uses: actions/download-artifact@v4
+        with: { name: older, path: older }
+      - run: tools/update_check.sh Windows older/windows/Wildborne.exe release
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: played-on-windows, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: played-on-windows, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
 
   macos:
     needs: build
@@ -124,9 +137,14 @@ jobs:
           ditto -xk release/Wildborne-*-macos.zip .
           codesign --verify --deep --strict Wildborne.app
           tools/start_check.sh macOS ./Wildborne.app/Contents/MacOS/Wildborne macos.png
+      - uses: actions/download-artifact@v4
+        with: { name: older, path: older }
+      - run: |
+          ditto -xk older/macos/Wildborne.zip older/macos
+          tools/update_check.sh macOS older/macos/Wildborne.app/Contents/MacOS/Wildborne release
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: played-on-macos, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: played-on-macos, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
 
   android:
     needs: build
@@ -141,7 +159,7 @@ jobs:
       - run: tools/emulator_check.sh emulator/Wildborne.apk
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: played-on-android, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: played-on-android, path: "*.png\n*.log\nupdate/*/*.txt", if-no-files-found: ignore, retention-days: 7 }
 
   publish:
     needs: [build, windows, macos, android]

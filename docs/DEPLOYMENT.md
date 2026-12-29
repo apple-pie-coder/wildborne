@@ -48,6 +48,25 @@ Wildborne.app/Contents/MacOS/Wildborne -- --smoke-test
 `tools/start_check.sh NAME PROGRAM` does that twice on the computer it is run on, without a screen and drawing. `tools/emulator_check.sh` does it on an emulated
 phone; it needs Android's emulator and a processor that can run it, so in practice it runs on GitHub.
 
+`tools/update_check.sh NAME PROGRAM RELEASE` lets a debug build that takes itself for an older version (`WB_EXPORT=debug WB_VERSION=0.0.1 tools/export.sh`)
+update itself with the files of a release, by reloading and by quitting. GitHub does it on Windows and macOS; a failure there is only a warning.
+`tools/download_test.sh` tries the same here with pictures, for Linux and, with `WB_SYSTEM=windows`, under Wine.
+
+## On an iPhone or iPad
+
+`tools/xcode_project.sh` makes `builds/release/Wildborne-VERSION-xcode.zip`; the first time it needs `WB_IOS=1 tools/get_templates.sh`. The app itself can only be built on a Mac with Xcode.
+An ordinary Apple ID is enough to try it on your own device. The game needs iOS 15 and a processor from 2018 or later (A12: iPhone XS, XR or newer).
+
+1. Unpack it and open `Wildborne.xcodeproj` in Xcode.
+2. *Xcode › Settings › Accounts*: add your Apple ID.
+3. Choose the project *Wildborne* on the left, then *Signing & Capabilities*, and choose your name under *Team*. If Xcode says that the identifier is taken, change
+   *Bundle Identifier* to something of your own.
+4. Connect the iPhone by cable, unlock it, and tap *Trust*. On the phone, switch on *Settings › Privacy & Security › Developer Mode*; it restarts.
+5. Choose the phone at the top of Xcode and press ▶. The first time, the phone refuses to open the app until you allow it under *Settings › General › VPN & Device Management*.
+
+With a free Apple ID the app stops opening after seven days. Press ▶ again and it goes on, with all worlds. The sound follows the silent switch. There are no updates by themselves: make
+a new project and run it over the old app.
+
 ## Signing
 
 - **macOS:** the app is signed ad hoc and not notarised, so macOS blocks a downloaded copy until it is allowed

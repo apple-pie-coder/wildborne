@@ -251,6 +251,8 @@ add a test with an old save.
 | 53 | Salted food counts as raw food (`counts_as`) | It can be roasted, dried and smoked without a second set of recipes | One recipe cannot ask for fresh meat only |
 | 54 | Cheats bend the rules (`Cheats.bend`) after the difficulty, instead of being asked for everywhere | Hunger, cold, wear and the rest need no exceptions of their own | What is not a rule, such as flying, still has to ask |
 | 55 | The console is in every build, and tests type the same commands | One way to do things, and it is tested every day | Players can break their own story, if they want to |
+| 56 | Every value out of a save goes through `Saved`, which knows only values of the right kind and size | A faulty entry costs that entry, not the game; one place to get right instead of forty | New loading code has to use it; `test_nonsense_saves` finds what does not |
+| 57 | Models built here share their pictures in `assets/shared`, named after their contents | The same wood lay in seven models and seven times in graphics memory: 75 pictures and 33 MB less | One more step after building models, `share_pictures.py`; a model alone is no longer complete |
 
 ## Adding things
 

@@ -1,4 +1,18 @@
-# Wildborne 0.10.0
+# Wildborne 1.0.0
+
+**Closing the window saves.** The same as *Save and return to menu*. Until now, up to five minutes could be lost.
+
+**Fixed: quitting could hang.** Whoever left the game or restarted it for an update while running through new land sometimes had to end it by force.
+
+**A smaller game.** The download is about 40 MB smaller, and the game needs less memory on the graphics card, which helps phones and small computers most.
+
+**Damaged saves.** If something in a save makes no sense, only that one thing is lost, not the whole world. And every save still has three backups.
+
+**For iPhone and iPad** there is an Xcode project for people who like to build the app themselves; see `docs/DEPLOYMENT.md`.
+
+**Quieter for the processor.** Sounds that nobody can hear are no longer mixed.
+
+## New since 0.9.0
 
 **Fixed: houses.** You could walk through a closed door and sink below the floor, and the view left the house through the wall. Doors, floors and walls hold now.
 
@@ -30,7 +44,7 @@ The console shows what you can type. Cheats belong to one game and can be switch
 
 **For fingers:** on a touch screen, all controls lie on the glass, and you can move them where you like.
 
-**Smaller updates.** After this one, the game loads only what has changed.
+**Smaller updates.** From now on, the game loads only what has changed.
 
 Games of all earlier versions still open.
 
@@ -38,9 +52,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-0.10.0-windows.zip` |
-| macOS | `Wildborne-0.10.0-macos.zip` |
-| Linux | `Wildborne-0.10.0-linux.tar.gz` |
+| Windows | `Wildborne-1.0.0-windows.zip` |
+| macOS | `Wildborne-1.0.0-macos.zip` |
+| Linux | `Wildborne-1.0.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

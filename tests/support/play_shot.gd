@@ -16,7 +16,10 @@ func _ready() -> void:
 	_folder = arguments[0]
 	Session.store = SaveStore.new("user://shots_%d" % OS.get_process_id())
 	for scene in arguments.slice(1):
-		if scene.begins_with("place_"):
+		if scene.begins_with("quality_"):
+			# The words after it are photographed at that level, 0 is the lowest.
+			Settings.write(&"quality", int(scene.trim_prefix("quality_")))
+		elif scene.begins_with("place_"):
 			await _place(scene.trim_prefix("place_"))
 		else:
 			await call("_scene_" + scene)

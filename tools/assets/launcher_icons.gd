@@ -1,5 +1,5 @@
 extends SceneTree
-## Draws the icons of the Android launcher from the shapes of icon.svg into assets/launcher.
+## Draws the icons for Android and the iPhone from the shapes of icon.svg into assets/launcher.
 ## Launchers cut their own shape out of two layers and move them a little against each other,
 ## so the picture goes on beyond the part that is usually seen.
 ##   tools/wb godot --headless --script res://tools/assets/launcher_icons.gd
@@ -19,11 +19,16 @@ func _init() -> void:
 	_draw(layer % (TREE % "#14211a"), "foreground.png")
 	# Android colours this one itself, for people who want all icons alike.
 	_draw(layer % ('<path d="M-64 263 62 92l26 30 34-52 52 74 26-28 120 122v84H-64z" fill="#fff" fill-opacity=".45"/>' + TREE % "#fff"), "one_colour.png")
+	# The iPhone rounds the corners itself and wants nothing to shine through.
+	_draw('<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">%s</svg>' % (SHADE + SKY + LAND + TREE % "#14211a"), "apple.png", 1.0, true)
 	quit()
 
 
-func _draw(svg: String, title: String, scale: float = 1.0) -> void:
+func _draw(svg: String, title: String, scale: float = 1.0, is_solid: bool = false) -> void:
 	var image := Image.new()
-	if image.load_svg_from_string(svg, scale) != OK or image.save_png(FOLDER + title) != OK:
+	var is_read := image.load_svg_from_string(svg, scale) == OK
+	if is_read and is_solid:
+		image.convert(Image.FORMAT_RGB8)
+	if not is_read or image.save_png(FOLDER + title) != OK:
 		printerr("ERROR: ", title)
 	print(title, " ", image.get_size())

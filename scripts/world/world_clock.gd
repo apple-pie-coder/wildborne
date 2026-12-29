@@ -12,6 +12,8 @@ signal hour_lived(day: int, hour: int, clock_hour: int)
 
 const MINUTES_PER_HOUR := 60.0
 const MINUTES_PER_DAY := 1440.0
+## A hundred years. No save is older.
+const LATEST := 1440.0 * 36500.0
 const FIRST_MORNING := 8.0 * MINUTES_PER_HOUR
 
 ## Real minutes for one full day and night. The same for every game, there is no setting.

@@ -72,17 +72,17 @@ func _refresh() -> void:
 
 func _describe(slot: int, facts: Dictionary, is_used: bool) -> String:
 	if _confirming == "replace %d" % slot:
-		return "Replace “%s”? Press again to confirm." % facts.get("name", "this save")
+		return "Replace “%s”? Press again to confirm." % Saved.text(facts, "name", "this save")
 	if not is_used:
 		return "Slot %d\nEmpty" % slot
 	if facts.has("error"):
 		return "Slot %d\nCannot be read: %s" % [slot, facts["error"]]
-	var minutes := int(float(facts.get("played_seconds", 0.0)) / 60.0)
+	var minutes := int(Saved.number(facts, "played_seconds", 0.0, 0.0) / 60.0)
 	@warning_ignore("integer_division")
 	var played := "%d h %02d min" % [minutes / 60, minutes % 60]
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
-	var saved := Time.get_datetime_string_from_unix_time(int(facts.get("saved_at", 0)) + bias, true).left(16)
-	return "%s\nDay %d, %s  ·  %s played  ·  saved %s" % [facts.get("name", "World"), int(facts.get("day", 1)), facts.get("time", ""), played, saved]
+	var saved := Time.get_datetime_string_from_unix_time(Saved.whole(facts, "saved_at", 0, 0, 253000000000) + bias, true).left(16)
+	return "%s\nDay %d, %s  ·  %s played  ·  saved %s" % [Saved.text(facts, "name", "World"), Saved.whole(facts, "day", 1), Saved.text(facts, "time"), played, saved]
 
 
 func _choose(slot: int, is_used: bool) -> void:

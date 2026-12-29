@@ -8,6 +8,7 @@ tools/wb test unit '!test_building'     all but one file, or several: '!test_bui
 tools/update_test.sh [menu] [game]     a real update from push to reload, about two minutes for both
 tools/download_test.sh build           exports two versions of the game, about half a minute
 tools/download_test.sh play            lets the older one update itself to the newer one, by reloading and by quitting
+WB_SYSTEM=windows tools/download_test.sh build, then play     the same with the Windows build under Wine
 ```
 
 Tests need no screen. They run at a fixed 60 frames per second, so results do not depend on the computer's speed.
@@ -47,6 +48,7 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_home`, `unit/test_home_rules` | Lights on walls, hearth and chimney, bar, shutters, names of chests, filter, salt, burnt food, version 9 saves |
 | `integration/test_upkeep` | Mending by hand and at a bench, the warning before a tool breaks, a pot filled at the sea, water through the filter, grass under stations |
 | `integration/test_touch` | Two thumbs on a pretended touch screen: walking, looking, working, moving the buttons |
+| `integration/test_nonsense_saves` | Twenty rich saves with forty values each replaced by nonsense or removed: they open, can be played, saved and opened again; what cannot be opened says so |
 | `integration/test_streaming` | Loading and unloading, lasting changes, unseen regrowth, every biome, version 1 saves |
 | `integration/test_wildlife` | Animals in the running world: places, herds, flight, walls, wolves and fire, saving |
 | `integration/test_hunting` | Bow, spear, rod and traps used on living animals |
@@ -81,10 +83,12 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 - `tools/photos.sh SCENE,SCENE ...` plays the real game and saves pictures to `.cache/shots`. Scenes: start, run,
   chop, felled, pack, craft, cook, fire, torch, worn, boulder, full, ground, dusk, night, forest, swim, pause, death, console, menu, backdrop, hut,
   stone_hut, seam, build, doomed, tower, home, home_screens, big, deer, boars, close, wolf_close, bow, spear, fishing, wolves, carcass, tracks, traps, bitten, map, map_more, compass, credits, water, body, and `place_` with forest, grassland, wetland, mountains, snow,
-  river, coast or height. Do not run it beside the tests: both become too slow.
+  river, coast or height. `quality_0` to `quality_3` in front of a scene photographs it at that level, 0 being the lowest. Do not run it beside the tests: both become too slow.
 - `SHOT=place_shot tools/photos.sh SCENE` photographs places. Scenes: den, den_torch, hall, fork, mine, painted, tour_a, tour_b, journal, journal_full, unknown, clay, heights, docs.
 - `tests/support/place_studio.tscn` shows models of places on bare ground, `cave_studio.tscn` caves from inside.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.
+- `tests/support/budget_profile.tscn` counts what each quality level draws and needs in graphics memory, and fails above the budgets in PERFORMANCE.md.
+- `tests/support/memory_profile.tscn` lists the loaded pictures by size.
 - `tests/support/walk_profile.tscn` crosses the island and times the streaming.
 - `tests/support/wildlife_profile.tscn` times thirty animals, `zoo.tscn` shows every animal and movement.
 - `tests/support/building_profile.tscn` times building, taking down and planning in a house of 315 parts.

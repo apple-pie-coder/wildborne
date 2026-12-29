@@ -73,15 +73,16 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> void:
 	if not data is Array:
 		return
 	for entry: Variant in data:
-		if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 3:
+		var place: Variant = Saved.point(entry.get("at")) if entry is Dictionary else null
+		if place == null:
 			continue
-		var item := catalogue.find(StringName(str(entry.get("item", ""))))
-		var count := int(entry.get("count", 0))
+		var item := catalogue.find(Saved.name(entry, "item"))
+		var count := Saved.whole(entry, "count")
 		if item != null and count > 0:
-			var stack := ItemStack.new(item, mini(count, item.max_stack), int(entry.get("durability", -1)), ItemStack.staleness_in(entry))
-			var at := Vector3(entry["at"][0], entry["at"][1], entry["at"][2])
-			var pose: Variant = entry.get("pose")
-			if pose is Array and (pose as Array).size() == 4 and Quaternion(pose[0], pose[1], pose[2], pose[3]).length() > 0.5:
+			var stack := ItemStack.new(item, mini(count, item.max_stack), Saved.whole(entry, "durability", -1), ItemStack.staleness_in(entry))
+			var at: Vector3 = place
+			var pose := Saved.numbers(entry.get("pose"), 4)
+			if not pose.is_empty() and Quaternion(pose[0], pose[1], pose[2], pose[3]).length() > 0.5:
 				stick(stack, Transform3D(Basis(Quaternion(pose[0], pose[1], pose[2], pose[3]).normalized()), at))
 			else:
-				drop(stack, at, float(entry.get("turn", 0.0)))
+				drop(stack, at, Saved.number(entry, "turn"))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Decides how every texture of the 3D world is kept in graphics memory, and writes that
-into its .import file. Run it after new models were built:
+into its .import file. Run it after new models were built and share_pictures.py has run:
 
     docker run --rm -v "$PWD:/game" wildborne-dev python3 tools/assets/texture_formats.py
 
@@ -16,7 +16,9 @@ from PIL import Image, ImageStat
 ROOT = Path(__file__).resolve().parents[2]
 # Seen from close by, with fine shades that the smaller format would turn into steps.
 FINE = ("assets/animals", "assets/characters")
-PLAIN = ("assets/items", "assets/building", "assets/places", "assets/nature")
+PLAIN = ("assets/shared", "assets/items", "assets/building", "assets/places", "assets/nature")
+# Larger than anybody can see: relief under layers of fur, and a fish as long as an arm.
+LIMITS = {"wolf_wolf_fur.jpg": 1024, "fox_fox_fur.jpg": 1024, "pike_ESOX-V2.png": 1024}
 # Icons and pictures without mipmaps belong to the interface or are cut out by shaders that need clean edges.
 
 
@@ -39,6 +41,7 @@ def main() -> None:
             new = text
             for key, value in (("mode", "2"), ("high_quality", "true" if kind == "fine" else "false"), ("normal_map", "1" if kind == "normal" else "2")):
                 new = re.sub(rf"^compress/{key}=.*$", f"compress/{key}={value}", new, flags=re.M)
+            new = re.sub(r"^process/size_limit=.*$", f"process/size_limit={LIMITS.get(note.stem, 0)}", new, flags=re.M)
             if new != text:
                 changed += 1
                 note.write_text(new)

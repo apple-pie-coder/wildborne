@@ -184,8 +184,7 @@ func to_data() -> Dictionary:
 
 ## What is missing or makes no sense keeps the number the land would have.
 func load_data(data: Dictionary) -> void:
-	if data.get("day") is float or data.get("day") is int:
-		day = maxi(int(data["day"]), 0)
+	day = Saved.whole(data, "day", day, 0)
 	var lists: Variant = data.get("numbers")
 	if not lists is Dictionary:
 		return

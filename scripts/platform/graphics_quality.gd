@@ -15,9 +15,9 @@ const PARTS: Dictionary[StringName, Array] = {
 		{"view": 288.0, "forest": 1100.0, "detail": 1.0}, {"view": 384.0, "forest": 1500.0, "detail": 0.7},
 	],
 	&"shadows": [
-		{"reach": 55.0, "atlas": 2048, "splits": Splits.TWO, "fires": true}, {"reach": 85.0, "atlas": 2048, "splits": Splits.FOUR, "fires": true},
-		{"reach": 130.0, "atlas": 4096, "splits": Splits.FOUR, "fires": true}, {"reach": 180.0, "atlas": 8192, "splits": Splits.FOUR, "fires": true},
-		{"reach": 0.0, "atlas": 256, "splits": Splits.TWO, "fires": false},
+		{"reach": 55.0, "atlas": 2048, "splits": Splits.TWO, "fires": true, "fire_atlas": 2048}, {"reach": 85.0, "atlas": 2048, "splits": Splits.FOUR, "fires": true, "fire_atlas": 2048},
+		{"reach": 130.0, "atlas": 4096, "splits": Splits.FOUR, "fires": true, "fire_atlas": 4096}, {"reach": 180.0, "atlas": 8192, "splits": Splits.FOUR, "fires": true, "fire_atlas": 4096},
+		{"reach": 0.0, "atlas": 256, "splits": Splits.TWO, "fires": false, "fire_atlas": 0},
 	],
 	&"picture_effects": [
 		{"ssao": false, "glow": false, "fur": 0}, {"ssao": false, "glow": true, "fur": 5},
@@ -53,6 +53,7 @@ static func apply(world: GameWorld) -> void:
 	sun.directional_shadow_max_distance = maxf(choice["reach"], 1.0)
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if choice["splits"] == Splits.TWO else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size(choice["atlas"], true)
+	world.get_viewport().positional_shadow_atlas_size = choice["fire_atlas"]
 	FireView.show_shadows(choice["fires"], world.get_tree())
 	var environment := (world.get_node("WorldEnvironment") as WorldEnvironment).environment
 	environment.ssao_enabled = choice["ssao"]

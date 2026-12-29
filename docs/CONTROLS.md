@@ -90,7 +90,7 @@ On a phone or tablet the controls lie on the screen as soon as you touch it. The
 | Mini map, guide | Tap them to open the map and all chapters |
 
 In the backpack: drag to move, hold a thing for a moment to split it, tap twice to use it. On the map: drag it, pinch to come closer, tap to set a marker.
-The back button of Android closes a screen or opens the menu. When you switch to another app, the game saves.
+The back button of Android closes a screen or opens the menu. When you switch to another app, the game saves. On a computer it does when you close the window.
 
 *Settings, Touch* changes the size of the buttons, how clearly they show and which hand has the stick, and lets you put every button where your
 thumb likes it. With *Always*, the mouse plays the finger on a computer.

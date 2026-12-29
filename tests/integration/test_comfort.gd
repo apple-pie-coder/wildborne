@@ -247,3 +247,29 @@ func test_a_save_from_version_8_opens_and_can_be_adjusted() -> void:
 	await start_game()
 	equal(player.survival.rules.hunger_loss_per_hour, 0.0, "and still at work")
 	Session.tuning = {}
+
+
+func test_what_cannot_be_heard_is_not_mixed() -> void:
+	await start_game()
+	var ambience := game.ambience
+	var rain := ambience._rain
+	ambience.set_process(false)
+	for i in 400:
+		ambience._fade(rain, 0.0, 0.05)
+	await tree.process_frame
+	check(rain.stream_paused, "silent rain rests")
+	ambience._fade(rain, 0.5, 0.05)
+	check(not rain.stream_paused, "and begins with the first drops")
+	for i in 400:
+		ambience._fade(rain, 0.5, 0.016)
+	near(db_to_linear(rain.volume_db), 0.5, "as loud as it should be", 0.01)
+	# Pausing the game wakes everything up in the engine, the silent ones go back to rest.
+	for i in 400:
+		ambience._fade(rain, 0.0, 0.05)
+	tree.paused = true
+	await tree.process_frame
+	tree.paused = false
+	ambience.set_process(true)
+	await seconds(0.2)
+	var crickets := ambience._crickets
+	check(crickets.stream_paused == (db_to_linear(crickets.volume_db) < Ambience.UNHEARD), "after a pause as before")

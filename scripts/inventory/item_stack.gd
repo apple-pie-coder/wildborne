@@ -72,5 +72,4 @@ func to_data() -> Dictionary:
 
 ## What a save says about age, whatever is written there.
 static func staleness_in(data: Dictionary) -> float:
-	var value: Variant = data.get("stale", 0.0)
-	return clampf(value, 0.0, 1.0) if (value is float or value is int) and not is_nan(value) else 0.0
+	return Saved.number(data, "stale", 0.0, 0.0, 1.0)

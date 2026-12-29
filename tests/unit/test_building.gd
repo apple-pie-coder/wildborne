@@ -196,6 +196,22 @@ func test_buildings_survive_saving() -> void:
 	check(copy.frame.is_equal_approx(building.frame), "in the same place")
 
 
+func test_a_fence_down_a_hill_survives_saving() -> void:
+	var building := Building.new()
+	var fence: BuildingPart = Huts.book()[&"fence"]
+	for i in 30:
+		var piece := PlacedPart.new(fence, Vector4i(i, 0, 0, 0), 0)
+		piece.ends = Vector2(-1.4 * i, -1.4 * (i + 1))
+		building.put(piece)
+	equal(building.size(), 30, "a long fence stands")
+	var copy := Building.new()
+	copy.load_data(JSON.parse_string(JSON.stringify(building.to_data()))["parts"], Huts.book())
+	equal(copy.size(), 30, "every piece is back")
+	for i in 30:
+		var piece := copy.find(BuildingPart.Layer.EDGE, Vector4i(i, 0, 0, 0))
+		check(piece != null and piece.ends.is_equal_approx(Vector2(-1.4 * i, -1.4 * (i + 1))), "piece %d follows the ground as before" % i)
+
+
 func test_damaged_saves_pay_back() -> void:
 	var building := Building.new()
 	Huts.hut(building)

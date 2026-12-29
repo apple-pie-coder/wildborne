@@ -394,22 +394,22 @@ func load_data(data: Variant) -> void:
 func _load_herd(entry: Variant) -> void:
 	if not entry is Dictionary or not entry.get("members") is Array:
 		return
-	var index := habitat.index_of(StringName(str(entry.get("kind", ""))))
+	var index := habitat.index_of(Saved.name(entry, "kind"))
 	var home: Variant = place_in(entry.get("home"))
 	var members: Array = (entry["members"] as Array).filter(func(member: Variant) -> bool: return member is Dictionary and place_in(member.get("at")) is Vector3)
 	if index < 0 or not home is Vector3 or members.is_empty():
 		return
-	var herd := _new_herd(index, clampi(int(entry.get("square", 0)), 0, habitat.side * habitat.side - 1), int(entry.get("number", 0)), home)
+	var herd := _new_herd(index, Saved.whole(entry, "square", 0, 0, habitat.side * habitat.side - 1), Saved.whole(entry, "number"), home)
 	for member: Dictionary in members:
-		var animal := _give_body(herd, int(member.get("look", 0)), place_in(member["at"]), float(member.get("turn", 0.0)))
-		animal.health = clampf(float(member.get("health", herd.kind.health)), 1.0, herd.kind.health)
-		animal.facts.hunger = clampf(float(member.get("hunger", animal.facts.hunger)), 0.0, 1.0)
+		var animal := _give_body(herd, Saved.whole(member, "look", 0, 0), place_in(member["at"]), Saved.number(member, "turn"))
+		animal.health = Saved.number(member, "health", herd.kind.health, 1.0, herd.kind.health)
+		animal.facts.hunger = Saved.number(member, "hunger", animal.facts.hunger, 0.0, 1.0)
 
 
 func _load_carcass(entry: Variant) -> void:
 	if not entry is Dictionary:
 		return
-	var index := habitat.index_of(StringName(str(entry.get("kind", ""))))
+	var index := habitat.index_of(Saved.name(entry, "kind"))
 	var at: Variant = place_in(entry.get("at"))
 	if index < 0 or not at is Vector3:
 		return
@@ -419,10 +419,10 @@ func _load_carcass(entry: Variant) -> void:
 	var animal := Animal.new()
 	animal.herd = herd
 	add_child(animal)
-	animal.setup(self, herd.kind, int(entry.get("look", 0)), at, float(entry.get("turn", 0.0)), 1)
-	animal.lie_dead(float(entry.get("died", world.clock.lived_minutes())))
-	animal.work_done = float(entry.get("work", 0.0))
-	animal.eaten = clampf(float(entry.get("eaten", 0.0)), 0.0, 1.0)
+	animal.setup(self, herd.kind, Saved.whole(entry, "look", 0, 0), at, Saved.number(entry, "turn"), 1)
+	animal.lie_dead(Saved.number(entry, "died", world.clock.lived_minutes()))
+	animal.work_done = Saved.number(entry, "work", 0.0, 0.0)
+	animal.eaten = Saved.number(entry, "eaten", 0.0, 0.0, 1.0)
 	if entry.get("arrows") is Array:
 		for id: Variant in entry["arrows"]:
 			if Session.catalogue.has(StringName(str(id))):
@@ -432,9 +432,7 @@ func _load_carcass(entry: Variant) -> void:
 
 
 static func place_in(at: Variant) -> Variant:
-	if at is Array and (at as Array).size() == 3 and at.all(func(part: Variant) -> bool: return (part is float or part is int) and is_finite(part)):
-		return Vector3(at[0], at[1], at[2])
-	return null
+	return Saved.point(at)
 
 
 # Coming and going.

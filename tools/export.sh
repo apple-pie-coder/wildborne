@@ -7,7 +7,8 @@ kind="${WB_EXPORT:-release}"
 targets=("$@"); [ $# -gt 0 ] || targets=(linux windows macos)
 declare -A name=([linux]=Linux [windows]=Windows [macos]=macOS [android]=Android)
 declare -A file=([linux]=Wildborne.x86_64 [windows]=Wildborne.exe [macos]=Wildborne.zip [android]=Wildborne.apk)
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+# Not in /tmp, which is a small disk made of memory on some computers.
+mkdir -p .cache/tmp; work="$(mktemp -d -p "$PWD/.cache/tmp")"; trap 'rm -rf "$work"' EXIT
 if [[ " ${targets[*]} " == *" android "* ]]; then source tools/android_key.sh; fi
 # Android only installs a version over another one when its whole number is higher: 1.2.3 is 10203.
 # WB_ANDROID_ABI=x86_64 makes a package for the emulator, and WB_ANDROID_ARGS are words the
@@ -26,6 +27,8 @@ export_one() {
   mkdir -p "builds/$t"; rm -f "$out"
   # Each platform exports from its own copy: Godot keeps working files in the project while exporting.
   mkdir -p "$work/$t"; tar -c --exclude=./.git --exclude=./.cache --exclude=./builds . | tar -x -C "$work/$t"
+  # For tools/update_check.sh: a game that takes itself for an older one.
+  [ -z "${WB_VERSION:-}" ] || sed -i "s|^config/version=.*|config/version=\"$WB_VERSION\"|" "$work/$t/project.godot"
   [ "$t" != android ] || prepare_android "$work/$t/export_presets.cfg"
   log="$(docker run --rm --init -v "$work/$t:/game" -v "$PWD/builds:/game/builds" -e HOME=/home/wb -v "$PWD/.cache/home:/home/wb" "${extra[@]}" $image \
     godot --headless --export-"$kind" "${name[$t]}" "$out" 2>&1)" || { echo "$log" | tail -20; echo "$t: export FAILED"; return 1; }

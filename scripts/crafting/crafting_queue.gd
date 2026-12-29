@@ -225,11 +225,9 @@ func load_data(data: Variant) -> Array[ItemStack]:
 		for entry: Variant in data:
 			if not entry is Dictionary or not entry.get("paid") is Dictionary:
 				continue
-			var paid: Dictionary[StringName, int] = {}
-			for id: Variant in entry["paid"]:
-				paid[StringName(str(id))] = maxi(int(entry["paid"][id]), 0)
-			var count := clampi(int(entry.get("count", 0)), 0, MOST_AT_ONCE)
-			var recipe := _book.find(StringName(str(entry.get("recipe", ""))))
+			var paid := Saved.amounts(entry["paid"])
+			var count := Saved.whole(entry, "count", 0, 0, MOST_AT_ONCE)
+			var recipe := _book.find(Saved.name(entry, "recipe"))
 			if recipe == null:
 				returned.append_array(_stacks_of(paid, count))
 			elif count > 0:
@@ -237,8 +235,8 @@ func load_data(data: Variant) -> Array[ItemStack]:
 				job.recipe = recipe
 				job.count = count
 				job.paid = paid
-				job.is_owed = entry.get("owed") == true
-				job.progress = clampf(float(entry.get("progress", 0.0)), 0.0, recipe.minutes)
+				job.is_owed = Saved.flag(entry, "owed")
+				job.progress = Saved.number(entry, "progress", 0.0, 0.0, recipe.minutes)
 				jobs.append(job)
 	changed.emit()
 	return returned

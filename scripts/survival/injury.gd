@@ -65,10 +65,10 @@ func to_data() -> Dictionary:
 
 ## Returns null when the data makes no sense.
 static func from_data(data: Variant) -> Injury:
-	if not data is Dictionary or not (data.get("kind") is float or data.get("kind") is int) or int(data["kind"]) not in HEALS_IN:
+	if not data is Dictionary or Saved.whole(data, "kind", -1) not in HEALS_IN:
 		return null
-	var injury := Injury.new(int(data["kind"]) as Kind)
-	injury.is_treated = data.get("treated") == true
-	injury.hours_left = clampf(float(str(data.get("left", 0.0))), 0.0, HEALS_IN[injury.kind].x)
-	injury.open_hours = maxf(float(str(data.get("open", 0.0))), 0.0)
+	var injury := Injury.new(Saved.whole(data, "kind") as Kind)
+	injury.is_treated = Saved.flag(data, "treated")
+	injury.hours_left = Saved.number(data, "left", 0.0, 0.0, HEALS_IN[injury.kind].x)
+	injury.open_hours = Saved.number(data, "open", 0.0, 0.0)
 	return injury if injury.hours_left > 0.0 else null

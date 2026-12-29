@@ -1,5 +1,36 @@
 # Development log
 
+## 29 December 2026: the last round, version 1.0.0
+
+**Built.** Budgets for what each quality level may draw and store, and a scene that measures them in 40 seconds. Pictures shared between models. One careful reader for everything that
+comes out of a save. A tidy way out of the game that every exit uses, and that saves when the window is closed. The test of an update now also plays the Windows build under Wine, and
+GitHub's Windows and Mac computers update an older game with the files of a release before it is published.
+
+An Xcode project for iPhone and iPad, asked for while the round was going on, with a reader that checks it without a Mac.
+
+**Decided.** A faulty value costs that value, not the world: `Saved` replaces what makes no sense by what a new game would have. Only without its land a save is refused, and that is said.
+
+**Found on the way.**
+
+- **Quitting could hang.** Whoever quit within a moment after something new came into view left a program that never ended. Godot prepares its drawing on worker threads and waits for ever
+  when it is told to end while some of that is still queued. The measuring scene did not end, and trying one thing after another led there. `Farewell` lets the queue run empty first.
+- A save with nonsense in it, right checksum or not, stopped the loading halfway: forty places turned whatever they found into a number. Twenty rich saves with forty faults each now open,
+  can be played, and are saved again.
+- Closing the window did not save, though the menu says *Save and return to menu*.
+- One of four long lives crashed in the sound mixer. The debugger showed it reading a volume setting that had just been freed: the engine keeps those for two frames, and a frame in such a test
+  takes less than a millisecond. A small program that only changes volumes crashed in the same instruction at 120,000 frames per second, and never at 60. The game set the volume of seven
+  loops in every frame, needed or not. It no longer does, and mixes none that cannot be heard.
+- The same wood lay in seven models, and so seven times in graphics memory. 198 pictures became 122, the game file 46 MB smaller, and level Low needs 68 MB less.
+- The careful reader was too careful once. It allowed the ground under a fence ten metres above or below the first piece, and a fence down a hill goes further. Found by reading every limit
+  again before the release; a test now takes a fence forty metres down and compares all its pieces after loading.
+- With its placeholder for the team taken out, Godot's Xcode project had lines that ended in `= ;`. Xcode would have called it damaged. The new reader found it.
+- The first run of the new checks on GitHub stopped at unpacking the Windows build, with a program that is not there. The Mac check found no free computer. The Android check
+  waited 50 minutes for a phone: one of Google's tools makes it in one folder, the other looks for it in another.
+
+**Last test run, `tools/test.sh`:** 468 tests in 64 parts, 60,079 checks, no failures. The Linux build of 1.0.0 passed its check with a picture, the Windows build under Wine without and
+with one. The game file of the iPhone project passed it without one. `tools/download_test.sh`: reloading and quitting passed for the Linux and the Windows build. `tools/long_play.sh`: 24 days
+each on the islands 7, 42, 777 and 1234, all passed. Island 7 is the one that had crashed in the sound mixer.
+
 ## 29 December 2026: a home that is looked after, doors that hold, own eyes indoors, a cheat console, version 0.10.0
 
 **Built.** Torch holders and tallow lamps for walls; a hearth whose chimney grows through floors and roof; a barred door, shutters; names for chests; mending by hand and at a bench; salt from the sea,

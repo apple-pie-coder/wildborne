@@ -29,6 +29,7 @@ driver and Python with NumPy and Pillow. Godot's own user folder is kept in `.ca
 | `tools/update_test.sh` | plays an update of a Git clone from push to reload |
 | `tools/download_test.sh build`, then `play` | the same for a downloaded game |
 | `tools/windows_check.sh` | lets the Windows build play itself under Wine |
+| `tools/xcode_project.sh` | makes an Xcode project for iPhone and iPad, see [DEPLOYMENT.md](DEPLOYMENT.md#on-an-iphone-or-ipad) |
 | `tools/photos.sh start,pack` | plays the game and photographs it |
 
 ## Where things are
@@ -52,19 +53,34 @@ driver and Python with NumPy and Pillow. Godot's own user folder is kept in `.ca
 
 ## Rebuild the assets
 
-The finished assets are part of the project, so this is only needed to change them.
+The finished assets are part of the project, so this is only needed to change them. After changing one model, run its script and everything from
+`share_pictures.py` on.
 
 ```
 tools/wb py tools/assets/fetch.py               Poly Haven sources, each checked by MD5
 tools/wb py tools/assets/fetch_character.py     MakeHuman sources, pinned
-tools/wb py tools/assets/build_nature.py        trees, plants, rocks, items, ground
+tools/wb py tools/assets/fetch_motion.py        motion capture, pinned
+tools/wb py tools/assets/fetch_animals.py       animal sources, each checked by SHA-256
+tools/wb py tools/assets/build_nature.py        trees, plants, rocks, ground
+tools/wb py tools/assets/build_crafted.py       tools, fire, bowls and meals
 tools/wb py tools/assets/build_building.py      walls, roofs, furniture
+tools/wb py tools/assets/build_home.py          lights, hearth, shutters, kept food
+tools/wb py tools/assets/build_garden.py        beds and crops
+tools/wb py tools/assets/build_water.py         barrel, well, waterskin
+tools/wb py tools/assets/build_care.py          splint, poultice, spoiled food
+tools/wb py tools/assets/build_hunt.py          weapons, traps, tracks
+tools/wb py tools/assets/build_finds.py         clay, copper, leather
+tools/wb py tools/assets/build_places.py        camps, cottages, tower, wreck
+tools/wb py tools/assets/build_caves.py         caves
+tools/wb py tools/assets/build_paintings.py     cave paintings
 tools/wb py tools/assets/build_character.py     the survivor and all animations
 tools/wb py tools/assets/build_audio.py         every sound
-tools/wb py tools/assets/fetch_animals.py       animal sources, each checked by SHA-256
+tools/wb py tools/assets/build_music.py         every piece of music
 docker build -t wildborne-blender tools/docker/blender
-tools/assets/animals.sh                        the animals
-tools/wb py tools/assets/build_hunt.py          weapons, traps, tracks
+tools/assets/animals.sh                         the animals
+tools/wb py tools/assets/share_pictures.py      one copy of every picture that models have in common
+tools/wb import
+tools/wb py tools/assets/texture_formats.py     how each picture is kept in graphics memory
 tools/wb import
 tools/wb shot res://tests/support/icon_studio.tscn    item icons
 tools/wb import

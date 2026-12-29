@@ -1,4 +1,4 @@
-# Known limitations of version 0.10.0
+# Known limitations of version 1.0.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -146,7 +146,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Saves
 
 - Five places for games, with three backups each. Saves stay on the computer; there is no cloud copy.
-- The game saves itself every five minutes and on waking, but never while swimming, falling, asleep or on a journey. Saving by hand has no such check
+- The game saves itself every five minutes, on waking and when its window is closed, but never while swimming, falling, asleep or on a journey. Saving by hand has no such check
   for swimming and falling.
 - Replacing a save file has not been tested on Windows, where it may work differently. Backups protect
   against a loss there.
@@ -158,13 +158,14 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - The Windows build is not signed and the macOS build is not notarised by Apple. Both systems will warn before opening them (9).
 - There is no installer or store page (9).
-- Updating has been tried on Linux only, not on Windows or macOS, for games from a Git clone and for downloaded ones alike.
+- Updating a downloaded game has been tried on Linux, and with the Windows build under Wine, by reloading and by quitting. On macOS and on a real Windows computer nobody has seen it yet. Games from a Git clone were only updated on Linux.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
-- An update of a downloaded game loads only the pieces that changed, but a version older than 0.10.0 still loads the whole file, about 235 MB, once.
+- An update of a downloaded game loads only the pieces that changed, but a version older than 0.10.0 still loads the whole file, about 175 MB, once.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say
   that there is a new version.
 - An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.
-- Android builds do not update themselves (9).
+- Android builds do not update themselves.
+- For iPhone and iPad there is an Xcode project, not an app. Nobody has built it or seen it run yet, and it does not update itself.
 - While an update installs, a second Godot runs without a window. This can cost some smoothness on small computers, and
   needs disk space for a second copy of the project in `.cache/update`.
 - An update cannot be undone from the game, only with Git or by downloading an older release. Saves have their usual backups.
@@ -173,4 +174,6 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - When a test run quits, the engine reports a few leaked objects. They appear only at exit. The cause has not been
   found.
 - Once, the physics engine warned that it had run out of job slots during a test. It has not come back.
+- When a test runs a hundred times faster than a game on an overloaded computer, the engine can crash in its sound mixer: it keeps a changed volume for two frames only, which
+  is 30 ms in a game but less than one in such a test. Seen three times in about two hours of such tests, never at the speed of a game.
 - One player, offline. Multiplayer, accounts, purchases, ads and online services are not planned.

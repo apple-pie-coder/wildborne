@@ -84,11 +84,11 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> PackedStringArray:
 	_worn.clear()
 	if data is Array:
 		for entry: Variant in data:
-			var item := catalogue.find(StringName(str(entry.get("item", "")))) if entry is Dictionary else null
+			var item := catalogue.find(Saved.name(entry, "item")) if entry is Dictionary else null
 			if item == null or not item.is_clothing() or _worn.has(item.wear_slot):
 				problems.append("something worn could not be read")
 			else:
-				_worn[item.wear_slot] = ItemStack.new(item, 1, int(entry.get("durability", -1)))
+				_worn[item.wear_slot] = ItemStack.new(item, 1, Saved.whole(entry, "durability", -1))
 	changed.emit()
 	return problems
 

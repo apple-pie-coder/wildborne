@@ -8,6 +8,8 @@ extends Node
 signal birds_fell_silent(is_hunter: bool)
 
 const FADE := 1.2
+const UNHEARD := 0.0008
+const SMALLEST_STEP_DB := 0.002
 ## Minutes on the clock that birds know about rain in advance, about four real ones.
 const FORESIGHT_MINUTES := 50.0
 
@@ -145,4 +147,12 @@ func _loop(sound: StringName, bus: StringName = &"Outside") -> AudioStreamPlayer
 
 func _fade(player: AudioStreamPlayer, amount: float, delta: float) -> void:
 	var now := db_to_linear(player.volume_db)
-	player.volume_db = linear_to_db(maxf(lerpf(now, amount, 1.0 - exp(-FADE * delta)), 0.0001))
+	var next := lerpf(now, amount, 1.0 - exp(-FADE * delta))
+	# What cannot be heard does not have to be mixed either.
+	var is_silent := maxf(next, amount) < UNHEARD
+	if player.stream_paused != is_silent:
+		player.stream_paused = is_silent
+	var volume := linear_to_db(maxf(next, 0.0001))
+	# Every change is work for the mixer, and most of the time nothing changes.
+	if absf(volume - player.volume_db) > SMALLEST_STEP_DB:
+		player.volume_db = volume

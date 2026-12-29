@@ -10,6 +10,10 @@ var revision: int = 0
 
 ## Farther than anything can hold.
 const FALLS := 1000
+## In squares from the first part. No house grows that large.
+const FARTHEST_CELL := 2000.0
+## In metres above or below the first part. A fence may run down a whole hill.
+const FARTHEST_GROUND := 1000.0
 
 ## From the grid to the world. Never leans.
 var frame := Transform3D.IDENTITY
@@ -421,27 +425,26 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 	var returned: Array[Dictionary] = []
 	if data is Array:
 		for entry: Variant in data:
-			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 4:
+			var where := Saved.numbers(entry.get("at"), 4) if entry is Dictionary else PackedFloat64Array()
+			# No house is so large that a part could lie that far from its first one.
+			if where.is_empty() or maxf(maxf(absf(where[0]), absf(where[1])), absf(where[2])) > FARTHEST_CELL:
 				continue
-			var paid: Dictionary[StringName, int] = {}
-			if entry.get("paid") is Dictionary:
-				for id: Variant in entry["paid"]:
-					paid[StringName(str(id))] = maxi(int(entry["paid"][id]), 0)
-			var kind: BuildingPart = book.get(StringName(str(entry.get("part", ""))))
+			var paid := Saved.amounts(entry.get("paid"))
+			var kind: BuildingPart = book.get(Saved.name(entry, "part"))
 			if kind == null:
 				returned.append(paid)
 				continue
-			var where: Array = entry["at"]
-			var part := PlacedPart.new(kind, Vector4i(int(where[0]), int(where[1]), int(where[2]), clampi(int(where[3]), 0, 1)), int(entry.get("turn", 0)))
+			var part := PlacedPart.new(kind, Vector4i(int(where[0]), int(where[1]), int(where[2]), clampi(int(where[3]), 0, 1)), Saved.whole(entry, "turn", 0, -1000, 1000))
 			# A form without a model comes from a newer version and becomes a plain one.
-			if entry.has("shape") and kind.looks.has(int(entry["shape"])):
-				part.shape = int(entry["shape"])
-			part.style = clampi(int(entry.get("style", -1)), -1, 11)
+			if entry.has("shape") and kind.looks.has(Saved.whole(entry, "shape", -1)):
+				part.shape = Saved.whole(entry, "shape")
+			part.style = Saved.whole(entry, "style", -1, -1, 11)
 			part.paid = paid
-			part.swing = clampi(int(entry.get("open", 0)), -1, 1)
-			part.is_barred = entry.get("barred") == true and not part.is_open and kind.bar != null
-			if entry.get("ends") is Array and (entry["ends"] as Array).size() == 2:
-				part.ends = Vector2(entry["ends"][0], entry["ends"][1])
+			part.swing = Saved.whole(entry, "open", 0, -1, 1)
+			part.is_barred = Saved.flag(entry, "barred") and not part.is_open and kind.bar != null
+			var ends := Saved.numbers(entry.get("ends"), 2)
+			if not ends.is_empty():
+				part.ends = Vector2(ends[0], ends[1]).clampf(-FARTHEST_GROUND, FARTHEST_GROUND)
 			if _parts.has(part.key()):
 				returned.append(paid)
 			else:

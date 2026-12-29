@@ -298,7 +298,7 @@ func _resume(data: Dictionary) -> void:
 	notes = (written as String).left(NOTES_LENGTH) if written is String else ""
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
-		played_seconds = float(summary.get("played_seconds", 0.0))
+		played_seconds = Saved.number(summary, "played_seconds", 0.0, 0.0)
 
 
 ## Everything solid around a point is there on return.

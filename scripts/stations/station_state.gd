@@ -354,23 +354,21 @@ func to_data() -> Dictionary:
 
 ## Returns stacks that have no place any more.
 func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
-	fuel_minutes = clampf(float(data.get("fuel", 0.0)), 0.0, definition.most_fuel_minutes)
-	is_lit = bool(data.get("lit", false)) and fuel_minutes > 0.0
-	dampness = clampf(float(data.get("damp", 0.0)), 0.0, 1.0)
-	water = clampf(float(data.get("water", 0.0)), 0.0, definition.most_water)
-	raw_water = clampf(float(data.get("raw", 0.0)), 0.0, definition.most_water) if definition.drips_minutes > 0.0 else 0.0
-	left_on = clampf(float(data.get("left_on", 0.0)), 0.0, BURNS_AFTER)
-	label = str(data.get("label", ""))
+	fuel_minutes = Saved.number(data, "fuel", 0.0, 0.0, definition.most_fuel_minutes)
+	is_lit = Saved.flag(data, "lit") and fuel_minutes > 0.0
+	dampness = Saved.number(data, "damp", 0.0, 0.0, 1.0)
+	water = Saved.number(data, "water", 0.0, 0.0, definition.most_water)
+	raw_water = Saved.number(data, "raw", 0.0, 0.0, definition.most_water) if definition.drips_minutes > 0.0 else 0.0
+	left_on = Saved.number(data, "left_on", 0.0, 0.0, BURNS_AFTER)
+	label = Saved.text(data, "label")
 	pile.clear()
 	if data.get("pile") is Array:
 		for id: Variant in data["pile"]:
 			if catalogue.has(StringName(str(id))):
 				pile.append(StringName(str(id)))
-	var ready: Variant = data.get("output")
-	output.load_data(ready if ready is Array else [], catalogue)
+	output.load_data(Saved.list(data, "output"), catalogue)
 	if garden != null:
 		garden.load_data(data.get("garden"))
-	var kept: Variant = data.get("storage")
 	if storage != null:
-		storage.load_data(kept if kept is Array else [], catalogue)
+		storage.load_data(Saved.list(data, "storage"), catalogue)
 	return queue.load_data(data.get("queue"))

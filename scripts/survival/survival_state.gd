@@ -323,13 +323,13 @@ func load_data(data: Dictionary) -> void:
 	thirst = _read(data, "thirst")
 	warmth = _read(data, "warmth")
 	rest = _read(data, "rest")
-	wetness = clampf(float(data.get("wetness", 0.0)), 0.0, 1.0) if data.get("wetness", 0.0) is float else 0.0
+	wetness = Saved.number(data, "wetness", 0.0, 0.0, 1.0)
 	taint = _read(data, "taint", 0.0)
 	ill_hours = minf(_read(data, "ill", 0.0), rules.illness_hours)
 	_last_stomach = stomach()
-	var foods: Variant = data.get("eaten")
+	var foods := Saved.numbers(data.get("eaten"), FOOD_KINDS)
 	for kind in FOOD_KINDS:
-		eaten[kind] = clampf(float(str(foods[kind])), 0.0, 1.0) if foods is Array and (foods as Array).size() == FOOD_KINDS else 0.5 * float(kind < 2)
+		eaten[kind] = clampf(foods[kind], 0.0, 1.0) if not foods.is_empty() else 0.5 * float(kind < 2)
 	injuries.clear()
 	if data.get("injuries") is Array:
 		for entry: Variant in (data["injuries"] as Array).slice(0, MOST_INJURIES):
@@ -337,7 +337,7 @@ func load_data(data: Dictionary) -> void:
 			if injury != null:
 				injuries.append(injury)
 	stamina = minf(_read(data, "stamina"), stamina_limit())
-	is_exhausted = bool(data.get("exhausted", false))
+	is_exhausted = Saved.flag(data, "exhausted")
 	is_dead = health <= 0.0
 	cause_of_death = ""
 
@@ -404,7 +404,4 @@ func _drain(cost: float) -> void:
 
 
 static func _read(data: Dictionary, key: String, usual: float = MAXIMUM) -> float:
-	var value: Variant = data.get(key, usual)
-	if not (value is float or value is int) or is_nan(value):
-		return usual
-	return clampf(value, 0.0, MAXIMUM)
+	return Saved.number(data, key, usual, 0.0, MAXIMUM)

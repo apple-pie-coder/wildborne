@@ -9,14 +9,17 @@ package="$1"; system="system-images;android-34;google_apis;x86_64"; game=org.wil
 sdk="${ANDROID_HOME:?}"; tools="$sdk/cmdline-tools/latest/bin"; adb="$sdk/platform-tools/adb"
 tell() { echo "::$1 title=Android::$2"; }
 fail() { tell error "$1"; exit 1; }
+# One tool makes the phone in ~/.config, the other looks for it in ~/.android, unless both are told.
+export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 sudo chmod 666 /dev/kvm || fail "no KVM on this computer"
 "$tools/sdkmanager" --install emulator platform-tools "$system" >sdk.log 2>&1 || fail "the emulator could not be fetched: $(tail -c 300 sdk.log | tr '\n' ' ')"
 echo no | "$tools/avdmanager" create avd --force --name phone --package "$system" >>sdk.log 2>&1 || fail "no phone could be made: $(tail -c 300 sdk.log | tr '\n' ' ')"
-settings="$HOME/.android/avd/phone.avd/config.ini"; [ -f "$settings" ] || settings="$(find "$HOME" -path '*phone.avd/config.ini' 2>/dev/null | head -1)"
+"$sdk/emulator/emulator" -list-avds 2>/dev/null | grep -qx phone || fail "the emulator does not know the phone"
+settings="$ANDROID_AVD_HOME/phone.avd/config.ini"
 printf 'hw.ramSize=6144\nhw.cpu.ncore=4\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=240\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n' >>"$settings"
-"$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 >emulator.log 2>&1 &
-"$adb" wait-for-device
-for i in $(seq 150); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+"$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 -no-metrics >emulator.log 2>&1 & phone=$!
+timeout 240 "$adb" wait-for-device || fail "no phone appeared: $(tail -c 700 emulator.log | tr '\n' ' ')"
+for i in $(seq 150); do kill -0 $phone 2>/dev/null || fail "the emulator ended: $(tail -c 700 emulator.log | tr '\n' ' ')"; [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || fail "the phone did not start"
 "$adb" shell settings put global window_animation_scale 0; "$adb" shell settings put secure immersive_mode_confirmations confirmed
 for i in 1 2 3; do "$adb" install -r "$package" >install.log 2>&1 && break; sleep 10; done

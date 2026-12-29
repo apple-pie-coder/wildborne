@@ -9,7 +9,25 @@ and draws in software. Processor costs below are real measurements; frame rate t
 | --- | --- | --- |
 | Desktop, mid-range graphics card, High, 1080p | 60 frames per second | Not measured |
 | Laptop, integrated graphics, Low or Medium, 1080p | 30 or more | Not measured |
-| Android, mid-range phone, Low | 30 | Not exported |
+| Android, mid-range phone, Low | 30 | Not measured; plays in an emulator |
+
+### What a level may cost
+
+A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
+visits a start, a forest, a wetland, a river, a height and a home with fire, deer and wolves, looks into all four directions, and fails when
+a level draws or stores more than its budget. Measured for 1.0:
+
+| Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
+| --- | --- | --- | --- | --- |
+| Low, phone, 1200×540 | 1133 of 1500 | 0.77 of 1.0 | 368 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1266 of 2200 | 1.27 of 2.0 | 375 of 470 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1658 of 2200 | 1.44 of 2.0 | 444 of 470 MB | 93 of 120 MB |
+| High, computer, 1080p | 2060 of 2800 | 2.08 of 3.0 | 494 of 560 MB | 110 of 120 MB |
+| Ultra, computer, 1080p | 2769 of 3800 | 3.41 of 4.5 | 613 of 760 MB | 110 of 120 MB |
+
+Shared pictures, smaller coats for wolf and fox and a smaller shadow sheet for fires took 68 MB from Low. Of what is left there, about
+165 MB are pictures (`tests/support/memory_profile.tscn` lists them), 36 MB are models, and most of the rest belongs to the engine.
+Memory without the graphics card stays near 230 MB, see below.
 
 ## Measured, versions 0.4.0 and 0.5.0
 
@@ -71,10 +89,11 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 284 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | Yes, 311 MB | Under Wine only, with software graphics | **Passed** under Wine |
-| macOS, Intel and Apple silicon | Yes, 227 MB zip | Not here | Not run |
-| Android arm64 | Yes, 235 MB, for tests | No | Not run |
+| Linux x86-64 | Yes, 239 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | Yes, 267 MB | Under Wine only, with software graphics | **Passed** under Wine |
+| macOS, Intel and Apple silicon | Yes, 190 MB zip | Not here | Not run |
+| Android arm64 | Yes, 190 MB, for tests | No | Not run |
+| iPhone and iPad | As an Xcode project, 228 MB zip | Not here; needs a Mac with Xcode | Its game file passed on Linux, without a screen |
 
 Only Linux counts as working today; Windows is close. To check another computer, run the exported game with `-- --smoke-test`
 (see [DEPLOYMENT.md](DEPLOYMENT.md#build-it-yourself)), then type `info` into the cheat console (F1) to see the frame rate.

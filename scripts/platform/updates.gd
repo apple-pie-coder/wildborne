@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 
 ## Called by the main menu, so that tests and tools never look for updates.
 func begin() -> void:
-	if state != State.OFF or DisplayServer.get_name() == "headless":
+	if state != State.OFF or (DisplayServer.get_name() == "headless" and not UpdateProbe.is_wanted()):
 		return
 	_source = _find_source()
 	if _source == null:
@@ -125,7 +125,7 @@ func reload(slot: int = 0) -> void:
 			_give_up("The update could not be put in place. You keep the version you have.")
 			return
 		OS.set_restart_on_exit(true, _words_for_restart(slot))
-		get_tree().quit())
+		Farewell.quit(get_tree()))
 
 
 ## The slot to go on with after a reload, or 0. Only answers once.
@@ -147,7 +147,7 @@ func _words_for_restart(slot: int) -> PackedStringArray:
 	for i in given.size() - 1:
 		if given[i] in KEPT_OPTIONS:
 			words.append_array([given[i], given[i + 1]])
-	words.append_array(_window_words())
+	words.append_array(["--headless"] if DisplayServer.get_name() == "headless" else _window_words())
 	words.append_array(["--", UPDATED_FLAG])
 	if slot > 0:
 		words.append(CONTINUE_FLAG + str(slot))

@@ -389,17 +389,18 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	_remember_time()
 	if data is Array:
 		for entry: Variant in data:
-			if not entry is Dictionary or not entry.get("at") is Array or (entry["at"] as Array).size() != 3:
+			var place: Variant = Saved.point(entry.get("at")) if entry is Dictionary else null
+			if place == null:
 				continue
-			var definition: StationDefinition = _definitions.get(StringName(str(entry.get("kind", ""))))
+			var definition: StationDefinition = _definitions.get(Saved.name(entry, "kind"))
 			if definition == null:
-				push_warning("Loading: unknown station '%s'" % entry.get("kind", ""))
+				push_warning("Loading: unknown station '%s'" % Saved.name(entry, "kind"))
 				continue
-			var at := Vector3(entry["at"][0], entry["at"][1], entry["at"][2])
+			var at: Vector3 = place
 			var state := StationState.new(definition, book)
 			for stack in state.load_data(entry, catalogue):
 				loose.append({"stack": stack, "at": at})
-			_add(state, at, float(entry.get("turn", 0.0))).settle()
+			_add(state, at, Saved.number(entry, "turn")).settle()
 	return loose
 
 

@@ -180,20 +180,15 @@ func to_data() -> Dictionary:
 func load_data(data: Variant) -> void:
 	if not data is Dictionary:
 		return
-	crop = CropDefinition.find(StringName(str(data.get("crop", ""))))
-	growth = _share(data, "growth", 0.0)
-	health = _share(data, "health", 1.0)
-	moisture = _share(data, "moisture", moisture)
-	fertility = _share(data, "fertility", fertility)
-	harvests = maxi(int(data.get("harvests", 0)), 0)
-	_has_borne = bool(data.get("borne", false)) and crop != null and crop.bears_again_days > 0.0
+	crop = CropDefinition.find(Saved.name(data, "crop"))
+	growth = Saved.number(data, "growth", 0.0, 0.0, 1.0)
+	health = Saved.number(data, "health", 1.0, 0.0, 1.0)
+	moisture = Saved.number(data, "moisture", moisture, 0.0, 1.0)
+	fertility = Saved.number(data, "fertility", fertility, 0.0, 1.0)
+	harvests = Saved.whole(data, "harvests", 0, 0)
+	_has_borne = Saved.flag(data, "borne") and crop != null and crop.bears_again_days > 0.0
 	changed.emit()
 
 
 func _look() -> Vector4i:
 	return Vector4i(floori(growth * LOOKS), roundi(moisture * 20.0), roundi(health * 10.0), int(is_ripe()))
-
-
-static func _share(data: Dictionary, key: String, fallback: float) -> float:
-	var value: Variant = data.get(key)
-	return clampf(value, 0.0, 1.0) if (value is float or value is int) and is_finite(value) else fallback

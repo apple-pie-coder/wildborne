@@ -86,7 +86,7 @@ func show_menu() -> void:
 	_menu.visible = true
 	var latest := Session.latest_slot()
 	_continue.visible = latest > 0
-	_continue.text = "Continue" if latest == 0 else "Continue  ·  %s" % Session.describe(latest).get("name", "")
+	_continue.text = "Continue" if latest == 0 else "Continue  ·  %s" % Saved.text(Session.describe(latest), "name")
 	(_continue if latest > 0 else _menu.get_child(1) as Button).grab_focus.call_deferred()
 
 
@@ -94,7 +94,7 @@ func _notification(what: int) -> void:
 	# The way back on a phone.
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _menu.visible:
-			get_tree().quit()
+			Farewell.quit(get_tree())
 		else:
 			_step_back()
 
@@ -145,8 +145,9 @@ func _build_menu() -> void:
 	_menu.add_child(WildTheme.button("Settings", _open_settings))
 	_menu.add_child(WildTheme.button("Controls", _open_controls))
 	_menu.add_child(WildTheme.button("Credits", _open_credits))
-	if not OS.has_feature("web"):
-		_menu.add_child(WildTheme.button("Quit", func() -> void: get_tree().quit()))
+	# Apps on an iPhone do not end themselves; one swipes them away.
+	if not OS.has_feature("web") and not OS.has_feature("ios"):
+		_menu.add_child(WildTheme.button("Quit", func() -> void: Farewell.quit(get_tree())))
 	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.add_child(_problem)
 	add_child(title)
