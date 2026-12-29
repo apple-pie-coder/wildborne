@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_barred_door.png" id="2"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="4"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("4")
+scene = ExtResource("3")
+mesh_name = "barred_door"
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("4")
+scene = ExtResource("3")
+mesh_name = "door_bar"
+
+[resource]
+script = ExtResource("1")
+id = &"barred_door"
+display_name = "Barred Door"
+description = "Shut it from inside and a bar falls behind it. Then nobody gets in, not even wolves. Needs a doorway."
+group = 1
+order = 5
+icon = ExtResource("2")
+cost = Dictionary[StringName, int]({&"boards": 5, &"cord": 2, &"stick": 2})
+layer = 2
+turns = 2
+closes = 1.0
+carries = false
+visual = SubResource("v1")
+bar = SubResource("v2")
+solids = PackedVector3Array(0.5, 1.015, 0.0, 0.99, 2.0, 0.06)

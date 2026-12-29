@@ -4,8 +4,18 @@ extends RefCounted
 ## can be tested directly and moved on by hours at once.
 
 signal changed
+## Food lies over the flames and nobody takes it off, and then it is too late.
+signal food_at_risk
+signal food_burnt
 
 const TINDER := &"plant_fibre"
+## Lived minutes that food may lie over the flames once nothing more is being cooked, and
+## when to say so.
+const BURNS_AFTER := 180.0
+const WARNS_AFTER := 110.0
+## A torch that is shorter than this is not worth handing back.
+const LEAST_USES := 5
+const LONGEST_NAME := 24
 ## Rain on a fire in the open: how fast it eats the wood, soaks it and puts it out.
 const RAIN_BURNS := 1.5
 const DAMP_PER_HOUR := 1.2
@@ -23,14 +33,22 @@ var output: Inventory
 var storage: Inventory
 ## The soil and what grows in it. Null for everything but garden beds.
 var garden: GardenState
-## Drinks of clean water in it.
+## Drinks of clean water in it, and of raw water that has yet to drip through.
 var water: float = 0.0
+var raw_water: float = 0.0
+## What the player calls it.
+var label: String = "":
+	set(value):
+		label = value.strip_edges().left(LONGEST_NAME)
+		changed.emit()
 var is_lit: bool = false
 var fuel_minutes: float = 0.0
 ## How wet the fireplace is, 0 to 1. At 1 a fire goes out.
 var dampness: float = 0.0
 ## What was laid on, the oldest first.
 var pile: Array[StringName] = []
+## Lived minutes that ready food has been lying over the flames.
+var left_on: float = 0.0
 
 
 func _init(p_definition: StationDefinition, book: RecipeBook) -> void:
@@ -58,6 +76,13 @@ func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: floa
 		var more := rain * RAIN_FILLS * minutes if definition.catches_rain else 0.0
 		if definition.seeps_minutes > 0.0:
 			more += work / definition.seeps_minutes
+		if definition.drips_minutes > 0.0 and raw_water > 0.0:
+			var dripped := minf(minf(work / definition.drips_minutes, raw_water), definition.most_water - water)
+			var raw_before := ceili(raw_water - 0.0001)
+			raw_water = maxf(raw_water - dripped, 0.0)
+			more += dripped
+			if ceili(raw_water - 0.0001) != raw_before:
+				changed.emit()
 		_set_water(water + more)
 		return
 	if definition.burns:
@@ -72,10 +97,61 @@ func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: floa
 	elif definition.needs_dry_air and rain > 0.0:
 		return
 	queue.advance(work, output, output)
+	if definition.burns:
+		_scorch(work)
 	if definition.burns and fuel_minutes <= 0.0:
 		fuel_minutes = 0.0
 		is_lit = false
+		pile.clear()
 		changed.emit()
+
+
+## Ready food over a fire that has nothing else to cook burns in the end.
+func _scorch(minutes: float) -> void:
+	var is_idle := queue.jobs.is_empty() or not queue.waiting_for.is_empty()
+	if not is_idle or not has_food_over_fire():
+		left_on = 0.0
+		return
+	var before := left_on
+	left_on += minutes
+	if before < WARNS_AFTER and left_on >= WARNS_AFTER:
+		food_at_risk.emit()
+		changed.emit()
+	if left_on < BURNS_AFTER:
+		return
+	left_on = 0.0
+	for slot in output.size():
+		var stack := output.stack_at(slot)
+		if stack != null and stack.item.burns_into != null:
+			var spoilt := output.take(slot)
+			output.put(slot, ItemStack.new(spoilt.item.burns_into, spoilt.count))
+	food_burnt.emit()
+
+
+func has_food_over_fire() -> bool:
+	for slot in output.size():
+		var stack := output.stack_at(slot)
+		if stack != null and stack.item.burns_into != null:
+			return true
+	return false
+
+
+func is_scorching() -> bool:
+	return is_lit and left_on >= WARNS_AFTER
+
+
+## Pours raw water in, as many drinks as there is room for. Returns how many that was.
+func pour_raw(drinks_given: int) -> int:
+	var poured := clampi(drinks_given, 0, room_for_raw())
+	if poured > 0:
+		raw_water += poured
+		changed.emit()
+	return poured
+
+
+## Drinks of raw water that still go in on top.
+func room_for_raw() -> int:
+	return floori(definition.most_water - raw_water + 0.0001) if definition.drips_minutes > 0.0 else 0
 
 
 ## Whole drinks that can be taken out.
@@ -115,18 +191,55 @@ func is_too_damp() -> bool:
 ## Takes one piece from the pack. Returns what is wrong, or nothing.
 func add_fuel(id: StringName, from: Inventory, catalogue: ItemCatalogue) -> String:
 	var item := catalogue.find(id)
-	if item == null or item.fuel_minutes <= 0.0 or not definition.burns:
+	if definition.worth(item) <= 0.0:
 		return "That does not burn"
-	if fuel_minutes + item.fuel_minutes > definition.most_fuel_minutes:
+	if fuel_minutes + definition.worth(item) > definition.most_fuel_minutes:
 		return "The fire holds no more"
 	if not from.remove(id, 1):
 		return "You have none left"
 	pile = unburnt(catalogue)
 	pile.reverse()
 	pile.append(id)
-	fuel_minutes += item.fuel_minutes
+	fuel_minutes += definition.worth(item)
 	changed.emit()
 	return ""
+
+
+## What a light on the wall burns: a torch, or tallow.
+func light_fuel() -> StringName:
+	return definition.feeds_on.keys()[0] if definition.hangs_on_wall else &""
+
+
+## Whether another piece goes into a light on the wall. There is only one torch in a holder.
+func takes_more(item: ItemDefinition) -> bool:
+	if definition.worth(item) <= 0.0:
+		return false
+	return fuel_minutes <= 0.0 if item.max_durability > 0 else fuel_minutes + definition.worth(item) <= definition.most_fuel_minutes
+
+
+## Puts a torch or a lump of tallow from a slot of the pack into a light on the wall, and
+## lights it. Returns what is wrong, or nothing.
+func feed(from: Inventory, slot: int) -> String:
+	var stack := from.stack_at(slot)
+	if stack == null or definition.worth(stack.item) <= 0.0:
+		return "That does not burn in it"
+	if not takes_more(stack.item):
+		return "It holds no more"
+	var given := from.take(slot, 1)
+	fuel_minutes = minf(fuel_minutes + definition.worth(given.item) * maxi(given.durability, 1), definition.most_fuel_minutes)
+	if not is_too_damp():
+		is_lit = true
+	changed.emit()
+	return ""
+
+
+## What comes out of a light on the wall when it is taken down.
+func rest_of_light(catalogue: ItemCatalogue) -> ItemStack:
+	var item := catalogue.find(light_fuel()) if definition.hangs_on_wall else null
+	var pieces := floori(fuel_minutes / definition.worth(item) + 0.0001) if item != null else 0
+	if item == null or pieces < (LEAST_USES if item.max_durability > 0 else 1):
+		return null
+	return ItemStack.new(item, 1, pieces) if item.max_durability > 0 else ItemStack.new(item, pieces)
 
 
 ## Lights the fire with a torch from the pack, or uses up some tinder.
@@ -176,6 +289,8 @@ func is_empty() -> bool:
 
 ## What has to be done before it can be taken apart, or nothing.
 func kept_by() -> String:
+	if definition.hangs_on_wall:
+		return ""
 	if is_lit:
 		return "Put out the fire first"
 	if garden != null and not garden.is_empty():
@@ -189,6 +304,16 @@ func kept_by() -> String:
 	return ""
 
 
+## What was in it. Raw water runs away with it.
+func leftovers(catalogue: ItemCatalogue) -> Array[ItemStack]:
+	var left: Array[ItemStack] = []
+	for id in unburnt(catalogue):
+		left.append(ItemStack.new(catalogue.find(id)))
+	if rest_of_light(catalogue) != null:
+		left.append(rest_of_light(catalogue))
+	return left
+
+
 func is_busy() -> bool:
 	return not queue.jobs.is_empty() or not output.is_empty()
 
@@ -198,7 +323,7 @@ func unburnt(catalogue: ItemCatalogue) -> Array[StringName]:
 	var pieces: Array[StringName] = []
 	var worth := 0.0
 	for i in range(pile.size() - 1, -1, -1):
-		worth += catalogue.find(pile[i]).fuel_minutes
+		worth += definition.worth(catalogue.find(pile[i]))
 		if worth > fuel_minutes + 0.001:
 			break
 		pieces.append(pile[i])
@@ -214,6 +339,12 @@ func to_data() -> Dictionary:
 		data["pile"] = pile.map(func(id: StringName) -> String: return String(id))
 	if definition.most_water > 0:
 		data["water"] = snappedf(water, 0.001)
+	if definition.drips_minutes > 0.0:
+		data["raw"] = snappedf(raw_water, 0.001)
+	if left_on > 0.0:
+		data["left_on"] = snappedf(left_on, 0.1)
+	if not label.is_empty():
+		data["label"] = label
 	if garden != null:
 		data["garden"] = garden.to_data()
 	if storage != null:
@@ -227,6 +358,9 @@ func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 	is_lit = bool(data.get("lit", false)) and fuel_minutes > 0.0
 	dampness = clampf(float(data.get("damp", 0.0)), 0.0, 1.0)
 	water = clampf(float(data.get("water", 0.0)), 0.0, definition.most_water)
+	raw_water = clampf(float(data.get("raw", 0.0)), 0.0, definition.most_water) if definition.drips_minutes > 0.0 else 0.0
+	left_on = clampf(float(data.get("left_on", 0.0)), 0.0, BURNS_AFTER)
+	label = str(data.get("label", ""))
 	pile.clear()
 	if data.get("pile") is Array:
 		for id: Variant in data["pile"]:

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_shutters.png" id="2"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="3"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="4"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("4")
+scene = ExtResource("3")
+mesh_name = "shutters"
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("4")
+scene = ExtResource("3")
+mesh_name = "shutter"
+
+[resource]
+script = ExtResource("1")
+id = &"shutters"
+display_name = "Shutters"
+description = "Two leaves for a window wall. Shut, they keep out the wind and the last of the light."
+group = 1
+order = 6
+icon = ExtResource("2")
+cost = Dictionary[StringName, int]({&"boards": 2, &"cord": 2})
+layer = 2
+turns = 2
+closes = 1.0
+carries = false
+visual = SubResource("v1")
+leaf = SubResource("v2")
+is_shutter = true
+solids = PackedVector3Array(0.0, 1.4, 0.0, 0.9, 0.92, 0.05)

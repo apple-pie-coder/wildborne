@@ -22,3 +22,4 @@ weight_kg = 1.3
 visual = SubResource("r1")
 tool_tag = &"mallet"
 max_durability = 300
+mends_with = Dictionary[StringName, int]({&"stick": 1, &"cord": 1})

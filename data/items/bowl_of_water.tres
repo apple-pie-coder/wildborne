@@ -25,3 +25,4 @@ taints = 9.0
 leaves_behind = &"wooden_bowl"
 use_sound = &"drink"
 waters = 0.35
+is_raw_water = true

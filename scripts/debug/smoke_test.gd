@@ -7,6 +7,8 @@ extends Node
 const FLAG := "--smoke-test"
 const FOLDER := "user://smoke_test"
 const HUT_PARTS := 21
+## Without a graphics card the first start spends minutes on shaders.
+const TOO_LONG := 1100.0
 
 var _failures: int = 0
 var _is_over: bool = false
@@ -14,7 +16,7 @@ var _is_over: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().create_timer(240.0, true, false, true).timeout.connect(func() -> void:
+	get_tree().create_timer(TOO_LONG, true, false, true).timeout.connect(func() -> void:
 		if _is_over:
 			return
 		print("smoke: FAIL took too long")
@@ -23,6 +25,9 @@ func _ready() -> void:
 	print("smoke: %s, %s, %s" % [OS.get_name(), RenderingServer.get_video_adapter_name(), "debug" if OS.is_debug_build() else "release"])
 	await get_tree().create_timer(0.5).timeout
 	_check(get_tree().current_scene is MainMenu, "the main menu opened")
+	var sums := Definitions.checksums()
+	for path in sums:
+		print("definition ", path, " ", sums[path])
 	# Without a graphics card a frame takes most of a second, so the world is drawn where it proves something.
 	get_viewport().disable_3d = true
 	Session.start_new(1, "Smoke Test", 1234, Session.DEFAULT_RULES)
@@ -51,7 +56,7 @@ func _play(game: Game) -> void:
 	var fire := game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, player.actions.placement_spot(), 0.0)
 	fire.state.fuel_minutes = 300.0
 	_check(fire.state.light(), "a fire was lit")
-	DebugCommands.new(game).run("build hut")
+	CheatCommands.new(game).run("build hut")
 	_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "a hut was built")
 	if _failures > 0:
 		return
@@ -59,6 +64,7 @@ func _play(game: Game) -> void:
 	var chest := game.stations.place(load("res://data/stations/chest.tres") as StationDefinition, hut.frame * Vector3(1.0, 0.0, 1.0), 0.0)
 	chest.state.storage.add(Session.catalogue.find(&"boards"), 7)
 	_check(game.buildings.room_at(hut.frame * Vector3(2.4, 0.1, 2.4)).value() > 0.7, "the hut keeps the weather out")
+	await _try_the_house(game, hut)
 	var deer := game.wildlife.summon(&"deer", player.global_position + Vector3(14.0, 0.0, 0.0), 3)
 	_check(deer != null and deer.members.size() == 3 and deer.members[0].kind != null, "deer came by")
 	var mark := game.atlas.markers.add(Vector2(player.global_position.x, player.global_position.z), "Smoke", &"home", 2)
@@ -96,8 +102,36 @@ func _play(game: Game) -> void:
 			return station.state.storage != null and station.state.storage.count_of(&"boards") == 7), "the chest kept what was in it")
 
 
+## Runs at the shut door from both sides and stands on the floor, then goes back to where it was.
+func _try_the_house(game: Game, hut: Building) -> void:
+	var player := game.player
+	var back := player.global_position
+	var look := player.camera_rig.yaw
+	player.place_at(hut.frame * Vector3(3.4, 0.05, 1.2), 0.0)
+	await get_tree().create_timer(0.7).timeout
+	_check(absf(player.global_position.y - hut.frame.origin.y) < 0.03, "the floor of the hut carries")
+	var is_held := true
+	for side: float in [-1.4, 1.4]:
+		var from := hut.frame * Vector3(1.2, 0.05, 4.8 + side)
+		from.y = maxf(from.y if side < 0.0 else -INF, game.world.height_at(from.x, from.z) + 0.05)
+		var way := hut.frame.basis * Vector3(0.0, 0.0, -signf(side))
+		player.place_at(from, 0.0)
+		player.camera_rig.yaw = atan2(-way.x, -way.z)
+		player.input.move = Vector2(0, -1)
+		await get_tree().create_timer(1.2).timeout
+		player.input.clear()
+		is_held = is_held and ((hut.frame.affine_inverse() * player.global_position).z - 4.8) * side > 0.0
+	_check(is_held, "a shut door holds")
+	player.place_at(back, player.facing())
+	player.camera_rig.yaw = look
+	await get_tree().create_timer(0.5).timeout
+
+
 ## Really draws the wilderness, fire and all, and counts what was on the screen.
 func _draw_world(frames: int) -> void:
+	if DisplayServer.get_name() == "headless":
+		print("smoke: nothing is drawn without a screen")
+		return
 	get_viewport().disable_3d = false
 	for i in frames:
 		await RenderingServer.frame_post_draw

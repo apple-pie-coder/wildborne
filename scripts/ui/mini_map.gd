@@ -73,6 +73,11 @@ func setup(game: Game) -> void:
 	_refresh()
 
 
+## The key that changes the scale, for players who have keys.
+func show_key(is_shown: bool) -> void:
+	_hint.visible = is_shown
+
+
 func reach() -> float:
 	return RANGES[clampi(int(Settings.read(&"minimap_range")), 0, RANGES.size() - 1)]
 
@@ -204,6 +209,8 @@ func _draw_marks() -> void:
 			if at.distance_to(middle) < inside:
 				_draw_icon(pickup.stack.item.icon, at, Color("e9b765"))
 	for station in _game.stations.all():
+		if station.state.definition.hangs_on_wall:
+			continue
 		var at := _pixel_of(Vector2(station.global_position.x, station.global_position.z))
 		if at.distance_to(middle) < inside:
 			_draw_station(station, at)

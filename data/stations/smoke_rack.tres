@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "smoke_rack"
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "smoke_load"
+
+[resource]
+script = ExtResource("1")
+id = &"smoke_rack"
+display_name = "Smoke Rack"
+visual = SubResource("v1")
+busy_visual = SubResource("v2")
+collider_box = Vector3(1.1, 1.6, 0.84)
+collider_height = 1.6
+room = 0.6
+salvage = Dictionary[StringName, int]({&"stick": 8, &"boards": 2, &"cord": 3, &"hide": 2, &"stone": 6})
+verb = "Smoke"
+burns = true
+sheds_rain = true
+warmth_c = 10.0
+warmth_radius = 2.5
+room_warmth_c = 5.0
+fire_scale = 0.38
+brightness = 0.3
+smoulders = true
+flame_at = Vector3(0.0, 0.03, 0.0)

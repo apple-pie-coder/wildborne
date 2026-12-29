@@ -6,6 +6,8 @@ extends Node3D
 signal built(placed: PlacedPart, at: Vector3)
 signal taken_down(fallen: Array[PlacedPart], at: Vector3)
 signal door_moved(door: PlacedPart, at: Vector3)
+## An animal pushed a door open that was not barred.
+signal door_forced(door: PlacedPart, at: Vector3)
 
 const FOLDER := "res://data/building"
 const DRAWN_WITHIN := 320.0
@@ -128,8 +130,48 @@ func take_down(building: Building, placed: PlacedPart) -> Array[PlacedPart]:
 ## Opens a door away from whoever stands at `from`, or closes it.
 func toggle_door(building: Building, door: PlacedPart, from: Vector3) -> void:
 	var side := ((building.frame * door.transform()).affine_inverse() * from).z
-	building.toggle_door(door, 1 if side < 0.0 else -1)
+	# Shutters open outwards, wherever one stands.
+	building.toggle_door(door, -1 if side < 0.0 and not door.part.is_shutter else 1, side < 0.0)
 	door_moved.emit(door, building.frame * door.centre())
+
+
+## Something heavy throws itself against a door from outside. Returns whether it gave way.
+func force_door(building: Building, door: PlacedPart, from: Vector3) -> bool:
+	if door.is_open or door.is_barred or door.part.is_shutter:
+		return false
+	var at := building.frame * door.centre()
+	building.toggle_door(door, -1 if ((building.frame * door.transform()).affine_inverse() * from).z < 0.0 else 1)
+	door_forced.emit(door, at)
+	return true
+
+
+## The shut door by which something at `from` would get to somebody at `to`: its building,
+## the door, and a place right in front of it. Empty when there is none.
+func door_between(from: Vector3, to: Vector3) -> Dictionary:
+	var best := {}
+	for building in near(to, 0.5):
+		if building.surface_below(building.frame.affine_inverse() * to) == -INF:
+			continue
+		for placed in building.parts():
+			if placed.part.layer != BuildingPart.Layer.DOOR or placed.part.is_shutter:
+				continue
+			if placed.is_open:
+				# No need to break in.
+				return {}
+			var frame := building.frame * placed.transform()
+			if absf(frame.origin.y - to.y) > 1.6:
+				continue
+			var side := signf((frame.affine_inverse() * from).z)
+			var spot := frame * Vector3(0.0, 0.0, side * 0.75)
+			var gap := from.distance_to(spot) + spot.distance_to(to) * 0.5
+			if best.is_empty() or gap < best["gap"]:
+				best = {"building": building, "door": placed, "at": spot, "gap": gap}
+	return best
+
+
+## The side of its frame on which an open door stands, 1 or -1. 0 when it is shut.
+static func leaf_side(door: PlacedPart) -> float:
+	return -float(door.swing)
 
 
 ## Doors within reach, each with its building and where its handle is.
@@ -138,9 +180,10 @@ func doors_near(at: Vector3, reach: float) -> Array[Dictionary]:
 	for building in near(at, reach):
 		for placed in building.parts():
 			if placed.part.layer == BuildingPart.Layer.DOOR:
-				var handle := building.frame * (placed.transform() * Vector3(0.25, 1.0, 0.0))
+				var frame := building.frame * placed.transform()
+				var handle := frame * (Vector3(0.0, 1.4, 0.0) if placed.part.is_shutter else Vector3(0.25, 1.0, 0.0))
 				if handle.distance_to(at + Vector3.UP) < reach:
-					found.append({"building": building, "door": placed, "at": handle})
+					found.append({"building": building, "door": placed, "at": handle, "is_inside": (frame.affine_inverse() * at).z < 0.0})
 	return found
 
 

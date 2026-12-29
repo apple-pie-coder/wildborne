@@ -21,7 +21,7 @@ func _slot(id: StringName) -> int:
 
 ## To the edge of the lake at the start, looking at the water.
 func _go_to_the_lake() -> void:
-	DebugCommands.new(game).run("go start")
+	CheatCommands.new(game).run("go start")
 	var lake := game.world.sampler.lake_centre
 	var spot := Vector2(player.global_position.x, player.global_position.z)
 	var way := (lake - spot).normalized()

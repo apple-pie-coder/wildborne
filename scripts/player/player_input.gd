@@ -14,6 +14,8 @@ var sprint: bool = false
 var walk: bool = false
 var jump: bool = false
 var crouch_pressed: bool = false
+## Down, for whoever flies.
+var sinks: bool = false
 var use_held: bool = false
 var interact_held: bool = false
 var turn_pressed: bool = false
@@ -48,6 +50,7 @@ func read_devices(delta: float = 0.0) -> void:
 	sprint = _held(&"sprint", Settings.read(&"switch_sprint"), stands)
 	walk = _held(&"walk", Settings.read(&"switch_walk"), false)
 	jump = Input.is_action_pressed(&"jump")
+	sinks = Input.is_action_pressed(&"crouch")
 	_idle = 0.0 if has_work else _idle + delta
 	var is_done := not stands or _idle > PATIENCE
 	# Only what takes longer goes on. A press while the hands finish something else is just a press.
@@ -67,6 +70,7 @@ func clear() -> void:
 	sprint = false
 	walk = false
 	jump = false
+	sinks = false
 	crouch_pressed = false
 	use_held = false
 	interact_held = false

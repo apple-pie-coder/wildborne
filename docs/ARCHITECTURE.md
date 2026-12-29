@@ -82,13 +82,16 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
 | `InputActions`, `KeysPage` | Every action with its usual and its own keys; where they are changed. Sentences name keys as `{sprint}` and are filled in when shown |
-| `PlayerInput` | What the player wants, whatever the device. Also turns one press into holding. Touch and tests fill in the same fields |
+| `PlayerInput` | What the player wants, whatever the device. Also turns one press into holding. Tests fill in the same fields |
+| `TouchControls`, `TouchArranger` | Stick, view and buttons for fingers, which press the same actions as keys; moving the buttons about |
+| `GraphicsQuality`, `SmoothKeeper` | What each level means for plants, view, shadows and effects; fewer pixels while the device cannot keep up |
 | `Difficulty`, `DifficultyPanel` | Ten dials that multiply numbers of the rules; a changed copy, never the file |
 | `Music` | Which piece fits, when it plays and when it stays silent |
 | `Ambience` | Nature around the listener, and how rooms and caves change it |
 | `CaptionList`, `Comfort`, `WildTheme` | Sounds in words; colours; sizes and contrast of text |
 | `FootPlant` | Puts the feet of the finished pose onto slopes and stairs |
 | `GameUpdate`: `SourceUpdate`, `DownloadUpdate` | The two ways of getting a new version ready: a push through Git, a release from GitHub |
+| `PackPieces` | A game file as a list of pieces with checksums, so that an update only downloads the missing ones |
 | `Updates`, `UpdateCard` | When to look and how to restart; what the player sees |
 | `SaveStore`, `SaveCodec`, `SaveMigrator`, `GameSnapshot` | Files, format, versions, and what is saved |
 
@@ -236,6 +239,18 @@ add a test with an old save.
 | 41 | Help with colours is a filter over the picture | It reaches berries, maps and signs alike | It costs one full-screen step, only while switched on |
 | 42 | Music is computed by a script and packed as Ogg | Original, repeatable, and small enough for the repository: 6 MB for ten pieces | It sounds like a small, plain ensemble |
 | 43 | Dials multiply a level instead of replacing its numbers | A better balance later reaches worlds with own dials too | The same dial means different numbers per level |
+| 44 | Fingers press the same input actions as keys | Nothing in the game had to learn about fingers, and every later action works at once | Two thumbs have to share about a dozen buttons, so some show only when they are of use |
+| 45 | Quality has four parts that can be set apart from the whole | A phone may need few shadows but has room for grass | More settings |
+| 46 | The picture gets coarser before it gets slow | One rule helps on every device, without a list of phones | A soft picture on slow ones; can be switched off |
+| 47 | Updates compare pieces of 64 KB instead of making patches between versions | Any version can become the newest one, and a release needs one small list, not a patch for each older version | A changed file costs at least one piece |
+| 48 | On Android the game only tells that a new version is out | Android allows no more without rights that a game should not ask for | One tap more for the player |
+| 49 | A light on a wall is a station with fuel, not a building part | Fire, warmth, saving, packing up and the hint on the screen work as for a campfire | It has to find its wall again when the wall is taken down |
+| 50 | A hearth says it works as a campfire (`works_as`) | Every recipe and every step of the guide that asks for a campfire takes both | Recipes only for hearths would need a kind of their own |
+| 51 | The height of a chimney is worked out from the house, not saved | A new roof or floor above changes it at once | It is measured again after every change to the house |
+| 52 | A bar is part of the door, and only the inside can move it | No keys to lose, and nobody is locked out by an animal | Whoever leaves the house cannot bar it |
+| 53 | Salted food counts as raw food (`counts_as`) | It can be roasted, dried and smoked without a second set of recipes | One recipe cannot ask for fresh meat only |
+| 54 | Cheats bend the rules (`Cheats.bend`) after the difficulty, instead of being asked for everywhere | Hunger, cold, wear and the rest need no exceptions of their own | What is not a rule, such as flying, still has to ask |
+| 55 | The console is in every build, and tests type the same commands | One way to do things, and it is tested every day | Players can break their own story, if they want to |
 
 ## Adding things
 
@@ -249,6 +264,7 @@ add a test with an old save.
 - **A place:** a new `PlaceDefinition` in `data/places/`, its models in `tools/assets/build_places.py`. After a release this moves places in existing worlds.
 - **A page:** a new `JournalPage` in `data/pages/`. Its `order` puts it into the story.
 - **A skill:** a new `SkillDefinition` in `data/skills/`, and a line in `Practice` that lets it grow.
+- **A cheat:** a line in `Cheats.LASTING` and in `CheatConsole.ROWS` when it lasts, or in `CheatCommands.COMMANDS` when it happens once.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.
 
 `unit/test_project` and `unit/test_harvest_rules` check every definition.

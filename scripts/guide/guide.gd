@@ -164,12 +164,12 @@ func is_true(word: String) -> bool:
 			var item := rest.split(":")
 			return _player.inventory.count_of(StringName(item[0])) >= (int(item[1]) if item.size() > 1 else 1)
 		"stands":
-			return _game.stations.all().any(func(station: Station) -> bool: return station.state.definition.id == StringName(rest))
+			return _game.stations.all().any(func(station: Station) -> bool: return station.state.definition.id == StringName(rest) or station.state.definition.works_as == StringName(rest))
 		"built":
 			var kind := rest.split(":")
 			return _built(kind[0]) >= int(kind[1])
 		"lit":
-			return _game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit)
+			return _game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit and station.state.definition.heats())
 		"sound_room":
 			return _game.buildings.room_at(_player.global_position).value() > 0.75
 	push_error("The guide does not know '%s'" % word)
@@ -273,6 +273,7 @@ func _listen() -> void:
 	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
 	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
+	actions.mended.connect(func(_item: ItemDefinition) -> void: note(&"mended"))
 	_player.angler.caught.connect(func(_kind: SpeciesDefinition) -> void: note(&"fished"))
 	_game.wildlife.died.connect(func(_animal: Animal, by_person: bool) -> void:
 		if by_person:
@@ -311,6 +312,8 @@ func _look_closely() -> void:
 			note(&"in_cave")
 	if _player.is_crouching and not _deeds.has(&"read_tracks") and _game.wildlife.trails.near(_player.global_position, 9.0) > 0:
 		note(&"read_tracks")
+	if not _deeds.has(&"named") and _game.stations.all().any(func(station: Station) -> bool: return not station.state.label.is_empty()):
+		note(&"named")
 	if not _deeds.has(&"lit") and is_true("lit"):
 		note(&"lit")
 
@@ -473,7 +476,7 @@ func _seek_station(kind: StringName) -> void:
 	var nearest := INF
 	for station in _game.stations.all():
 		var gap := station.global_position.distance_to(_player.global_position)
-		if station.state.definition.id == kind and gap < nearest:
+		if station.state.definition.work_kind() == kind and gap < nearest:
 			nearest = gap
 			target = station.focus_point()
 			target_name = station.title()

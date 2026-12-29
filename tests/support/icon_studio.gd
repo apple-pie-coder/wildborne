@@ -42,7 +42,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"clay": ["clay", Vector3(28, 20, 0), 1.12], "alder_bark": ["alder_bark", Vector3(38, 34, 0), 1.06], "charcoal": ["charcoal", Vector3(30, 20, 0), 1.12],
 	"leather": ["leather", Vector3(24, 36, 0), 1.08], "tallow": ["tallow", Vector3(30, 20, 0), 1.14], "copper_ore": ["copper_ore", Vector3(26, 24, 0), 1.1],
 	"copper": ["copper", Vector3(34, 30, 0), 1.12], "clay_pot": ["clay_pot", Vector3(26, 20, 0), 1.12],
-	"pot_raw": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("8a8450")], "pot_clean": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("6fb4d8")],
+	"pot_raw": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("8a8450")], "pot_sea": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("e6ebe8")], "pot_clean": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("6fb4d8")],
 	"storage_jar": ["storage_jar", Vector3(16, 20, 0), 1.08], "kiln": ["kiln", Vector3(18, 24, 0), 1.08], "lantern": ["lantern", Vector3(14, 28, 0), 1.06], "empty_lantern": ["empty_lantern", Vector3(14, 28, 0), 1.06],
 	"copper_axe": ["copper_axe", Vector3(38, 90, 0), 1.06], "copper_pickaxe": ["copper_pickaxe", Vector3(38, 90, 0), 1.06], "copper_knife": ["copper_knife", Vector3(35, 90, 0), 1.06],
 	"leather_boots": ["leather_boots", Vector3(20, 32, 0), 1.08], "leather_gloves": ["leather_gloves", Vector3(58, 10, 0), 1.08], "leather_jacket": ["LeatherJacket", Vector3(4, 12, 0), 1.06],
@@ -63,6 +63,13 @@ const VIEWS: Dictionary[String, Array] = {
 	"part_stone_gable": ["stone_gable", Vector3(14, 32, 0), 1.08],
 	"part_roof": ["roof", Vector3(24, 40, 0), 1.08],
 	"part_fence": ["fence", Vector3(14, 32, 0), 1.08],
+	"part_barred_door": ["barred_door_shown", Vector3(14, 212, 0), 1.08], "part_shutters": ["shutters", Vector3(14, 212, 0), 1.08],
+	"torch_holder": ["torch_holder", Vector3(16, 38, 0), 1.08], "clay_lamp": ["clay_lamp", Vector3(20, 38, 0), 1.08],
+	"hearth": ["hearth", Vector3(14, 32, 0), 1.06], "smoke_rack": ["smoke_rack", Vector3(14, 32, 0), 1.06],
+	"sand_filter": ["sand_filter", Vector3(16, 32, 0), 1.06], "sand": ["sand", Vector3(26, 0, 0), 1.08],
+	"salt": ["salt", Vector3(34, 0, 0), 1.12], "salted_meat": ["salted_meat", Vector3(34, 30, 8), 1.12],
+	"smoked_meat": ["smoked_meat", Vector3(38, 30, 8), 1.1], "salted_fish": ["salted_fish", Vector3(58, 28, 0), 1.06],
+	"smoked_fish": ["smoked_fish", Vector3(58, 28, 0), 1.06], "burnt_food": ["burnt_food", Vector3(34, 20, 0), 1.12],
 }
 const SIZE := 192
 
@@ -86,7 +93,7 @@ func _add_drop(picture: Image, colour: Color) -> void:
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

@@ -13,12 +13,14 @@ var _player: Player
 var _slots: Array[ItemSlot] = []
 var _worn: Array[ItemSlot] = []
 var _picked: int = Inventory.NO_SLOT
+var _help := WildTheme.label("", 17, Color(WildTheme.MUTED, 0.75))
 var _weight := WildTheme.label("", 20, WildTheme.MUTED)
 var _picture := TextureRect.new()
 var _title := WildTheme.heading("", 28)
 var _facts := WildTheme.label("", 19, WildTheme.EMBER)
 var _text := WildTheme.label("", 20, WildTheme.MUTED)
 var _use: Button
+var _mend: Button
 var _split: Button
 var _drop: Button
 
@@ -34,6 +36,7 @@ func setup(player: Player) -> void:
 func open() -> void:
 	_picked = Inventory.NO_SLOT
 	visible = true
+	_help.text = "Drag to move · Tap twice to use · Hold for a moment to take half" if InputActions.by_touch else "Drag to move · Right-click to split · Double-click to use"
 	_refresh()
 	_slots[_player.held_slot].grab_focus()
 
@@ -55,13 +58,14 @@ func _build() -> void:
 	top.add_child(_weight)
 	top.add_child(WildTheme.button("Crafting", func() -> void: crafting_wanted.emit(), false))
 	top.add_child(WildTheme.button("Sort", func() -> void: _player.inventory.sort_from(Player.QUICK_SLOTS), false))
+	top.add_child(WildTheme.button("Close", func() -> void: closed.emit(), false))
 	left.add_child(WildTheme.label("Quick bar", 18, WildTheme.MUTED))
 	left.add_child(_make_grid(0, Player.QUICK_SLOTS))
 	left.add_child(WildTheme.label("Pack", 18, WildTheme.MUTED))
 	left.add_child(_make_grid(Player.QUICK_SLOTS, Player.SLOTS))
 	left.add_child(WildTheme.label("Worn", 18, WildTheme.MUTED))
 	left.add_child(_make_worn_row())
-	left.add_child(WildTheme.label("Drag to move · Right-click to split · Double-click to use", 17, Color(WildTheme.MUTED, 0.75)))
+	left.add_child(_help)
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 290
 	columns.add_child(right)
@@ -79,8 +83,30 @@ func _build() -> void:
 	_use = WildTheme.button("Use", func() -> void: _use_slot(_picked))
 	_split = WildTheme.button("Split in half", func() -> void: _split_slot(_picked))
 	_drop = WildTheme.button("Drop", func() -> void: _player.actions.drop_slot(_picked))
-	for action: Button in [_use, _split, _drop]:
+	_mend = WildTheme.button("", _mend_picked)
+	for action: Button in [_use, _mend, _split, _drop]:
 		right.add_child(action)
+
+
+## New uses for a worn tool. The hands are free only when the pack is closed.
+func _mend_picked() -> void:
+	if _player.actions.mend_slot(_picked):
+		closed.emit()
+
+
+## What mending takes, what is missing, and how good the tool will be.
+func _show_mending(stack: ItemStack) -> void:
+	_mend.visible = stack != null and _picked < WORN and not stack.item.mends_with.is_empty() and stack.durability < stack.item.max_durability
+	if not _mend.visible:
+		return
+	var needs: PackedStringArray = []
+	for id in stack.item.mends_with:
+		needs.append("%d %s" % [stack.item.mends_with[id], Session.catalogue.find(id).display_name.to_lower()])
+	_mend.text = "Mend"
+	_mend.disabled = not _player.actions.mending_problem(_picked).is_empty()
+	_text.text += "\n\nMending takes %s and brings it to %d uses%s" % [" and ".join(needs), _player.actions.uses_after_mending(stack), "." if _player.actions.is_at_bench() else ". At a workbench it would be as good as new."]
+	if _mend.disabled:
+		_text.text += " " + _player.actions.mending_problem(_picked) + "."
 
 
 func _make_grid(first: int, last: int) -> GridContainer:
@@ -184,5 +210,6 @@ func _refresh() -> void:
 	_use.visible = stack != null and (stack.item.is_consumable() or stack.item.is_clothing() or stack.item.places != null)
 	if _use.visible:
 		_use.text = ("Take off" if _picked >= WORN else "Put on") if stack.item.is_clothing() else ("Set up" if stack.item.places != null else "Use")
+	_show_mending(stack)
 	_split.visible = stack != null and stack.count > 1
 	_drop.visible = stack != null and _picked < WORN

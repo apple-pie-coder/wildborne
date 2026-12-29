@@ -1,5 +1,40 @@
 # Development log
 
+## 29 December 2026: a home that is looked after, doors that hold, own eyes indoors, a cheat console, version 0.10.0
+
+**Built.** Torch holders and tallow lamps for walls; a hearth whose chimney grows through floors and roof; a barred door, shutters; names for chests; mending by hand and at a bench; salt from the sea,
+salted and smoked food, a smoke rack; a sand filter; roasted food that burns; a chapter of the guide about all of it. Before that, after a report from play: closed doors, floors and
+walls that hold in a house, the view through one's own eyes under a roof, shoulders that turn, a hand that opens the door. Controls for fingers and updates in pieces came along from
+the work on milestone 9. Save version 10.
+
+The console for debug builds became one for everybody: 18 cheats that last, two with a number, some 30 that happen once, suggestions while one types, and buttons for fingers and controllers.
+Cheats are kept with the game they were typed in.
+
+**Decided.** Asked for before milestone 9: *Home* and *Tools and food*. A light on a wall is a station with fuel, a hearth counts as a campfire, and salted food as raw food, so recipes, guide and
+saves needed nothing of their own. A plain door gives way to hungry wolves in a dark house, or nobody would need a bar. Whoever sleeps behind any shut door stays safe.
+
+Cheats change the rules in one place, so hunger, cold and wear needed no exceptions. `everything` leaves out flying, being unseen, light and standing time, because those change the game more than they help.
+
+**Changed.** Hungry wolves push a plain door open after seven seconds when no light burns inside. Grass no longer grows through fires, tubs and chests.
+
+**Found on the way.**
+
+- The card of the guide lay half under the mini map, so its title could not be read. It hangs below the map now, and what the hands are busy with moved to the lower right.
+- The crafting window did not use the height it had, because it asked for its size before it knew what it would show. One of three materials could be seen; now all.
+- A lamp hung elsewhere than its preview had shown: kneeling down moves the eyes. The place is now kept from the moment of the click.
+- Burnt food came out as nothing, because taking a stack empties it. The test found it.
+- A white ball of light in a picture of the smoke rack looked like a fault of the fire. It was the fire's light on the lake: the scene had put the rack into the water, where the game allows nothing.
+
+- "Nothing wears out" did not reach torches, which burn down by the clock and not by use. Landing after a flight over the lake ended on its bed, and gifts stood under water.
+- Only gathering tools said that they would break soon. Now every tool does that can be mended.
+- A button that was merely chosen looked exactly like a cheat that was switched on.
+
+**Last test run, `tools/test.sh`:** 459 tests in 59 parts, 59,060 checks, no failures. A test of running and flying at ten times the speed came after it and passed with the other cheat tests.
+The run before had two failures, both in tests that expected the old order of the guide and of the food list.
+
+**Exports.** Linux, Windows, macOS and Android were built. The Linux build played itself and passed, and its definitions are those of the project. The Windows build passed under Wine, for the first time with
+a drawn picture. macOS and Android were built only; nothing here can start them.
+
 ## 29 December 2026: movement, music, own keys, easier to use, difficulty in detail, version 0.9.0 (milestone 8)
 
 **Built.** Feet that reach for slopes and stairs; recorded movements for chopping, breaking stone, gathering, picking, drinking, eating, hammering, jumping, swimming, lying down and

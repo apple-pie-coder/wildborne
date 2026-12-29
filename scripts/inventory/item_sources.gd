@@ -18,11 +18,15 @@ static func line(id: StringName) -> String:
 		ways.append("Made from %s%s" % [_ingredients(recipe), at_station(recipe)])
 	if ways.is_empty() and Session.catalogue.ids().any(func(other: StringName) -> bool: return Session.catalogue.find(other).spoils_into == Session.catalogue.find(id)):
 		return "Food that has gone bad"
+	if ways.is_empty() and Session.catalogue.ids().any(func(other: StringName) -> bool: return Session.catalogue.find(other).burns_into == Session.catalogue.find(id)):
+		return "Food that lay over the fire for too long"
 	if ways.is_empty():
 		for other in Session.catalogue.ids():
 			var vessel := Session.catalogue.find(other)
 			if vessel.fills_into == id:
 				return "Fill a %s at a lake or river" % vessel.display_name.to_lower()
+			if vessel.fills_salt_into == id:
+				return "Fill a %s at the sea" % vessel.display_name.to_lower()
 			if vessel.fills_clean_into == id:
 				return "Fill a %s at a well or rain barrel, or boil water" % vessel.display_name.to_lower()
 	# Two ways are enough to know.

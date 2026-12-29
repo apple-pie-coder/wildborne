@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7hmg0mg81y5i"
-path="res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.ctex"
+path.bptc="res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.bptc.ctex"
+path.astc="res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "576137fcc87713c43103120ebb9733da"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/animals/stag_deer-body.jpg"
-dest_files=["res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.ctex"]
+dest_files=["res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.bptc.ctex", "res://.godot/imported/stag_deer-body.jpg-049f7a944bc55884bc14b653fc81dae0.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

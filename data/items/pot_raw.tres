@@ -26,3 +26,4 @@ taints = 9.0
 leaves_behind = &"clay_pot"
 fills_into = &"pot_raw"
 use_sound = &"drink"
+is_raw_water = true

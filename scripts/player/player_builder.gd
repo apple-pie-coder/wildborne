@@ -84,11 +84,18 @@ func choose(part: BuildingPart) -> void:
 	chosen_changed.emit()
 
 
+## What a part takes.
+static func cost_of(part: BuildingPart) -> Dictionary[StringName, int]:
+	var nothing: Dictionary[StringName, int] = {}
+	return nothing if Session.cheats.is_on(&"freebuild") else part.cost
+
+
 ## Item id to how many are missing for the chosen part.
 func missing() -> Dictionary[StringName, int]:
 	var lacking: Dictionary[StringName, int] = {}
-	for id in chosen.cost:
-		var gap := chosen.cost[id] - _player.inventory.count_of(id)
+	var cost := cost_of(chosen)
+	for id in cost:
+		var gap := cost[id] - _player.inventory.count_of(id)
 		if gap > 0:
 			lacking[id] = gap
 	return lacking
@@ -222,6 +229,8 @@ func _finish(agreed: BuildPlan) -> void:
 	var placed := agreed.placed
 	if (agreed.building != null and (agreed.building not in buildings.buildings or not agreed.building.problem_with(placed).is_empty())) or not missing().is_empty():
 		return
+	# What cost nothing gives nothing back.
+	placed.paid = cost_of(placed.part).duplicate()
 	for id in placed.paid:
 		_player.inventory.remove(id, placed.paid[id])
 	_hand_back(buildings.place(agreed))

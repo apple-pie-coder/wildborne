@@ -11,7 +11,7 @@ const LABELS: Dictionary[StringName, String] = {
 	&"interact": "Gather, drink, open", &"use_item": "Use or aim what you hold",
 	&"quick_next": "Next thing to hold", &"quick_previous": "Thing before that", &"drop_item": "Drop what you hold", &"lie_down": "Lie down to sleep",
 	&"inventory": "Backpack", &"crafting": "Crafting", &"map": "Map", &"mark_place": "Mark this place", &"zoom_minimap": "Mini map: nearer, further, off",
-	&"journal": "Journal", &"guide": "Guide", &"controls": "Controls",
+	&"journal": "Journal", &"guide": "Guide", &"controls": "Controls", &"cheats": "Cheats",
 	&"build_menu": "Choose what to build", &"turn_part": "Turn the part", &"take_down": "Take down, pack up", &"pause": "Pause, back",
 }
 ## What the settings list, in this order. Pausing keeps its key, so that nobody locks themselves out.
@@ -19,7 +19,7 @@ const GROUPS: Dictionary[String, Array] = {
 	"Moving": [&"move_forward", &"move_back", &"move_left", &"move_right", &"keep_walking", &"jump", &"sprint", &"walk", &"crouch"],
 	"Hands": [&"interact", &"use_item", &"quick_next", &"quick_previous", &"drop_item", &"lie_down"],
 	"Building": [&"build_menu", &"turn_part", &"take_down"],
-	"Screens": [&"inventory", &"crafting", &"map", &"mark_place", &"zoom_minimap", &"journal", &"guide", &"controls"],
+	"Screens": [&"inventory", &"crafting", &"map", &"mark_place", &"zoom_minimap", &"journal", &"guide", &"controls", &"cheats"],
 }
 const PAD_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Start",
@@ -33,6 +33,21 @@ const MOUSE_NAMES: Dictionary[int, String] = {
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down", MOUSE_BUTTON_XBUTTON1: "Side button 1", MOUSE_BUTTON_XBUTTON2: "Side button 2",
 }
 
+## How the setting for the buttons on the screen reads.
+enum Touch { AUTOMATIC, ON, OFF }
+
+## What the buttons on the screen are called in sentences.
+const TOUCH_NAMES: Dictionary[StringName, String] = {
+	&"move_forward": "Left thumb", &"move_back": "Left thumb", &"move_left": "Left thumb", &"move_right": "Left thumb",
+	&"look_left": "Right thumb", &"keep_walking": "the arrows above the stick", &"jump": "Jump", &"sprint": "the stick all the way", &"walk": "the stick a little", &"crouch": "Crouch",
+	&"interact": "Hand", &"use_item": "Use", &"drop_item": "Backpack › Drop", &"lie_down": "Menu › Lie down", &"quick_next": "the quick bar",
+	&"inventory": "Backpack", &"crafting": "Crafting", &"map": "Map", &"mark_place": "Map › Mark", &"zoom_minimap": "Settings › Display",
+	&"journal": "Menu › Journal", &"guide": "Menu › Guide", &"controls": "Menu › Controls", &"cheats": "Menu › Cheats",
+	&"build_menu": "Build", &"turn_part": "Turn", &"take_down": "Take down", &"pause": "Menu",
+}
+
+## The player uses fingers, so prompts name the buttons on the screen.
+static var by_touch: bool = false
 ## Actions with other keys than usual, as texts, see to_text.
 static var _changed: Dictionary[StringName, PackedStringArray] = {}
 static var _usual: Dictionary[StringName, PackedStringArray] = {}
@@ -76,8 +91,8 @@ static func register(swapped: bool = false) -> void:
 	_add(&"pause", [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)])
 	_add(&"quick_next", [_mouse(MOUSE_BUTTON_WHEEL_DOWN), _button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add(&"quick_previous", [_mouse(MOUSE_BUTTON_WHEEL_UP), _button(JOY_BUTTON_LEFT_SHOULDER)])
-	if OS.is_debug_build():
-		_add(&"debug_console", [_key(KEY_F1)])
+	# The key below Esc has another place on some keyboards for Macs.
+	_add(&"cheats", [_key(KEY_QUOTELEFT), _key(KEY_SECTION), _key(KEY_F1)])
 	for i in 8:
 		_add(StringName("quick_%d" % (i + 1)), [_key((KEY_1 + i) as Key)])
 	for action in _changed:
@@ -85,8 +100,45 @@ static func register(swapped: bool = false) -> void:
 			_apply(action, _changed[action])
 
 
+## Notes what the player just used. Returns whether that is something else than before.
+static func notice(event: InputEvent) -> bool:
+	var before := by_touch
+	var is_mouse := event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION
+	if event is InputEventMouseMotion:
+		is_mouse = is_mouse and (event as InputEventMouseMotion).relative.length() > 2.0
+	match int(Settings.read(&"touch")):
+		Touch.OFF:
+			by_touch = false
+		Touch.ON:
+			by_touch = not _is_pad_used(event) if is_gamepad(event) else (by_touch or is_mouse or event is InputEventKey or event is InputEventScreenTouch)
+		_:
+			if event is InputEventScreenTouch:
+				by_touch = true
+			elif is_mouse or event is InputEventKey or _is_pad_used(event):
+				by_touch = false
+	return by_touch != before
+
+
+## A stick at rest still sends something now and then.
+static func _is_pad_used(event: InputEvent) -> bool:
+	return event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5)
+
+
+## The mouse can stand in for a finger. Its buttons then belong to no action.
+static func free_mouse(is_free: bool) -> void:
+	for action in _usual:
+		var texts := _texts(action)
+		_apply(action, texts)
+		if is_free:
+			for event in InputMap.action_get_events(action):
+				if event is InputEventMouseButton:
+					InputMap.action_erase_event(action, event)
+
+
 ## The control to show in prompts, for example "E" or "X".
 static func prompt(action: StringName, gamepad: bool) -> String:
+	if by_touch and not gamepad:
+		return TOUCH_NAMES.get(action, "None")
 	for event in InputMap.action_get_events(action):
 		if is_gamepad(event) == gamepad:
 			return name_of(event)
@@ -100,6 +152,9 @@ static func fill(text: String, gamepad: bool) -> String:
 		return text
 	var use := prompt(&"use_item", gamepad)
 	var is_click := use == MOUSE_NAMES[MOUSE_BUTTON_LEFT]
+	if by_touch and not gamepad:
+		text = text.replace("{click}", "tap Use").replace("{Click}", "Tap Use").replace("{key}", "Hand")
+	text = text.replace("{key}", "the key")
 	var once: bool = Settings.read(&"switch_work")
 	text = text.replace("{click}", "click" if is_click else "press %s" % use).replace("{Click}", "Click" if is_click else "Press %s" % use)
 	text = text.replace("{hold}", "press" if once else "hold").replace("{Hold}", "Press" if once else "Hold")
@@ -112,6 +167,9 @@ static func fill(text: String, gamepad: bool) -> String:
 static func name_of(event: InputEvent) -> String:
 	if event is InputEventKey:
 		var code := (event as InputEventKey).physical_keycode
+		# What is printed on this one differs from country to country.
+		if code in [KEY_QUOTELEFT, KEY_SECTION]:
+			return "Below Esc"
 		# Shows the letter printed on the player's own keyboard.
 		if DisplayServer.get_name() != "headless":
 			code = DisplayServer.keyboard_get_keycode_from_physical(code)

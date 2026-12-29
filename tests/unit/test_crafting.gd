@@ -35,7 +35,7 @@ func test_items_point_at_things_that_exist() -> void:
 		var item := catalogue.find(id)
 		check(item.icon != null, "%s has a picture" % id)
 		check(item.visual != null and item.visual.get_mesh() != null, "%s has a model" % id)
-		for other: StringName in [item.leaves_behind, item.fills_into, item.fills_clean_into, item.counts_as]:
+		for other: StringName in [item.leaves_behind, item.fills_into, item.fills_clean_into, item.fills_salt_into, item.counts_as]:
 			check(other == &"" or catalogue.has(other), "%s leads to %s" % [id, other])
 
 
@@ -66,6 +66,8 @@ func test_everything_can_be_reached_from_nothing() -> void:
 				stations[item.places.id] = true
 			if item.fills_into != &"":
 				known[item.fills_into] = true
+			if item.fills_salt_into != &"":
+				known[item.fills_salt_into] = true
 			if item.fills_clean_into != &"" and (stations.has(&"rain_barrel") or stations.has(&"well") or known.has(&"hot_water")):
 				known[item.fills_clean_into] = true
 			if item.places != null:

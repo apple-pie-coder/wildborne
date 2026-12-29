@@ -24,3 +24,4 @@ tool_tag = &"knife"
 tool_power = 1.0
 max_durability = 60
 damage = 13.0
+mends_with = Dictionary[StringName, int]({&"stone_flake": 1, &"cord": 1})

@@ -16,7 +16,7 @@ const TAB_NAMES: Dictionary[int, String] = {
 const HEIGHT := 566.0
 const LEAST_HEIGHT := 330.0
 ## Title, tabs, work and edges around the columns.
-const AROUND := 330.0
+const AROUND := 326.0
 const LIST_WIDTH := 500.0
 const DETAILS_WIDTH := 440.0
 const MOST_USES := 8
@@ -113,6 +113,7 @@ func _build() -> void:
 	top.add_child(_title)
 	_backpack = WildTheme.button("Backpack", func() -> void: backpack_wanted.emit(), false)
 	top.add_child(_backpack)
+	top.add_child(WildTheme.button("Close", func() -> void: closed.emit(), false))
 	_tabs.add_theme_constant_override("separation", 6)
 	page.add_child(_tabs)
 	var tabs := ButtonGroup.new()
@@ -151,12 +152,12 @@ func _build() -> void:
 func _build_details(columns: HBoxContainer) -> void:
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = DETAILS_WIDTH
-	side.add_theme_constant_override("separation", 8)
+	side.add_theme_constant_override("separation", 6)
 	columns.add_child(side)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	side.add_child(head)
-	RecipeRow.show_picture(_picture, null, 88)
+	RecipeRow.show_picture(_picture, null, 72)
 	head.add_child(_picture)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
@@ -185,7 +186,7 @@ func _build_details(columns: HBoxContainer) -> void:
 	scroll.follow_focus = true
 	side.add_child(scroll)
 	_parts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_parts.add_theme_constant_override("separation", 5)
+	_parts.add_theme_constant_override("separation", 4)
 	scroll.add_child(_parts)
 	var uses := HBoxContainer.new()
 	uses.custom_minimum_size.y = 44
@@ -211,7 +212,17 @@ func _build_details(columns: HBoxContainer) -> void:
 
 
 func _here() -> StringName:
-	return _station.state.definition.id if _station != null else &""
+	return _station.state.definition.work_kind() if _station != null else &""
+
+
+## Whether it can be made right here, by hand or at the open station.
+func _is_here(recipe: RecipeDefinition) -> bool:
+	return recipe.station == &"" or recipe.station == _here() or CraftingQueue.is_free
+
+
+## Whether the open station does the work, and not the hands.
+func _is_for_station(recipe: RecipeDefinition) -> bool:
+	return recipe.station != &"" and recipe.station == _here()
 
 
 ## With bare hands the tabs also show what is made elsewhere, after the rest.
@@ -222,7 +233,7 @@ func _recipes_of(tab: int) -> Array[RecipeDefinition]:
 	if tab == READY:
 		var found: Array[RecipeDefinition] = []
 		for state: RecipeRow.State in [RecipeRow.State.READY, RecipeRow.State.WITH_PARTS]:
-			found.append_array(by_hand.filter(func(recipe: RecipeDefinition) -> bool: return _state_of(recipe) == state))
+			found.append_array((Session.recipes.all() if CraftingQueue.is_free else by_hand).filter(func(recipe: RecipeDefinition) -> bool: return _state_of(recipe) == state))
 		return found
 	var found := by_hand.filter(func(recipe: RecipeDefinition) -> bool: return recipe.group == tab)
 	for recipe in Session.recipes.all():
@@ -240,7 +251,7 @@ func _known_first(recipes: Array[RecipeDefinition]) -> Array[RecipeDefinition]:
 func _state_of(recipe: RecipeDefinition) -> RecipeRow.State:
 	if not _player.knowledge.knows(recipe):
 		return RecipeRow.State.UNKNOWN
-	if recipe.station != _here() and recipe.station != &"":
+	if not _is_here(recipe):
 		return RecipeRow.State.MISSING
 	var plan := _plan(recipe, 1)
 	if not plan.is_possible():
@@ -344,14 +355,14 @@ func _focus_something() -> void:
 
 
 func _is_feasible(count: int) -> bool:
-	if count > CraftingQueue.MOST_AT_ONCE or (_chosen.station != &"" and _chosen.station != _here()):
+	if count > CraftingQueue.MOST_AT_ONCE or not _is_here(_chosen):
 		return false
 	return _plan(_chosen, count).is_possible()
 
 
 ## Whether the hands are still busy with the parts for work at a station.
 func _is_on_the_way(plan: CraftingPlan) -> bool:
-	return _chosen.station != &"" and plan.is_possible() and plan.steps.size() == 1 and _station != null \
+	return _is_for_station(_chosen) and plan.is_possible() and plan.steps.size() == 1 and _station != null \
 			and _station.state.queue.possible(_chosen, _player.inventory) < _amount
 
 
@@ -365,11 +376,11 @@ func _start() -> void:
 	var problem := ""
 	if not _player.knowledge.knows(_chosen):
 		problem = "unknown"
-	elif _chosen.station != &"" and _chosen.station != _here():
+	elif not _is_here(_chosen):
 		problem = "elsewhere"
 	else:
 		var plan := _plan(_chosen, _amount)
-		if _chosen.station == &"":
+		if not _is_for_station(_chosen):
 			problem = _player.crafting.add_plan(plan, _player.inventory)
 		elif _is_on_the_way(plan):
 			problem = "in work"
@@ -393,6 +404,7 @@ func _refresh() -> void:
 		_use_height()
 	elif _station == null:
 		_hand_work.visible = false
+		_use_height()
 	if _station == null:
 		var ready_now := _recipes_of(READY)
 		_tab_buttons[READY].text = "Ready now  ·  %d" % ready_now.size()
@@ -419,7 +431,7 @@ func _show_details() -> void:
 	_facts.text = ItemFacts.effects(item)
 	_facts.visible = not _facts.text.is_empty()
 	_back.visible = not _trail.is_empty()
-	var is_here := _chosen.station == &"" or _chosen.station == _here()
+	var is_here := _is_here(_chosen)
 	var plan := _plan(_chosen, _amount)
 	_show_parts(plan, is_here)
 	_show_uses(item.id)
@@ -428,7 +440,7 @@ func _show_details() -> void:
 	_more.disabled = not _is_feasible(_amount + 1)
 	_problem.text = _what_to_say(plan, is_here)
 	_problem.add_theme_color_override("font_color", WildTheme.shown(WildTheme.EMBER if not is_here or not plan.is_possible() or plan.steps.size() > 1 else WildTheme.MUTED))
-	var queue := _player.crafting if _chosen.station == &"" else (_station.state.queue if is_here else null)
+	var queue := (_station.state.queue if _is_for_station(_chosen) else _player.crafting) if is_here else null
 	_make.disabled = queue == null or not plan.is_possible() or _is_on_the_way(plan) or queue.jobs.size() + plan.steps.size() > CraftingQueue.JOB_LIMIT
 	var is_known := _player.knowledge.knows(_chosen)
 	_picture.modulate = Color.WHITE if is_known else Color(0, 0, 0, 0.6)
@@ -444,6 +456,8 @@ func _show_details() -> void:
 	var parts := (plan.minutes() - _chosen.minutes * _amount) / hands
 	if _chosen.station != &"" and is_here and plan.steps.size() > 1 and plan.is_possible():
 		_make.text = "Make the parts  ·  %s" % WorkStrip.time_text(parts)
+	elif CraftingQueue.is_instant:
+		_make.text = "Make  ·  at once"
 	else:
 		_make.text = "Make  ·  %s" % WorkStrip.time_text(own + (parts if plan.is_possible() else 0.0))
 
@@ -452,6 +466,8 @@ func _show_details() -> void:
 func _what_to_say(plan: CraftingPlan, is_here: bool) -> String:
 	if not is_here:
 		return "This is made at a %s. Go there and open it." % ItemSources.station_name(_chosen.station)
+	if CraftingQueue.is_free:
+		return "It takes nothing while free crafting is on."
 	if not plan.missing.is_empty():
 		var lacking: PackedStringArray = []
 		for id in plan.missing:
@@ -481,22 +497,23 @@ func _show_parts(plan: CraftingPlan, is_here: bool) -> void:
 	var made := {}
 	for step in plan.steps:
 		made[(step["recipe"] as RecipeDefinition).main_result()] = true
+	var is_low := _chosen.ingredients.size() + (1 if _chosen.tool != &"" else 0) + (0 if is_here else 1) > 2
 	for id in _chosen.ingredients:
 		var item := Session.catalogue.find(id)
 		var needed := _chosen.ingredients[id] * _amount
 		var have := _player.inventory.count_of(id)
 		var recipe := ItemSources.best_recipe(id)
 		var is_made := have < needed and made.has(id) and not plan.missing.has(id) and plan.is_possible()
-		_add_tile(PartTile.new(item.icon, item.display_name, ItemSources.line(id), "%d / %d" % [have, needed], WildTheme.MOSS if have >= needed else (WildTheme.EMBER if is_made else WildTheme.DANGER), recipe != null), recipe)
+		_add_tile(PartTile.new(item.icon, item.display_name, ItemSources.line(id), "free" if CraftingQueue.is_free else "%d / %d" % [have, needed], WildTheme.MOSS if have >= needed or CraftingQueue.is_free else (WildTheme.EMBER if is_made else WildTheme.DANGER), recipe != null, is_low), recipe)
 	if _chosen.tool != &"":
 		var slot := _player.inventory.find_tool(_chosen.tool)
 		var tool_item := _player.inventory.stack_at(slot).item if slot != Inventory.NO_SLOT else _tool_for(_chosen.tool)
 		var recipe := Session.recipes.by_hand(tool_item.id)
-		_add_tile(PartTile.new(tool_item.icon, tool_item.display_name, "A tool. You keep it.", "have it" if slot != Inventory.NO_SLOT else "missing", WildTheme.MOSS if slot != Inventory.NO_SLOT else WildTheme.DANGER, recipe != null), recipe)
+		_add_tile(PartTile.new(tool_item.icon, tool_item.display_name, "A tool. You keep it.", "have it" if slot != Inventory.NO_SLOT else ("not needed" if CraftingQueue.is_free else "missing"), WildTheme.MOSS if slot != Inventory.NO_SLOT or CraftingQueue.is_free else WildTheme.DANGER, recipe != null, is_low), recipe)
 	if not is_here:
 		var kit := _kit_of(_chosen.station)
 		if kit != null:
-			_add_tile(PartTile.new(kit.icon, "At a " + ItemSources.station_name(_chosen.station), "Set one up, then open it", "", WildTheme.MUTED, true), Session.recipes.by_hand(kit.id))
+			_add_tile(PartTile.new(kit.icon, "At a " + ItemSources.station_name(_chosen.station), "Set one up, then open it", "", WildTheme.MUTED, true, is_low), Session.recipes.by_hand(kit.id))
 	if had_focus:
 		_focus_something()
 
@@ -569,3 +586,9 @@ func _cancel(queue: CraftingQueue, job: CraftingQueue.Job) -> void:
 	for stack in queue.cancel(queue.jobs.find(job)):
 		_player.actions.give(stack.item, stack.count, stack.durability)
 	Sounds.play_flat(&"ui_back")
+
+
+## The line is only in the list while there is nothing else to show.
+func _exit_tree() -> void:
+	if _nothing.get_parent() == null:
+		_nothing.queue_free()

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnpdu03whodrt"
-path="res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.ctex"
+path.s3tc="res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.s3tc.ctex"
+path.etc2="res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0becb7c11d67977770e8065d0bfb4878"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/animals/wolf_wolf_fur.jpg"
-dest_files=["res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.ctex"]
+dest_files=["res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.s3tc.ctex", "res://.godot/imported/wolf_wolf_fur.jpg-862512be6e098d9ff451919983afc0c7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

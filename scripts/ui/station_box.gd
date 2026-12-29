@@ -43,8 +43,6 @@ func setup(player: Player, stations: StationField) -> void:
 		WildTheme.resize_text(button, 19)
 		button.custom_minimum_size = Vector2(96, 56)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.tooltip_text = "Add %s: burns for %s" % [item.display_name.to_lower(), _hours(item.fuel_minutes)]
-		button.accessibility_name = button.tooltip_text
 		row.add_child(button)
 		_feed.append(button)
 	_flame = WildTheme.button("", _toggle_flame)
@@ -91,6 +89,9 @@ func refresh() -> void:
 		var have := _player.inventory.count_of(FUELS[i])
 		_feed[i].text = str(have)
 		_feed[i].disabled = have == 0
+		var item := Session.catalogue.find(FUELS[i])
+		_feed[i].tooltip_text = "Add %s: burns for %s" % [item.display_name.to_lower(), hours(state.definition.worth(item))]
+		_feed[i].accessibility_name = _feed[i].tooltip_text
 	_flame.text = "Put out the fire" if state.is_lit else "Light the fire"
 	_flame.disabled = not state.is_lit and (state.fuel_minutes <= 0.0 or state.is_too_damp())
 	for slot in _ready_slots:
@@ -111,8 +112,10 @@ func _process(_delta: float) -> void:
 	elif state.is_too_damp():
 		_status.text = "Too wet to light. Let it dry, or build a roof over it"
 	else:
-		_status.text = ("Burns for %s" if state.is_lit else "Not lit · wood for %s") % _hours(state.fuel_minutes)
-	if state.is_lit and _stations.rain_on(station) > 0.05:
+		_status.text = ("Burns for %s" if state.is_lit else "Not lit · wood for %s") % hours(state.fuel_minutes)
+	if state.is_scorching():
+		_status.text = "The food is about to burn. Take it off"
+	elif state.is_lit and not state.definition.sheds_rain and _stations.rain_on(station) > 0.05:
 		_status.text += " · rain is putting it out" if state.dampness > 0.5 else " · it rains into the fire"
 	_status.add_theme_color_override("font_color", WildTheme.shown(WildTheme.WATER if state.is_too_damp() else (WildTheme.EMBER if state.is_lit else WildTheme.MUTED)))
 
@@ -152,5 +155,5 @@ func _take_apart() -> void:
 		removed.emit()
 
 
-static func _hours(minutes: float) -> String:
+static func hours(minutes: float) -> String:
 	return "%d min" % ceili(minutes) if minutes < 60.0 else "%d h %02d min" % [floori(minutes / 60.0), int(minutes) % 60]

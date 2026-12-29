@@ -100,7 +100,7 @@ func _say(text: String, colour: Color) -> void:
 
 func _show_costs(part: BuildingPart) -> void:
 	var parts: Array[Array] = []
-	for id in part.cost:
+	for id in PlayerBuilder.cost_of(part):
 		parts.append([id, _player.inventory.count_of(id), part.cost[id]])
 	if str(parts) == _shown_costs:
 		return
@@ -120,6 +120,9 @@ func _show_costs(part: BuildingPart) -> void:
 
 
 func _show_keys(lines: Array[Array]) -> void:
+	# On the screen the buttons themselves show it, except for the shape of a roof.
+	if InputActions.by_touch and not _uses_gamepad:
+		lines = lines.filter(func(line: Array) -> bool: return line[0] == &"turn_part" and line[1] != "Turn")
 	while _keys.get_child_count() < lines.size() * 2:
 		_keys.add_child(WildTheme.label("", 17, WildTheme.TEXT if _keys.get_child_count() % 2 == 0 else WildTheme.MUTED))
 	for i in _keys.get_child_count():

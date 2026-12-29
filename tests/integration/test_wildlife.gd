@@ -99,7 +99,16 @@ func test_wolves_come_at_night_and_fire_keeps_them_off() -> void:
 	check(player.survival.health < 100.0, "and it hurts")
 
 
-func test_walls_keep_wolves_out() -> void:
+func test_a_barred_door_keeps_wolves_out() -> void:
+	await _besiege(true)
+
+
+func test_wolves_push_a_door_open_that_is_not_barred() -> void:
+	await _besiege(false)
+
+
+## Four hungry wolves around a dark hut with somebody in it.
+func _besiege(is_barred: bool) -> void:
 	await go_to_the_heath(23.0)
 	player.survival.rules.quiet_days = 0.0
 	var at := player.global_position
@@ -107,11 +116,16 @@ func test_walls_keep_wolves_out() -> void:
 	for i in 25:
 		top = maxf(top, game.world.height_at(at.x + (i % 5 - 2) * 1.2, at.z + (floorf(i / 5.0) - 2.0) * 1.2))
 	var hut := Building.new(Vector3(at.x - 2.4, top + 0.1, at.z - 2.4), 0.0)
-	equal(Huts.hut(hut, ""), PackedStringArray(), "the hut stands")
+	equal(Huts.hut(hut, "", false), PackedStringArray(), "the hut stands")
+	equal(Huts.add(hut, &"barred_door" if is_barred else &"door", 0, 0, 2, 0, 0), "", "with its door")
+	var door := hut.find(BuildingPart.Layer.DOOR, Vector4i(0, 0, 2, 0))
+	door.is_barred = is_barred
 	game.buildings.add(hut)
 	game.buildings.focus_on(at)
 	player.place_at(hut.frame * Vector3(1.2, 0.05, 1.2), 0.0)
 	await seconds(0.5)
+	var scratches: Array[bool] = []
+	life.door_pushed.connect(func(_at: Vector3, held: bool, _first: bool) -> void: scratches.append(held))
 	var bites: Array[StringName] = []
 	life.person_bitten.connect(func(kind: SpeciesDefinition, _from: Vector3) -> void: bites.append(kind.id))
 	var pack := life.summon(&"wolf", ahead(9.0), 4)
@@ -122,8 +136,13 @@ func test_walls_keep_wolves_out() -> void:
 		wolf._enter(AnimalMind.State.ATTACK)
 	var got_in := false
 	var closest := INF
-	for i in 60 * 14:
+	var opened_after := -1.0
+	for i in 60 * 24:
 		await tree.physics_frame
+		if door.is_open and opened_after < 0.0:
+			opened_after = i / 60.0
+			if not is_barred:
+				break
 		for wolf in pack.members:
 			var spot := hut.frame.affine_inverse() * wolf.global_position
 			closest = minf(closest, wolf.global_position.distance_to(player.global_position))
@@ -131,6 +150,12 @@ func test_walls_keep_wolves_out() -> void:
 	check(not got_in, "no wolf stands inside")
 	equal(bites.size(), 0, "and none bites through the wall")
 	check(closest < 7.0, "although they tried (closest %.1f m)" % closest)
+	check(not scratches.is_empty(), "they scratched at the door (%d times)" % scratches.size())
+	if is_barred:
+		check(not door.is_open and door.is_barred, "the bar held")
+	else:
+		check(opened_after > 3.0, "it gave way, but not at once (%.1f s)" % opened_after)
+		equal(BuildingField.leaf_side(door), -1.0, "and swung inwards")
 
 
 func test_sleeping_in_the_open_is_dangerous() -> void:

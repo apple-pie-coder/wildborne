@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Lets the game play itself (scripts/debug/smoke_test.gd) on an emulated phone. Made for the
+# Linux computers of GitHub, which have Android's emulator tools and /dev/kvm. The package has
+# to be an x86_64 one that starts with the check:
+#   WB_EXPORT=debug WB_ANDROID_ABI=x86_64 WB_ANDROID_ARGS="-- --smoke-test" tools/export.sh android
+#   tools/emulator_check.sh builds/android/Wildborne.apk
+set -uo pipefail
+package="$1"; system="system-images;android-34;google_apis;x86_64"; game=org.wildborne.game
+sdk="${ANDROID_HOME:?}"; tools="$sdk/cmdline-tools/latest/bin"; adb="$sdk/platform-tools/adb"
+tell() { echo "::$1 title=Android::$2"; }
+fail() { tell error "$1"; exit 1; }
+sudo chmod 666 /dev/kvm || fail "no KVM on this computer"
+"$tools/sdkmanager" --install emulator platform-tools "$system" >sdk.log 2>&1 || fail "the emulator could not be fetched: $(tail -c 300 sdk.log | tr '\n' ' ')"
+echo no | "$tools/avdmanager" create avd --force --name phone --package "$system" >>sdk.log 2>&1 || fail "no phone could be made: $(tail -c 300 sdk.log | tr '\n' ' ')"
+settings="$HOME/.android/avd/phone.avd/config.ini"; [ -f "$settings" ] || settings="$(find "$HOME" -path '*phone.avd/config.ini' 2>/dev/null | head -1)"
+printf 'hw.ramSize=6144\nhw.cpu.ncore=4\nhw.lcd.width=540\nhw.lcd.height=1200\nhw.lcd.density=240\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n' >>"$settings"
+"$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 >emulator.log 2>&1 &
+"$adb" wait-for-device
+for i in $(seq 150); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || fail "the phone did not start"
+"$adb" shell settings put global window_animation_scale 0; "$adb" shell settings put secure immersive_mode_confirmations confirmed
+for i in 1 2 3; do "$adb" install -r "$package" >install.log 2>&1 && break; sleep 10; done
+grep -q Success install.log || fail "it could not be installed: $(tail -c 400 install.log | tr '\n' ' ')"
+"$adb" logcat -G 8M; "$adb" logcat -c
+"$adb" shell monkey -p $game -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+"$adb" logcat -v time >phone.log 2>&1 &
+last=0
+for i in $(seq 260); do
+  sleep 5; grep -qE "smoke: (PASS|FAIL)$|smoke: FAIL took" <(tr -d '\r' <phone.log) && break
+  # Something to look at from the time while it plays.
+  now="$(grep -c 'smoke: ' phone.log)"; [ "$now" = "$last" ] || { "$adb" exec-out screencap -p >android.png 2>/dev/null; last=$now; }
+  [ "$i" -lt 6 ] || "$adb" shell pidof $game >/dev/null || { sleep 3; break; }
+done
+"$adb" logcat -d -b crash >crash.log 2>&1
+grep -aoE "smoke: .*" phone.log | tr -d '\r'
+if grep -aq "smoke: PASS" phone.log && ! grep -aq "smoke: FAIL" phone.log; then
+  tell notice "starts, draws, plays, saves and loads: $(grep -aoEm1 'smoke: .*' phone.log | tr -d '\r')"
+else
+  tell error "the check did not pass: $(grep -aoE 'smoke: .*' phone.log | tail -4 | tr '\r\n' '  ')"
+  grep -aE "godot|Godot|vulkan|FATAL|lowmemory|am_proc" phone.log | tail -60
+  tell error "from the phone: $( (grep -aE ' E/| F/' phone.log | grep -aiE 'godot|vulkan|FATAL|DEBUG|lmkd' | tail -8; head -c 600 crash.log) | tr '\r\n' '  ' | cut -c1-1500)"
+  exit 1
+fi

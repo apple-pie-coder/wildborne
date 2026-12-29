@@ -28,6 +28,7 @@ driver and Python with NumPy and Pillow. Godot's own user folder is kept in `.ca
 | `tools/test.sh` | runs every test, about eight minutes |
 | `tools/update_test.sh` | plays an update of a Git clone from push to reload |
 | `tools/download_test.sh build`, then `play` | the same for a downloaded game |
+| `tools/windows_check.sh` | lets the Windows build play itself under Wine |
 | `tools/photos.sh start,pack` | plays the game and photographs it |
 
 ## Where things are

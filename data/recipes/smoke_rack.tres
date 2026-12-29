@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smoke_rack"
+group = 5
+ingredients = Dictionary[StringName, int]({&"stick": 10, &"boards": 2, &"cord": 4, &"hide": 2, &"stone": 6})
+results = Dictionary[StringName, int]({&"smoke_rack": 1})
+minutes = 40.0
+order = 23

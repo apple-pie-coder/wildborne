@@ -79,6 +79,11 @@ extends Resource
 @export var safe_fall_speed: float = 9.5
 @export var fall_damage_per_speed: float = 7.0
 
+## Only cheats change these, see Cheats.bend.
+var can_be_hurt: bool = true
+var can_fall_ill: bool = true
+var has_endless_breath: bool = false
+
 
 func fall_damage(impact_speed: float) -> float:
 	return maxf(impact_speed - safe_fall_speed, 0.0) * fall_damage_per_speed

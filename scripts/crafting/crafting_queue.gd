@@ -10,6 +10,11 @@ signal tool_broke(item: ItemDefinition)
 const JOB_LIMIT := 10
 const MOST_AT_ONCE := 50
 
+## Whether everything can be made from nothing, without tools. See Cheats.
+static var is_free: bool = false
+## Whether work takes no time.
+static var is_instant: bool = false
+
 
 class Job:
 	extends RefCounted
@@ -50,6 +55,8 @@ func problem_with(recipe: RecipeDefinition, count: int, from: Inventory) -> Stri
 		return "You do not know how to make that yet"
 	if jobs.size() >= JOB_LIMIT:
 		return "Too many jobs are waiting already"
+	if is_free:
+		return ""
 	for id in recipe.ingredients:
 		if from.count_of(id) < recipe.ingredients[id] * count:
 			return "You need more %s" % _book.catalogue.find(id).display_name.to_lower()
@@ -61,6 +68,8 @@ func problem_with(recipe: RecipeDefinition, count: int, from: Inventory) -> Stri
 ## How many could be made with what is there.
 func possible(recipe: RecipeDefinition, from: Inventory) -> int:
 	var most := MOST_AT_ONCE
+	if is_free:
+		return most
 	for id in recipe.ingredients:
 		@warning_ignore("integer_division")
 		most = mini(most, from.count_of(id) / recipe.ingredients[id])
@@ -71,12 +80,10 @@ func add(recipe: RecipeDefinition, count: int, from: Inventory) -> String:
 	var problem := problem_with(recipe, count, from)
 	if not problem.is_empty():
 		return problem
-	for id in recipe.ingredients:
-		from.remove(id, recipe.ingredients[id] * count)
 	var job := Job.new()
 	job.recipe = recipe
 	job.count = count
-	job.paid = recipe.ingredients.duplicate()
+	_pay(job, from)
 	jobs.append(job)
 	changed.emit()
 	return ""
@@ -119,6 +126,8 @@ func reserved() -> Dictionary[StringName, int]:
 
 
 func _lack_of(job: Job, from: Inventory) -> StringName:
+	if is_free:
+		return &""
 	for id in job.recipe.ingredients:
 		if from.count_of(id) < job.recipe.ingredients[id] * job.count:
 			return id
@@ -126,10 +135,14 @@ func _lack_of(job: Job, from: Inventory) -> StringName:
 
 
 func _pay(job: Job, from: Inventory) -> void:
+	job.is_owed = false
+	if is_free:
+		# What cost nothing gives nothing back.
+		job.paid = {}
+		return
 	for id in job.recipe.ingredients:
 		from.remove(id, job.recipe.ingredients[id] * job.count)
 	job.paid = job.recipe.ingredients.duplicate()
-	job.is_owed = false
 
 
 ## Ends a job and hands back everything that was not used up.
@@ -153,7 +166,9 @@ func cancel(index: int) -> Array[ItemStack]:
 
 ## Works for a while. Results go into one inventory, tools come from another.
 func advance(minutes: float, into: Inventory, tools: Inventory) -> void:
-	var left := minutes * pace
+	if minutes <= 0.0:
+		return
+	var left := INF if is_instant else minutes * pace
 	while left > 0.0 and not jobs.is_empty():
 		var job := jobs[0]
 		if job.is_owed:
@@ -163,7 +178,7 @@ func advance(minutes: float, into: Inventory, tools: Inventory) -> void:
 				return
 			_pay(job, tools)
 		var tool_slot := Inventory.NO_SLOT
-		if job.recipe.tool != &"":
+		if job.recipe.tool != &"" and not is_free:
 			tool_slot = tools.find_tool(job.recipe.tool)
 			if tool_slot == Inventory.NO_SLOT:
 				_wait("Needs " + ItemDefinition.a_tool(job.recipe.tool))

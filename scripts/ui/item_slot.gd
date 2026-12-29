@@ -8,6 +8,8 @@ signal split_requested(slot: int)
 signal use_requested(slot: int)
 
 const SIDE := 74.0
+## Holding a finger on it this long means half of it.
+const HOLD_SECONDS := 0.5
 
 var index: int
 var interactive: bool = false
@@ -26,6 +28,7 @@ var is_lifted: bool = false:
 var hint: String = ""
 
 var _stack: ItemStack
+var _hold := Timer.new()
 
 
 func _init(p_index: int = 0, p_interactive: bool = false) -> void:
@@ -38,6 +41,12 @@ func _init(p_index: int = 0, p_interactive: bool = false) -> void:
 	focus_exited.connect(queue_redraw)
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
+	_hold.one_shot = true
+	_hold.wait_time = HOLD_SECONDS
+	_hold.timeout.connect(func() -> void:
+		if not get_viewport().gui_is_dragging():
+			split_requested.emit(index))
+	add_child(_hold)
 
 
 func show_stack(stack: ItemStack) -> void:
@@ -52,6 +61,8 @@ func _gui_input(event: InputEvent) -> void:
 	if not interactive:
 		return
 	var click := event as InputEventMouseButton
+	if click != null and not click.pressed:
+		_hold.stop()
 	if click != null and click.pressed:
 		match click.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -60,6 +71,8 @@ func _gui_input(event: InputEvent) -> void:
 					use_requested.emit(index)
 				else:
 					chosen.emit(index)
+					if InputActions.by_touch and _stack != null and _stack.count > 1:
+						_hold.start()
 			MOUSE_BUTTON_RIGHT:
 				grab_focus()
 				split_requested.emit(index)

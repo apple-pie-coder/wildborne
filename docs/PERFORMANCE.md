@@ -71,10 +71,10 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 295 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | 0.5.0 by hand, later ones by GitHub | No | Not run |
-| macOS, Intel and Apple silicon | Yes, 271 MB zip | No | Not run |
-| Android arm64 | No, preset only | No | Not run |
+| Linux x86-64 | Yes, 284 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | Yes, 311 MB | Under Wine only, with software graphics | **Passed** under Wine |
+| macOS, Intel and Apple silicon | Yes, 227 MB zip | Not here | Not run |
+| Android arm64 | Yes, 235 MB, for tests | No | Not run |
 
-Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`
-(see [DEPLOYMENT.md](DEPLOYMENT.md#build-it-yourself)), then play with `info` in a debug build's F1 console to see the frame rate.
+Only Linux counts as working today; Windows is close. To check another computer, run the exported game with `-- --smoke-test`
+(see [DEPLOYMENT.md](DEPLOYMENT.md#build-it-yourself)), then type `info` into the cheat console (F1) to see the frame rate.

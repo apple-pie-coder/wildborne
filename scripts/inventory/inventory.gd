@@ -6,8 +6,11 @@ extends RefCounted
 signal changed
 ## Food has gone bad in its slot.
 signal spoiled(item: ItemDefinition, count: int)
+## A tool that can be mended has only few uses left. Told once for each time.
+signal nearly_broken(item: ItemDefinition)
 
 const NO_SLOT := -1
+const NEARLY_BROKEN := 0.15
 
 ## How fast tools wear out in here, set by the difficulty.
 var wear_factor: float = 1.0
@@ -284,12 +287,28 @@ func wear(slot: int, amount: int) -> bool:
 	return broke
 
 
+## Gives a tool uses back, never more than it had when it was new.
+func mend(slot: int, uses: int) -> void:
+	var stack := stack_at(slot)
+	if stack != null and stack.durability >= 0:
+		stack.durability = clampi(uses, stack.durability, stack.item.max_durability)
+		changed.emit()
+
+
 ## Wear from work. The difficulty decides how much of it counts: a half means that every
 ## second blow does nothing to the tool.
 func wear_tool(slot: int, amount: int) -> bool:
 	var share := amount * wear_factor
 	var whole := floori(share)
-	return wear(slot, whole + int(randf() < share - whole))
+	var stack := stack_at(slot)
+	var before := stack.durability if stack != null else -1
+	if wear(slot, whole + int(randf() < share - whole)):
+		return true
+	if stack != null and not stack.item.mends_with.is_empty():
+		var limit := stack.item.max_durability * NEARLY_BROKEN
+		if before > limit and stack.durability <= limit:
+			nearly_broken.emit(stack.item)
+	return false
 
 
 ## The strongest tool with this tag, or NO_SLOT.

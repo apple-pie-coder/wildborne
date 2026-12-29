@@ -25,7 +25,7 @@ var _known := WildTheme.label("", 18, WildTheme.MUTED)
 var _list_page := VBoxContainer.new()
 var _rows := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
-var _empty := WildTheme.label("No markers yet. Click the map where you want one, or mark the place where you stand.", 19, WildTheme.MUTED)
+var _empty := WildTheme.label("No markers yet. Touch the map where you want one, or mark the place where you stand.", 19, WildTheme.MUTED)
 var _here: Button
 var _card_scroll := ScrollContainer.new()
 var _card := VBoxContainer.new()
@@ -233,6 +233,7 @@ func _build() -> void:
 	top.add_child(_title)
 	_known.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_known)
+	top.add_child(WildTheme.button("Close", func() -> void: closed.emit(), false))
 	_build_list()
 	page.add_child(_list_page)
 	_build_card()
@@ -451,7 +452,8 @@ func _show_hint() -> void:
 	elif view.chosen != null:
 		_hint.text = "Drag the marker to move it."
 	else:
-		_hint.text = "Click the map to set a marker. Drag to look around, turn the wheel to come closer."
+		_hint.text = "Tap the map to set a marker. Drag to look around, two fingers bring it nearer." if InputActions.by_touch \
+				else "Click the map to set a marker. Drag to look around, turn the wheel to come closer."
 
 
 func _keep_name() -> void:

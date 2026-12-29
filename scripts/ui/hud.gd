@@ -2,9 +2,10 @@ class_name Hud
 extends Control
 ## What is shown while playing. Reads the player, never changes anything.
 
+const FEED_ABOVE := -30.0
 const FEED_SECONDS := 3.2
 const FEED_LIMIT := 5
-const WORK_ABOVE := -100.0
+const BESIDE_SCREENS := 1560.0
 
 var _game: Game
 var _player: Player
@@ -15,6 +16,7 @@ var _clock := WildTheme.over_world(WildTheme.label("", 22))
 var _day := WildTheme.over_world(WildTheme.label("", 27, WildTheme.TEXT, WildTheme.BOLD_FONT))
 var _sky_icon := TextureRect.new()
 var _clock_box := VBoxContainer.new()
+var _cheats := WildTheme.over_world(WildTheme.label("Cheats on", 18, WildTheme.EMBER))
 var _prompt := PanelContainer.new()
 var _prompt_key := WildTheme.label("", 20, Color("17140f"), WildTheme.BOLD_FONT)
 var _prompt_verb := WildTheme.label("", 23)
@@ -25,6 +27,9 @@ var _apart_key := WildTheme.label("", 20, Color("17140f"), WildTheme.BOLD_FONT)
 var _apart_verb := WildTheme.label("", 23)
 var _apart_title := WildTheme.label("", 18, WildTheme.MUTED)
 var _prompt_halves: Array[Control] = []
+## Stand in for the keys when fingers are used.
+var _prompt_picture := TextureRect.new()
+var _apart_picture := TextureRect.new()
 var _held_name := WildTheme.over_world(WildTheme.label("", 20))
 var _feed := VBoxContainer.new()
 var _message := WildTheme.over_world(WildTheme.label("", 24))
@@ -50,6 +55,10 @@ var captions := CaptionList.new()
 var _dot := CentreDot.new()
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
+## A screen is open. The thumbs are free then, and the needs stand where they do for everybody.
+var _is_quiet: bool = false
+## Where everything stands, see _pin.
+var _spots: Array[Dictionary] = []
 ## How red the edges are, and the health seen last.
 var _pain: float = 0.0
 var _last_health: float = -1.0
@@ -77,7 +86,7 @@ func setup(game: Game) -> void:
 	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
-	_pin(notices, Control.PRESET_CENTER_TOP, Vector2(0, 150))
+	_pin(notices, Control.PRESET_CENTER_TOP, Vector2(0, 150), Control.PRESET_CENTER_TOP, Vector2(0, 150), 0.9)
 	_connect_notices()
 	_pin(UpdateCard.new(UpdateCard.Spot.PLAYING), Control.PRESET_TOP_LEFT, Vector2(28, 24))
 	_pin_ahead.setup(_player, _game.atlas.markers)
@@ -85,17 +94,19 @@ func setup(game: Game) -> void:
 	move_child(_pin_ahead, 0)
 	_pin_ahead.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_compass.setup(_player, _game.atlas.markers)
-	_pin(_compass, Control.PRESET_CENTER_TOP, Vector2(0, 20))
+	_pin(_compass, Control.PRESET_CENTER_TOP, Vector2(0, 20), Control.PRESET_CENTER_TOP, Vector2(0, 12), 0.85)
 	guide_card.setup(_game.guide, _player)
-	_pin(guide_card, Control.PRESET_CENTER_LEFT, Vector2(28, -150))
+	_pin(guide_card, Control.PRESET_TOP_LEFT, Vector2(28, 24.0 + MiniMap.SIDE + 14.0), Control.PRESET_TOP_LEFT, Vector2(20, 206), 0.85)
 	mini_map.setup(_game)
-	_pin(mini_map, Control.PRESET_TOP_LEFT, Vector2(28, 24))
+	_pin(mini_map, Control.PRESET_TOP_LEFT, Vector2(28, 24), Control.PRESET_TOP_LEFT, Vector2(20, 16), 0.74)
+	guide_card.resized.connect(_fit_guide_card)
+	_ailments.visibility_changed.connect(_fit_guide_card)
 	_guide_pin.setup(_game.guide, _player, guide_card)
 	add_child(_guide_pin)
 	move_child(_guide_pin, 0)
 	_guide_pin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_card.setup(_player)
-	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40))
+	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40), Control.PRESET_TOP_RIGHT, Vector2(-20, 92), 0.85)
 	_player.builder.view_changed.connect(_show_build_card)
 	_show_build_card()
 	Settings.changed.connect(_on_settings_changed)
@@ -104,11 +115,31 @@ func setup(game: Game) -> void:
 	for middle: Control in [_dot, _aim]:
 		add_child(middle)
 		middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	resized.connect(_arrange)
+	_arrange()
+
+
+## The guide steps back while the thumb is on the stick beside it.
+func give_way(is_walking: bool) -> void:
+	guide_card.modulate.a = move_toward(guide_card.modulate.a, 0.0 if _is_quiet else (0.35 if is_walking else 1.0), 0.08)
+
+
+func is_set_up() -> bool:
+	return _player != null
+
+
+## Another device was taken up: keys, a controller or fingers.
+func follow_device(pad: bool) -> void:
+	_uses_gamepad = pad
+	guide_card.use_gamepad(pad)
+	_on_settings_changed()
 
 
 ## Keys may have changed, and the way they are used.
 func _on_settings_changed() -> void:
-	_show_target(_player.actions.target)
+	_arrange()
+	_refresh_prompt()
+	mini_map.show_key(not InputActions.by_touch)
 	_build_card.use_gamepad(_uses_gamepad)
 	guide_card.rewrite()
 	for slot in _quick:
@@ -142,6 +173,9 @@ func _show_build_card() -> void:
 
 ## With the backpack open only the needs and the clock stay: the rest is in the pack.
 func set_quiet(quiet: bool) -> void:
+	if quiet != _is_quiet:
+		_is_quiet = quiet
+		_arrange()
 	_bottom.visible = not quiet
 	_message.visible = not quiet
 	notices.hold(quiet)
@@ -149,8 +183,21 @@ func set_quiet(quiet: bool) -> void:
 	_guide_pin.visible = not quiet
 	_compass.visible = not quiet and Settings.read(&"show_compass")
 	_pin_ahead.visible = _compass.visible
+	# In a small window the screens lie on top of it.
+	mini_map.modulate.a = 0.0 if quiet and size.x < BESIDE_SCREENS else 1.0
 	_show_build_card()
 	_refresh_prompt()
+
+
+## What a finger can tap while playing.
+func tappable() -> Dictionary[Control, Callable]:
+	var found: Dictionary[Control, Callable] = {
+		mini_map: TouchControls.tap.bind(&"map"),
+		guide_card: TouchControls.tap.bind(&"guide"),
+	}
+	for slot in _quick:
+		found[slot] = func() -> void: _player.select_slot(slot.index)
+	return found
 
 
 func uses_gamepad() -> bool:
@@ -170,10 +217,7 @@ func show_message(text: String, seconds: float = 2.6) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5)
 	if pad != _uses_gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
-		_uses_gamepad = pad
-		_show_target(_player.actions.target)
-		_build_card.use_gamepad(pad)
-		guide_card.use_gamepad(pad)
+		follow_device(pad)
 
 
 func _process(_delta: float) -> void:
@@ -194,7 +238,8 @@ func _process(_delta: float) -> void:
 	_stamina.modulate.a = move_toward(_stamina.modulate.a, 1.0 if tired else 0.0, 0.06)
 	_stamina.self_modulate = WildTheme.DANGER if body.is_exhausted else Color.WHITE
 	var clock := _game.world.clock
-	_clock_box.visible = Settings.read(&"show_clock")
+	_clock_box.visible = Settings.read(&"show_clock") and not (_build_card.visible and is_for_thumbs())
+	_cheats.visible = Session.cheats.are_any()
 	_day.text = "Day %d  ·  %s" % [clock.day(), Calendar.NAMES[clock.season()]]
 	_clock.text = "%s  %s\n%s  ·  %d °C" % [clock.part_of_day(), clock.clock_text(), _game.world.weather.now.describe(_game.air_c), roundi(_game.air_c)]
 	_sky_icon.texture = preload("res://assets/ui/sun.svg") if DayNight.daylight(clock.sun_hour()) > 0.4 else preload("res://assets/ui/moon.svg")
@@ -221,7 +266,7 @@ func _show_aim() -> void:
 		_aim.visible = is_aiming
 		_show_target(null if is_aiming else _player.actions.target)
 	_aim.tightness = _player.weapons.draw
-	_dot.visible = (Settings.read(&"centre_dot") or _player.builder.is_removing) and _bottom.visible and not is_aiming
+	_dot.visible = (Settings.read(&"centre_dot") or _player.builder.is_removing or _player.camera_rig.is_own_view()) and _bottom.visible and not is_aiming
 
 
 func _build() -> void:
@@ -233,14 +278,13 @@ func _build() -> void:
 	_hurt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var needs := HBoxContainer.new()
 	needs.add_theme_constant_override("separation", 6)
-	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26))
-	resized.connect(_fit_quick_bar.bind(needs))
+	_pin(needs, Control.PRESET_BOTTOM_LEFT, Vector2(28, -26), Control.PRESET_TOP_LEFT, Vector2(206, 16), 0.86)
 	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"], [&"warmth", Color("dcb25a"), "Warmth"], [&"rest", Color("b3a5d6"), "Rest"]]:
 		_needs[need[0]] = NeedGauge.new(load("res://assets/ui/%s.svg" % need[0]), need[1], need[2])
 		needs.add_child(_needs[need[0]])
 	_bottom.add_theme_constant_override("separation", 8)
 	_bottom.alignment = BoxContainer.ALIGNMENT_END
-	_pin(_bottom, Control.PRESET_CENTER_BOTTOM, Vector2(0, -26))
+	_pin(_bottom, Control.PRESET_CENTER_BOTTOM, Vector2(0, -26), Control.PRESET_CENTER_BOTTOM, Vector2(0, -14))
 	_held_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bottom.add_child(_held_name)
 	_stamina.show_percentage = false
@@ -258,7 +302,7 @@ func _build() -> void:
 		bar.add_child(slot)
 		_quick.append(slot)
 	_clock_box.add_theme_constant_override("separation", 0)
-	_pin(_clock_box, Control.PRESET_TOP_RIGHT, Vector2(-30, 24))
+	_pin(_clock_box, Control.PRESET_TOP_RIGHT, Vector2(-30, 24), Control.PRESET_TOP_RIGHT, Vector2(-20, 86), 0.86)
 	var day_row := HBoxContainer.new()
 	day_row.alignment = BoxContainer.ALIGNMENT_END
 	_clock_box.add_child(day_row)
@@ -270,15 +314,17 @@ func _build() -> void:
 	day_row.add_child(_day)
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_clock_box.add_child(_clock)
+	_cheats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_clock_box.add_child(_cheats)
 	_build_prompt()
 	_build_work()
 	_feed.add_theme_constant_override("separation", 6)
 	_feed.alignment = BoxContainer.ALIGNMENT_END
-	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, -30))
-	_pin(captions, Control.PRESET_CENTER_RIGHT, Vector2(-30, -60))
+	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, FEED_ABOVE), Control.PRESET_BOTTOM_RIGHT, Vector2(-20, -346), 0.86)
+	_pin(captions, Control.PRESET_CENTER_RIGHT, Vector2(-30, -60), Control.PRESET_TOP_RIGHT, Vector2(-20, 176), 0.9)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.modulate.a = 0.0
-	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 112))
+	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 112), Control.PRESET_CENTER_TOP, Vector2(0, 96))
 
 
 func _build_prompt() -> void:
@@ -286,7 +332,7 @@ func _build_prompt() -> void:
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 22)
 	_prompt.add_child(halves)
-	for half: Array in [[_prompt_key, _prompt_verb, _prompt_title], [_apart_key, _apart_verb, _apart_title]]:
+	for half: Array in [[_prompt_key, _prompt_verb, _prompt_title, _prompt_picture], [_apart_key, _apart_verb, _apart_title, _apart_picture]]:
 		var row := HBoxContainer.new()
 		halves.add_child(row)
 		_prompt_halves.append(row)
@@ -294,6 +340,11 @@ func _build_prompt() -> void:
 		key.add_theme_stylebox_override("panel", WildTheme.box(WildTheme.TEXT, 4, Color.TRANSPARENT, 2, 9))
 		key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		key.add_child(half[0])
+		var picture := half[3] as TextureRect
+		picture.custom_minimum_size = Vector2.ONE * 32.0
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.modulate = Color("17140f")
+		key.add_child(picture)
 		row.add_child(key)
 		var words := VBoxContainer.new()
 		words.add_theme_constant_override("separation", -2)
@@ -305,40 +356,45 @@ func _build_prompt() -> void:
 	_prompt_work.max_value = 1.0
 	_prompt_work.custom_minimum_size = Vector2(120, 5)
 	_prompt_title.add_sibling(_prompt_work)
-	_pin(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -210))
+	_pin(_prompt, Control.PRESET_CENTER_BOTTOM, Vector2(0, -210), Control.PRESET_CENTER_BOTTOM, Vector2(0, -150))
 
 
 ## The quick bar gives way to the needs beside it when the window is narrow.
 func _fit_quick_bar(needs: Control) -> void:
 	var beside := needs.offset_left + needs.get_combined_minimum_size().x + 18.0
+	if is_for_thumbs():
+		# There the needs are at the top, and the buttons of the thumb are what is beside it.
+		beside = 292.0 * float(Settings.read(&"touch_size"))
 	var side := clampf((size.x - beside * 2.0) / Player.QUICK_SLOTS - 6.0, 44.0, 66.0)
 	for slot in _quick:
 		slot.custom_minimum_size = Vector2.ONE * side
 
 
-## What the hands are busy with, above the needs.
+## What the hands are busy with, in the corner across from the needs.
 func _build_work() -> void:
 	_work.add_child(_work_view)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The picture stays where it is when the words change.
+	column.custom_minimum_size.x = 132
 	_work.add_child(column)
 	column.add_child(_work_name)
 	column.add_child(_work_time)
-	_pin(_work, Control.PRESET_BOTTOM_LEFT, Vector2(32, WORK_ABOVE))
+	_pin(_work, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, FEED_ABOVE), Control.PRESET_TOP_LEFT, Vector2(208, 120), 0.86)
 	_ailments.add_theme_constant_override("separation", 8)
-	_pin(_ailments, Control.PRESET_BOTTOM_LEFT, Vector2(30, -98))
+	_pin(_ailments, Control.PRESET_BOTTOM_LEFT, Vector2(30, -98), Control.PRESET_TOP_LEFT, Vector2(208, 78), 0.9)
 
 
 func _show_work() -> void:
 	var queue := _player.crafting
 	_work.visible = _bottom.visible and (not queue.jobs.is_empty() or _work_view.is_finishing())
+	var above := FEED_ABOVE - (_work.size.y + 10.0 if _work.visible else 0.0)
+	if _feed.offset_bottom != above and not is_for_thumbs():
+		_feed.offset_top = above
+		_feed.offset_bottom = above
 	if not _work.visible or queue.jobs.is_empty():
 		return
-	var above := WORK_ABOVE - (44.0 if _ailments.visible else 0.0)
-	if _work.offset_bottom != above:
-		_work.offset_top = above - _work.size.y
-		_work.offset_bottom = above
 	var item := Session.recipes.picture_item(queue.jobs[0].recipe)
 	_work_view.show_work(queue.jobs[0].recipe, queue.jobs[0].fraction(), queue.waiting_for.is_empty() and _player.can_work())
 	_work_name.text = item.display_name
@@ -367,7 +423,7 @@ func _show_removal() -> void:
 	var removal := builder.removal
 	_prompt_halves[1].visible = removal != null and removal.is_there(builder.buildings)
 	if _prompt_halves[1].visible:
-		_apart_key.text = InputActions.prompt(&"use_item" if builder.is_removing else &"take_down", _uses_gamepad)
+		_name_key(_apart_key, _apart_picture, &"use_item" if builder.is_removing else &"take_down")
 		_apart_verb.text = removal.verb()
 		var problem := removal.problem(_game.stations)
 		var is_named := removal.station == null or builder.is_removing or _player.actions.target == null or _player.actions.target.station != removal.station
@@ -386,6 +442,13 @@ func _show_removal() -> void:
 	_show_prompt()
 
 
+func _name_key(key: Label, picture: TextureRect, action: StringName) -> void:
+	picture.visible = InputActions.by_touch and not _uses_gamepad
+	key.visible = not picture.visible
+	key.text = InputActions.prompt(action, _uses_gamepad)
+	picture.texture = TouchControls.ICONS[action]
+
+
 func _show_prompt() -> void:
 	# Whoever takes down does not want to open doors by mistake, but may see both.
 	_prompt.visible = _bottom.visible and not _aim.visible and (_prompt_halves[0].visible or _prompt_halves[1].visible)
@@ -396,7 +459,7 @@ func _show_target(target: ActionTarget) -> void:
 	_show_prompt()
 	if target == null:
 		return
-	_prompt_key.text = InputActions.prompt(&"interact", _uses_gamepad)
+	_name_key(_prompt_key, _prompt_picture, &"interact")
 	_prompt_key.get_parent_control().modulate.a = 1.0 if target.allowed else 0.35
 	_prompt_verb.text = target.verb
 	_prompt_title.text = target.title if target.allowed else "%s · %s" % [target.title, target.reason]
@@ -442,14 +505,52 @@ func _add_to_feed(icon: Texture2D, text: String) -> void:
 	tween.tween_callback(row.queue_free)
 
 
-## Anchors a control to an edge so that it grows inwards from there.
-func _pin(control: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
+## Anchors a control to an edge so that it grows inwards from there. Whoever plays with
+## fingers has both thumbs in the lower corners, so there most things stand elsewhere.
+func _pin(control: Control, preset: Control.LayoutPreset, offset: Vector2, touch_preset: Control.LayoutPreset = preset, touch_offset: Vector2 = offset, touch_scale: float = 1.0) -> void:
 	add_child(control)
-	control.set_anchors_and_offsets_preset(preset)
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var spot := {"control": control, "usual": [preset, offset, 1.0], "touch": [touch_preset, touch_offset, touch_scale]}
+	_spots.append(spot)
+	_put(spot, is_for_thumbs())
+
+
+func is_for_thumbs() -> bool:
+	return TouchControls.is_wanted() and not _is_quiet
+
+
+func _arrange() -> void:
+	if _needs.is_empty():
+		return
+	for spot in _spots:
+		_put(spot, is_for_thumbs())
+	_fit_quick_bar(_needs[&"health"].get_parent_control())
+	_fit_guide_card()
+
+
+## Between the map and the needs. In a low window with large letters it is drawn smaller.
+func _fit_guide_card() -> void:
+	if not is_for_thumbs() and guide_card.size.y > 0.0:
+		var foot := size.y - (142.0 if _ailments.visible else 98.0)
+		guide_card.scale = Vector2.ONE * clampf((foot - guide_card.offset_top) / guide_card.size.y, 0.6, 1.0)
+
+
+func _put(spot: Dictionary, by_touch: bool) -> void:
+	var control: Control = spot["control"]
+	var place: Array = spot["touch" if by_touch else "usual"]
+	control.set_anchors_and_offsets_preset(place[0])
 	control.grow_horizontal = Control.GROW_DIRECTION_BEGIN if control.anchor_left >= 1.0 else (Control.GROW_DIRECTION_BOTH if control.anchor_left > 0.0 else Control.GROW_DIRECTION_END)
 	control.grow_vertical = Control.GROW_DIRECTION_BEGIN if control.anchor_top >= 1.0 else Control.GROW_DIRECTION_END
+	control.pivot_offset_ratio = Vector2(control.anchor_left, floorf(control.anchor_top))
+	control.scale = Vector2.ONE * float(place[2])
+	# Clear of rounded corners and holes for a camera.
+	var room := TouchControls.safe_part(size)
+	var offset: Vector2 = place[1]
+	if control.anchor_left != 0.5:
+		offset.x += room.position.x if control.anchor_left < 0.5 else room.end.x - size.x
+	if control.anchor_top != 0.5:
+		offset.y += room.position.y if control.anchor_top < 0.5 else room.end.y - size.y
 	control.offset_left = offset.x
 	control.offset_right = offset.x
 	control.offset_top = offset.y
 	control.offset_bottom = offset.y
-	control.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -29,4 +29,4 @@ var progress: float = 0.0
 
 func is_same_as(other: ActionTarget) -> bool:
 	return other != null and other.kind == kind and other.resource == resource and other.pickup == pickup and other.station == station and other.door == door and other.carcass == carcass and other.find == find and other.fills == fills \
-		and other.allowed == allowed and is_equal_approx(other.progress, progress) and other.verb == verb
+		and other.allowed == allowed and is_equal_approx(other.progress, progress) and other.verb == verb and other.title == title

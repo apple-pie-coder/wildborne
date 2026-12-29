@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1wnrmo4yn6sf"
-path="res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.ctex"
+path.s3tc="res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.s3tc.ctex"
+path.etc2="res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9a33681d904db67565e7e9a48dcbb39a"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/building/parts_img19.jpg"
-dest_files=["res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.ctex"]
+dest_files=["res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.s3tc.ctex", "res://.godot/imported/parts_img19.jpg-b45263081249f98309cd41b59f3cd314.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

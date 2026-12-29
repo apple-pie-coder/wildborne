@@ -175,8 +175,25 @@ static func key_cap(text: String, size: int = 18) -> PanelContainer:
 	return cap
 
 
+## A cap with a picture on it, for the buttons on the screen.
+static func picture_cap(picture: Texture2D, title: String, size: int = 18) -> PanelContainer:
+	var cap := key_cap("", size)
+	cap.get_child(0).queue_free()
+	var icon := TextureRect.new()
+	icon.texture = picture
+	icon.modulate = Color("17140f")
+	icon.custom_minimum_size = Vector2.ONE * scaled(roundi(size * 1.5))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.accessibility_name = title
+	cap.add_child(icon)
+	return cap
+
+
 static func button(text: String, action: Callable, wide: bool = true) -> Button:
 	var result := Button.new()
+	# Lists can then be pushed along with a finger that began on one of their buttons.
+	result.mouse_filter = Control.MOUSE_FILTER_PASS
 	result.text = text
 	result.alignment = HORIZONTAL_ALIGNMENT_LEFT if wide else HORIZONTAL_ALIGNMENT_CENTER
 	if wide:

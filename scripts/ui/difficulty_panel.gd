@@ -7,6 +7,10 @@ signal closed
 signal changed
 
 const WIDTH := 760.0
+const HEIGHT := 460.0
+const LEAST_HEIGHT := 250.0
+## What stands above and below the list.
+const AROUND := 330.0
 
 var rules_id: String = Session.DEFAULT_RULES
 var tuning: Dictionary[StringName, float] = {}
@@ -15,6 +19,7 @@ var _base := OptionButton.new()
 var _about := WildTheme.label("", 19, WildTheme.MUTED)
 var _choices: Dictionary[StringName, OptionButton] = {}
 var _reset: Button
+var _scroll := ScrollContainer.new()
 
 
 func _ready() -> void:
@@ -34,15 +39,14 @@ func _ready() -> void:
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_about.custom_minimum_size = Vector2(WIDTH, 30)
 	column.add_child(_about)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(WIDTH, 460)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	column.add_child(scroll)
+	_scroll.custom_minimum_size = Vector2(WIDTH, HEIGHT)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	column.add_child(_scroll)
 	var room := MarginContainer.new()
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.add_theme_constant_override("margin_right", 20)
-	scroll.add_child(room)
+	_scroll.add_child(room)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 7)
 	room.add_child(rows)
@@ -60,6 +64,7 @@ func _ready() -> void:
 func open(p_rules_id: String, p_tuning: Dictionary[StringName, float]) -> void:
 	rules_id = p_rules_id
 	tuning = p_tuning.duplicate()
+	_scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - AROUND, LEAST_HEIGHT, HEIGHT)
 	visible = true
 	_show()
 	_base.grab_focus()

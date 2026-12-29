@@ -23,15 +23,15 @@ A fire does more: it warms you and cooks your supper, as long as you keep feedin
 | --- | --- |
 | ![A timber house on the shore](docs/pictures/promo_house.jpg) | ![Inside the house, a fire burning](docs/pictures/promo_home.jpg) |
 
-Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Put in a bed, a chest and a workbench, and light a fire in the middle.
-When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
+Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Build a stone hearth, and its chimney grows through the thatch
+by itself. Hang lamps and torches on the walls, close the shutters and bar the door: hungry wolves push at one that is only shut. When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
 
 ## Hunt, fish, farm, cook
 
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry meat for the winter. There are 75 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 86 things to make, from a stone knife to copper tools.
 
 ## An island with a past
 
@@ -54,6 +54,7 @@ Rain puts out fires, fog hides the shore, and winter covers the island in snow. 
 
 - **New to this kind of game?** A guide takes you from the first steps to your own house, a garden and your first cave.
 - **As gentle or as hard as you like.** Ten things can be set one by one, even during a game: hunger, cold, whether wolves attack and more.
+- **Just want to play around?** Open the cheats: fly, build for free, or fill a row of chests with everything there is.
 - **Keyboard and mouse, or a controller.** Every key and button can be changed.
 - **Comfortable for more people.** Bigger text, strong contrast, help with colours, sounds described in words, and a calm camera.
 - **Yours alone.** No account, no ads, no tracking. It plays without the internet.

@@ -76,9 +76,10 @@ func _ready() -> void:
 	player.visible = false
 	guide.name = "Guide"
 	add_child(guide)
+	add_child(SmoothKeeper.new())
 	weather_view.name = "WeatherView"
 	add_child(weather_view)
-	GraphicsQuality.apply(Settings.read(&"quality"), world)
+	GraphicsQuality.apply(world)
 	world.clock.season_days = Session.season_days
 	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending), func(built: GameWorld) -> void: GameSnapshot.make_room(Session.pending, built))
 	pickups.world = world
@@ -120,6 +121,8 @@ func _ready() -> void:
 	_connect_feedback()
 	apply_settings()
 	Settings.changed.connect(apply_settings)
+	_follow_cheats()
+	Session.cheats.changed.connect(_follow_cheats)
 	_set_the_stage(player.global_position)
 	weather_view.show_weather(player.global_position, 0.0)
 	day_night.show_sky(world.clock, world.weather.now)
@@ -212,9 +215,10 @@ func _process(delta: float) -> void:
 
 
 func apply_settings() -> void:
-	GraphicsQuality.apply(Settings.read(&"quality"), world)
+	GraphicsQuality.apply(world)
 	player.camera_rig.base_fov = Settings.read(&"field_of_view")
 	player.camera_rig.is_calm = Settings.read(&"calm_camera")
+	player.camera_rig.goes_inside = Settings.read(&"own_eyes")
 	player.camera_rig.sensitivity = Settings.read(&"sensitivity")
 	player.camera_rig.invert_y = Settings.read(&"invert_y")
 
@@ -249,12 +253,22 @@ func change_rules(rules_id: String, tuning: Dictionary[StringName, float]) -> vo
 	player.take_rules(Session.rules())
 
 
+## What the player typed into the console, or switched off again.
+func _follow_cheats() -> void:
+	var cheats := Session.cheats
+	player.take_rules(Session.rules())
+	cheats.soothe(player.survival)
+	player.can_fly = cheats.is_on(&"fly")
+	world.clock.is_stopped = cheats.is_on(&"stoptime")
+	day_night.is_always_day = cheats.is_on(&"daylight")
+
+
 ## Returns an empty string on success, otherwise what went wrong.
 func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead or traveller.is_travelling:
 		return "The game cannot be saved right now"
 	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, wildlife, atlas, places, {
-		"name": Session.world_name, "rules": Session.rules_id, "tuning": Session.tuning, "played_seconds": played_seconds, "guide": guide.to_data(), "notes": notes})
+		"name": Session.world_name, "rules": Session.rules_id, "tuning": Session.tuning, "cheats": Session.cheats.to_data(), "played_seconds": played_seconds, "guide": guide.to_data(), "notes": notes})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
 		Session.slot = slot
@@ -386,7 +400,7 @@ func _watch_flames(delta: float) -> void:
 		return
 	var at := player.global_position
 	for station in stations.near(at, BURN_HEIGHT):
-		if not station.state.definition.burns:
+		if not station.state.definition.burns or station.state.definition.hangs_on_wall:
 			continue
 		var away := Vector2(at.x - station.global_position.x, at.z - station.global_position.z)
 		var gap := away.length()
@@ -427,7 +441,12 @@ func _connect_feedback() -> void:
 	actions.station_placed.connect(func(station: Station) -> void:
 		station.assemble()
 		Sounds.play_at(&"place", station.global_position))
-	actions.door_used.connect(func(door: PlacedPart, at: Vector3) -> void: Sounds.play_at(&"door_open" if door.is_open else &"door_close", at))
+	actions.door_used.connect(func(door: PlacedPart, at: Vector3) -> void:
+		var sound := &"shutter" if door.part.is_shutter else (&"door_open" if door.is_open else &"door_close")
+		if door.is_barred:
+			get_tree().create_timer(DoorLeaf.REACH_SECONDS + DoorLeaf.SHUT_SECONDS + 0.16, false, true).timeout.connect(func() -> void: Sounds.play_at(&"door_bar", at))
+		# With the door, not with the hand.
+		get_tree().create_timer(DoorLeaf.REACH_SECONDS, false, true).timeout.connect(func() -> void: Sounds.play_at(sound, at)))
 	buildings.built.connect(func(placed: PlacedPart, at: Vector3) -> void:
 		Sounds.play_at(placed.part.sound, at)
 		_feel_climate())
@@ -466,7 +485,26 @@ func _connect_feedback() -> void:
 			notified.emit("%s is ready" % Session.recipes.picture_item(recipe).display_name))
 	stations.went_out.connect(func(station: Station) -> void:
 		if station.global_position.distance_to(player.global_position) < 60.0:
-			notified.emit("The fire has gone out"))
+			notified.emit("The %s has burned down" % station.state.definition.display_name.to_lower() if station.state.definition.hangs_on_wall else "The fire has gone out"))
+	stations.food_at_risk.connect(func(station: Station) -> void:
+		if station.global_position.distance_to(player.global_position) < 40.0:
+			notified.emit("Something smells scorched. Take the food off the fire"))
+	stations.food_burnt.connect(func(station: Station) -> void:
+		Sounds.play_at(&"extinguish", station.global_position, -6.0)
+		if station.global_position.distance_to(player.global_position) < 60.0:
+			notified.emit("The food on the fire has burned"))
+	wildlife.door_pushed.connect(func(at: Vector3, is_barred: bool, is_first: bool) -> void:
+		Sounds.play_at(&"door_scratch", at)
+		if is_first and not player.survival.is_dead:
+			notified.emit("Something scratches at the door. The bar holds" if is_barred else "Something scratches at the door. It is not barred"))
+	buildings.door_forced.connect(func(_door: PlacedPart, at: Vector3) -> void:
+		Sounds.play_at(&"door_open", at)
+		notified.emit("The door has been pushed open"))
+	player.actions.light_tended.connect(func(station: Station, what: StringName) -> void:
+		Sounds.play_at(&"extinguish" if what == &"out" else &"ignite", station.global_position, -4.0 if what == &"out" else 0.0))
+	player.actions.mended.connect(func(item: ItemDefinition) -> void:
+		Sounds.play_flat(&"mend")
+		notified.emit("Your %s is mended" % item.display_name.to_lower()))
 	stations.rained_out.connect(func(station: Station) -> void:
 		Sounds.play_at(&"extinguish", station.global_position)
 		if station.global_position.distance_to(player.global_position) < 60.0:

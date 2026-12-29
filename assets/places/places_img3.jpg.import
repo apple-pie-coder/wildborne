@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6ho5m8qcor0p"
-path="res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.ctex"
+path.s3tc="res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.s3tc.ctex"
+path.etc2="res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8cdca672da77427b3ad64268bb2d5f08"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/places/places_img3.jpg"
-dest_files=["res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.ctex"]
+dest_files=["res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.s3tc.ctex", "res://.godot/imported/places_img3.jpg-27be4340e86d3a5800b8e666f6c4b49a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

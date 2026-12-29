@@ -9,10 +9,15 @@ signal went_out(station: Station)
 signal packed_up(kind: StationDefinition)
 ## The same, because of rain.
 signal rained_out(station: Station)
+## Food will burn soon unless somebody takes it off the fire, and then it has.
+signal food_at_risk(station: Station)
+signal food_burnt(station: Station)
 
 const FOLDER := "res://data/stations"
 ## How far below water something may stand: not at all.
 const DRY := 0.12
+## Side of the squares in which grass gives way to a station.
+const BARE_SQUARE := 0.27
 ## How far a well can be dug down, and how far the water of a lake or river reaches underground.
 const WELL_DEPTH := 6.0
 const WELL_REACH := 70.0
@@ -20,6 +25,17 @@ const WELL_REACH := 70.0
 const LONGEST_STEP := 12.0
 ## Water that a fish trap needs.
 const TRAP_DEPTH := Vector2(0.12, 1.1)
+## Heights over the foot of a wall between which a light hangs, and how much wall it needs.
+const LIGHT_HEIGHTS := Vector2(1.15, 1.95)
+const LIGHT_NEEDS := 0.24
+## Lights are at least this far from each other.
+const LIGHT_GAP := 0.5
+## How far a wall may be for a light to be hung on it, and for a hearth to move against it.
+const WALL_REACH := 2.6
+const HEARTH_REACH := 3.0
+const HEARTH_ROOM := 0.45
+## A chimney ends this far above the roof it goes through.
+const CHIMNEY_CLEAR := 0.75
 
 var world: GameWorld
 var buildings: BuildingField
@@ -72,6 +88,22 @@ func _look_up() -> void:
 	_open_sky.clear()
 	for station in all():
 		station.stand_outside(open_sky(station) > 0.5)
+		station.raise_chimney(chimney_top(station))
+
+
+## How high above its floor the chimney of a station has to end: clear of every ceiling and
+## roof over it.
+func chimney_top(station: Station) -> float:
+	var definition := station.state.definition
+	if definition.chimney == null:
+		return 0.0
+	var foot := definition.solid_height()
+	var most := foot + StationDefinition.CHIMNEY_PIECE
+	var flue := station.to_global(Vector3(0.0, foot, definition.chimney_box.z))
+	for building in buildings.near(flue, 0.5):
+		var over := building.frame.origin.y + building.top_over(building.frame.affine_inverse() * flue)
+		most = maxf(most, over - station.global_position.y + CHIMNEY_CLEAR)
+	return most
 
 
 func _remember_time() -> void:
@@ -119,6 +151,89 @@ func near(at: Vector3, reach: float) -> Array[Station]:
 	return all().filter(func(station: Station) -> bool: return station.global_position.distance_to(at) < reach)
 
 
+## Where somebody at `body` who looks along `view` would set something up. `ahead` is the
+## spot on the ground in front of them.
+func spot_for(definition: StationDefinition, body: Vector3, eye: Vector3, view: Vector3, ahead: Vector3, facing: float) -> StationSpot:
+	if definition.hangs_on_wall:
+		return _spot_on_wall(definition, body, eye, view)
+	var spot := StationSpot.new(ahead, facing)
+	if definition.backs_to_wall:
+		_move_to_wall(definition, spot, body)
+	spot.problem = problem_at(definition, spot.at, spot.turn)
+	if spot.fits() and definition.backs_to_wall:
+		var gap := (Transform3D(Basis(Vector3.UP, spot.turn), spot.at).affine_inverse() * body).abs()
+		if gap.x < definition.collider_box.x * 0.5 + 0.35 and gap.z < definition.collider_box.z * 0.5 + 0.35:
+			spot.problem = "Step back a little, it needs room"
+	return spot
+
+
+## The part of a house that a line meets first, with where and how: "part", "building",
+## "at" and "normal". Empty when it meets nothing upright.
+func _wall_along(from: Vector3, to: Vector3) -> Dictionary:
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, GameLayers.SCENERY))
+	if hit.is_empty() or absf((hit["normal"] as Vector3).y) > 0.2:
+		return {}
+	var found := buildings.part_hit(hit)
+	if found == null or found.placed.part.layer != BuildingPart.Layer.EDGE or found.placed.part.follows_ground:
+		return {}
+	var flat := (hit["normal"] as Vector3) * Vector3(1, 0, 1)
+	return {"part": found.placed, "building": found.building, "at": hit["position"], "normal": flat.normalized()}
+
+
+func _spot_on_wall(definition: StationDefinition, body: Vector3, eye: Vector3, view: Vector3) -> StationSpot:
+	var wall := _wall_along(eye, eye + view * (WALL_REACH + 1.2))
+	if wall.is_empty() or Vector2(wall["at"].x - body.x, wall["at"].z - body.z).length() > WALL_REACH:
+		return StationSpot.new(eye + view * 1.6, atan2(-view.x, -view.z), "Look at a wall of a house, close by")
+	var placed: PlacedPart = wall["part"]
+	var building: Building = wall["building"]
+	var out: Vector3 = wall["normal"]
+	var frame := building.frame * placed.transform()
+	var tall := placed.part.steps_high * BuildingGrid.STEP
+	var spot := StationSpot.new(wall["at"], atan2(out.x, out.z))
+	spot.at.y = clampf(spot.at.y, frame.origin.y + LIGHT_HEIGHTS.x, frame.origin.y + LIGHT_HEIGHTS.y)
+	if tall < LIGHT_HEIGHTS.x + LIGHT_NEEDS:
+		# On low walls the next one carries on above, or nothing does.
+		spot.at.y = maxf(minf((wall["at"] as Vector3).y, frame.origin.y + tall - LIGHT_NEEDS), body.y + 0.7)
+	# Behind it there has to be wall, not a window, a doorway or the end of it.
+	var depth := absf((frame.affine_inverse() * spot.at).z)
+	for corner: Vector3 in [Vector3.UP * LIGHT_NEEDS, Vector3.DOWN * LIGHT_NEEDS, spot_side(out) * 0.1, spot_side(out) * -0.1]:
+		var from := spot.at + corner + out * 0.12
+		var behind := _wall_along(from, from - out * 0.2)
+		if behind.is_empty() or absf(absf((frame.affine_inverse() * (behind["at"] as Vector3)).z) - depth) > 0.03 or depth < 0.05:
+			spot.problem = "It needs a piece of solid wall"
+			return spot
+	for station in near(spot.at, LIGHT_GAP):
+		if station.state.definition.hangs_on_wall:
+			spot.problem = "There is a light already"
+	return spot
+
+
+static func spot_side(out: Vector3) -> Vector3:
+	return out.cross(Vector3.UP).normalized()
+
+
+## Turns something to the wall behind it and pushes it there.
+func _move_to_wall(definition: StationDefinition, spot: StationSpot, body: Vector3) -> void:
+	var way := (spot.at - body) * Vector3(1, 0, 1)
+	if way.length() < 0.1:
+		return
+	way = way.normalized()
+	var from := Vector3(body.x, spot.at.y + 0.8, body.z)
+	var wall := _wall_along(from, from + way * HEARTH_REACH)
+	if wall.is_empty():
+		return
+	var out: Vector3 = wall["normal"]
+	var at: Vector3 = wall["at"] + out * (definition.collider_box.z * 0.5 + 0.02)
+	# Not into the corner.
+	var side := spot_side(out)
+	for way_out: Vector3 in [side, -side]:
+		var corner := _wall_along(at, at + way_out * (definition.collider_box.x * 0.5 + 0.03))
+		if not corner.is_empty():
+			at -= way_out * (definition.collider_box.x * 0.5 + 0.03 - at.distance_to(corner["at"]))
+	spot.at = Vector3(at.x, spot.at.y, at.z)
+	spot.turn = atan2(out.x, out.z)
+
+
 ## Why something cannot stand here, or nothing when it can.
 func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -> String:
 	var base := buildings.part_below(at)
@@ -129,7 +244,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 			return "It has to lie in the water"
 		if depth > TRAP_DEPTH.y:
 			return "The water is too deep"
-	elif is_deep and (definition.grows or definition.seeps_minutes > 0.0):
+	elif is_deep and (definition.grows or definition.seeps_minutes > 0.0 or definition.chimney != null):
 		return "Not inside a cave"
 	elif definition.grows and base != null:
 		return "A bed needs open ground"
@@ -137,7 +252,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return "A well has to go into the ground"
 	elif base != null:
 		# On a floor the ground below does not matter any more.
-		if definition.burns and not base.part.on_ground:
+		if definition.burns and not definition.guards_floor and not base.part.on_ground:
 			return "A fire would burn through this floor"
 	elif depth > -DRY:
 		return "The ground is too wet"
@@ -148,7 +263,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 	elif definition.seeps_minutes > 0.0 and not _has_ground_water(at):
 		return "No water under this ground. Try lower, near a lake or a river"
 	for station in all():
-		if station.global_position.distance_to(at) < station.state.definition.room + definition.room:
+		if not station.state.definition.hangs_on_wall and station.global_position.distance_to(at) < station.state.definition.room + definition.room:
 			return "Something stands in the way"
 	if _is_blocked(definition, at, turn):
 		return "There is not enough room"
@@ -176,9 +291,13 @@ func _has_ground_water(at: Vector3) -> bool:
 ## Whether a wall, a roof or anything else solid takes up its space.
 func _is_blocked(definition: StationDefinition, at: Vector3, turn: float) -> bool:
 	const FEET := 0.12
+	# A chimney goes through whatever is above.
+	const ROOM_HEIGHT := 2.1
 	var query := PhysicsShapeQueryParameters3D.new()
 	var space := BoxShape3D.new()
 	var size := definition.collider_box if definition.collider_box != Vector3.ZERO else Vector3(definition.collider_radius * 2.0, definition.collider_height, definition.collider_radius * 2.0)
+	if definition.chimney != null:
+		size.y = minf(size.y, ROOM_HEIGHT)
 	space.size = Vector3(size.x, maxf(size.y - FEET, 0.1), size.z)
 	query.shape = space
 	query.collision_mask = GameLayers.SCENERY
@@ -199,8 +318,8 @@ func pack_up(station: Station, player: Player) -> bool:
 		return false
 	for id in station.state.definition.salvage:
 		player.actions.give(Session.catalogue.find(id), station.state.definition.salvage[id])
-	for id in station.state.unburnt(Session.catalogue):
-		player.actions.give(Session.catalogue.find(id), 1)
+	for stack in station.state.leftovers(Session.catalogue):
+		player.actions.give(stack.item, stack.count, stack.durability)
 	remove(station)
 	Sounds.play_flat(&"place")
 	packed_up.emit(station.state.definition)
@@ -210,8 +329,7 @@ func pack_up(station: Station, player: Player) -> bool:
 func remove(station: Station) -> void:
 	_open_sky.erase(station)
 	_warmth.erase(station)
-	if station.state.garden != null:
-		world.cover.set_patch(_patch_of(station), Transform2D.IDENTITY, {}, 1.0)
+	world.cover.set_patch(_patch_of(station), Transform2D.IDENTITY, {}, 1.0)
 	station.queue_free()
 
 
@@ -220,19 +338,34 @@ func heat_at(at: Vector3, room: Shelter = null) -> float:
 	var most := 0.0
 	for station in all():
 		most = maxf(most, station.heat_at(at))
-		if room != null and station.state.is_lit and buildings.share_room(room, station.global_position):
-			most = maxf(most, BuildingField.ROOM_FIRE_C * room.value())
+		if room != null and station.state.is_lit and station.state.definition.heats() and buildings.share_room(room, station.global_position):
+			most = maxf(most, station.state.definition.room_warmth_c * room.value())
 	return most
 
 
-## What stands on one floor or foundation of a building.
+## What stands on one floor or foundation of a building, or hangs on one wall of it.
 func standing_on(building: Building, placed: PlacedPart) -> Station:
+	if placed.part.layer == BuildingPart.Layer.EDGE:
+		return _hanging_on(building, placed)
 	if placed.part.layer != BuildingPart.Layer.FLOOR:
 		return null
 	for station in all():
+		if station.state.definition.hangs_on_wall:
+			continue
 		var local := building.frame.affine_inverse() * station.global_position
 		var cell := BuildingGrid.cell_at(local)
 		if cell == Vector2i(placed.at.x, placed.at.z) and absf(local.y - placed.at.y * BuildingGrid.STEP) < 0.3:
+			return station
+	return null
+
+
+func _hanging_on(building: Building, wall: PlacedPart) -> Station:
+	var inside := (building.frame * wall.transform()).affine_inverse()
+	for station in all():
+		if not station.state.definition.hangs_on_wall:
+			continue
+		var at := inside * station.global_position
+		if absf(at.x) < BuildingGrid.CELL * 0.5 and absf(at.z) < 0.25 and at.y > -0.05 and at.y < wall.part.steps_high * BuildingGrid.STEP + 0.05:
 			return station
 	return null
 
@@ -270,7 +403,19 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	return loose
 
 
-## Buildings count upwards from one, so beds count downwards.
+## Grass gives way to a station, this many squares to each side of its middle.
+func _bare_ground(station: Station, reach: Vector2i) -> void:
+	var cells: Dictionary[Vector2i, bool] = {}
+	for x in range(-reach.x, reach.x):
+		for z in range(-reach.y, reach.y):
+			cells[Vector2i(x, z)] = true
+	var side := station.global_basis.x
+	var ahead := station.global_basis.z
+	var at := station.global_position
+	world.cover.set_patch(_patch_of(station), Transform2D(Vector2(side.x, side.z), Vector2(ahead.x, ahead.z), Vector2(at.x, at.z)), cells, BARE_SQUARE)
+
+
+## Buildings count upwards from one, so stations count downwards.
 func _patch_of(station: Station) -> int:
 	return -absi(station.get_instance_id())
 
@@ -282,15 +427,15 @@ func _add(state: StationState, at: Vector3, turn: float) -> Station:
 	station.rotation.y = turn
 	station.setup(state, world.weather.warmth_of(at))
 	station.stand_outside(open_sky(station) > 0.5)
+	station.raise_chimney(chimney_top(station))
 	if state.garden != null:
 		state.garden.haste = float(Calendar.USUAL_SEASON_DAYS) / world.clock.season_days
 		# No grass between the crops.
-		var cells: Dictionary[Vector2i, bool] = {}
-		for x in range(-4, 4):
-			for z in range(-3, 3):
-				cells[Vector2i(x, z)] = true
-		var side := station.global_basis.x
-		var ahead := station.global_basis.z
-		world.cover.set_patch(_patch_of(station), Transform2D(Vector2(side.x, side.z), Vector2(ahead.x, ahead.z), Vector2(at.x, at.z)), cells, 0.27)
+		_bare_ground(station, Vector2i(4, 3))
+	elif not state.definition.hangs_on_wall:
+		# Nor through a tub or a fire.
+		_bare_ground(station, Vector2i((state.definition.footprint() * 0.5 / BARE_SQUARE).ceil()))
+	state.food_at_risk.connect(func() -> void: food_at_risk.emit(station))
+	state.food_burnt.connect(func() -> void: food_burnt.emit(station))
 	state.queue.finished.connect(func(recipe: RecipeDefinition) -> void: work_finished.emit(station, recipe))
 	return station

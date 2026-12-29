@@ -15,6 +15,8 @@ var world_name: String = "New World"
 var rules_id: String = DEFAULT_RULES
 ## Fine adjustments of this world, see Difficulty.
 var tuning: Dictionary[StringName, float] = {}
+## What was made easier in this world by typing it in.
+var cheats := Cheats.new()
 var world_seed: int = 0
 ## The version of the world generator this game began with.
 var generator: int = LandGenerators.CURRENT
@@ -43,6 +45,7 @@ func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_seas
 	season_days = p_season_days if p_season_days in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
 	rules_id = p_rules if p_rules in rule_ids() else DEFAULT_RULES
 	tuning = Difficulty.clean(p_tuning)
+	cheats.load_data(null)
 	pending = {}
 	notice = ""
 	get_tree().paused = false
@@ -80,6 +83,7 @@ func adopt(p_slot: int, payload: Dictionary) -> String:
 	if rules_id not in rule_ids():
 		rules_id = DEFAULT_RULES
 	tuning = Difficulty.clean(world.get("tuning"))
+	cheats.load_data(world.get("cheats"))
 	pending = payload
 	notice = ""
 	return ""
@@ -91,9 +95,9 @@ func leave() -> void:
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 
-## The rules of this world with its adjustments.
+## The rules of this world with its adjustments and cheats.
 func rules() -> SurvivalRules:
-	return Difficulty.applied(rules_named(rules_id), tuning)
+	return cheats.bend(Difficulty.applied(rules_named(rules_id), tuning))
 
 
 func rules_named(id: String) -> SurvivalRules:

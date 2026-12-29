@@ -18,7 +18,7 @@ func _init(book: RecipeBook, skills: Skills) -> void:
 
 
 func knows(recipe: RecipeDefinition) -> bool:
-	return not recipe.must_learn or _learned.has(recipe.id)
+	return CraftingQueue.is_free or not recipe.must_learn or _learned.has(recipe.id)
 
 
 func learn(ids: Array[StringName]) -> void:

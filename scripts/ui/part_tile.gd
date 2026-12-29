@@ -4,11 +4,13 @@ extends Button
 ## Pressing it leads to how it is made.
 
 const HEIGHT := 56.0
+## On one line, where several have to be seen at once.
+const LOW := 37.0
 
 
 ## `leads_on` when pressing it shows something. Without that it is only read.
-func _init(icon_: Texture2D, title: String, from: String, state: String, colour: Color, leads_on: bool) -> void:
-	custom_minimum_size.y = HEIGHT
+func _init(icon_: Texture2D, title: String, from: String, state: String, colour: Color, leads_on: bool, is_low: bool = false) -> void:
+	custom_minimum_size.y = LOW if is_low else HEIGHT
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	disabled = not leads_on
 	focus_mode = Control.FOCUS_ALL if leads_on else Control.FOCUS_NONE
@@ -20,11 +22,12 @@ func _init(icon_: Texture2D, title: String, from: String, state: String, colour:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	var picture := TextureRect.new()
-	RecipeRow.show_picture(picture, icon_, 42)
+	RecipeRow.show_picture(picture, icon_, 32 if is_low else 42)
 	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(picture)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
+	var words := BoxContainer.new()
+	words.vertical = not is_low
+	words.add_theme_constant_override("separation", 10 if is_low else -2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -33,6 +36,7 @@ func _init(icon_: Texture2D, title: String, from: String, state: String, colour:
 	if not from.is_empty():
 		var source := WildTheme.label(from, 16, WildTheme.MUTED)
 		source.clip_text = true
+		source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		source.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(source)
 		tooltip_text = from

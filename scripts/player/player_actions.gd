@@ -20,10 +20,18 @@ signal gardened(what: StringName, crop: CropDefinition)
 signal door_used(door: PlacedPart, at: Vector3)
 signal searched(placed: PlacedFind, is_empty: bool)
 signal carcass_cut(carcass: Animal, is_done: bool)
+signal mended(item: ItemDefinition)
+## A light on a wall was lit, put out, or given something to burn.
+signal light_tended(station: Station, what: StringName)
+## Somebody pulls at a door that is barred from the other side.
+signal door_refused(at: Vector3)
 
 ## Above this nobody needs a drink, and the water is offered for the bowl.
 const QUENCHED := 92.0
 const REACH := 2.5
+## Room that a door needs to swing past somebody, and the length of an arm to its handle.
+const DOOR_SWEEP := 1.2
+const DOOR_ARM := 0.72
 const LOOK_INTERVAL := 0.08
 const DRINK_AMOUNT := 18.0
 ## What a drink leaves in the stomach, see SurvivalState. Moving water is cleaner.
@@ -34,6 +42,12 @@ const AIM_WEIGHT := 2.2
 const EMPTY_SWING_COST := 3.0
 ## How far ahead something is put down.
 const PLACE_DISTANCE := 1.35
+## How near a workbench is for tools to be mended at it, and how much of the wear goes away
+## there and by hand.
+const BENCH_REACH := 3.0
+const BENCH := &"workbench"
+const MENDS_AT_BENCH := 1.0
+const MENDS_BY_HAND := 0.5
 
 var target: ActionTarget
 var pickups: PickupField
@@ -50,6 +64,8 @@ var _using: ItemDefinition
 var _use_was_held: bool = false
 var _interact_was_held: bool = false
 var _placing: StationDefinition
+## Where it goes. Kneeling moves the eyes, so this is kept from the start.
+var _placing_at: StationSpot
 ## Something else that happens when the animation lands, for example building.
 var _effect := Callable()
 
@@ -57,6 +73,8 @@ var _effect := Callable()
 func setup(player: Player) -> void:
 	_player = player
 	_player.animator.action_hit.connect(_on_action_hit)
+	_player.inventory.nearly_broken.connect(func(item: ItemDefinition) -> void:
+		notified.emit("Your %s will not last much longer. Mend it in your pack" % item.display_name.to_lower()))
 
 
 func is_busy() -> bool:
@@ -126,6 +144,8 @@ func start(on: ActionTarget) -> bool:
 				_empty_trap(on.station)
 			elif on.station.is_ripe():
 				perform(&"gather", _harvest.bind(on.station))
+			elif on.station.state.definition.hangs_on_wall:
+				_tend_light(on.station)
 			else:
 				station_opened.emit(on.station)
 		return not _interact_was_held
@@ -185,17 +205,27 @@ func place_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
 	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
 		return false
-	var problem := stations.problem_at(stack.item.places, placement_spot(), _player.facing())
-	if not problem.is_empty():
-		notified.emit(problem)
+	var spot := spot_for(stack.item.places)
+	if not spot.fits():
+		notified.emit(spot.problem)
 		return false
 	_placing = stack.item.places
+	_placing_at = spot
 	_effect = Callable()
 	_using = null
 	_current = null
 	_current_slot = slot
 	_player.animator.play_action(&"gather")
 	return true
+
+
+## Where something would go now, and what is wrong with that.
+func spot_for(definition: StationDefinition) -> StationSpot:
+	var eye := _player.camera_rig.camera.global_position
+	var view := _player.camera_rig.forward()
+	# From behind the player, walls between them and the camera do not count.
+	eye += view * maxf((_player.global_position + Vector3.UP * 1.4 - eye).dot(view), 0.0)
+	return stations.spot_for(definition, _player.global_position, eye, view, placement_spot(), _player.facing())
 
 
 func placement_spot() -> Vector3:
@@ -302,16 +332,143 @@ func _on_action_hit() -> void:
 	_look_wait = 0.0
 
 
+## Takes the handle. A closing door swings through a quarter of a circle, so whoever stands
+## in it steps back first, and whoever is far from the handle comes closer.
 func _use_door(on: ActionTarget) -> bool:
-	var doorway := on.building.frame * on.door.transform().origin
+	var frame := on.building.frame * on.door.transform()
+	var doorway := frame.origin
 	if on.door.is_open and Vector2(doorway.x - _player.global_position.x, doorway.z - _player.global_position.z).length() < 0.6:
 		notified.emit("You are standing in the doorway")
 		return false
+	var here := frame.affine_inverse() * _player.global_position
+	if on.door.part.is_shutter:
+		return _use_shutters(on, frame)
+	var out := frame.basis.z.normalized() * signf(here.z)
+	if on.door.is_open:
+		if BuildingField.leaf_side(on.door) == signf(here.z) and absf(here.x) < DOOR_SWEEP and absf(here.z) < DOOR_SWEEP:
+			_player.step_aside(out, DOOR_SWEEP - absf(here.z))
+	elif absf(here.z) > DOOR_ARM:
+		_player.step_aside(-out, minf(absf(here.z) - DOOR_ARM, 0.7))
 	_player.face_towards(on.point)
 	buildings.toggle_door(on.building, on.door, _player.global_position)
+	var view := buildings.view_of(on.building)
+	if view != null and view.leaf_of(on.door) != null:
+		_player.animator.reach_for(view.leaf_of(on.door))
 	door_used.emit(on.door, doorway)
 	_look_wait = 0.0
 	return true
+
+
+func _use_shutters(on: ActionTarget, frame: Transform3D) -> bool:
+	_player.face_towards(on.point)
+	buildings.toggle_door(on.building, on.door, _player.global_position)
+	var view := buildings.view_of(on.building)
+	if view != null and view.leaf_of(on.door) != null:
+		_player.animator.reach_for(view.leaf_of(on.door))
+	door_used.emit(on.door, frame.origin)
+	_look_wait = 0.0
+	return true
+
+
+## One press for a light on the wall: puts in what it burns, lights it, or puts it out.
+func _tend_light(station: Station) -> void:
+	var state := station.state
+	var slot := _light_slot(station)
+	var what := &""
+	if slot != Inventory.NO_SLOT and (state.fuel_minutes <= 0.0 or slot == _player.held_slot) and state.takes_more(_player.inventory.stack_at(slot).item):
+		var problem := state.feed(_player.inventory, slot)
+		if not problem.is_empty():
+			notified.emit(problem)
+			return
+		what = &"fed"
+	elif state.is_lit:
+		state.put_out()
+		what = &"out"
+	elif state.light():
+		what = &"lit"
+	else:
+		return
+	_player.animator.reach_for(station)
+	light_tended.emit(station, what)
+	_look_wait = 0.0
+
+
+## The slot with what a light burns, the one in the hand first.
+func _light_slot(station: Station) -> int:
+	var wanted := station.state.light_fuel()
+	for slot: int in [_player.held_slot] + range(_player.inventory.size()):
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.id == wanted:
+			return slot
+	return Inventory.NO_SLOT
+
+
+## Whether a workbench is close enough to do it well.
+func is_at_bench() -> bool:
+	return stations.near(_player.global_position, BENCH_REACH).any(func(station: Station) -> bool: return station.state.definition.id == BENCH)
+
+
+## Why a tool cannot be mended now, or nothing.
+func mending_problem(slot: int) -> String:
+	var stack := _player.inventory.stack_at(slot)
+	if stack == null or stack.item.mends_with.is_empty():
+		return "That cannot be mended"
+	if stack.durability >= stack.item.max_durability:
+		return "It is as good as new"
+	for id in stack.item.mends_with:
+		if _player.inventory.count_of(id) < stack.item.mends_with[id]:
+			return "You need %d %s" % [stack.item.mends_with[id], Session.catalogue.find(id).display_name.to_lower()]
+	return ""
+
+
+## Uses that a tool has after it was mended here and now.
+func uses_after_mending(stack: ItemStack) -> int:
+	return stack.durability + ceili((stack.item.max_durability - stack.durability) * (MENDS_AT_BENCH if is_at_bench() else MENDS_BY_HAND))
+
+
+## New binding and a fresh edge. The effect follows with the animation.
+func mend_slot(slot: int) -> bool:
+	var problem := mending_problem(slot)
+	if not problem.is_empty():
+		notified.emit(problem)
+		return false
+	var item := _player.inventory.stack_at(slot).item
+	return perform(&"gather", func() -> void:
+		var stack := _player.inventory.stack_at(slot)
+		# The slot may have been rearranged meanwhile.
+		if stack == null or stack.item != item or not mending_problem(slot).is_empty():
+			return
+		for id in item.mends_with:
+			_player.inventory.remove(id, item.mends_with[id])
+		_player.inventory.mend(slot, uses_after_mending(stack))
+		mended.emit(item))
+
+
+## Pours what raw water there is in the pack into a filter. Returns what is wrong, or nothing.
+func pour_into(filter: Station) -> String:
+	if filter.state.room_for_raw() < 1:
+		return "It is full to the brim. Give it time"
+	var slot := raw_water_slot()
+	if slot == Inventory.NO_SLOT:
+		return "Bring water from a lake or a river"
+	var stack := _player.inventory.stack_at(slot)
+	var item := stack.item
+	var poured := filter.state.pour_raw(maxi(stack.durability, 1))
+	var empty := Session.catalogue.find(item.leaves_behind)
+	if item.max_durability > 0:
+		if _player.inventory.wear(slot, poured) and empty != null:
+			_player.inventory.put(slot, ItemStack.new(empty))
+	elif _player.inventory.take(slot, 1) != null and empty != null:
+		give(empty, 1)
+	return ""
+
+
+func raw_water_slot() -> int:
+	for slot: int in [_player.held_slot] + range(_player.inventory.size()):
+		var stack := _player.inventory.stack_at(slot)
+		if stack != null and stack.item.is_raw_water:
+			return slot
+	return Inventory.NO_SLOT
 
 
 func _finish_using() -> void:
@@ -332,14 +489,14 @@ func _finish_using() -> void:
 
 func _finish_placing() -> void:
 	var stack := _player.inventory.stack_at(_current_slot)
-	var spot := placement_spot()
-	if stack != null and stack.item.places == _placing and stations.problem_at(_placing, spot, _player.facing()).is_empty():
+	var spot := _placing_at
+	if stack != null and stack.item.places == _placing and (_placing.hangs_on_wall or stations.problem_at(_placing, spot.at, spot.turn).is_empty()):
 		if not stack.item.is_tool():
 			_player.inventory.take(_current_slot, 1)
 		elif _player.inventory.wear(_current_slot, 1):
 			tool_broke.emit(stack.item)
 			notified.emit("Your %s broke" % stack.item.display_name.to_lower())
-		var station := stations.place(_placing, spot, _player.facing())
+		var station := stations.place(_placing, spot.at, spot.turn)
 		station_placed.emit(station)
 		if station.state.garden != null:
 			_search_soil()
@@ -362,7 +519,8 @@ func _fill(at: ActionTarget) -> void:
 ## Fills the vessel in the hand, or the first in the pack that becomes `result`.
 func fill_vessel(result: ItemDefinition, station: Station) -> bool:
 	for slot: int in [_player.held_slot] + range(_player.inventory.size()):
-		if not _is_vessel(slot, station != null) or _player.inventory.stack_at(slot).item.filled(station != null) != result.id:
+		var is_salt := _is_salt_vessel(slot) and _player.inventory.stack_at(slot).item.fills_salt_into == result.id
+		if not is_salt and (not _is_vessel(slot, station != null) or _player.inventory.stack_at(slot).item.filled(station != null) != result.id):
 			continue
 		var stack := _player.inventory.stack_at(slot)
 		var inside := maxi(stack.durability, 0)
@@ -484,7 +642,7 @@ func _work_on(resource: PlacedResource) -> void:
 		if _player.inventory.wear_tool(check["slot"], definition.tool_wear):
 			tool_broke.emit(tool_item)
 			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
-	if done < definition.work:
+	if done < definition.work and not CraftingQueue.is_instant:
 		world.changes.progress[resource.id] = done
 		return
 	world.mark_harvested(resource)
@@ -521,7 +679,7 @@ func _cut_up(carcass: Animal) -> void:
 			tool_broke.emit(tool_item)
 			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
 	var at := carcass.global_position
-	var given := wildlife.butcher(carcass, check["power"])
+	var given := wildlife.butcher(carcass, INF if CraftingQueue.is_instant else float(check["power"]))
 	_player.skills.add_bounty(&"hunting", given, [_player.world.sampler.world_seed, String(carcass.kind.id), roundi(carcass.died_at * 10.0)])
 	carcass_cut.emit(carcass, carcass.is_queued_for_deletion())
 	for item in given:
@@ -587,6 +745,14 @@ func _find_target() -> ActionTarget:
 			best.point = found["at"]
 			best.verb = "Close" if best.door.is_open else "Open"
 			best.title = best.door.part.display_name
+			if best.door.is_barred:
+				if found["is_inside"]:
+					best.verb = "Unbar"
+				else:
+					best.allowed = false
+					best.reason = "barred from inside"
+			elif best.door.is_open and best.door.part.bar != null and found["is_inside"]:
+				best.verb = "Close and bar"
 	for placed in places.finds_near(_player.global_position, REACH):
 		var score := _score(placed.focus_point())
 		if score < best_score:
@@ -652,6 +818,14 @@ func _describe_station(station: Station, point: Vector3) -> ActionTarget:
 	found.point = point
 	found.verb = station.verb()
 	found.title = station.title()
+	if station.state.definition.hangs_on_wall:
+		_describe_light(found, station)
+		return found
+	if station.state.definition.drips_minutes > 0.0:
+		var held := _player.held_stack()
+		if held != null and held.item.is_raw_water and station.state.room_for_raw() > 0:
+			found.verb = "Pour water into"
+			return found
 	if station.state.drinks() > 0:
 		var hint := _offer_filling(found, true)
 		if found.fills != null or _player.survival.thirst <= QUENCHED:
@@ -663,10 +837,35 @@ func _describe_station(station: Station, point: Vector3) -> ActionTarget:
 	return found
 
 
+func _describe_light(found: ActionTarget, station: Station) -> void:
+	var state := station.state
+	var fuel := Session.catalogue.find(state.light_fuel())
+	var slot := _light_slot(station)
+	var name := fuel.display_name.to_lower()
+	if slot != Inventory.NO_SLOT and state.takes_more(fuel) and (state.fuel_minutes <= 0.0 or slot == _player.held_slot):
+		found.verb = "Put %s in" % (name if fuel.max_stack > 1 else ItemDefinition.a_tool(StringName(name)))
+	elif state.is_lit:
+		found.verb = "Put out"
+	elif state.fuel_minutes <= 0.0:
+		found.verb = "Light"
+		found.allowed = false
+		found.reason = "it needs %s" % (name if fuel.max_stack > 1 else ItemDefinition.a_tool(StringName(name)))
+	else:
+		found.verb = "Light"
+		if state.is_too_damp():
+			found.allowed = false
+			found.reason = "it is too wet to light"
+
+
 ## Whether there is room for water in it.
 func _is_vessel(slot: int, for_clean: bool) -> bool:
 	var stack := _player.inventory.stack_at(slot)
 	return stack != null and stack.item.filled(for_clean) != &"" and (stack.durability < 0 or stack.durability < stack.item.max_durability)
+
+
+func _is_salt_vessel(slot: int) -> bool:
+	var stack := _player.inventory.stack_at(slot)
+	return stack != null and stack.item.fills_salt_into != &""
 
 
 func vessel_for(clean: bool) -> int:
@@ -718,4 +917,12 @@ func _find_water() -> ActionTarget:
 		found.fills = null
 		found.verb = "Drink"
 		found.reason = "salt water only makes you thirstier"
+		for slot: int in [_player.held_slot] + range(_player.inventory.size()):
+			if _is_salt_vessel(slot):
+				var pot := _player.inventory.stack_at(slot).item
+				found.allowed = true
+				found.fills = Session.catalogue.find(pot.fills_salt_into)
+				found.verb = "Fill %s" % pot.display_name.to_lower()
+				found.title = "Sea  ·  boil it for salt"
+				break
 	return found

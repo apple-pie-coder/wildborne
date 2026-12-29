@@ -45,6 +45,14 @@ const LYING_HIPS := Vector3(0.574, 0.0, 0.06)
 const RISING_HIPS := Vector3(-0.032, 0.0, -0.019)
 const RISING_PACE := 1.45
 
+## Surfaces of the body that belong to the head alone, and the bones that move the rest of it.
+const OF_THE_HEAD: PackedStringArray = ["hair", "eyes", "brows"]
+const HEAD_BONES: PackedStringArray = ["Head", "HeadTop_End", "Jaw", "LeftEye", "RightEye"]
+## A torch burns as high as an arm is long. Right before the eyes that is too much.
+const OWN_FLAME := 0.6
+## Seconds that the hand stays at the handle of a door once it moves.
+const HOLDS_HANDLE := 0.36
+
 ## Longest side of a thing that is being made, in metres.
 const MADE_SIZE := 0.34
 
@@ -67,6 +75,18 @@ var pose := WeaponPose.new()
 var _skeleton: Skeleton3D
 var _worn_models: Array[Node3D] = []
 var _raised := RaisedArm.new()
+var _gaze := Gaze.new()
+var _head := BoneAttachment3D.new()
+## The body with its head, and the one that is drawn for its own eyes.
+var _whole: MeshInstance3D
+var _headless := MeshInstance3D.new()
+## The middle between the eyes in the space of the head.
+var _between_eyes := Vector3(0.0, 0.07, 0.09)
+var _flame: FireView
+## The door whose handle a hand is on, and for how much longer.
+## A door, shutters or a light on the wall: anything that says where a hand goes.
+var _door: Node3D
+var _door_seconds: float = 0.0
 var _feet := FootPlant.new()
 ## 1 while both hands hold the tool.
 var _both_hands: float = 0.0
@@ -95,10 +115,14 @@ func _ready() -> void:
 		part.visible = false
 	# The feet first, because they lower the whole body.
 	skeleton.add_child(_feet)
+	skeleton.add_child(_gaze)
 	skeleton.add_child(_raised)
 	skeleton.add_child(pose)
 	skeleton.add_child(_left_hand)
 	_left_hand.bone_name = "LeftHand"
+	skeleton.add_child(_head)
+	_head.bone_name = "Head"
+	_make_headless(skeleton)
 	skeleton.skeleton_updated.connect(_draw_bow)
 	skeleton.skeleton_updated.connect(_turn_held)
 	hand.reparent(skeleton, false)
@@ -106,13 +130,104 @@ func _ready() -> void:
 	_player.play(&"idle")
 
 
+## Where the eyes are drawn, seen from the player's place.
+func eyes() -> Vector3:
+	return _head.global_transform * _between_eyes - (get_parent() as Node3D).global_position
+
+
+## Seen through its own eyes the body is drawn without the head, which still casts its shadow.
+func leave_out_head(leave: bool) -> void:
+	if leave == _headless.visible:
+		return
+	_headless.visible = leave
+	var way := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if leave else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_whole.cast_shadow = way
+	for hat: Node in _skeleton.find_children("*", "GeometryInstance3D", true, false):
+		if hat.get_parent() is BoneAttachment3D and (hat.get_parent() as BoneAttachment3D).bone_name == "Head":
+			(hat as GeometryInstance3D).cast_shadow = way
+
+
+## A second body that ends at the neck, and where the eyes are.
+func _make_headless(skeleton: Skeleton3D) -> void:
+	_whole = skeleton.get_node("Survivor") as MeshInstance3D
+	var mesh := ArrayMesh.new()
+	for i in _whole.mesh.get_surface_count():
+		var material := _whole.mesh.surface_get_material(i)
+		var title := material.resource_name if material != null else ""
+		var arrays := _whole.mesh.surface_get_arrays(i)
+		if title == "eyes":
+			var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var box := AABB(points[0], Vector3.ZERO)
+			for point in points:
+				box = box.expand(point)
+			_between_eyes = skeleton.get_bone_global_rest(skeleton.find_bone("Head")).affine_inverse() * box.get_center()
+		if title in OF_THE_HEAD:
+			continue
+		if title == "skin":
+			arrays[Mesh.ARRAY_INDEX] = _below_head(arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _whole.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	_headless.mesh = mesh
+	_headless.skin = _whole.skin
+	_headless.visible = false
+	_headless.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	skeleton.add_child(_headless)
+	_headless.skeleton = _headless.get_path_to(skeleton)
+
+
+## The triangles that do not move with the head.
+func _below_head(arrays: Array) -> PackedInt32Array:
+	var triangles := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+	var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+	var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	@warning_ignore("integer_division")
+	var each := bones.size() / count
+	var binds := PackedInt32Array()
+	for i in _whole.skin.get_bind_count():
+		if _whole.skin.get_bind_name(i) in HEAD_BONES or (_whole.skin.get_bind_bone(i) >= 0 and _skeleton_name(_whole.skin.get_bind_bone(i)) in HEAD_BONES):
+			binds.append(i)
+	var is_head := PackedByteArray()
+	is_head.resize(count)
+	for i in count:
+		var share := 0.0
+		for k in each:
+			if bones[i * each + k] in binds:
+				share += weights[i * each + k]
+		is_head[i] = int(share > 0.3)
+	var kept := PackedInt32Array()
+	for i in range(0, triangles.size(), 3):
+		if is_head[triangles[i]] + is_head[triangles[i + 1]] + is_head[triangles[i + 2]] == 0:
+			kept.append_array(triangles.slice(i, i + 3))
+	return kept
+
+
+func _skeleton_name(bone: int) -> String:
+	return (_whole.get_parent() as Skeleton3D).get_bone_name(bone)
+
+
+func is_at_a_door() -> bool:
+	return _door_seconds > 0.0
+
+
+## Puts a hand on the handle of a door while it begins to move.
+func reach_for(what: Node3D) -> void:
+	_door = what
+	var door := what as DoorLeaf
+	_door_seconds = DoorLeaf.REACH_SECONDS + (HOLDS_HANDLE if door == null or door.placed.is_open else DoorLeaf.SHUT_SECONDS)
+
+
 func show_movement(body: Player) -> void:
-	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING
+	_gaze.wanted = body.camera_rig.is_own_view() and _one_shot == &"" and not _dead and not _is_lying
+	_gaze.yaw = angle_difference(rotation.y, body.camera_rig.yaw)
+	_gaze.pitch = body.camera_rig.pitch
+	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING and not body.camera_rig.is_own_view()
 	_feet.wanted = body.mode == PlayerMovement.Mode.GROUND and not _dead and _one_shot not in OFF_THE_FEET
 	_both_hands = move_toward(_both_hands, 1.0 if _one_shot in TWO_HANDED else 0.0, get_physics_process_delta_time() / REGRIP)
 	_pick_pose(body)
 	_watch_one_shot()
-	var speed := Vector2(body.velocity.x, body.velocity.z).length()
+	# In the air there is nothing to walk on.
+	var speed := 0.0 if body.can_fly else Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
 	_shift_to_bed()
 	if _held_model != null and (_is_lying or is_rising()):
@@ -132,7 +247,7 @@ func show_movement(body: Player) -> void:
 				clip = &"sprint"
 			elif speed > 2.6:
 				clip = &"run"
-			elif speed > 0.25:
+			elif speed > 0.25 or body.is_turning_feet:
 				clip = &"walk"
 	if clip == &"":
 		clip = &"idle"
@@ -235,11 +350,13 @@ func show_held_item(item: ItemDefinition) -> void:
 		_held_model.queue_free()
 		_held_model = null
 		_bow = null
+		_flame = null
 	# Only tools are carried in the hand. Food and materials stay in the pack.
 	if item == null or not item.is_tool() or item.visual == null:
 		return
 	_held_model = MeshInstance3D.new()
 	_held_model.mesh = item.visual.get_mesh()
+	pose.held_length = _held_model.mesh.get_aabb().end.y - TOOL_HOLD_POINT.y
 	# A bow lies in the left hand, because the right one draws it.
 	var is_bow := item.shoots != &""
 	var mirror := Vector3(-1, 1, 1) if is_bow else Vector3.ONE
@@ -255,6 +372,7 @@ func show_held_item(item: ItemDefinition) -> void:
 		_bow.setup(Session.catalogue.find(item.shoots).flies_as.get_mesh())
 	if item.light_range > 0.0:
 		var flame := FireView.new(0.42, item.light_range)
+		_flame = flame
 		flame.keeps_upright = true
 		flame.is_enclosed = item.hangs
 		_held_model.add_child(flame)
@@ -291,6 +409,7 @@ func _pick_pose(body: Player) -> void:
 	pose.aim_yaw = angle_difference(rotation.y, body.camera_rig.yaw)
 	pose.aim_pitch = body.camera_rig.pitch
 	pose.share = 0.0
+	pose.is_own_view = body.camera_rig.is_own_view()
 	var style := WeaponPose.Style.NONE
 	if _held_item != null and not _dead and _one_shot == &"" and body.mode != PlayerMovement.Mode.SWIMMING:
 		if PlayerWeapons.handles(_held_item):
@@ -318,14 +437,25 @@ func _pick_pose(body: Player) -> void:
 		pose.share = _knocks
 		pose.aim_yaw = 0.0
 		pose.aim_pitch = -0.5
+	elif style == WeaponPose.Style.NONE and pose.is_own_view and _held_model != null and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING:
+		# In view, or one would not know what one holds.
+		style = WeaponPose.Style.CARRY_LIGHT if _flame != null else WeaponPose.Style.CARRY_TOOL
+	if _flame != null:
+		_flame.closeness = OWN_FLAME if pose.is_own_view else 1.0
 	_show_made(making)
+	_door_seconds -= body.get_physics_process_delta_time()
+	if _door_seconds > 0.0 and is_instance_valid(_door) and _one_shot == &"":
+		pose.keeps = style
+		style = WeaponPose.Style.REACH
+		pose.is_left = _held_model != null and _bow == null
+		pose.reach_at = _skeleton.global_transform.affine_inverse() * _door.handle_from(body.global_position + Vector3.UP)
 	pose.style = style
 
 
 ## What the hands are making right now. Only somebody who stands still has both free.
 func _making(body: Player) -> RecipeDefinition:
 	var queue := body.crafting
-	if queue == null or queue.jobs.is_empty() or not queue.waiting_for.is_empty() or _dead or _one_shot != &"" or _raised.wanted or body.is_crouching:
+	if queue == null or queue.jobs.is_empty() or not queue.waiting_for.is_empty() or _dead or _one_shot != &"" or _flame != null or body.is_crouching:
 		return null
 	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
 		return null

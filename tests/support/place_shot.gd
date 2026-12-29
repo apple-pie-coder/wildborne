@@ -32,14 +32,14 @@ func _views(kind: StringName, spots: Array) -> void:
 
 func _scene_den() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("time 10:30")
 	await _views(&"cave_den", [[Vector3(3.0, 0, 13.0), 0.2, 0.05], [Vector3(0.3, 0, 5.0), 0.0], [Vector3(0.0, -0.4, -2.6), 0.0]])
 
 
 func _scene_den_torch() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
-	DebugCommands.new(_game).run("give torch 1")
+	CheatCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("give torch 1")
 	_hold(&"torch")
 	await _views(&"cave_den", [[Vector3(0.3, -1.3, -7.6), 0.0], [Vector3(0.4, -1.5, -10.4), PI]])
 
@@ -47,8 +47,8 @@ func _scene_den_torch() -> void:
 func _torch_in(kind: StringName, spots: Array) -> void:
 	await _start()
 	if _player.held_stack() == null or _player.held_stack().item.id != &"torch":
-		DebugCommands.new(_game).run("time 10:30")
-		DebugCommands.new(_game).run("give torch 1")
+		CheatCommands.new(_game).run("time 10:30")
+		CheatCommands.new(_game).run("give torch 1")
 		_hold(&"torch")
 	await _views(kind, spots)
 
@@ -63,8 +63,8 @@ func _scene_mine() -> void:
 
 func _scene_painted() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
-	DebugCommands.new(_game).run("give lantern 1")
+	CheatCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("give lantern 1")
 	_hold(&"lantern")
 	await _views(&"cave_painted", [[Vector3(0.0, 0, 5.0), 0.0], [Vector3(0.8, 0, -19.2), 0.0, 0.05], [Vector3(1.0, 0, -20.4), 1.35, 0.02], [Vector3(0.6, 0, -20.4), -1.35, 0.02]])
 
@@ -83,7 +83,7 @@ func _face(place: Place, from: Vector3, to: Vector3, pitch: float = -0.1) -> voi
 
 func _tour(shots: Array) -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:00")
+	CheatCommands.new(_game).run("time 10:00")
 	_ui.visible = false
 	for shot: Array in shots:
 		await _face(_first(shot[0]), shot[1], shot[2], shot[3] if shot.size() > 3 else -0.1)
@@ -101,7 +101,7 @@ func _scene_tour_b() -> void:
 ## The journal before and after somebody has been around, and what is said on the way.
 func _scene_journal() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:00")
+	CheatCommands.new(_game).run("time 10:00")
 	_ui.open(GameUI.Screen.JOURNAL)
 	await _frames(3)
 	await _snap("journal_skills_new")
@@ -155,7 +155,7 @@ func _scene_unknown() -> void:
 	await _frames(3)
 	await _snap("unknown_lantern")
 	_ui.open(GameUI.Screen.NONE)
-	var debug := DebugCommands.new(_game)
+	var debug := CheatCommands.new(_game)
 	for id in ["leather_jacket", "leather_boots", "leather_gloves", "reed_hat", "pack_basket", "lantern", "copper_axe", "clay_pot", "copper_ore", "clay", "tallow"]:
 		debug.run("give %s 1" % id)
 	for id: StringName in [&"leather_jacket", &"leather_boots", &"leather_gloves", &"reed_hat", &"pack_basket"]:
@@ -176,7 +176,7 @@ func _set_up(station: String, at: Vector3, turn: float = 0.0) -> Station:
 ## New stations, deposits in the open land, and the last chapter of the guide.
 func _scene_clay() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 18:40")
+	CheatCommands.new(_game).run("time 18:40")
 	_game.guide.follow(GuideBook.CHAPTERS.size() - 1)
 	var bank := Vector3(-12.03, 8.64, -342.77)
 	_game._set_the_stage(bank)
@@ -201,7 +201,7 @@ func _scene_clay() -> void:
 
 func _scene_heights() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:00")
+	CheatCommands.new(_game).run("time 10:00")
 	var wreck := _first(&"wreck")
 	_ui.visible = false
 	await _face(wreck, Vector3(-7.0, 0, 8.5), Vector3(0.5, 0, 0), -0.08)
@@ -221,10 +221,10 @@ func _scene_heights() -> void:
 func _scene_docs() -> void:
 	await _start()
 	_ui.visible = false
-	DebugCommands.new(_game).run("time 17:40")
+	CheatCommands.new(_game).run("time 17:40")
 	await _face(_first(&"camp"), Vector3(3.6, 0, 1.6), Vector3(-0.2, 0, -0.8), -0.2)
 	await _snap("docs_camp")
-	DebugCommands.new(_game).run("give lantern 1")
+	CheatCommands.new(_game).run("give lantern 1")
 	_hold(&"lantern")
 	await _stand_in(_first(&"cave_painted"), Vector3(1.6, 0, -20.0), -0.15, 0.03)
 	await _frames(6)

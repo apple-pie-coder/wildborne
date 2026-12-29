@@ -18,14 +18,14 @@ if [ "${1:-}" = build ]; then
   mkdir -p "$out/project_b/builds/linux"; mv "$out"/b/* "$out/project_b/builds/linux/"
   (cd "$out/project_b" && tools/release.sh "Deer, wolves and a map") || failed=1
   site="$out/b"; mkdir -p "$site/latest/download" "$site/download/v9.9.9"
-  mv "$out/project_b/builds/release/update.json" "$site/latest/download/"; mv "$out"/project_b/builds/release/*.pck "$site/download/v9.9.9/"
+  mv "$out/project_b/builds/release/update.json" "$site/latest/download/"; mv "$out"/project_b/builds/release/wildborne-linux.* "$site/download/v9.9.9/"
   rm -rf "$out/project_b"; exit $failed
 fi
 play() {
   local way="$1"
-  docker run --rm --init --network none --memory 3g --memory-swap 3g -v "$out/a:/a:ro" -v "$out/b:/b:ro" -v "$out:/pictures" -e WAY="$way" wildborne-dev timeout 110 bash -c '
+  docker run --rm --init --network none --memory 3g --memory-swap 3g -v "$PWD/tools/range_server.py:/range_server.py:ro" -v "$out/a:/a:ro" -v "$out/b:/b:ro" -v "$out:/pictures" -e WAY="$way" wildborne-dev timeout 110 bash -c '
     export HOME=/tmp/h; mkdir -p $HOME /tmp/game /pictures/$WAY; cp /a/* /tmp/game/
-    (cd /b && python3 -m http.server 8000 >/tmp/server.log 2>&1) & Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1
+    (cd /b && python3 /range_server.py >/tmp/server.log 2>&1) & Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1
     export DISPLAY=:7 WILDBORNE_RELEASES=http://127.0.0.1:8000 WILDBORNE_PROBE=/pictures/$WAY WILDBORNE_PROBE_WAY=$WAY
     /tmp/game/Wildborne.x86_64 --audio-driver Dummy --resolution 1280x720 >/tmp/first.log 2>&1; echo "first game ended with $?"
     if [ $WAY = quit ]; then WILDBORNE_PROBE_LAST=1 /tmp/game/Wildborne.x86_64 --audio-driver Dummy --resolution 1280x720 >/tmp/second.log 2>&1
@@ -36,6 +36,6 @@ play() {
 rm -rf "$out/reload" "$out/quit"; for way in reload quit; do play "$way" & done; wait
 failed=0
 for way in reload quit; do
-  if grep -q "the game file is the new one" "$out/$way.log" && [ -f "$out/$way/updated.png" ] && ! grep -q ERROR "$out/$way.log"; then echo "$way: PASS"; else echo "$way: FAIL"; cat "$out/$way.log"; failed=1; fi
+  if grep -q "the game file is the new one" "$out/$way.log" && [ -f "$out/$way/updated.png" ] && ! grep -q ERROR "$out/$way.log" && grep -qE "ready, [0-5]\.[0-9] of" "$out/$way.log"; then echo "$way: PASS"; else echo "$way: FAIL"; cat "$out/$way.log"; failed=1; fi
 done
 exit $failed

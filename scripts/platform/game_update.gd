@@ -14,6 +14,8 @@ var headline: String = ""
 var problem: String = ""
 ## The same in words for the player, when there is something they can do.
 var notice: String = ""
+## Where the player gets the new version when the game cannot put it in place itself.
+var page: String = ""
 ## Pause between two looks.
 var seconds_between: float = 120.0
 ## Whether a version that is ready may also be put in place when the player quits.

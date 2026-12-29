@@ -68,7 +68,7 @@ func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns:
 		best.placed = PlacedPart.new(part, Vector4i.ZERO)
 		best.frame = Transform3D(Basis(Vector3.UP, atan2(-view.x, -view.z)), aim)
 		best.frame.origin -= best.frame.basis * best.placed.transform().origin
-		best.problem = "It needs a doorway" if part.layer == BuildingPart.Layer.DOOR else "It needs something to rest on"
+		best.problem = ("It needs a window" if part.is_shutter else "It needs a doorway") if part.layer == BuildingPart.Layer.DOOR else "It needs something to rest on"
 	return best
 
 
@@ -93,7 +93,8 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 	var point := inside * aim
 	var limit := from.distance_to(point) + 0.9
 	var on_edge := part.layer == BuildingPart.Layer.EDGE or part.layer == BuildingPart.Layer.DOOR
-	var high := maxf(part.steps_high, 1.0 if part.is_slope else 0.0) * BuildingGrid.STEP * 0.5
+	# Doors and shutters are meant by their middle, which is above their foot.
+	var high := maxf(part.steps_high, 1.0 if part.is_slope else (2.0 if part.layer == BuildingPart.Layer.DOOR else 0.0)) * BuildingGrid.STEP * 0.5
 	var seen: Dictionary[Vector4i, bool] = {}
 	for i in ceili(limit / BuildingGrid.STEP) + 1:
 		var spot := from + way * minf(i * BuildingGrid.STEP, limit)
@@ -355,6 +356,10 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 				return "The ground is too high here"
 			if ground.x < place.origin.y - DEEPEST:
 				return "The ground falls away too far"
+	var old := option.building.find(part.layer, option.placed.at) if option.building != null else null
+	var light := _stations.standing_on(option.building, old) if old != null and part.layer == BuildingPart.Layer.EDGE else null
+	if light != null:
+		return "Take the %s off this wall first" % light.state.definition.display_name.to_lower()
 	var space := PartShapes.bounds(part)
 	var inside := place.affine_inverse()
 	if part.layer != BuildingPart.Layer.DOOR:
@@ -367,7 +372,7 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 		if _stands_in(space, inside * (body + Vector3.UP * 0.1), 0.24, 1.7) and part.layer != BuildingPart.Layer.FLOOR:
 			return "You are standing in the way"
 		for station in _stations.near(middle, 3.5):
-			if _stands_in(space, inside * (station.global_position + Vector3.UP * 0.05), station.state.definition.collider_radius * 0.8, station.state.definition.collider_height):
+			if not station.state.definition.hangs_on_wall and _stands_in(space, inside * (station.global_position + Vector3.UP * 0.05), station.state.definition.collider_radius * 0.8, station.state.definition.collider_height):
 				return "%s is in the way" % station.state.definition.display_name
 	for other in _field.near(middle, 1.0):
 		if other == option.building:

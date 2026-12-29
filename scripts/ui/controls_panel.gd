@@ -42,6 +42,7 @@ const GROUPS: Array[Dictionary] = [
 		["Journal: skills, pages, places", ["@journal"], ["Start, Journal"]],
 		["Guide, step by step", ["@guide"], ["Start, Guide"]],
 		["These controls", ["@controls"], ["Start, Controls"]],
+		["Cheats", ["@cheats"], ["Start, Cheats"]],
 		["Pause, back", ["@pause"], ["Start"]],
 	]},
 	{"title": "Building, with a mallet", "rows": [
@@ -51,15 +52,43 @@ const GROUPS: Array[Dictionary] = [
 		["Take down what you look at", ["@take_down"], ["@take_down"]],
 	]},
 ]
+## The same for fingers: what it does and the button, or how the finger moves.
+const TOUCH_GROUPS: Array[Dictionary] = [
+	{"title": "Moving", "rows": [
+		["Move", ["Left thumb"]], ["Look around", ["Right thumb"]],
+		["Sprint", ["Stick all the way"]], ["Walk on by itself", ["Stick up to the arrows"]],
+		["Jump", ["@jump"]], ["Crouch", ["@crouch"]],
+	]},
+	{"title": "Hands", "rows": [
+		["Gather, chop, drink, open", ["Hold", "@interact"]], ["Use what you hold", ["@use_item"]],
+		["Aim, let go to shoot", ["Hold", "@use_item", "and move"]], ["Choose what to hold", ["Quick bar"]],
+		["Pack up what you set down", ["@take_down"]], ["Lie down to sleep", ["@pause", "Lie down"]],
+	]},
+	{"title": "Screens", "rows": [
+		["Backpack", ["@inventory"]], ["Crafting", ["@crafting"]], ["Map", ["@map", "or", "Mini map"]],
+		["Journal, guide, settings", ["@pause"]],
+	]},
+	{"title": "In the backpack and on the map", "rows": [
+		["Move something", ["Drag"]], ["Use it", ["Tap twice"]], ["Take half", ["Hold for a moment"]], ["Map nearer, further", ["Two fingers"]],
+	]},
+	{"title": "Building, with a mallet", "rows": [
+		["Choose a part", ["@build_menu"]], ["Put it up", ["@use_item"]], ["Turn it", ["@turn_part"]], ["Take down what you look at", ["@take_down"]],
+	]},
+]
 const COLUMN := 430.0
+## Less room than this is not worth scrolling in.
+const LEAST_HEIGHT := 360.0
+const AROUND := 232.0
 ## Words beside the caps, not keys.
-const QUIET: PackedStringArray = ["–", "Hold", "Press", "Tilt"]
+const QUIET: PackedStringArray = ["–", "Hold", "Press", "Tilt", "and move", "or"]
 
 var _page := Page.KEYBOARD
 var _tabs: Array[Button] = []
 var _pages: Array[Control] = []
 var _back: Button
+var _change := WildTheme.button("", func() -> void: change_wanted.emit())
 var _stage := MarginContainer.new()
+var _scroll := ScrollContainer.new()
 
 
 func _ready() -> void:
@@ -70,17 +99,20 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	column.add_child(tabs)
 	for page: Page in [Page.KEYBOARD, Page.CONTROLLER, Page.FIRST_DAY]:
-		var tab := WildTheme.button(["Keyboard and mouse", "Controller", "Your first day"][page], func() -> void: show_page(page), false)
+		var tab := WildTheme.button("", func() -> void: show_page(page), false)
 		tab.toggle_mode = true
 		tabs.add_child(tab)
 		_tabs.append(tab)
-	column.add_child(_stage)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
+	_stage.add_theme_constant_override("margin_right", 20)
+	_scroll.add_child(_stage)
 	_fill()
 	var tools := HBoxContainer.new()
 	column.add_child(tools)
 	_back = WildTheme.button("Back", func() -> void: closed.emit())
 	tools.add_child(_back)
-	tools.add_child(WildTheme.button("Change keys and buttons", func() -> void: change_wanted.emit()))
+	tools.add_child(_change)
 	show_page(Page.KEYBOARD)
 
 
@@ -90,6 +122,9 @@ func _fill() -> void:
 		_stage.remove_child(page)
 		page.queue_free()
 	_pages.clear()
+	for i in _tabs.size():
+		_tabs[i].text = ["Fingers" if InputActions.by_touch else "Keyboard and mouse", "Controller", "Your first day"][i]
+	_change.text = "Move the buttons" if InputActions.by_touch else "Change keys and buttons"
 	_stage.custom_minimum_size = Vector2.ZERO
 	for page: Control in [_make_list(false), _make_list(true), _make_first_day()]:
 		_stage.add_child(page)
@@ -97,6 +132,8 @@ func _fill() -> void:
 	# One on top of the other, so the panel keeps its size.
 	for page in _pages:
 		_stage.custom_minimum_size = _stage.custom_minimum_size.max(page.get_combined_minimum_size())
+	_scroll.custom_minimum_size = Vector2(_stage.custom_minimum_size.x + 20.0, minf(_stage.custom_minimum_size.y, maxf(get_viewport_rect().size.y - AROUND, LEAST_HEIGHT)))
+	_scroll.scroll_vertical = 0
 
 
 func open(gamepad: bool = false) -> void:
@@ -121,32 +158,55 @@ static func caps(keys: Array, gamepad: bool) -> PackedStringArray:
 	return names
 
 
+## The same as controls to add to a row. Buttons on the screen show their picture.
+static func make_caps(keys: Array, gamepad: bool, text_size: int = 18) -> Array[Control]:
+	var made: Array[Control] = []
+	var seen: PackedStringArray = []
+	var names := caps(keys, gamepad)
+	for i in keys.size():
+		var by_finger := InputActions.by_touch and not gamepad
+		var action := StringName((keys[i] as String).trim_prefix("@"))
+		var title := InputActions.prompt(&"look_left", false) if by_finger and names[i] == "Mouse" else names[i]
+		if by_finger and title in seen:
+			continue
+		seen.append(title)
+		if title in QUIET:
+			made.append(WildTheme.label(title, text_size, WildTheme.MUTED))
+		elif by_finger and TouchControls.ICONS.has(action):
+			made.append(WildTheme.picture_cap(TouchControls.ICONS[action], title, text_size))
+		else:
+			made.append(WildTheme.key_cap(title, text_size))
+	return made
+
+
 func _make_list(gamepad: bool) -> Control:
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 48)
+	var by_finger := InputActions.by_touch and not gamepad
+	var groups := TOUCH_GROUPS if by_finger else GROUPS
 	for side: Array in [[0, 1], [2, 3, 4]]:
 		var column := VBoxContainer.new()
 		column.custom_minimum_size.x = COLUMN
 		column.add_theme_constant_override("separation", 7)
 		both.add_child(column)
 		for index: int in side:
-			var title := WildTheme.label(GROUPS[index]["title"], 18, WildTheme.EMBER, WildTheme.BOLD_FONT)
+			var title := WildTheme.label(groups[index]["title"], 18, WildTheme.EMBER, WildTheme.BOLD_FONT)
 			title.custom_minimum_size.y = 34
 			title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			column.add_child(title)
-			for row: Array in GROUPS[index]["rows"]:
-				column.add_child(_make_row(InputActions.fill(row[0], gamepad), caps(row[2] if gamepad else row[1], gamepad)))
+			for row: Array in groups[index]["rows"]:
+				column.add_child(_make_row(InputActions.fill(row[0], gamepad), make_caps(row[2] if gamepad else row[1], gamepad)))
 	return both
 
 
-func _make_row(text: String, keys: PackedStringArray) -> Control:
+func _make_row(text: String, keys: Array[Control]) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	var title := WildTheme.label(text, 21)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	for key in keys:
-		row.add_child(WildTheme.label(key, 18, WildTheme.MUTED) if key in QUIET else WildTheme.key_cap(key))
+		row.add_child(key)
 	return row
 
 

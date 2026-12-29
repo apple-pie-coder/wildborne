@@ -23,7 +23,7 @@ footsteps carry the mood. Everything is original or openly licensed.
 - **Weeks:** shelter, stores, fields, animals, seasons.
 - **Exploration:** regions, caves, ruins, new techniques.
 
-## What is in version 0.9
+## What is in version 1.0
 
 ### Needs
 
@@ -54,12 +54,15 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 | Bowl or skin filled at either | 16, 18 | 9 | |
 | From a barrel or a well, by hand, bowl or skin | 20 | 0 | Always safe |
 | Boiled, hot | 26 | 0 | Always safe, and warms |
+| Through a sand filter | 20 | 0 | Always safe, without a fire |
+| Sea | | | Cannot be drunk; a clay pot of it boils down to 3 salt |
 
 - *Taint* leaves the body at 1.5 per lived hour. From 35 the stomach turns, from 60 one is ill for 8 hours: thirst runs 1.7 times and
   hunger 1.2 times as fast, wounds do not heal, and stamina is limited to 65. It weakens but never kills by itself. Nettle tea shortens it by 4 hours.
   Wanderer and Hardened change these numbers.
 - A **rain barrel** holds 16 drinks and catches rain and melting snow, only under open sky. A **well** holds 12, gives one drink every 12 lived minutes in
   every season, and has to stand low and near a lake or a river. A **waterskin** carries 4 drinks.
+- A **sand filter** takes up to 8 drinks of river or lake water and lets one drip through every 12 lived minutes.
 - Every recipe that asks for water also takes clean water.
 
 ### Food that spoils, and what a body makes of it
@@ -71,6 +74,7 @@ keeps food nearly twice as long as the backpack. Turning food upsets the stomach
 | --- | --- |
 | Raw fish 1.5, raw meat 2 | Roasted fish and stews 4, roasted meat, berries and nettles 5 |
 | Roasted roots 8, flatbread 12, reed roots 20, turnips 30 | Everything dried, grain and beans: for ever |
+| Salted meat and fish 24 | Smoked meat and fish 30 |
 
 Food is meat, greens, fruit or grain. What was eaten in the last 72 lived hours counts: one kind only heals at six tenths of the
 usual pace, three or more at 1.4 times, and stamina returns a fifth faster.
@@ -135,6 +139,11 @@ away ten and insulate badly. A fire adds 30 °C within five metres. Moving warms
 A roof and walls add up to 7 °C more, measured from the parts around the player. A fire in the same room warms all of it
 by up to 13 °C, more the better the room is closed.
 
+### A house at night
+
+Wolves go for whoever sleeps or sits in a dark house. A plain door that is only shut gives way after seven seconds of pushing. A light or a fire inside keeps them off,
+and a barred door holds for ever: shut from inside, its bar falls by itself. From outside a barred door cannot be opened. Whoever sleeps behind a shut door is safe in any case.
+
 ### Rest
 
 Rest falls 4.2 per hour awake. A reed mat gives back 8.4 per hour of sleep, a fur bedroll 10.8, a bed 12. While asleep, hunger and thirst
@@ -154,6 +163,8 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Doorway | 3 boards, 3 sticks | 5 cut stones, 2 sticks |
 | Low wall, gable | 2 boards, 1 stick | 3 cut stones |
 | Door | 3 boards, 2 cords | |
+| Barred door | 5 boards, 2 cords, 2 sticks | |
+| Shutters, for either window wall | 2 boards, 2 cords | |
 | Floor | 3 boards, 2 sticks | |
 | Stairs, half a storey | 4 boards, 1 log | |
 | Thatched roof | 6 reeds, 4 sticks, 1 cord | |
@@ -229,6 +240,13 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Waterskin | 2 hides, 1 cord | Knife | 20 | Carries 4 drinks |
 | Rain barrel | 6 boards, 4 sticks, 2 cords | At a workbench | 40 | Clean water from the sky |
 | Well | 10 cut stones, 4 boards, 3 cords, 1 bowl | At a workbench | 90 | Clean water all year |
+| Torch holder | 1 board, 1 cord | | 8 | Lets a torch burn on a wall, twice as long as in the hand |
+| Tallow lamp | 1 clay, 1 board, 1 plant fibre | At a fire | 20 | Quiet light for the wall, 8 hours for each tallow |
+| Hearth | 12 cut stones, 8 clay, 3 boards | | 60 | A fire for the house, see below |
+| Smoke rack | 10 sticks, 2 boards, 4 cords, 2 hides, 6 stones | | 40 | Smokes meat and fish |
+| 3 sand | 2 stones | Mallet | 12 | For the filter |
+| Sand filter | 6 boards, 6 sticks, 3 cords, 6 sand, 2 charcoal | | 35 | Cleans river and lake water |
+| 3 salt | 1 pot of sea water | At a fire | 45 | Keeps meat and fish |
 
 These have to be learnt first, from a page or by getting better at something (see *Skills and knowledge*):
 
@@ -248,7 +266,17 @@ These have to be learnt first, from a page or by getting better at something (se
 | Leather boots | 2 leather, 2 cords | Knife | 45 | Crafting 4 | Snow slows half as much |
 | Leather gloves | 1 leather, 1 cord | Knife | 30 | Crafting 4 | Work takes 15 % less effort |
 
-A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed 4, cord 2, plant fibre 1.
+A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, burnt food 20, stick 9, reed 4, cord 2, plant fibre 1.
+
+**The hearth** does all that a campfire does. It stands with its back to a wall, its chimney grows through floors and roof until it is clear of them, wood lasts 1.6 times as long in it, and it
+warms a closed room by up to 18 °C instead of 13. It may stand on boards.
+
+**Lights on walls** hang where one looks, inside or outside, on any wall without an opening. They give no warmth. Whoever takes one down gets back what is left of its torch.
+
+**Mending.** A tool gets half of the missing uses back by hand and all of them within three metres of a workbench. It takes little: a stone or flake, a stick or a piece of
+copper, and a cord. A tool warns once, with 15 % of its uses left.
+
+**Burnt food.** Roasted food and flatbread that stay on a burning fire burn after three minutes of play; the game warns after two. What is burnt can only go back into the fire, as fuel or in place of charcoal.
 
 ### Food and drink
 
@@ -277,6 +305,9 @@ A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed
 
 Eating from a bowl leaves the bowl. On a drying rack, 5 berries become 3 dried ones in 180 minutes (hunger 14, stamina
 20), 3 nettle leaves become 2 dried ones in 120, and 1 raw meat becomes 2 dried meat in 240.
+
+Three raw meat or fish and one salt become three salted ones by hand. They are still raw (hunger 12 and 9, a little taint) and can be cooked, dried or smoked like fresh ones. On a smoke
+rack, one raw meat becomes smoked meat in 50 minutes (hunger 36, stamina 22), one fish in 40 (hunger 28, stamina 16).
 
 The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no longer sprint or jump.
 
@@ -364,6 +395,11 @@ Birds and crickets fall silent when a wolf is near, and birds also a few minutes
 Ten dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, wear. Most go from *off* to
 *double*. They can be set when a world begins and at any time from the pause menu, and belong to that world. A dial at *usual* means what the level says.
 
+### Cheats
+
+Whoever wants to build without gathering, look around from above or show the island to somebody can. The console is open to everyone, on every device, and asks for no secret words: it shows what
+can be typed. Cheats last until they are switched off, belong to one game, and a small line under the clock says that some are on. The game does not judge, warn or take anything away for it.
+
 ### Music
 
 Silence is the rule: one piece of about 80 seconds, then one to three minutes of nothing but nature. Hour and place choose it: forest, shore, heights, evening, night, cave, and a short greeting at
@@ -375,11 +411,10 @@ stop about nine seconds after the danger has gone. All pieces share one short th
 Nothing depends on holding a key, on hearing, on telling red from green, or on small text. What the game says with a sound it can also say in words. These choices are never
 tied to difficulty, and nothing is locked or lost by using them.
 
-## What comes later
+### With fingers
 
-| System | Direction | Milestone |
-| --- | --- | --- |
-| Android | Touch controls, performance profiles | 9 |
+Two thumbs hold the phone, so everything needed while walking lies under them. The left one walks wherever it is put down; the right one looks around and presses one big button, the hand,
+which always does what lies nearest. Buttons that would do nothing do not show. Every button also turns the view while it is held, because aiming needs both.
 
 ## Not planned
 

@@ -140,9 +140,10 @@ func take(taken: PlacedPart) -> Array[PlacedPart]:
 	return fallen
 
 
-## `way` is the side it swings to, 1 or -1.
-func toggle_door(door: PlacedPart, way: int = 1) -> void:
+## `way` is the side it swings to, 1 or -1. A bar falls behind a door that is shut from inside.
+func toggle_door(door: PlacedPart, way: int = 1, is_inside: bool = false) -> void:
 	door.swing = 0 if door.is_open else way
+	door.is_barred = not door.is_open and is_inside and door.part.bar != null
 	revision += 1
 	changed.emit()
 
@@ -244,7 +245,7 @@ func _best_support(wanted: PlacedPart) -> int:
 			best = _edge_support(wanted.at)
 		BuildingPart.Layer.DOOR:
 			var frame_part := find(BuildingPart.Layer.EDGE, wanted.at)
-			if frame_part != null and frame_part.part.has_opening:
+			if frame_part != null and (frame_part.part.has_window if wanted.part.is_shutter else frame_part.part.has_opening):
 				best = _costs.get(frame_part.key(), FALLS)
 		BuildingPart.Layer.FLOOR:
 			for way in 4:
@@ -339,6 +340,22 @@ func surface_below(point: Vector3) -> float:
 	return best
 
 
+## The highest point of any ceiling or roof over a point of the grid, or -INF.
+func top_over(point: Vector3) -> float:
+	const ROOF_THICKNESS := 0.22
+	var where := BuildingGrid.cell_at(point)
+	var best := -INF
+	for part: PlacedPart in _columns.get(where, []):
+		var base := part.at.y * BuildingGrid.STEP
+		if part.part.layer == BuildingPart.Layer.FLOOR and base > point.y - 0.1:
+			best = maxf(best, base)
+		elif part.part.layer == BuildingPart.Layer.ROOF and base > point.y - 0.6:
+			var middle := BuildingGrid.cell_centre(part.cell())
+			var spot := Vector2(point.x - middle.x, point.z - middle.z) / (BuildingGrid.CELL * 0.5)
+			best = maxf(best, base + RoofForm.height(part.form(), spot) * BuildingGrid.STEP + ROOF_THICKNESS)
+	return best
+
+
 ## Whether a body as wide as `radius` is stopped by a wall, a closed door or the edge of a
 ## floor on its way between two points of the grid. For animals, which have no colliders.
 func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
@@ -422,6 +439,7 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 			part.style = clampi(int(entry.get("style", -1)), -1, 11)
 			part.paid = paid
 			part.swing = clampi(int(entry.get("open", 0)), -1, 1)
+			part.is_barred = entry.get("barred") == true and not part.is_open and kind.bar != null
 			if entry.get("ends") is Array and (entry["ends"] as Array).size() == 2:
 				part.ends = Vector2(entry["ends"][0], entry["ends"][1])
 			if _parts.has(part.key()):

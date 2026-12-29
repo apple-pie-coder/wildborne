@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/roasted_fish.png" id="4"]
 [ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="5"]
+[ext_resource type="Resource" path="res://data/items/burnt_food.tres" id="6"]
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("3")
@@ -28,3 +29,4 @@ use_sound = &"eat"
 food_kinds = 1
 keeps_days = 4.0
 spoils_into = ExtResource("5")
+burns_into = ExtResource("6")

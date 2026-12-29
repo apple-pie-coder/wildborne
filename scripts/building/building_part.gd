@@ -31,6 +31,10 @@ enum Group { BASE, WALLS }
 @export_enum("1:1", "2:2", "4:4") var turns: int = 1
 ## Takes a door.
 @export var has_opening: bool = false
+## Takes shutters.
+@export var has_window: bool = false
+## Goes over a window instead of into a doorway.
+@export var is_shutter: bool = false
 @export var is_gable: bool = false
 
 @export_group("Shelter")
@@ -55,6 +59,10 @@ enum Group { BASE, WALLS }
 @export var top_end: VisualSource
 ## Drawn at the side of a roof whose ridge runs out there.
 @export var peak_trim: VisualSource
+## One of the two leaves of shutters, from its hinge and the middle of the window.
+@export var leaf: VisualSource
+## The bar that falls behind a door which is shut from inside.
+@export var bar: VisualSource
 @export var sound: StringName = &"build"
 ## What feet sound like on it.
 @export var step_sound: StringName = &"step_wood"
@@ -79,6 +87,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s is not solid" % id)
 	if solids.size() % 2 != 0:
 		errors.append("%s has half a box" % id)
+	if is_shutter != (leaf != null) or (is_shutter and layer != Layer.DOOR):
+		errors.append("%s are no whole shutters" % id)
 	if turns not in [1, 2, 4]:
 		errors.append("%s cannot turn %d ways" % [id, turns])
 	return errors

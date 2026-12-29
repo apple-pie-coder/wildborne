@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd7d6pxc4j63x"
-path="res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.ctex"
+path.s3tc="res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.s3tc.ctex"
+path.etc2="res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a3141433a17571627e24e368459f8fe3"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/items/crafted_img17.jpg"
-dest_files=["res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.ctex"]
+dest_files=["res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.s3tc.ctex", "res://.godot/imported/crafted_img17.jpg-ca95f68d5f3a3c6b2b99de00d764c455.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

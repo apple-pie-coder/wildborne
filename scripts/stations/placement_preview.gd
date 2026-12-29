@@ -5,6 +5,8 @@ extends MeshInstance3D
 const FITS := Color(0.80, 0.92, 0.70, 0.42)
 const BLOCKED := Color(0.90, 0.28, 0.18, 0.42)
 const CHECK_INTERVAL := 0.1
+## What goes to a wall moves with the look, which has to be smooth.
+const WALL_INTERVAL := 0.03
 
 @export var player: Player
 @export var stations: StationField
@@ -12,6 +14,7 @@ const CHECK_INTERVAL := 0.1
 var _look := StandardMaterial3D.new()
 var _shown: StationDefinition
 var _wait: float = 0.0
+var _spot: StationSpot
 
 
 func _ready() -> void:
@@ -31,10 +34,15 @@ func _process(delta: float) -> void:
 		return
 	if wanted != _shown:
 		_shown = wanted
+		_spot = null
 		mesh = wanted.visual.get_mesh()
-	var spot := player.actions.placement_spot()
-	global_transform = Transform3D(Basis(Vector3.UP, player.facing()), spot) * wanted.visual.local_transform()
 	_wait -= delta
-	if _wait <= 0.0:
-		_wait = CHECK_INTERVAL
-		_look.albedo_color = FITS if stations.problem_at(wanted, spot, player.facing()).is_empty() else BLOCKED
+	var follows := wanted.hangs_on_wall or wanted.backs_to_wall
+	if _wait <= 0.0 or _spot == null:
+		_wait = WALL_INTERVAL if follows else CHECK_INTERVAL
+		_spot = player.actions.spot_for(wanted)
+	elif not follows:
+		_spot.at = player.actions.placement_spot()
+		_spot.turn = player.facing()
+	global_transform = Transform3D(Basis(Vector3.UP, _spot.turn), _spot.at) * wanted.visual.local_transform()
+	_look.albedo_color = FITS if _spot.fits() else BLOCKED

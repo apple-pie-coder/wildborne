@@ -189,8 +189,8 @@ func test_animals_go_round_what_stands() -> void:
 
 
 func test_the_guide_leads_there() -> void:
-	game.guide.follow(GuideBook.CHAPTERS.size() - 1)
-	equal(game.guide.current_chapter()["id"], &"explore", "the last chapter")
+	game.guide.follow(GuideBook.CHAPTERS.find_custom(func(chapter: Dictionary) -> bool: return chapter["id"] == &"explore"))
+	equal(game.guide.current_chapter()["id"], &"explore", "the chapter about the island")
 	game.guide._seek()
 	check(game.guide.target is Vector3 and (game.guide.target as Vector3).distance_to(_first(&"camp").frame.origin) < 3.0, "the pin shows the nearest camp")
 	await _go_to(_first(&"camp").frame.origin + Vector3(4.0, 0.0, 3.0))

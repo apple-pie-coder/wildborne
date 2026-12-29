@@ -33,6 +33,7 @@ func _ready() -> void:
 	get_window().content_scale_factor = Settings.read(&"hud_scale")
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.emulate_mouse_from_touch = true
 	_build_backdrop()
 	_build_menu()
 	_build_new_game()
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_controls.closed.connect(show_menu)
 	_controls.change_wanted.connect(func() -> void:
 		_open_settings()
-		_settings.show_page(SettingsPanel.Page.KEYS))
+		_settings.show_page(SettingsPanel.Page.TOUCH if InputActions.by_touch else SettingsPanel.Page.KEYS))
 	_credits.closed.connect(show_menu)
 	_slots.picked.connect(_on_slot_picked)
 	_music.only = &"title"
@@ -89,9 +90,27 @@ func show_menu() -> void:
 	(_continue if latest > 0 else _menu.get_child(1) as Button).grab_focus.call_deferred()
 
 
+func _notification(what: int) -> void:
+	# The way back on a phone.
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _menu.visible:
+			get_tree().quit()
+		else:
+			_step_back()
+
+
+func _input(event: InputEvent) -> void:
+	InputActions.notice(event)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and not _menu.visible:
-		Sounds.play_flat(&"ui_back")
+		_step_back()
+
+
+func _step_back() -> void:
+	Sounds.play_flat(&"ui_back")
+	if not _settings.step_back():
 		show_menu()
 
 

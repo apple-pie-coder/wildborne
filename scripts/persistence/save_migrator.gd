@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 9
+const CURRENT_VERSION := 10
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -19,6 +19,7 @@ func _init() -> void:
 	steps[6] = _add_body
 	steps[7] = _add_places
 	steps[8] = _add_tuning
+	steps[9] = _add_home
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -36,6 +37,13 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 10 knows lights on walls, hearths, barred doors, shutters, filters and named
+## chests. All of that is optional, so nothing in an older save has to change. The number
+## keeps older games from opening these saves and dropping what they do not know.
+static func _add_home(data: Dictionary) -> Dictionary:
+	return data
 
 
 ## Version 9 knows fine adjustments of the difficulty. Older worlds have none.

@@ -85,7 +85,7 @@ func refresh() -> void:
 		_seen_needs = ""
 		_title.add_theme_color_override("font_color", WildTheme.shown(WildTheme.TEXT))
 		_title.text = step["title"]
-		_how.text = InputActions.fill(step["how"], _uses_gamepad)
+		_how.text = GuideBook.how(step, _uses_gamepad)
 		_how.visible = true
 		_fill_keys(_keys, step["pad"] if _uses_gamepad else step["keys"])
 		_fill_footer()
@@ -165,7 +165,7 @@ func advice_for(lack: Dictionary, gamepad: bool) -> String:
 			return "Next: make %s at the %s" % [item.display_name.to_lower(), String(recipe.station).replace("_", " ")]
 		return "Next: press %s and make %s" % [InputActions.prompt(&"crafting", gamepad), item.display_name.to_lower()]
 	if GuideBook.HINTS.has(lack["item"]):
-		return GuideBook.HINTS[lack["item"]]
+		return InputActions.fill(GuideBook.HINTS[lack["item"]], gamepad)
 	if not _guide.target_name.is_empty():
 		return "Next: %s, %d more. Look for %s" % [item.display_name.to_lower(), lack["missing"], _guide.target_name.to_lower()]
 	return "Next: %s, %d more" % [item.display_name.to_lower(), lack["missing"]]
@@ -175,8 +175,8 @@ func _fill_keys(row: HBoxContainer, keys: Array) -> void:
 	for child in row.get_children():
 		row.remove_child(child)
 		child.queue_free()
-	for key in ControlsPanel.caps(keys, _uses_gamepad):
-		row.add_child(WildTheme.label(key, 17, WildTheme.MUTED) if key in ControlsPanel.QUIET else WildTheme.key_cap(key, 17))
+	for cap in ControlsPanel.make_caps(keys, _uses_gamepad, 17):
+		row.add_child(cap)
 	row.visible = true
 
 
@@ -184,8 +184,11 @@ func _fill_footer() -> void:
 	for child in _footer.get_children():
 		_footer.remove_child(child)
 		child.queue_free()
-	_footer.add_child(WildTheme.key_cap("Start" if _uses_gamepad else InputActions.prompt(&"guide", false), 14))
-	_footer.add_child(WildTheme.label("All chapters, skip or hide", 16, WildTheme.MUTED))
+	if InputActions.by_touch and not _uses_gamepad:
+		_footer.add_child(WildTheme.label("Tap here for all chapters, skip or hide", 16, WildTheme.MUTED))
+	else:
+		_footer.add_child(WildTheme.key_cap("Start" if _uses_gamepad else InputActions.prompt(&"guide", false), 14))
+		_footer.add_child(WildTheme.label("All chapters, skip or hide", 16, WildTheme.MUTED))
 	_footer.visible = true
 
 

@@ -53,6 +53,9 @@ var _walked: float = 0.0
 var _left_foot: bool = false
 var _shore := Vector2.ZERO
 var _shore_wait: float = 0.0
+## A shut door between it and the person it wants, see BuildingField.door_between.
+var _door := {}
+var _door_wait: float = 0.0
 var _random := RandomNumberGenerator.new()
 
 
@@ -319,7 +322,7 @@ func _act(delta: float) -> void:
 			_goal = target + back.normalized().rotated(Vector3.UP, side) * maxf(gap - 8.0, 0.0)
 			_wanted_speed = kind.trot_speed if gap > 24.0 else kind.walk_speed * 1.25
 		AnimalMind.State.ATTACK:
-			_attack()
+			_attack(delta)
 	if _bite_running:
 		_wanted_speed = minf(_wanted_speed, kind.walk_speed)
 
@@ -332,7 +335,9 @@ func _swim_about() -> void:
 	_wanted_speed = kind.walk_speed if state != AnimalMind.State.REST else kind.walk_speed * 0.3
 
 
-func _attack() -> void:
+func _attack(delta: float) -> void:
+	if hunts_person and _go_for_door(delta):
+		return
 	var target := _target_place()
 	var gap := _flat_gap(target)
 	_goal = target
@@ -351,6 +356,32 @@ func _attack() -> void:
 		_bite_running = true
 		view._clip = &""
 		view.show_clip(&"attack")
+
+
+## Somebody who sits in a closed room can only be reached through the door. It scratches there
+## and throws itself against it, until the door gives way or it loses heart.
+func _go_for_door(delta: float) -> bool:
+	_door_wait -= delta
+	if _door_wait <= 0.0:
+		_door_wait = 0.6
+		_door = field.buildings.door_between(global_position, field.presence.at) if field.presence.is_sheltered else {}
+	if _door.is_empty() or (_door["door"] as PlacedPart).is_open:
+		return false
+	var gap := _flat_gap(_door["at"])
+	_goal = _door["at"]
+	_wanted_speed = kind.run_speed if gap > 2.5 else (kind.walk_speed if gap > 0.5 else 0.0)
+	_bite_running = _bite_running and view.clip_share() < 0.5
+	if gap > 1.3:
+		return true
+	if not (_door["door"] as PlacedPart).is_barred:
+		facts.stuck = 0.0
+	if _bite_wait <= 0.0:
+		_bite_wait = kind.bite_seconds * 1.3
+		_bite_running = true
+		view._clip = &""
+		view.show_clip(&"attack")
+		field.push_door(_door["building"], _door["door"], global_position, _bite_wait)
+	return true
 
 
 func footing_blocks(target: Vector3) -> bool:

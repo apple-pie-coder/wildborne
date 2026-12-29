@@ -21,6 +21,8 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export_range(0.0, 20.0, 0.1) var tool_power: float = 1.0
 ## Uses before the tool breaks. Zero means it never wears out.
 @export_range(0, 10000) var max_durability: int = 0
+## What it takes to mend it once. Empty cannot be mended.
+@export var mends_with: Dictionary[StringName, int] = {}
 
 @export_group("Weapon")
 ## Harm done by a blow, and how far it reaches.
@@ -52,6 +54,8 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var keeps_days: float = 0.0
 ## What is left of it when it has gone bad.
 @export var spoils_into: ItemDefinition
+## What is left of it when it lies over a fire for too long.
+@export var burns_into: ItemDefinition
 ## Kinds of food in it, see SurvivalState. Whoever eats of all of them stays strong.
 @export_flags("Meat", "Greens", "Fruit", "Grain") var food_kinds: int = 0
 ## Item id that stays behind afterwards, for example the empty bowl or the burned out lantern.
@@ -83,6 +87,10 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var fills_into: StringName = &""
 ## The same at a well or a rain barrel, where the water is clean.
 @export var fills_clean_into: StringName = &""
+## And at the sea. Only for vessels that may stand in a fire, where the salt stays.
+@export var fills_salt_into: StringName = &""
+## Holds water that a filter can clean, as many drinks as it has uses.
+@export var is_raw_water: bool = false
 ## How much it wets a garden bed, as a share of what the soil can hold.
 @export_range(0.0, 1.0, 0.05) var waters: float = 0.0
 ## Makes soil richer.
@@ -150,6 +158,10 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s spoils, but into nothing, or the other way round" % id)
 	if spoils_into != null and (max_durability > 0 or spoils_into.max_stack < max_stack):
 		errors.append("%s cannot spoil in its slot" % id)
+	if burns_into != null and burns_into.max_stack < max_stack:
+		errors.append("%s cannot burn in its slot" % id)
+	if not mends_with.is_empty() and max_durability == 0:
+		errors.append("%s can be mended but never wears out" % id)
 	if weight_kg < 0.0:
 		errors.append("%s has a negative weight" % id)
 	return errors

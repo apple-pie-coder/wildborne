@@ -22,3 +22,4 @@ max_stack = 1
 weight_kg = 1.2
 fills_into = &"pot_raw"
 fills_clean_into = &"pot_clean"
+fills_salt_into = &"pot_sea"

@@ -89,4 +89,14 @@ func _mark(marks: Array[MeshInstance3D], look: StandardMaterial3D, models: Array
 
 ## Door models begin at their hinge.
 func _hung(placed: PlacedPart) -> Transform3D:
+	if placed.part.is_shutter:
+		return Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, ShutterLeaves.BEFORE_WALL + _wall_depth(placed)))
 	return Transform3D(Basis.IDENTITY, BuildingView.HINGE if placed.part.layer == BuildingPart.Layer.DOOR else Vector3.ZERO)
+
+
+## Shutters hang before the wall that has the window, which may be of boards or of stone.
+func _wall_depth(placed: PlacedPart) -> float:
+	var building := player.builder.plan.building if player.builder.plan != null else null
+	if building == null and player.builder.removal != null:
+		building = player.builder.removal.building
+	return ShutterLeaves.depth_of(building, placed.at) if building != null else 0.0

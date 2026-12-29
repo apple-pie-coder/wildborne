@@ -4,19 +4,24 @@ extends PanelContainer
 
 signal closed
 
-enum Page { SOUND, PICTURE, DISPLAY, CONTROLS, KEYS, HELP }
+enum Page { SOUND, PICTURE, DISPLAY, CONTROLS, TOUCH, KEYS, HELP }
 
 const TITLES: Dictionary[Page, String] = {
-	Page.SOUND: "Sound", Page.PICTURE: "Picture", Page.DISPLAY: "Display", Page.CONTROLS: "Controls", Page.KEYS: "Keys", Page.HELP: "Easier to use",
+	Page.SOUND: "Sound", Page.PICTURE: "Picture", Page.DISPLAY: "Display", Page.CONTROLS: "Controls", Page.TOUCH: "Fingers", Page.KEYS: "Keys", Page.HELP: "Easier to use",
 }
 const WIDTH := 880.0
 const HEIGHT := 520.0
+const LEAST_HEIGHT := 330.0
+## What stands above and below the pages.
+const AROUND := 262.0
 
 var keys := KeysPage.new()
 
 var _page := Page.SOUND
 var _pages: Dictionary[Page, ScrollContainer] = {}
 var _tabs: Dictionary[Page, Button] = {}
+var _stage := Control.new()
+var _arranger: TouchArranger
 var _rows: VBoxContainer
 var _back: Button
 var _toggles: Dictionary[StringName, CheckButton] = {}
@@ -31,9 +36,8 @@ func _ready() -> void:
 	column.add_child(WildTheme.heading("Settings"))
 	var tabs := HFlowContainer.new()
 	column.add_child(tabs)
-	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(WIDTH, HEIGHT)
-	column.add_child(stage)
+	_stage.custom_minimum_size = Vector2(WIDTH, HEIGHT)
+	column.add_child(_stage)
 	for page: Page in TITLES:
 		var tab := WildTheme.button(TITLES[page], func() -> void: show_page(page), false)
 		tab.toggle_mode = true
@@ -42,7 +46,7 @@ func _ready() -> void:
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.follow_focus = true
-		stage.add_child(scroll)
+		_stage.add_child(scroll)
 		scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_pages[page] = scroll
 		# Keeps the values clear of the scroll bar.
@@ -71,20 +75,29 @@ func _fill(page: Page) -> void:
 			_slider("Effects", &"effects", 0.0, 1.0, 0.05, true)
 			_toggle("Describe sounds in words", &"captions", "Shows what can be heard and where it comes from, such as a wolf behind you.")
 		Page.PICTURE:
-			_choice("Quality", &"quality", ["Low", "Medium", "High", "Ultra"])
+			_choice("Quality", &"quality", ["Low", "Medium", "High", "Ultra"], "For everything that has no choice of its own below.")
+			_choice("Plants", &"plants", ["As above", "Low", "Medium", "High", "Ultra"], "How thick the grass stands.")
+			_choice("View", &"view", ["As above", "Low", "Medium", "High", "Ultra"], "How far off trees and rocks show all their detail.")
+			_choice("Shadows", &"shadows", ["As above", "Low", "Medium", "High", "Ultra", "None"])
+			_choice("Effects", &"picture_effects", ["As above", "Low", "Medium", "High", "Ultra"], "Fur, glow and soft shade in corners.")
+			_section("If it does not run smoothly")
 			_slider("Render scale", &"render_scale", 0.5, 1.0, 0.05, true)
+			_toggle("Keep it smooth by itself", &"keep_smooth", "Draws the world less finely while the device cannot keep up.")
+			_choice("Pictures per second", &"frame_rate", ["As the screen", "At most 30", "At most 60", "At most 120"], "Fewer save the battery and keep the device cooler.")
+			_section("Picture")
 			_slider("Field of view", &"field_of_view", 50.0, 90.0, 1.0)
+			_toggle("Through your own eyes in a house", &"own_eyes", "Switched off, the view stays behind you, between the walls.")
 			if not OS.has_feature("mobile"):
 				_toggle("Full screen", &"fullscreen")
 				_toggle("Vertical sync", &"vsync")
 		Page.DISPLAY:
-			_slider("Interface size", &"hud_scale", 0.8, 1.4, 0.05, true)
+			_slider("Interface size", &"hud_scale", 0.8, 1.6, 0.05, true)
 			_toggle("Show the clock", &"show_clock")
 			_toggle("Show the compass", &"show_compass")
 			_toggle("Show the mini map", &"show_minimap")
 			_toggle("Show the guide", &"show_guide")
 			if Updates.is_supported():
-				_toggle("Install new versions by itself", &"auto_update")
+				_toggle("Install new versions by itself" if Updates.installs else "Say when a new version is out", &"auto_update")
 		Page.CONTROLS:
 			_slider("Look sensitivity", &"sensitivity", 0.2, 3.0, 0.05, true)
 			_toggle("Invert vertical look", &"invert_y")
@@ -93,6 +106,15 @@ func _fill(page: Page) -> void:
 			_toggle("Work and aim", &"switch_work", "Press once and the work goes on until it is done, you press again or walk away. With a bow or spear, the second press lets go.")
 			_toggle("Sprint", &"switch_sprint", "Until you stand still or press again.")
 			_toggle("Walk slowly", &"switch_walk")
+		Page.TOUCH:
+			_choice("Buttons on the screen", &"touch", ["When you touch it", "Always", "Never"],
+					"" if OS.has_feature("mobile") else "With Always, the mouse works like a finger on a computer.")
+			_slider("Size of the buttons", &"touch_size", 0.7, 1.4, 0.05, true)
+			_slider("How clearly they show", &"touch_strength", 0.25, 1.0, 0.05, true)
+			_toggle("Left-handed", &"touch_mirrored", "The stick under the right thumb, the buttons under the left one.")
+			var move := WildTheme.button("Move the buttons", arrange_buttons, false)
+			move.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_rows.add_child(move)
 		Page.KEYS:
 			_rows.add_child(keys)
 		Page.HELP:
@@ -105,15 +127,31 @@ func _fill(page: Page) -> void:
 			_toggle("No flashes", &"calm_light", "Lightning is only heard, and no light flickers.")
 
 
+func arrange_buttons() -> void:
+	_arranger = TouchArranger.new()
+	_arranger.closed.connect(func() -> void:
+		_arranger = null
+		_tabs[_page].grab_focus())
+	add_child(_arranger)
+
+
+## One step back that stays within the settings. False when there is none.
+func step_back() -> bool:
+	if _arranger == null:
+		return false
+	_arranger.close()
+	return true
+
+
 func open() -> void:
 	visible = true
+	_stage.custom_minimum_size.y = clampf(get_viewport_rect().size.y - AROUND, LEAST_HEIGHT, HEIGHT)
 	# Some switch themselves off while playing.
 	for key in _toggles:
 		_toggles[key].set_pressed_no_signal(Settings.read(key))
 	for key in _choices:
 		_choices[key].selected = Settings.read(key)
 	show_page(_page)
-	_tabs[_page].grab_focus()
 
 
 func show_page(page: Page) -> void:
@@ -123,6 +161,8 @@ func show_page(page: Page) -> void:
 	for each in _pages:
 		_pages[each].visible = each == page
 		_tabs[each].set_pressed_no_signal(each == page)
+	if is_visible_in_tree():
+		_tabs[page].grab_focus()
 
 
 func _section(text: String) -> void:

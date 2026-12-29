@@ -15,6 +15,8 @@ var style: int = -1
 var paid: Dictionary[StringName, int] = {}
 ## Which way a door stands open: 1, -1, or 0 when it is closed.
 var swing: int = 0
+## Shut from inside, with a bar behind it.
+var is_barred: bool = false
 var is_open: bool:
 	get:
 		return swing != 0
@@ -81,6 +83,8 @@ func to_data() -> Dictionary:
 	var data := {"part": String(part.id), "at": [at.x, at.y, at.z, at.w], "turn": turn, "paid": cost}
 	if is_open:
 		data["open"] = swing
+	elif is_barred:
+		data["barred"] = true
 	if part.looks.has(shape):
 		data["shape"] = shape
 	if style >= 0:

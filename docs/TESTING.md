@@ -43,6 +43,10 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_outlines` | What one sees against what is solid, for every part, station, resource and place |
 | `unit/test_roofs`, `integration/test_roofing` | Whole roofs over all rectangles up to 6 by 6 cells and ten crooked outlines; thatching by looking up and clicking |
 | `integration/test_taking_down` | All 16 kinds of furniture and parts of houses taken away with the real key and with clicks; what is in use stays |
+| `integration/test_indoors` | Closed doors that hold, floors that carry, the view that stays inside, own eyes, shoulders, the hand at the door |
+| `integration/test_home`, `unit/test_home_rules` | Lights on walls, hearth and chimney, bar, shutters, names of chests, filter, salt, burnt food, version 9 saves |
+| `integration/test_upkeep` | Mending by hand and at a bench, the warning before a tool breaks, a pot filled at the sea, water through the filter, grass under stations |
+| `integration/test_touch` | Two thumbs on a pretended touch screen: walking, looking, working, moving the buttons |
 | `integration/test_streaming` | Loading and unloading, lasting changes, unseen regrowth, every biome, version 1 saves |
 | `integration/test_wildlife` | Animals in the running world: places, herds, flight, walls, wolves and fire, saving |
 | `integration/test_hunting` | Bow, spear, rod and traps used on living animals |
@@ -54,7 +58,8 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_exploring` | Finding, searching, reading, learning, climbing a tower, breaking copper, animals beside walls, the guide, notes, version 7 saves |
 | `integration/test_moving` | Feet on slopes and stairs, room for a swing, lying down and getting up |
 | `integration/test_comfort` | Playing with own keys, with single presses and up to the first night; text, contrast, captions, changed difficulty |
-| `integration/test_screens` | Backpack, pause, settings, slots, debug console; every screen fits at every interface size, also with the biggest text |
+| `integration/test_cheats` | What every cheat really does in the game and that nothing is left of it afterwards; the console by keys and by buttons, saving |
+| `integration/test_screens` | Backpack, pause, settings, slots, typed commands; every screen fits at every interface size, also with the biggest text |
 
 `tools/update_test.sh` uses the files as they are, committed or not. In throwaway clones it starts the real game on a virtual screen, pushes a new
 version, waits for the card, presses Reload and checks that the new version runs and goes on in the same save. Pictures and

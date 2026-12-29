@@ -5,7 +5,8 @@ config_version=5
 config/name="Wildborne"
 config/description="A single-player, offline wilderness survival simulation."
 config/icon="res://icon.svg"
-config/version="0.9.0"
+config/version="0.10.0"
+config/quit_on_go_back=false
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -13,6 +14,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 gdscript/warnings/untyped_declaration=1
 gdscript/warnings/unsafe_method_access=0
+
+[editor]
+
+export/convert_text_resources_to_binary=false
 
 [physics]
 
@@ -84,6 +89,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [autoload]
 

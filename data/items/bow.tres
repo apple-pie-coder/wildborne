@@ -26,3 +26,4 @@ max_durability = 180
 shoots = &"arrow"
 throw_damage = 40.0
 throw_speed = 46.0
+mends_with = Dictionary[StringName, int]({&"cord": 2})

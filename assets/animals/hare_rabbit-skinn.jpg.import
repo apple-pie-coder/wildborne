@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://yfsnuly3mvtm"
-path="res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.ctex"
+path.bptc="res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.bptc.ctex"
+path.astc="res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c41cffb897541bd850a963b81f85044"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/animals/hare_rabbit-skinn.jpg"
-dest_files=["res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.ctex"]
+dest_files=["res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.bptc.ctex", "res://.godot/imported/hare_rabbit-skinn.jpg-e76081e8a85e2871397ef2680aac39db.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

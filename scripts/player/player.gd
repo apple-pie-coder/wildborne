@@ -20,6 +20,12 @@ const SWING_ROOM := 0.85
 const STEP_BACK_SPEED := 1.5
 ## How fast one is shoved aside by an animal.
 const SHOVED_SPEED := 2.5
+const FLY_SPEED := 9.0
+## Above the ground, in metres.
+const FLY_HEIGHT := 120.0
+## Seen through their own eyes: how far head and shoulders turn before the feet come along.
+const FEET_FOLLOW_AT := 0.85
+const FEET_TURN_SPEED := 4.2
 
 @export var movement: PlayerMovement
 @export var body_shape: CollisionShape3D
@@ -48,10 +54,18 @@ var is_crouching: bool = false
 var is_asleep: bool = false
 ## Fresh snow around the legs, 0 to 1.
 var snow_depth: float = 0.0
+## The feet step round on the spot, after the shoulders.
+var is_turning_feet: bool = false
 var exertion := SurvivalState.Exertion.RESTING
 var held_slot: int = 0:
 	set = select_slot
 
+## Moves through the air and through everything else.
+var can_fly: bool = false:
+	set(wanted):
+		if can_fly and not wanted:
+			_set_down()
+		can_fly = wanted
 var _facing: float = 0.0
 var _jump_was_held: bool = false
 var _step_back: float = 0.0
@@ -106,6 +120,8 @@ func held_stack() -> ItemStack:
 
 ## What the legs feel: everything carried and worn, less what the basket takes off.
 func burden_kg() -> float:
+	if Session.cheats.is_on(&"noweight"):
+		return 0.0
 	return inventory.total_weight() + equipment.total_weight() - equipment.carry_bonus_kg()
 
 
@@ -116,7 +132,7 @@ func can_work() -> bool:
 ## A light burns down while it is held, faster in the rain. Returns what has just gone out, or null.
 func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 	var stack := held_stack()
-	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING:
+	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING or Session.cheats.is_on(&"nowear"):
 		return null
 	var light := stack.item
 	_light_used += minutes * (1.0 if light.sheds_rain else 1.0 + rain)
@@ -178,6 +194,9 @@ func _physics_process(delta: float) -> void:
 		builder.tick(delta)
 		weapons.tick(delta)
 		angler.tick(delta)
+	if can_fly and not survival.is_dead:
+		_fly(delta)
+		return
 	var depth := maxf(world.water_level_around(global_position) - global_position.y, 0.0)
 	_update_mode(depth)
 	match mode:
@@ -204,7 +223,7 @@ func _physics_process(delta: float) -> void:
 func _move_on_land(delta: float, depth: float) -> void:
 	_update_crouch()
 	var wish := _wished_direction()
-	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
+	var speed := _pick_speed(wish) * Session.cheats.number(&"speed") * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
 	if actions.is_busy() or angler.is_casting() or animator.is_rising():
 		speed = 0.0
 	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth * equipment.snow_share())
@@ -219,8 +238,11 @@ func _move_on_land(delta: float, depth: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	animator.is_backing = false
+	is_turning_feet = is_turning_feet and camera_rig.is_own_view()
 	if weapons.is_aiming() or weapons.step == PlayerWeapons.Step.THROWING:
 		_stand_for_aim(wish, delta)
+	elif camera_rig.is_own_view():
+		_stand_by_view(wish if speed > 0.0 else Vector3.ZERO, delta)
 	elif wish.length() > 0.1 and speed > 0.0:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-10.0 * delta))
 	if is_on_floor():
@@ -229,7 +251,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 			_try_stand()
 		elif wants_jump and not movement.is_overloaded(burden_kg()) \
 				and survival.spend_stamina(survival.rules.jump_cost):
-			velocity.y = movement.jump_velocity
+			velocity.y = movement.jump_velocity * sqrt(Session.cheats.number(&"jump"))
 			animator.play_jump(flat.length())
 	else:
 		velocity.y -= movement.gravity * delta
@@ -245,6 +267,33 @@ func _stand_for_aim(wish: Vector3, delta: float) -> void:
 		animator.is_backing = absf(back) < absf(ahead)
 		wanted += clampf(back if animator.is_backing else ahead, -0.9, 0.9)
 	_facing = lerp_angle(_facing, wanted, 1.0 - exp(-11.0 * delta))
+
+
+## The body belongs to the view. Walking, it goes sideways and backwards without turning
+## round. Standing, the head goes first and the feet follow when the shoulders cannot.
+func _stand_by_view(wish: Vector3, delta: float) -> void:
+	var look := camera_rig.yaw
+	if wish.length() > 0.1:
+		var ahead := angle_difference(look, atan2(-wish.x, -wish.z))
+		var back := angle_difference(look, atan2(wish.x, wish.z))
+		animator.is_backing = absf(back) < absf(ahead) - 0.05
+		is_turning_feet = false
+		_facing = lerp_angle(_facing, look + clampf(back if animator.is_backing else ahead, -0.8, 0.8), 1.0 - exp(-10.0 * delta))
+		return
+	if actions.is_busy() or animator.is_at_a_door():
+		return
+	var gap := angle_difference(_facing, look)
+	if absf(gap) > FEET_FOLLOW_AT:
+		is_turning_feet = true
+	if is_turning_feet:
+		_facing = wrapf(_facing + clampf(gap, -FEET_TURN_SPEED * delta, FEET_TURN_SPEED * delta), -PI, PI)
+		is_turning_feet = absf(gap) > 0.1
+
+
+## A short way in a direction, for example out of the way of a door.
+func step_aside(way: Vector3, length: float) -> void:
+	_back_way = (way * Vector3(1, 0, 1)).normalized()
+	_step_back = length
 
 
 ## Lifts the body onto a low ledge in its way, such as a foundation, a threshold or a
@@ -300,11 +349,50 @@ func _give_way(delta: float) -> void:
 	velocity += way * minf(out.length() / delta, SHOVED_SPEED)
 
 
+## Up with the key for jumping, down with the one for crouching. Hands work as on the ground.
+func _fly(delta: float) -> void:
+	mode = PlayerMovement.Mode.GROUND
+	is_crouching = false
+	input.crouch_pressed = false
+	_apply_height(STAND_HEIGHT)
+	var wish := _wished_direction() + Vector3.UP * (float(input.jump) - float(input.sinks))
+	var speed := FLY_SPEED * (2.5 if input.sprint else 1.0) * (0.3 if input.walk else 1.0) * Session.cheats.number(&"speed")
+	velocity = velocity.lerp(wish.limit_length() * speed, 1.0 - exp(-6.0 * delta))
+	global_position += velocity * delta
+	# Not into the ground, and not out of sight of it.
+	var ground := maxf(world.ground_under(global_position), world.water_level_around(global_position) - movement.swim_depth)
+	global_position.y = clampf(global_position.y, ground, ground + FLY_HEIGHT)
+	exertion = SurvivalState.Exertion.RESTING
+	if camera_rig.is_own_view():
+		_facing = lerp_angle(_facing, camera_rig.yaw, 1.0 - exp(-10.0 * delta))
+	elif _wished_direction() != Vector3.ZERO:
+		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-10.0 * delta))
+	animator.rotation.y = lerp_angle(animator.rotation.y, _facing, 1.0 - exp(-12.0 * delta))
+	survival.advance_stamina(delta, exertion)
+	_jump_was_held = input.jump
+	animator.show_movement(self)
+
+
+## Onto whatever is below, without a fall.
+func _set_down() -> void:
+	velocity = Vector3.ZERO
+	if world == null or not is_inside_tree():
+		return
+	# Over deep water that means to swim.
+	var ground := maxf(world.ground_under(global_position), world.water_level_around(global_position) - movement.swim_depth - 0.1)
+	var from := global_position + Vector3.UP * 0.5
+	var query := PhysicsRayQueryParameters3D.create(from, Vector3(from.x, ground - 1.0, from.z), GameLayers.SOLID)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	global_position.y = maxf(hit["position"].y + 0.03 if not hit.is_empty() else ground + 0.05, ground + 0.05)
+	mode = PlayerMovement.Mode.AIR
+	reset_physics_interpolation()
+
+
 func _swim(delta: float) -> void:
 	is_crouching = false
 	_apply_height(STAND_HEIGHT)
 	var wish := _wished_direction()
-	var target := wish * movement.swim_speed * minf(movement.speed_factor(0.0, burden_kg()), 1.0)
+	var target := wish * movement.swim_speed * Session.cheats.number(&"speed") * minf(movement.speed_factor(0.0, burden_kg()), 1.0)
 	# Rivers carry a swimmer along.
 	var stream := world.sampler.current(global_position.x, global_position.z)
 	target += Vector3(stream.x, 0.0, stream.y)

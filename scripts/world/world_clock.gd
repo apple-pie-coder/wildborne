@@ -28,12 +28,17 @@ var season_days: int = Calendar.USUAL_SEASON_DAYS
 var total_minutes: float = FIRST_MORNING
 ## How much more time was lived than the clock shows.
 var ahead_minutes: float = 0.0
+## The sun stands still while work and plants go on.
+var is_stopped: bool = false
 
 
 ## Moves time on by real seconds and returns the in-game hours that passed.
 func advance(real_seconds: float) -> float:
 	var minutes := real_seconds * MINUTES_PER_DAY / (day_length_minutes * 60.0)
-	_move(minutes, maxf(minutes, real_seconds * LIVED_PER_SECOND))
+	var lived := maxf(minutes, real_seconds * LIVED_PER_SECOND)
+	if is_stopped:
+		minutes = 0.0
+	_move(minutes, lived)
 	return minutes / MINUTES_PER_HOUR
 
 
@@ -56,7 +61,7 @@ func lived_day() -> int:
 
 
 func _move(minutes: float, lived: float) -> void:
-	if minutes <= 0.0:
+	if minutes <= 0.0 and lived <= 0.0:
 		return
 	var before := floori(total_minutes / MINUTES_PER_HOUR)
 	var lived_before := floori(lived_minutes() / MINUTES_PER_HOUR)

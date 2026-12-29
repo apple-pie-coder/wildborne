@@ -4,9 +4,11 @@ extends SkeletonModifier3D
 ## whatever the legs do. Hands are placed by solving the arm, so they really touch what
 ## they hold. Everything is in the space of the skeleton: x to the left hand, y up, z ahead.
 
-enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK }
+enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH }
 
 ## Every change of pose is blended over this time.
+## How much of looking up and down the hands go along with.
+const FOLLOWS_LOOK := 0.35
 const SECONDS := 0.22
 ## Metres from the grip back to the string, at rest and fully drawn.
 const STRING_REST := 0.128
@@ -26,6 +28,15 @@ var string_at := Vector3.ZERO
 var aim_way := Vector3.BACK
 ## A spear is turned round in the hand before it is thrown: 0 thumb to the tip, 1 thumb to the end.
 var turned: float = 0.0
+## What a hand reaches for, in the space of the skeleton, and which hand it is.
+var reach_at := Vector3.ZERO
+var is_left: bool = false
+## What the other hand holds meanwhile.
+var keeps: Style = Style.NONE
+## Seen through their own eyes, people hold up what they carry and work on.
+var is_own_view: bool = false
+## Length of the held thing above the hand. Short ones are held higher.
+var held_length: float = 0.5
 
 var _shown := Style.NONE
 ## Bones this moves, how they stood last, and how they stood when the pose changed.
@@ -79,6 +90,16 @@ func _process_modification_with_delta(delta: float) -> void:
 			_cast(skeleton, weight)
 		Style.WORK:
 			_work(skeleton, weight)
+		Style.CARRY_TOOL:
+			_carry_tool(skeleton, weight)
+		Style.CARRY_LIGHT:
+			_carry_light(skeleton, weight)
+		Style.REACH:
+			_reach(skeleton, weight)
+			if is_left and keeps == Style.CARRY_TOOL:
+				_carry_tool(skeleton, 1.0)
+			elif is_left and keeps == Style.CARRY_LIGHT:
+				_carry_light(skeleton, 1.0)
 	if _change > 0.0:
 		var back := smoothstep(0.0, 1.0, _change)
 		for i in _bones.size():
@@ -156,9 +177,36 @@ func _work(skeleton: Skeleton3D, weight: float) -> void:
 	# Lifts slowly, comes down fast.
 	var lift := smoothstep(0.0, 0.55, beat) * (1.0 - smoothstep(0.62, 0.78, beat))
 	var turn := sin(share * TAU * 0.5) * 0.02
-	_turn_back(skeleton, weight, 0.0, 0.10)
-	_place(skeleton, _left, _beside(skeleton, Vector3(0.05 + turn, -0.40, 0.33)), Vector3(-0.55, 0.55, 0.62), Vector3(0.2, -0.7, 0.7), weight, Vector3(0.8, -0.8, -0.35))
-	_place(skeleton, _right, _beside(skeleton, Vector3(-0.09 - turn, -0.34 + lift * 0.13, 0.35 - lift * 0.05)), Vector3(0.35, 0.45 + lift * 0.5, 0.75), Vector3(0.6, -0.8, 0.1), weight, Vector3(-0.8, -0.7, -0.35))
+	# In sight of whoever looks through their own eyes, at the belly for everybody else.
+	var up := Vector3(0.0, 0.25, 0.15) if is_own_view else Vector3.ZERO
+	_turn_back(skeleton, weight, 0.0, 0.0 if is_own_view else 0.10)
+	_place(skeleton, _left, _beside(skeleton, up + Vector3(0.05 + turn, -0.40, 0.33)), Vector3(-0.55, 0.55, 0.62), Vector3(0.2, -0.7, 0.7), weight, Vector3(0.8, -0.8, -0.35))
+	_place(skeleton, _right, _beside(skeleton, up + Vector3(-0.09 - turn, -0.34 + lift * 0.13, 0.35 - lift * 0.05)), Vector3(0.35, 0.45 + lift * 0.5, 0.75), Vector3(0.6, -0.8, 0.1), weight, Vector3(-0.8, -0.7, -0.35))
+
+
+## Upright in the right hand, where its owner sees it.
+func _carry_tool(skeleton: Skeleton3D, weight: float) -> void:
+	var short := 1.0 - clampf(held_length / 0.4, 0.0, 1.0)
+	_place(skeleton, _right, _in_sight(skeleton, Vector3(-0.23 + short * 0.03, -0.47 + short * 0.21, 0.36 + short * 0.09)), Vector3(0.10, 0.82, 0.56), Vector3(0.05, -0.56, 0.82), weight)
+
+
+## Well to the side and away, or one would see nothing but the flame.
+func _carry_light(skeleton: Skeleton3D, weight: float) -> void:
+	_place(skeleton, _right, _in_sight(skeleton, Vector3(-0.38, -0.47, 0.43)), Vector3(-0.22, 0.86, 0.46), Vector3(0.05, -0.46, 0.88), weight)
+
+
+## A point given from the eyes, that goes up and down a little with the look.
+func _in_sight(skeleton: Skeleton3D, offset: Vector3) -> Vector3:
+	return _beside(skeleton, Vector3(0.0, 0.27, 0.10) + Basis(Vector3.LEFT, aim_pitch * FOLLOWS_LOOK) * offset)
+
+
+## One hand at the handle of a door, fingers round it. Further than the arm it only points there.
+func _reach(skeleton: Skeleton3D, weight: float) -> void:
+	var arm := _left if is_left else _right
+	var shoulder := skeleton.get_bone_global_pose(arm.upper).origin
+	var way := (reach_at - shoulder) * Vector3(1.0, 0.0, 1.0)
+	way = way.normalized() if way.length() > 0.05 else Vector3.BACK
+	_place(skeleton, arm, reach_at, Vector3(0.12 * arm.side, 1.0, 0.0), way, weight)
 
 
 ## Turns the back so that the shoulders stand right for the aim, and keeps the eyes on it.

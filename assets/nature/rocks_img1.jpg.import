@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfct06wcqhdno"
-path="res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.ctex"
+path.s3tc="res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.s3tc.ctex"
+path.etc2="res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2c796a10535efdfdda8baf7d09c9bedd"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/nature/rocks_img1.jpg"
-dest_files=["res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.ctex"]
+dest_files=["res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.s3tc.ctex", "res://.godot/imported/rocks_img1.jpg-97856f41e4ae27f8de9670e1236c2e66.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

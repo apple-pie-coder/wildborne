@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dixga302mlf5b"
-path="res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.ctex"
+path.s3tc="res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.s3tc.ctex"
+path.etc2="res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7365f2d392ee3e2aff4d62f5bff6f0e6"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/items/garden_img17.jpg"
-dest_files=["res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.ctex"]
+dest_files=["res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.s3tc.ctex", "res://.godot/imported/garden_img17.jpg-b6c7945d5ab1b6fb6562db21675a17ec.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -40,7 +40,7 @@ func test_changes_survive_unloading_and_grow_back_unseen() -> void:
 
 
 func test_every_biome_can_be_visited() -> void:
-	var commands := DebugCommands.new(game)
+	var commands := CheatCommands.new(game)
 	for biome in (game.world.sampler as IslandSampler).biomes:
 		check(commands.run("find %s" % biome.id).begins_with("You are at"), "found %s" % biome.id)
 		check(await wait_until(func() -> bool: return player.is_on_floor(), 4.0), "%s has ground to stand on" % biome.id)
@@ -50,7 +50,7 @@ func test_every_biome_can_be_visited() -> void:
 func test_entering_a_region_is_announced_once() -> void:
 	var titles: Array[String] = []
 	game.region_entered.connect(func(title: String) -> void: titles.append(title))
-	DebugCommands.new(game).run("find snow")
+	CheatCommands.new(game).run("find snow")
 	await wait_until(func() -> bool: return not titles.is_empty(), 5.0)
 	await seconds(3.0)
 	equal(titles.size(), 1, "one message")

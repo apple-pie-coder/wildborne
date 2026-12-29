@@ -42,7 +42,7 @@ func _portrait(title: String, side: Vector3 = Vector3(2.3, 0.75, 0.0), at_height
 
 func _scene_slope() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("time 10:30")
 	_ui.visible = false
 	var at := _find_slope(0.55)
 	_game._set_the_stage(at)
@@ -66,7 +66,7 @@ func _scene_slope() -> void:
 
 func _scene_stairs() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("time 10:30")
 	_ui.visible = false
 	var open := Building.new(_player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(-3.6, 0.35, -8.0), _player.facing())
 	for x in 2:
@@ -95,8 +95,8 @@ func _moments(title: String, count: int, gap: int, side: Vector3) -> void:
 
 func _scene_axe() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
-	DebugCommands.new(_game).run("give stone_axe 1")
+	CheatCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("give stone_axe 1")
 	_ui.visible = false
 	_stand_by(_nearest(&"fir"), 1.15, 0.4)
 	await _frames(8)
@@ -108,8 +108,8 @@ func _scene_axe() -> void:
 
 func _scene_pickaxe() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
-	DebugCommands.new(_game).run("give stone_pickaxe 1")
+	CheatCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("give stone_pickaxe 1")
 	_ui.visible = false
 	_stand_by(_nearest(&"boulder"), 1.4, 0.4)
 	await _frames(8)
@@ -121,7 +121,7 @@ func _scene_pickaxe() -> void:
 
 func _scene_berries() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("time 10:30")
 	_ui.visible = false
 	_stand_by(_nearest(&"berry_bush"), 1.1, 0.4)
 	await _frames(8)
@@ -133,7 +133,7 @@ func _scene_berries() -> void:
 
 func _scene_sleep() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 20:15")
+	CheatCommands.new(_game).run("time 20:15")
 	_ui.visible = false
 	var turn := _player.facing()
 	var ahead := Basis(Vector3.UP, turn) * Vector3.FORWARD
@@ -157,7 +157,7 @@ func _scene_sleep() -> void:
 
 func _scene_jump() -> void:
 	await _start()
-	DebugCommands.new(_game).run("time 10:30")
+	CheatCommands.new(_game).run("time 10:30")
 	_ui.visible = false
 	_player.input.move = Vector2(0, -1)
 	await _frames(14)

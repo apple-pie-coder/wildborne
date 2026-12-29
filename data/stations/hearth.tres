@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "hearth"
+offset = Vector3(0.0, 0.0, -0.06)
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "chimney_shaft"
+offset = Vector3(0.0, 0.0, -0.06)
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "chimney_top"
+offset = Vector3(0.0, 0.0, -0.06)
+
+[resource]
+script = ExtResource("1")
+id = &"hearth"
+display_name = "Stone Hearth"
+visual = SubResource("v1")
+chimney = SubResource("v2")
+chimney_top = SubResource("v3")
+collider_radius = 0.5
+collider_height = 1.3
+collider_box = Vector3(1.56, 2.38, 0.92)
+room = 0.5
+salvage = Dictionary[StringName, int]({&"cut_stone": 12, &"clay": 6, &"boards": 3})
+backs_to_wall = true
+guards_floor = true
+works_as = &"campfire"
+burns = true
+sheds_rain = true
+fuel_lasts = 1.6
+most_fuel_minutes = 1440.0
+warmth_c = 34.0
+warmth_radius = 6.5
+room_warmth_c = 18.0
+fire_scale = 0.72
+flame_at = Vector3(0.0, 0.29, -0.13)
+light_at = Vector3(0.0, 0.35, 0.68)
+chimney_box = Vector3(0.68, 0.5, -0.2)

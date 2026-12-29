@@ -22,7 +22,7 @@ func _ready() -> void:
 	while not game.world.is_settled():
 		await get_tree().process_frame
 	await _stand_by("no house")
-	print(DebugCommands.new(game).run("build hall"))
+	print(CheatCommands.new(game).run("build hall"))
 	var hall := game.buildings.buildings[0]
 	var view := game.buildings.view_of(hall)
 	for i in 20:

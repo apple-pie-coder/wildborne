@@ -77,16 +77,43 @@ func _scene_house() -> void:
 	_player.visible = true
 
 
+## A furnished house by night: the hearth burns, a lamp and a torch light the walls.
 func _scene_inside() -> void:
-	await _scene_home()
+	await _raise("hut")
+	var hut := _game.buildings.buildings[0]
+	var turn := hut.frame.basis.get_euler().y
+	CheatCommands.new(_game).run("time 21:10")
+	await _frames(4)
+	for thing: Array in [["hearth", 2.4, 0.55, 0.0], ["bed", 0.75, 1.5, 0.0], ["chest", 4.2, 0.6, 0.0], ["storage_basket", 4.3, 1.6, 0.3], ["clay_lamp", 0.07, 3.3, PI * 0.5], ["torch_holder", 4.73, 2.6, -PI * 0.5]]:
+		var is_light: bool = thing[0] in ["clay_lamp", "torch_holder"]
+		var station := _game.stations.place(load("res://data/stations/%s.tres" % thing[0]) as StationDefinition, hut.frame * Vector3(thing[1], 1.55 if is_light else 0.0, thing[2]), turn + thing[3])
+		if station.state.definition.burns:
+			station.state.fuel_minutes = 400.0
+			station.state.light()
+			station.settle()
+	_ui.visible = false
+	_player.place_at(hut.frame * Vector3(3.4, 0.1, 2.0), turn + PI * 0.9)
+	# Looked at from outside, the figure keeps its head.
+	Settings.write(&"own_eyes", false)
+	var eye := Camera3D.new()
+	add_child(eye)
+	await _frames(20)
+	await _renew_sky()
+	_film(eye, Vector3(4.0, 1.75, 4.45), Vector3(1.6, 0.85, 0.6))
+	await _frames(3)
+	await _snap("promo_home")
+	_film(eye, Vector3(0.45, 1.75, 4.45), Vector3(3.0, 0.85, 0.7))
+	await _frames(3)
+	await _snap("promo_home_b")
+	Settings.write(&"own_eyes", true)
 
 
 func _scene_places() -> void:
 	await _clean()
-	DebugCommands.new(_game).run("time 16:10")
+	CheatCommands.new(_game).run("time 16:10")
 	await _face(_first(&"camp"), Vector3(3.6, 0, 1.6), Vector3(-0.2, 0, -0.8), -0.12)
 	await _snap("promo_camp")
-	DebugCommands.new(_game).run("give lantern 1")
+	CheatCommands.new(_game).run("give lantern 1")
 	_hold(&"lantern")
 	await _stand_in(_first(&"cave_painted"), Vector3(1.6, 0, -20.0), -0.15, 0.03)
 	await _frames(6)

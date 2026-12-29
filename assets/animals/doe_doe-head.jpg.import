@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccgosdsuhamev"
-path="res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.ctex"
+path.bptc="res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.bptc.ctex"
+path.astc="res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f08cf35f69100afbc0323f780a418ad6"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/animals/doe_doe-head.jpg"
-dest_files=["res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.ctex"]
+dest_files=["res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.bptc.ctex", "res://.godot/imported/doe_doe-head.jpg-82eede925b98d76d970b600c357b1826.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -146,7 +146,7 @@ func test_everything_in_work_survives_saving_and_loading() -> void:
 func test_a_bowl_is_filled_and_comes_back_empty() -> void:
 	_have(&"wooden_bowl", 2)
 	player.select_slot(_slot_of(&"wooden_bowl"))
-	var commands := DebugCommands.new(game)
+	var commands := CheatCommands.new(game)
 	commands.run("go start")
 	var lake := game.world.sampler.lake_centre
 	var way := (lake - Vector2(player.global_position.x, player.global_position.z)).normalized()
@@ -278,6 +278,7 @@ func test_the_crafting_screen_leads_from_part_to_part() -> void:
 	check(await wait_until(func() -> bool: return player.inventory.count_of(&"stone_knife") == 1, 25.0), "and a knife in the end")
 	equal(player.inventory.count_of(&"stick"), 5, "for one stick")
 	panel._open_tab(RecipeDefinition.Group.FOOD)
+	panel._go_to(Session.recipes.find(&"roasted_meat"))
 	check(panel._make.disabled and "campfire" in panel._problem.text, "food says where it is cooked")
 	ui.open(GameUI.Screen.NONE)
 	player.reads_devices = false

@@ -22,6 +22,9 @@ static func of(recipe: RecipeDefinition, count: int, pack: Inventory, book: Reci
 	var plan := CraftingPlan.new()
 	plan._book = book
 	plan._pack = pack
+	if CraftingQueue.is_free:
+		plan._add_step(recipe, count)
+		return plan
 	for id in reserved:
 		plan._stock[id] = maxi(pack.count_of(id) - reserved[id], 0)
 	plan._use(recipe, count, 0)

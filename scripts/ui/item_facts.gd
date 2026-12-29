@@ -46,7 +46,7 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 	if PlayerWeapons.handles(item):
 		return InputActions.fill("%s to aim, {let go} to throw. Close to an animal it thrusts" if Settings.read(&"switch_work") else "%s: thrust. Hold it to aim, let go to throw", gamepad) % use
 	if item.places != null:
-		return "%s: set it up" % use
+		return ("%s: hang it on the wall you look at" if item.places.hangs_on_wall else ("%s: set it up. Near a wall it moves against it" if item.places.backs_to_wall else "%s: set it up")) % use
 	if item.is_clothing():
 		return "%s: put it on" % use
 	if item.fills_into != &"" and not item.is_consumable():
@@ -58,6 +58,8 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 
 static func of_stack(stack: ItemStack) -> String:
 	var facts: PackedStringArray = ["%.2f kg" % stack.weight()]
+	if stack.item.fills_salt_into != &"":
+		facts.append("Sea water boiled in it leaves salt")
 	if stack.durability >= 0:
 		var unit := "drinks" if stack.item.is_consumable() else "uses"
 		facts.append("%d min of light left" % stack.durability if stack.item.light_range > 0.0 else "%d of %d %s left" % [stack.durability, stack.item.max_durability, unit])

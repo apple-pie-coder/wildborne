@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm512druscm4q"
-path="res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.ctex"
+path.bptc="res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.bptc.ctex"
+path.astc="res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e6d4bd3478a036b6a6fc4d2ae77246cc"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/survivor_img4.jpg"
-dest_files=["res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.ctex"]
+dest_files=["res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.bptc.ctex", "res://.godot/imported/survivor_img4.jpg-323f7f8696d3f5daf471fddc9f515af6.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

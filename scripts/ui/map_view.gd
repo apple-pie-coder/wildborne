@@ -47,6 +47,7 @@ var _seen: ImageTexture
 var _seen_version: int = -1
 var _seen_wait: float = 0.0
 var _held: MapMarker
+var _fingers: Dictionary[int, Vector2] = {}
 var _press_at := Vector2.INF
 var _is_dragging: bool = false
 var _hovered: MapMarker
@@ -182,6 +183,34 @@ func _refresh() -> void:
 	_look.set_shader_parameter(&"metres_per_pixel", metres_per_pixel)
 	_look.set_shader_parameter(&"view", size)
 	_marks.queue_redraw()
+
+
+## Two fingers bring the map nearer, and push it along.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var to_here := get_global_transform_with_canvas().affine_inverse()
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if not touch.pressed:
+			_fingers.erase(touch.index)
+		elif Rect2(Vector2.ZERO, size).has_point(to_here * touch.position):
+			_fingers[touch.index] = to_here * touch.position
+		if _fingers.size() == 2:
+			# What the first finger began no longer counts.
+			_press_at = Vector2.INF
+			_is_dragging = false
+			_held = null
+	elif event is InputEventScreenDrag and _fingers.has((event as InputEventScreenDrag).index):
+		if _fingers.size() == 2:
+			var before: Array = _fingers.values()
+			_fingers[(event as InputEventScreenDrag).index] = to_here * (event as InputEventScreenDrag).position
+			var now: Array = _fingers.values()
+			var middle: Vector2 = (now[0] + now[1]) * 0.5
+			pan((before[0] + before[1]) * 0.5 - middle)
+			zoom((before[0] as Vector2).distance_to(before[1]) / maxf((now[0] as Vector2).distance_to(now[1]), 1.0), middle)
+		else:
+			_fingers[(event as InputEventScreenDrag).index] = to_here * (event as InputEventScreenDrag).position
 
 
 func _gui_input(event: InputEvent) -> void:

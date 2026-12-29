@@ -54,6 +54,18 @@ func practise(id: StringName, amount: float) -> void:
 		grown.emit(skill, reached)
 
 
+## Puts a skill at a level right away.
+func set_level(id: StringName, wanted: int) -> void:
+	var skill := find(id)
+	if skill == null:
+		return
+	var before := level(id)
+	_points[id] = points_for(clampi(wanted, 0, MOST))
+	changed.emit()
+	if level(id) > before:
+		grown.emit(skill, level(id))
+
+
 ## Share of the effort that is left, 1 for a beginner.
 func effort(id: StringName) -> float:
 	return 1.0 - find(id).effort * level(id)

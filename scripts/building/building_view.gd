@@ -4,8 +4,6 @@ extends Node3D
 ## kinds that changed are drawn anew.
 
 const SEEN_TO := 300.0
-const DOOR_ANGLE := deg_to_rad(104.0)
-const DOOR_SECONDS := 0.35
 const WAY_RIGHT := 1
 const WAY_LEFT := 2
 const WAY_FRONT := 4
@@ -16,7 +14,7 @@ var building: Building
 
 var _batches: Dictionary[VisualSource, MultiMeshInstance3D] = {}
 var _drawn: Dictionary[VisualSource, Array] = {}
-var _doors: Dictionary[PlacedPart, Node3D] = {}
+var _doors: Dictionary[PlacedPart, DoorLeaf] = {}
 var _body: StaticBody3D
 var _owners: Dictionary[PlacedPart, PackedInt32Array] = {}
 var _parts_by_owner: Dictionary[int, PlacedPart] = {}
@@ -41,7 +39,7 @@ func set_solid(solid: bool) -> void:
 	if solid == is_solid():
 		return
 	if solid:
-		_body = _new_body()
+		_body = new_body()
 		# Filled before it joins the world, so physics builds the whole body once.
 		_match_solids()
 		add_child(_body)
@@ -51,7 +49,7 @@ func set_solid(solid: bool) -> void:
 		_owners.clear()
 		_parts_by_owner.clear()
 	for door in _doors:
-		_set_door_solid(_doors[door], door, solid)
+		_doors[door].set_solid(solid)
 
 
 ## The part that a physics query found, from its body and shape.
@@ -62,6 +60,10 @@ func part_of(body: Object, shape: int) -> PlacedPart:
 		if _doors[door].is_ancestor_of(body as Node):
 			return door
 	return null
+
+
+func leaf_of(door: PlacedPart) -> DoorLeaf:
+	return _doors.get(door)
 
 
 ## Shows a new part being put together. It is solid from the start.
@@ -229,56 +231,22 @@ func _match_doors() -> void:
 		if placed.part.layer != BuildingPart.Layer.DOOR:
 			continue
 		standing[placed] = true
-		var angle := DOOR_ANGLE * placed.swing
-		if not _doors.has(placed):
-			_doors[placed] = _new_door(placed)
-			(_doors[placed].get_child(0) as Node3D).rotation.y = angle
-		else:
-			var leaf := _doors[placed].get_child(0) as Node3D
-			if not is_equal_approx(leaf.get_meta(&"angle", 0.0), angle):
-				create_tween().tween_property(leaf, "rotation:y", angle, DOOR_SECONDS).set_trans(Tween.TRANS_SINE)
-			_place_door_shape(_doors[placed], angle)
-		(_doors[placed].get_child(0) as Node3D).set_meta(&"angle", angle)
+		if _doors.has(placed):
+			_doors[placed].refresh()
+			continue
+		var leaf := ShutterLeaves.new() if placed.part.is_shutter else DoorLeaf.new()
+		leaf.transform = placed.transform() * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, ShutterLeaves.BEFORE_WALL + ShutterLeaves.depth_of(building, placed.at)) if placed.part.is_shutter else HINGE)
+		leaf.setup(placed, SEEN_TO * 0.6)
+		add_child(leaf)
+		leaf.set_solid(is_solid())
+		_doors[placed] = leaf
 	for placed: PlacedPart in _doors.keys():
 		if not standing.has(placed):
 			_doors[placed].queue_free()
 			_doors.erase(placed)
 
 
-func _new_door(placed: PlacedPart) -> Node3D:
-	var hinge := Node3D.new()
-	add_child(hinge)
-	hinge.transform = placed.transform() * Transform3D(Basis.IDENTITY, HINGE)
-	var leaf := MeshInstance3D.new()
-	leaf.mesh = placed.part.visual.get_matt_mesh()
-	leaf.visibility_range_end = SEEN_TO * 0.6
-	hinge.add_child(leaf)
-	_set_door_solid(hinge, placed, is_solid())
-	return hinge
-
-
-func _set_door_solid(hinge: Node3D, placed: PlacedPart, solid: bool) -> void:
-	if hinge.get_child_count() > 1:
-		hinge.get_child(1).queue_free()
-		hinge.remove_child(hinge.get_child(1))
-	if not solid:
-		return
-	var body := _new_body()
-	for shape: Array in PartShapes.of(placed.part):
-		var outline := CollisionShape3D.new()
-		outline.shape = shape[0]
-		outline.transform = shape[1]
-		body.add_child(outline)
-	hinge.add_child(body)
-	_place_door_shape(hinge, DOOR_ANGLE * placed.swing)
-
-
-func _place_door_shape(hinge: Node3D, angle: float) -> void:
-	if hinge.get_child_count() > 1:
-		(hinge.get_child(1) as Node3D).rotation.y = angle
-
-
-func _new_body() -> StaticBody3D:
+static func new_body() -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = GameLayers.SCENERY
 	body.collision_mask = 0

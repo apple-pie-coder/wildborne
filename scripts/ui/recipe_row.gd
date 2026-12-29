@@ -49,15 +49,19 @@ func _init(p_recipe: RecipeDefinition, item: ItemDefinition, place: String = "")
 	words.add_child(_title)
 	if not place.is_empty():
 		words.add_child(WildTheme.label(place, 16, WildTheme.MUTED))
+	# With many of them the name still needs room.
+	var is_tight := recipe.ingredients.size() > 3
+	if is_tight:
+		row.add_theme_constant_override("separation", 5)
 	for id in recipe.ingredients:
 		var part := HBoxContainer.new()
 		part.add_theme_constant_override("separation", 3)
 		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var icon := TextureRect.new()
-		show_picture(icon, Session.catalogue.find(id).icon, 32)
+		show_picture(icon, Session.catalogue.find(id).icon, 25 if is_tight else 32)
 		part.add_child(icon)
 		var amount := WildTheme.label(str(recipe.ingredients[id]), 18, WildTheme.TEXT, WildTheme.BOLD_FONT)
-		amount.custom_minimum_size.x = 20
+		amount.custom_minimum_size.x = 0 if is_tight else 20
 		part.add_child(amount)
 		row.add_child(part)
 		_amounts[id] = amount
@@ -73,7 +77,7 @@ func show_state(state: State, pack: Inventory) -> void:
 	for id in _amounts:
 		(_amounts[id].get_parent() as Control).visible = state != State.UNKNOWN
 	for id in _amounts:
-		var has := pack.count_of(id) >= recipe.ingredients[id]
+		var has := CraftingQueue.is_free or pack.count_of(id) >= recipe.ingredients[id]
 		_amounts[id].add_theme_color_override("font_color", WildTheme.MOSS if has else (WildTheme.EMBER if state == State.WITH_PARTS else WildTheme.DANGER))
 		_pictures[id].modulate.a = 1.0 if has else 0.65
 

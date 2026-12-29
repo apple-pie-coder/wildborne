@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/torch_holder.png" id="4"]
+[ext_resource type="Resource" path="res://data/stations/torch_holder.tres" id="5"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "torch_holder"
+
+[resource]
+script = ExtResource("1")
+id = &"torch_holder"
+display_name = "Torch Holder"
+description = "Hangs on a wall and holds a torch. There it burns twice as long as in the hand, a whole night."
+category = 7
+icon = ExtResource("4")
+max_stack = 4
+weight_kg = 0.6
+visual = SubResource("v1")
+places = ExtResource("5")

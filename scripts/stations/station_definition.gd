@@ -3,6 +3,7 @@ extends Resource
 ## Something the player builds to work at. A campfire is the first one.
 
 const WALKED_OVER := 0.2
+const CHIMNEY_PIECE := 0.6
 
 @export var id: StringName
 @export var display_name: String = ""
@@ -36,6 +37,14 @@ const WALKED_OVER := 0.2
 
 ## Work on it stands still while rain falls on it.
 @export var needs_dry_air: bool = false
+## Does all the work of this other kind as well, as a hearth does that of a campfire.
+@export var works_as: StringName = &""
+
+@export_group("Wall")
+## Hangs on the wall of a house, where one looks. It is used with one press, without a window.
+@export var hangs_on_wall: bool = false
+## Moves with its back against a wall that is close by.
+@export var backs_to_wall: bool = false
 
 @export_group("Garden")
 ## A bed of soil that crops grow in.
@@ -52,6 +61,8 @@ const WALKED_OVER := 0.2
 @export var water_from: float = 0.1
 @export var water_to: float = 0.8
 @export var water_radius: float = 0.3
+## Lived minutes until a drink of raw water has dripped through and is clean. Zero cleans none.
+@export var drips_minutes: float = 0.0
 
 @export_group("Trap")
 ## Species ids that get caught in it while nobody is near.
@@ -69,6 +80,52 @@ const WALKED_OVER := 0.2
 @export var fire_scale: float = 1.0
 ## Rain does not reach the fire.
 @export var sheds_rain: bool = false
+## What a fire here adds to the warmth of a whole sound room.
+@export var room_warmth_c: float = 13.0
+## Burns only this: item id to minutes for a piece, or for each use that a torch has left.
+## Empty takes everything that burns.
+@export var feeds_on: Dictionary[StringName, float] = {}
+## How much longer wood lasts here than in the open.
+@export var fuel_lasts: float = 1.0
+## Shown while there is fuel in it, as the torch in its holder.
+@export var fuel_visual: VisualSource
+@export var flame_at := Vector3.ZERO
+## Where the light comes from, seen from the flames.
+@export var light_at := Vector3.ZERO
+@export var light_range: float = 14.0
+@export var brightness: float = 1.0
+## A fire for its smoke, not for its heat.
+@export var smoulders: bool = false
+## May stand on boards.
+@export var guards_floor: bool = false
+## One piece of the chimney, as high as CHIMNEY_PIECE, and what closes it. It grows until it
+## stands clear of the roof.
+@export var chimney: VisualSource
+@export var chimney_top: VisualSource
+## Width and depth of the chimney, and how far back its middle is.
+@export var chimney_box := Vector3.ZERO
+
+
+## Whose recipes it knows.
+func work_kind() -> StringName:
+	return works_as if works_as != &"" else id
+
+
+## Whether somebody can warm up and cook at it. A lamp only gives light.
+func heats() -> bool:
+	return burns and warmth_c > 0.0
+
+
+## Whether wild animals keep away from it. The flame of a lamp is too small for that.
+func scares() -> bool:
+	return burns and fire_scale >= 0.35
+
+
+## Minutes that a piece burns here.
+func worth(item: ItemDefinition) -> float:
+	if item == null or not burns:
+		return 0.0
+	return feeds_on.get(item.id, 0.0) if not feeds_on.is_empty() else item.fuel_minutes * fuel_lasts
 
 
 ## The space it takes up, from its own origin upwards.
@@ -104,7 +161,7 @@ func way_apart() -> String:
 
 ## Mats and garden beds lie flat enough to walk over. Everything else is walked around.
 func stands_in_the_way() -> bool:
-	return solid_height() > WALKED_OVER
+	return not hangs_on_wall and solid_height() > WALKED_OVER
 
 
 ## Width and depth of what it covers.
@@ -118,10 +175,14 @@ func validation_errors() -> PackedStringArray:
 		errors.append("a station has no id or name")
 	if visual == null or visual.get_mesh() == null:
 		errors.append("%s has no model" % id)
-	if (catches_rain or seeps_minutes > 0.0) and most_water <= 0:
+	if (catches_rain or seeps_minutes > 0.0 or drips_minutes > 0.0) and most_water <= 0:
 		errors.append("%s fills but holds no water" % id)
 	if burns and most_fuel_minutes <= 0.0:
 		errors.append("%s burns but holds no fuel" % id)
+	if hangs_on_wall and feeds_on.size() != 1:
+		errors.append("%s hangs on a wall and does not say what it burns" % id)
+	if (chimney == null) != (chimney_top == null) or (chimney != null and chimney_box == Vector3.ZERO):
+		errors.append("%s has half a chimney" % id)
 	if solids.size() % 2 != 0:
 		errors.append("%s has half a box" % id)
 	return errors

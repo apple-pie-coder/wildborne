@@ -1,4 +1,4 @@
-# Known limitations of version 0.9.0
+# Known limitations of version 0.10.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build has never been started, and how the macOS build runs has not been confirmed yet. Android has not been exported (9).
+- The Windows build passes its check under Wine, picture included, but has never run on a Windows computer. How the macOS build runs has not been confirmed yet. Android builds are for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -36,7 +36,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - Three injuries: open wound, infection, sprained ankle. There are no broken bones or burns with a cure of their own, and no place on the body is shown.
 - One illness, of the stomach. There are no colds and no poisonous plants.
-- Water comes in two kinds, clean and not. Filtering it through sand or charcoal does not exist.
+- Water comes in two kinds, clean and not. Sea water gives only salt; nothing makes it drinkable.
 - Reeds grow only in wetland, often half a kilometre or more from the start. Baskets, mats, capes and thatch have to wait for that walk.
 - Nobody can sleep while very hungry, thirsty or cold.
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
@@ -46,35 +46,45 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - After death, the only way on is an earlier save or a new game.
 - Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
 
+## Cheats
+
+- Whoever flies stands upright in the air; there is no pose for it. The highest is 120 m above the ground.
+- Flying at the highest speed outruns the land ahead. Then the game waits for the ground for a moment instead of letting anyone fall.
+- `nowear` does not reach fires and lamps that were set up; they still burn wood and tallow. `stoptime` stops that too.
+- Parts and things that cost nothing give nothing back, also after the cheat is switched off.
+- What a cheat has already given stays after `off`: things, learnt recipes, skills, known places, finished houses.
+
 ## Items, crafting and cooking
 
 - Food stopped halfway through cooking comes back as fresh as new.
 - Stacks that are put together share one freshness, the average of both.
-- There is no smoking or salting. Drying is the way to keep meat.
+- Salt comes only from the sea. Smoked and salted food keeps for a month and three weeks, then it spoils like the rest; only what is dried keeps for good.
+- Food burns only on a fire that is open to look at: campfire and hearth. Nothing dries out too much or smokes too long.
 - Three weapons: spear, bow and whatever blade is in the hand. There is no blocking or dodging, and no armour.
-- Tools break for good. They cannot be repaired.
+- Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and clothes, torches and arrows cannot be mended.
 - Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
 - Fifteen recipes have to be learnt, from a page or by practice. All others are open from the start.
-- Six skills with ten levels each. They only grow, cannot be reset, and no choice between them is asked for. How fast they grow is a guess that needs play.
-- Cooked food is always the same quality, never burns and hides how old its parts were.
+- Six skills with ten levels each. They only grow, cannot be reset without a cheat, and no choice between them is asked for. How fast they grow is a guess that needs play.
+- Cooked food is either good or burnt, with nothing between, and hides how old its parts were.
 - Copper is the only metal. There is no bronze, iron or cloth.
 - The backpack always has 32 places. Only the weight that can be carried grows, with the pack basket.
-- Torch and lantern give light only in the hand. There are no lamps or torches for walls.
+- Lights for walls are the torch holder and the tallow lamp. The lantern cannot be hung up, and nothing hangs from a ceiling or stands on a table.
 
 ## Building and storage
 
-- Seventeen parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
+- Nineteen parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
 - Each building has its own grid. Two buildings cannot be joined, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground. On steeper slopes nothing can be built.
 - A roof follows the walls of the whole house, and all of it is one shape. Parts of a house with different heights each get a roof of their own. Two roofs cannot share a cell.
-- Buildings never wear out. Animals walk around them and do not attack them.
+- Buildings never wear out. Hungry wolves push a plain door open, but no animal breaks a wall, a shutter or a barred door.
 - Wells, chests, beds, fires and other furniture cannot be climbed or used as a step, not even with a jump.
-- Doors have no locks, and windows cannot be closed.
+- A door is barred from inside only. There are no keys, so an empty house can be shut but not locked. Shutters have no bar, and only one kind of window exists in each material.
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
-- Fires cannot spread, and a fire on a timber floor does no harm. Smoke passes through roofs; there are no chimneys or hearths.
-- Five kinds of workplace: campfire, workbench, drying rack, compost heap and kiln.
-- A chest or bench has to be emptied and a fire put out before it can be packed up. Chests cannot be named or searched.
+- Fires cannot spread, and a campfire on a timber floor does no harm. Its smoke passes through the roof; only a hearth has a chimney. A room never fills with smoke.
+- A hearth stands with its back to a wall of a house. Its chimney goes straight up, also through a floor above.
+- Seven kinds of workplace: campfire, hearth, workbench, drying rack, smoke rack, compost heap and kiln.
+- A chest or bench has to be emptied and a fire put out before it can be packed up. Chests and baskets have names of up to 24 letters, but nothing searches through all of them.
 - A garden bed that is given up gives nothing back.
 
 ## Animals
@@ -104,7 +114,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - One survivor. Looks, body and voice cannot be chosen.
 - Most movements are recorded from people. Standing crouched, falling, treading water and dying are made by hand and look plainer.
 - Crafting has one movement of the hands for everything, and only while standing still.
-- Doors, garden beds and what is taken down appear and vanish without an animation.
+- Garden beds and what is taken down appear and vanish without an animation. The hand does not touch the handle of a door in every position.
 - The survivor lies down on top of a bed, not under a blanket. On a slope the body lies level.
 - Bowls are eaten from without a spoon or a visible change of what is inside.
 - Close up, fir branches look stylised. Trees change to their simpler model without a blend.
@@ -124,10 +134,10 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Controls and interface
 
 - Keys for closing a screen (Esc), for moving through menus (arrows, Enter) and inside the map cannot be changed. Each action has one own key and one own button.
-- Touch controls do not exist (9).
+- Controls for fingers have only been tried with a pretended touch screen, not on a phone or tablet (9).
 - Notes in the journal are one plain sheet of up to 12,000 characters, without pictures or chapters.
 - With a controller, notes need a keyboard.
-- The camera always looks from behind the survivor. There is no first-person view or photo mode.
+- Under a roof one looks through the eyes of the survivor, outside from behind. Outside there is no first-person view, and there is no photo mode.
 - English only.
 - Moving is always by keys or stick; only going straight on works without holding. The world itself is not described to a screen reader, only screens and their controls are.
 - Captions name about two dozen sounds that matter, not every one.
@@ -150,7 +160,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There is no installer or store page (9).
 - Updating has been tried on Linux only, not on Windows or macOS, for games from a Git clone and for downloaded ones alike.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
-- Every update of a downloaded game loads the whole game file, about 235 MB, even for a small change.
+- An update of a downloaded game loads only the pieces that changed, but a version older than 0.10.0 still loads the whole file, about 235 MB, once.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say
   that there is a new version.
 - An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.

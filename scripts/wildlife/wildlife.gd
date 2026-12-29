@@ -9,6 +9,8 @@ signal person_bitten(kind: SpeciesDefinition, from: Vector3)
 signal died(animal: Animal, by_person: bool)
 ## A hunter found someone who sleeps without fire or walls.
 signal sleeper_found(kind: SpeciesDefinition)
+## Something throws itself against a door. `is_barred` holds against anything.
+signal door_pushed(at: Vector3, is_barred: bool, is_first: bool)
 ## They cross the way of somebody who travels. `meet_hunters` brings them there.
 signal traveller_met(kind: SpeciesDefinition)
 
@@ -19,6 +21,9 @@ const OUT_OF_SIGHT := 60.0
 const LEAVES_BEYOND := 28.0
 ## In-game minutes until nothing is left of the dead.
 const GONE_AFTER := 36.0 * 60.0
+## Seconds of pushing that a door without a bar holds, and how quickly it is firm again.
+const DOOR_HOLDS := 7.0
+const DOOR_RECOVERS := 0.25
 const FIRE_KEEPS_AWAY := 9.0
 const PERSON_RADIUS := 0.28
 ## Share of its height that still lies in the way of the living.
@@ -41,6 +46,8 @@ var herds: Array[Herd] = []
 var _plans: Dictionary[Vector2i, HerdPlan] = {}
 ## The next look may put animals anywhere, because the screen was dark.
 var _is_fresh: bool = true
+## Seconds that something has been pushing against a door.
+var _pushed: Dictionary[PlacedPart, float] = {}
 var _attention: float = 0.0
 var _look_wait: float = 0.0
 var _turn: int = 0
@@ -108,6 +115,10 @@ func advance(delta: float) -> void:
 			var is_seen := viewer == null or distance < 6.0 or viewer.is_position_in_frustum(animal.global_position + Vector3.UP * animal.kind.height_m * 0.5)
 			animal.tick(delta, distance, is_seen)
 	trails.advance()
+	for door: PlacedPart in _pushed.keys():
+		_pushed[door] -= delta * DOOR_RECOVERS
+		if _pushed[door] <= 0.0:
+			_pushed.erase(door)
 	var attention := move_toward(_attention, 1.0 if presence.is_crouching else 0.0, delta * 2.0)
 	if attention != _attention:
 		_attention = attention
@@ -279,12 +290,21 @@ func is_person_tempting(animal: Animal) -> bool:
 	return pack >= 2 and animal.facts.hunger * 0.5 + (1.0 - presence.light) * 0.5 + presence.weakness * 0.4 + (pack - 2) * 0.1 > 0.85
 
 
+## One more push against a door that is not barred. It gives way in the end.
+func push_door(building: Building, door: PlacedPart, from: Vector3, seconds: float) -> void:
+	var done: float = _pushed.get(door, 0.0)
+	_pushed[door] = done + seconds
+	door_pushed.emit(building.frame * door.centre(), door.is_barred, done <= 0.0)
+	if not door.is_barred and done + seconds >= DOOR_HOLDS and buildings.force_door(building, door, from):
+		_pushed.erase(door)
+
+
 ## A fire near the place it wants to reach, or a torch in the hand of the person there.
 func has_flame_near(place: Vector3, at: Vector3) -> bool:
 	if presence.has_flame and place.distance_to(presence.at) < 6.0:
 		return true
 	for station in stations.all():
-		if station.state.is_lit and minf(station.global_position.distance_to(place), station.global_position.distance_to(at)) < FIRE_KEEPS_AWAY:
+		if station.state.is_lit and station.state.definition.scares() and minf(station.global_position.distance_to(place), station.global_position.distance_to(at)) < FIRE_KEEPS_AWAY:
 			return true
 	return false
 

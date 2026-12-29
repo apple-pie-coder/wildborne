@@ -102,7 +102,7 @@ func advance_stamina(seconds: float, exertion: Exertion) -> void:
 			cost = rules.sprint_cost * sprint_effort
 		Exertion.SWIMMING:
 			cost = rules.swim_cost
-	if cost > 0.0:
+	if cost > 0.0 and not rules.has_endless_breath:
 		if exertion == Exertion.SWIMMING and stamina <= 0.0:
 			damage(rules.drowning_damage_per_second * seconds, "You drowned")
 		_drain(cost * seconds)
@@ -119,6 +119,8 @@ func advance_stamina(seconds: float, exertion: Exertion) -> void:
 
 ## Pays for a single effort such as a jump or an axe swing.
 func spend_stamina(cost: float) -> bool:
+	if rules.has_endless_breath:
+		return not is_dead
 	if is_dead or is_exhausted or stamina <= 0.0:
 		return false
 	_drain(cost)
@@ -151,7 +153,7 @@ func diet() -> Diet:
 
 ## The same hurt again starts over instead of doubling.
 func hurt(kind: Injury.Kind) -> void:
-	if is_dead:
+	if is_dead or not rules.can_fall_ill:
 		return
 	for injury in injuries:
 		if injury.kind == kind:
@@ -215,7 +217,7 @@ func stomach() -> Stomach:
 
 ## Takes in something bad. Nobody falls ill twice at once.
 func upset(amount: float) -> void:
-	if is_dead or amount <= 0.0 or is_ill():
+	if is_dead or amount <= 0.0 or is_ill() or not rules.can_fall_ill:
 		return
 	taint = minf(taint + amount * rules.taint_factor, MAXIMUM)
 	if taint >= ILL_FROM:
@@ -229,6 +231,15 @@ func upset(amount: float) -> void:
 func settle(hours: float) -> void:
 	if hours > 0.0 and not is_dead:
 		_calm(hours, hours * SETTLED_PER_HOUR)
+
+
+## Nothing is left of any wound or illness.
+func cure() -> void:
+	for injury: Injury in injuries.duplicate():
+		injury.hours_left = 0.0
+		injuries.erase(injury)
+		injury_changed.emit(injury)
+	_calm(ill_hours, taint)
 
 
 func _calm(hours: float, less_taint: float) -> void:
@@ -245,7 +256,7 @@ func _tell_stomach() -> void:
 
 
 func damage(amount: float, cause: String) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead or amount <= 0.0 or not rules.can_be_hurt:
 		return
 	health = maxf(health - amount, 0.0)
 	if health <= 0.0:

@@ -1,26 +1,36 @@
-# Wildborne 0.9.0
+# Wildborne 0.10.0
 
-**Roofs for every house.** Choose the roof, look up, and the whole roof of your house shows: with gables, sloping to all sides or to one, also around corners. Every click lays one piece.
+**Fixed: houses.** You could walk through a closed door and sink below the floor, and the view left the house through the wall. Doors, floors and walls hold now.
 
-**Take anything down again.** Look at a wall, a chest, a trap or a cold fire and press **X**. All it took comes back into your pack. The build menu has a way to do it by clicks.
+**Inside, you see with your own eyes.** Under a roof you look through the eyes of the survivor, with shoulders and arms that turn with you. Outside, the view is as before. Under *Settings*
+you can keep the old view everywhere.
 
-**Solid things are solid.** You can no longer climb over wells, chests, beds and fires or walk through fences on slopes, clay banks, the wreck, the tent, the watchtower and animals.
+**Doors swing.** A hand reaches out, and the door opens away from you.
 
-**Your keys, your buttons.** Every action can have another key and another button, under *Settings, Keys*. A key that is already taken swaps places.
+**Light on your walls.** Torch holders and tallow lamps hang where you look, inside and outside.
 
-**Nothing has to be held.** Press once to work, aim or sprint. **T** walks on by itself while you only look where to go.
+**A stone hearth.** It stands against a wall, and its chimney grows through the roof by itself. It cooks like a campfire, takes less wood and warms the whole house.
 
-**Music.** Ten pieces for forest, shore, mountains, evening, night and caves, with long silences in between. When you hear drums, something is close. In a house, wind and rain stay
-outside, and the beams creak.
+**A door that holds.** The new barred door drops its bar when you shut it from inside. You will want one: hungry wolves can now push a plain door open when no light burns in the house.
 
-**A better body.** Feet stand on slopes and stairs. Chopping, breaking stone, picking, eating, hammering, jumping and swimming are recorded from people. You lie down to sleep and get up again.
+**Shutters** for your windows, and **names** for your chests.
 
-**As hard as you like.** Ten things can be set one by one, also in a running game: hunger, sleep, cold, injuries, whether wolves attack, whether food goes bad and more.
+**Mend your tools.** Open the backpack, choose the tool and press *Mend*. By hand it gets half of its uses back, beside a workbench all of them.
 
-**Easier to see and hear.** Three sizes of text, strong contrast, help for eyes that hardly tell red, green or blue apart, sounds described in words with their direction, a calm camera
-and no flashes.
+**Food for the winter.** Boil sea water for salt, or build a smoke rack: meat and fish keep for weeks. But take roasted food off the fire in time, or it burns.
 
-**Changed:** running makes you a little less hungry and thirsty.
+**Clean water without a fire.** A sand filter turns lake and river water into clean water, drop by drop.
+
+**Cheats, if you want them.** Press the key below Esc, or *Cheats* in the menu. Type `everything`, or pick what you like: no hunger, free building, flying, a chest full of everything.
+The console shows what you can type. Cheats belong to one game and can be switched off at any time.
+
+**In the guide:** a new chapter, *Make it a home*. Its card no longer hides behind the map.
+
+**In the crafting window:** everything a thing needs is visible at once.
+
+**For fingers:** on a touch screen, all controls lie on the glass, and you can move them where you like.
+
+**Smaller updates.** After this one, the game loads only what has changed.
 
 Games of all earlier versions still open.
 
@@ -28,9 +38,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-0.9.0-windows.zip` |
-| macOS | `Wildborne-0.9.0-macos.zip` |
-| Linux | `Wildborne-0.9.0-linux.tar.gz` |
+| Windows | `Wildborne-0.10.0-windows.zip` |
+| macOS | `Wildborne-0.10.0-macos.zip` |
+| Linux | `Wildborne-0.10.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

@@ -1,21 +1,27 @@
-# Publishes the game when a push to main brings a version number that is not out yet:
-# runs every test, exports for Linux, Windows and macOS, plays the Linux build, and only
-# then puts everything on the releases page. Downloaded games find it there by themselves.
-# A push that leaves the version in project.godot alone publishes nothing.
+# Publishes the game when a push to main brings a version number that is not out yet: runs
+# every test, exports for every system, lets each build play itself on a computer of its own
+# system, and only then puts everything on the releases page. Downloaded games find it there
+# by themselves. A push that leaves the version in project.godot alone publishes nothing.
+#
+# A push to a branch named check/… does all of that except publishing.
 name: Release
 on:
   push:
-    branches: [main]
+    branches: [main, "check/**"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  release:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_new: ${{ steps.version.outputs.is_new }}
+      has_android: ${{ steps.key.outputs.has_android }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,12 +34,14 @@ jobs:
         run: |
           version="$(sed -n 's|^config/version="\(.*\)"|\1|p' project.godot)"
           echo "version=$version" >>"$GITHUB_OUTPUT"
-          if gh release view "v$version" >/dev/null 2>&1; then echo "Version $version is out already"; echo "is_new=false" >>"$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/heads/check/* ]]; then echo "Only a check"; echo "is_new=true" >>"$GITHUB_OUTPUT"
+          elif gh release view "v$version" >/dev/null 2>&1; then echo "Version $version is out already"; echo "is_new=false" >>"$GITHUB_OUTPUT"
           else echo "Version $version is new"; echo "is_new=true" >>"$GITHUB_OUTPUT"; fi
       - name: Fetch Godot
         if: steps.version.outputs.is_new == 'true'
         run: |
           docker build -t wildborne-dev tools/docker
+          docker build -t wildborne-android tools/docker/android
           tools/get_templates.sh
       - name: Import
         if: steps.version.outputs.is_new == 'true'
@@ -53,15 +61,101 @@ jobs:
         run: |
           sudo WB_SMOKE_LIMIT=1200 tools/export.sh
           sudo chown -R "$USER" .cache/smoke_home
+      - name: Export for the emulator, which starts with the check
+        if: steps.version.outputs.is_new == 'true'
+        run: |
+          sudo WB_EXPORT=debug WB_ANDROID_ABI=x86_64 WB_ANDROID_ARGS="-- --smoke-test" tools/export.sh android
+          mkdir -p emulator; sudo mv builds/android/Wildborne.apk emulator/; sudo rm -rf builds/android
+      # Without the key there is no Android package: one signed with another key could never
+      # be updated without losing the player's worlds. docs/DEPLOYMENT.md says how to add it.
+      - name: Export for Android
+        id: key
+        if: steps.version.outputs.is_new == 'true'
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning title=Android::No signing key among the secrets, so this release has no Android package"; echo "has_android=false" >>"$GITHUB_OUTPUT"; exit 0; fi
+          folder="$(mktemp -d)"; trap 'rm -rf "$folder"' EXIT
+          base64 -d <<<"$KEY" >"$folder/android.keystore"
+          sudo WB_ANDROID_KEYSTORE="$folder/android.keystore" WB_ANDROID_KEYSTORE_PASSWORD="$PASSWORD" tools/export.sh android
+          echo "has_android=true" >>"$GITHUB_OUTPUT"
       - name: Pack
         if: steps.version.outputs.is_new == 'true'
         run: |
           headline="$(git log -S'config/version="${{ steps.version.outputs.version }}"' --format=%s -- project.godot | tail -1)"
           sudo tools/release.sh "${headline:-$(git log -1 --format=%s)}"
-      - name: Publish
+      - uses: actions/upload-artifact@v4
         if: steps.version.outputs.is_new == 'true'
+        with: { name: release, path: builds/release, compression-level: 0, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.is_new == 'true'
+        with: { name: emulator, path: emulator, compression-level: 0, retention-days: 3 }
+
+  windows:
+    needs: build
+    if: needs.build.outputs.is_new == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - run: |
+          unzip -q release/Wildborne-*-windows.zip
+          tools/start_check.sh Windows ./Wildborne/Wildborne.exe windows.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: played-on-windows, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+
+  macos:
+    needs: build
+    if: needs.build.outputs.is_new == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - run: |
+          ditto -xk release/Wildborne-*-macos.zip .
+          codesign --verify --deep --strict Wildborne.app
+          tools/start_check.sh macOS ./Wildborne.app/Contents/MacOS/Wildborne macos.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: played-on-macos, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+
+  android:
+    needs: build
+    if: needs.build.outputs.is_new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools }
+      - uses: actions/download-artifact@v4
+        with: { name: emulator, path: emulator }
+      - run: tools/emulator_check.sh emulator/Wildborne.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: played-on-android, path: "*.png\n*.log", if-no-files-found: ignore, retention-days: 7 }
+
+  publish:
+    needs: [build, windows, macos, android]
+    if: needs.build.outputs.is_new == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="${{ steps.version.outputs.version }}"
-          gh release create "v$version" builds/release/* --target "$GITHUB_SHA" --title "Wildborne $version" --notes-file docs/RELEASE_NOTES.md
+          version="${{ needs.build.outputs.version }}"
+          gh release create "v$version" release/* --target "$GITHUB_SHA" --title "Wildborne $version" --notes-file docs/RELEASE_NOTES.md

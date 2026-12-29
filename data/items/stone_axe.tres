@@ -24,3 +24,4 @@ tool_tag = &"axe"
 tool_power = 1.35
 max_durability = 120
 damage = 20.0
+mends_with = Dictionary[StringName, int]({&"stone": 1, &"cord": 1})

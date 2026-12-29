@@ -26,3 +26,4 @@ fills_into = &"waterskin_raw"
 use_sound = &"drink"
 icon = ExtResource("4")
 visual = SubResource("r1")
+is_raw_water = true

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/items/crafted.glb" id="4"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "torch_holder"
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("4")
+mesh_name = "torch"
+rotation_degrees = Vector3(22.4, 0.0, 0.0)
+offset = Vector3(0.0, -0.1815, 0.084)
+
+[resource]
+script = ExtResource("1")
+id = &"torch_holder"
+display_name = "Torch Holder"
+visual = SubResource("v1")
+fuel_visual = SubResource("v2")
+collider_radius = 0.1
+collider_height = 0.3
+room = 0.0
+salvage = Dictionary[StringName, int]({&"torch_holder": 1})
+hangs_on_wall = true
+burns = true
+feeds_on = Dictionary[StringName, float]({&"torch": 2.0})
+most_fuel_minutes = 600.0
+warmth_c = 0.0
+room_warmth_c = 0.0
+fire_scale = 0.42
+flame_at = Vector3(0.0, 0.27, 0.219)
+light_range = 10.0
+brightness = 0.75

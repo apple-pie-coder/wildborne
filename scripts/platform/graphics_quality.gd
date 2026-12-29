@@ -1,24 +1,59 @@
 class_name GraphicsQuality
 extends RefCounted
-## What each quality level means for the wilderness.
+## What each quality level means for the wilderness. One choice sets everything, and each
+## of the four parts can be set apart from it.
 
-const LEVELS: Array[Dictionary] = [
-	{"grass": 0.35, "grass_tiles": 2, "shadows": 55.0, "atlas": 2048, "ssao": false, "glow": false, "detail": 4.0, "view": 160.0, "forest": 500.0, "fur": 0},
-	{"grass": 0.65, "grass_tiles": 3, "shadows": 85.0, "atlas": 2048, "ssao": false, "glow": true, "detail": 2.0, "view": 224.0, "forest": 800.0, "fur": 5},
-	{"grass": 1.0, "grass_tiles": 4, "shadows": 130.0, "atlas": 4096, "ssao": true, "glow": true, "detail": 1.0, "view": 288.0, "forest": 1100.0, "fur": 10},
-	{"grass": 1.5, "grass_tiles": 4, "shadows": 180.0, "atlas": 8192, "ssao": true, "glow": true, "detail": 0.7, "view": 384.0, "forest": 1500.0, "fur": 14},
-]
+enum Splits { TWO, FOUR }
+
+## The parts and what belongs to each, by level: low, medium, high, ultra.
+const PARTS: Dictionary[StringName, Array] = {
+	&"plants": [
+		{"grass": 0.35, "grass_tiles": 2}, {"grass": 0.65, "grass_tiles": 3}, {"grass": 1.0, "grass_tiles": 4}, {"grass": 1.5, "grass_tiles": 4},
+	],
+	&"view": [
+		{"view": 160.0, "forest": 500.0, "detail": 4.0}, {"view": 224.0, "forest": 800.0, "detail": 2.0},
+		{"view": 288.0, "forest": 1100.0, "detail": 1.0}, {"view": 384.0, "forest": 1500.0, "detail": 0.7},
+	],
+	&"shadows": [
+		{"reach": 55.0, "atlas": 2048, "splits": Splits.TWO, "fires": true}, {"reach": 85.0, "atlas": 2048, "splits": Splits.FOUR, "fires": true},
+		{"reach": 130.0, "atlas": 4096, "splits": Splits.FOUR, "fires": true}, {"reach": 180.0, "atlas": 8192, "splits": Splits.FOUR, "fires": true},
+		{"reach": 0.0, "atlas": 256, "splits": Splits.TWO, "fires": false},
+	],
+	&"picture_effects": [
+		{"ssao": false, "glow": false, "fur": 0}, {"ssao": false, "glow": true, "fur": 5},
+		{"ssao": true, "glow": true, "fur": 10}, {"ssao": true, "glow": true, "fur": 14},
+	],
+}
+## The last level of the shadows is none at all.
+const NO_SHADOWS := 4
 
 
-static func apply(level: int, world: GameWorld) -> void:
-	var choice := LEVELS[clampi(level, 0, LEVELS.size() - 1)]
+## The level of a part: its own, or that of the quality as a whole.
+static func level_of(part: StringName) -> int:
+	var own := int(Settings.read(part)) - 1
+	return clampi(own if own >= 0 else int(Settings.read(&"quality")), 0, PARTS[part].size() - 1)
+
+
+static func chosen() -> Dictionary:
+	var all := {}
+	for part in PARTS:
+		all.merge(PARTS[part][level_of(part)])
+	return all
+
+
+static func apply(world: GameWorld) -> void:
+	var choice := chosen()
 	(world.get_node("GrassField") as GrassField).configure(choice["grass"], choice["grass_tiles"])
 	AnimalView.fur_layers = choice["fur"]
 	world.view_distance = choice["view"]
 	world.distant.forest_radius = choice["forest"]
-	(world.get_node("Sun") as DirectionalLight3D).directional_shadow_max_distance = choice["shadows"]
+	world.get_viewport().mesh_lod_threshold = choice["detail"]
+	var sun := world.get_node("Sun") as DirectionalLight3D
+	sun.shadow_enabled = choice["reach"] > 0.0
+	sun.directional_shadow_max_distance = maxf(choice["reach"], 1.0)
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if choice["splits"] == Splits.TWO else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size(choice["atlas"], true)
+	FireView.show_shadows(choice["fires"], world.get_tree())
 	var environment := (world.get_node("WorldEnvironment") as WorldEnvironment).environment
 	environment.ssao_enabled = choice["ssao"]
 	environment.glow_enabled = choice["glow"]
-	world.get_viewport().mesh_lod_threshold = choice["detail"]

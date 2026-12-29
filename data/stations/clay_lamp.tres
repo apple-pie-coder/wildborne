@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/home.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "clay_lamp"
+
+[resource]
+script = ExtResource("1")
+id = &"clay_lamp"
+display_name = "Tallow Lamp"
+visual = SubResource("v1")
+collider_radius = 0.1
+collider_height = 0.1
+room = 0.0
+salvage = Dictionary[StringName, int]({&"clay_lamp": 1})
+hangs_on_wall = true
+burns = true
+sheds_rain = true
+feeds_on = Dictionary[StringName, float]({&"tallow": 480.0})
+most_fuel_minutes = 1440.0
+warmth_c = 0.0
+room_warmth_c = 0.0
+fire_scale = 0.13
+flame_at = Vector3(0.0, 0.043, 0.161)
+light_range = 8.0
+brightness = 0.45

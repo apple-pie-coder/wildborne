@@ -15,6 +15,7 @@ var screen := Screen.LOADING
 
 var _root := Control.new()
 var _hud := Hud.new()
+var _touch := TouchControls.new()
 var _shade := ColorRect.new()
 var _inventory := InventoryPanel.new()
 var _crafting := CraftingPanel.new()
@@ -45,7 +46,7 @@ var _loading_bar := ProgressBar.new()
 var _resume: Button
 var _load_last: Button
 ## Debug builds only, null otherwise.
-var _console: DebugConsole
+var _console: CheatConsole
 
 
 func _ready() -> void:
@@ -56,6 +57,9 @@ func _ready() -> void:
 	add_child(_root)
 	_root.add_child(_hud)
 	_hud.visible = false
+	_root.add_child(_touch)
+	_touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_touch.visible = false
 	_shade.color = Color(0.02, 0.03, 0.02, 0.55)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
@@ -65,6 +69,7 @@ func _ready() -> void:
 		_root.add_child(panel)
 	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water, _journal]:
 		panel.visible = false
+	_map.closed.connect(func() -> void: open(Screen.NONE))
 	_building.closed.connect(func() -> void: open(Screen.NONE))
 	_storage.closed.connect(func() -> void: open(Screen.NONE))
 	_rest.closed.connect(func() -> void: open(Screen.NONE))
@@ -91,22 +96,26 @@ func _ready() -> void:
 	_controls.closed.connect(func() -> void: open(_before_controls))
 	_controls.change_wanted.connect(func() -> void:
 		open(Screen.SETTINGS)
-		_settings.show_page(SettingsPanel.Page.KEYS))
+		_settings.show_page(SettingsPanel.Page.TOUCH if InputActions.by_touch else SettingsPanel.Page.KEYS))
 	_guide.closed.connect(func() -> void: open(_before_controls))
 	_slots.closed.connect(func() -> void: open(Screen.PAUSE))
 	_slots.picked.connect(_save_to)
 	_build_death()
 	_root.add_child(_sleep)
 	_root.move_child(_sleep, _hud.get_index())
-	if OS.is_debug_build():
-		_console = DebugConsole.new(game)
-		_root.add_child(_console)
+	_console = CheatConsole.new(game)
+	_console.visible = false
+	_console.closed.connect(func() -> void:
+		Sounds.play_flat(&"ui_back")
+		open(Screen.NONE))
+	_root.add_child(_console)
 	_build_loading()
 	game.world.build_progressed.connect(func(fraction: float) -> void: _loading_bar.value = fraction)
 	game.ready_to_play.connect(_on_ready_to_play)
 	game.saved.connect(func(problem: String) -> void:
 		_hud.show_message("Game saved" if problem.is_empty() else "Saving failed: " + problem, 1.8 if problem.is_empty() else 6.0))
 	Settings.changed.connect(_apply_scale)
+	Settings.changed.connect(_follow_device)
 	_apply_scale()
 	open(Screen.LOADING)
 
@@ -135,11 +144,10 @@ func open(wanted: Screen) -> void:
 	_journal.visible = false
 	_map.close()
 	_slots.visible = false
-	if _console != null:
-		_console.visible = false
+	_console.visible = false
 	game.guide.see_screen(screen)
 	if playing:
-		_hud.set_quiet(screen in AT_HAND or screen == Screen.ASLEEP)
+		_hud.set_quiet(screen in AT_HAND or screen in [Screen.ASLEEP, Screen.CONSOLE])
 	game.player.reads_devices = screen == Screen.NONE
 	game.player.input.clear()
 	match screen:
@@ -164,7 +172,7 @@ func open(wanted: Screen) -> void:
 		Screen.MAP:
 			_map.open()
 		Screen.CONSOLE:
-			_console.open()
+			_console.open(_hud.uses_gamepad())
 		Screen.PAUSE:
 			_resume.grab_focus.call_deferred()
 		Screen.SETTINGS:
@@ -179,8 +187,21 @@ func open(wanted: Screen) -> void:
 			_slots.open(SlotsPanel.Purpose.SAVE)
 		Screen.DEAD:
 			_load_last.disabled = not Session.store.exists(Session.slot)
+	_follow_device()
+
+
+## Fingers, keys or a controller: who holds the view, and whether there are buttons on the screen.
+func _follow_device() -> void:
+	var plays := screen == Screen.NONE
+	_touch.visible = plays and TouchControls.is_wanted()
+	# On the screens a finger is a mouse. In the game its own events are enough.
+	Input.emulate_mouse_from_touch = not plays or int(Settings.read(&"touch")) == InputActions.Touch.OFF
+	if plays:
+		# The click that closed a screen must not strike in the game.
+		Input.action_release(&"use_item")
+	InputActions.free_mouse(plays and TouchControls.uses_mouse())
 	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if screen in [Screen.NONE, Screen.ASLEEP] else Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if screen in [Screen.NONE, Screen.ASLEEP] and not TouchControls.is_wanted() else Input.MOUSE_MODE_VISIBLE
 
 
 ## Shows every key, and goes back to where it was opened from.
@@ -257,16 +278,28 @@ func _notification(what: int) -> void:
 		# Nobody can pause half-way between two places.
 		game.traveller.end("", false)
 		open(Screen.PAUSE)
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			# A phone may end the game at any time from now on.
+			game.save_game()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_go_back()
 
 
 func _input(event: InputEvent) -> void:
+	# What the keyboard on the screen of a phone writes says nothing about how one plays.
+	if not (event is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit) and InputActions.notice(event) and _hud.is_set_up():
+		_hud.follow_device(InputActions.is_gamepad(event))
+		_follow_device()
 	if screen != Screen.NONE:
 		return
 	var motion := event as InputEventMouseMotion
-	if motion != null:
+	if motion != null and not TouchControls.is_wanted():
 		game.player.camera_rig.look(motion.relative * MOUSE_SPEED)
+
+
+func _process(_delta: float) -> void:
+	if _hud.is_set_up():
+		_hud.give_way(_touch.is_steering())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -282,8 +315,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"pause") or (screen != Screen.NONE and event.is_action_pressed(&"ui_cancel")):
 		_go_back()
-	elif _console != null and event.is_action_pressed(&"debug_console") and screen in [Screen.NONE, Screen.CONSOLE]:
-		open(Screen.CONSOLE if screen == Screen.NONE else Screen.NONE)
+	elif event.is_action_pressed(&"cheats") and screen in [Screen.NONE, Screen.PAUSE]:
+		open(Screen.CONSOLE)
 	elif event.is_action_pressed(&"inventory") and (screen == Screen.NONE or screen in AT_HAND):
 		open(Screen.NONE if screen == Screen.INVENTORY else Screen.INVENTORY)
 	elif event.is_action_pressed(&"map") and (screen == Screen.NONE or screen in AT_HAND):
@@ -350,6 +383,8 @@ func _go_back() -> void:
 		Screen.CONTROLS, Screen.GUIDE:
 			Sounds.play_flat(&"ui_back")
 			open(_before_controls)
+		Screen.SETTINGS when _settings.step_back():
+			Sounds.play_flat(&"ui_back")
 		Screen.SETTINGS, Screen.SLOTS, Screen.DIFFICULTY:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.PAUSE)
@@ -357,6 +392,8 @@ func _go_back() -> void:
 
 func _on_ready_to_play() -> void:
 	_hud.setup(game)
+	_touch.setup(game.player)
+	_touch.tappable = _hud.tappable()
 	_inventory.setup(game.player)
 	_crafting.setup(game.player, game.stations)
 	_building.setup(game.player)
@@ -463,6 +500,7 @@ func _build_pause() -> void:
 	column.add_child(WildTheme.button("Controls", open_controls))
 	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))
 	column.add_child(WildTheme.button("Difficulty", func() -> void: open(Screen.DIFFICULTY)))
+	column.add_child(WildTheme.button("Cheats", func() -> void: open(Screen.CONSOLE)))
 	column.add_child(WildTheme.button("Save and return to menu", _save_and_leave))
 
 

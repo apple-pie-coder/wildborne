@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"salt"
+group = 3
+ingredients = Dictionary[StringName, int]({&"pot_sea": 1})
+results = Dictionary[StringName, int]({&"salt": 3, &"clay_pot": 1})
+minutes = 45.0
+order = 17
+station = &"campfire"

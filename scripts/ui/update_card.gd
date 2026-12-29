@@ -14,6 +14,7 @@ var _title := WildTheme.label("", 22, WildTheme.TEXT, WildTheme.BOLD_FONT)
 var _text := WildTheme.label("", 18, WildTheme.MUTED)
 var _buttons := HBoxContainer.new()
 var _reload: Button
+var _get: Button
 var _fade: Tween
 ## What the card showed last, so that it does not come back for the same thing.
 var _told: String = ""
@@ -43,6 +44,8 @@ func _ready() -> void:
 	column.add_child(room)
 	_reload = WildTheme.button("Reload", func() -> void: reload_wanted.emit(), false)
 	_buttons.add_child(_reload)
+	_get = WildTheme.button("Open the page", Updates.open_page, false)
+	_buttons.add_child(_get)
 	_buttons.add_child(WildTheme.button("Later", Updates.put_off, false))
 	minimum_size_changed.connect(_shrink)
 	Updates.changed.connect(refresh)
@@ -52,6 +55,14 @@ func _ready() -> void:
 func refresh() -> void:
 	if Updates.state == Updates.State.RELOADING:
 		_show("Reloading", "The new version starts in a moment.", false)
+	elif not Updates.page.is_empty() and not Updates.installs:
+		if _place == Spot.PLAYING:
+			_show("%s is out" % Updates.title(), "You can get it from the main menu.", false)
+			_leave_after(SHOWN_SECONDS)
+		else:
+			_show("%s is out" % Updates.title(), "%s\n%s" % [_short_news(), Updates.problem] if not Updates.headline.is_empty() else Updates.problem, true)
+	elif not Updates.page.is_empty() and _place == Spot.MENU:
+		_show("Update not installed", Updates.problem, true)
 	elif not Updates.problem.is_empty():
 		_show("Update not installed", Updates.problem, false)
 		if _place == Spot.PLAYING:
@@ -63,10 +74,14 @@ func refresh() -> void:
 				_show("Update installed", "%s is ready. Pause and choose Reload when it suits you." % Updates.title(), false)
 				_leave_after(SHOWN_SECONDS)
 		else:
-			var about := Updates.headline.left(110) + ("…" if Updates.headline.length() > 110 else "")
+			var about := _short_news()
 			_show("Update installed", "%s is ready.%s" % [Updates.title(), "\n" + about if not about.is_empty() else ""], true)
 	elif _fade == null or not _fade.is_running():
 		visible = false
+
+
+func _short_news() -> String:
+	return Updates.headline.left(110) + ("…" if Updates.headline.length() > 110 else "")
 
 
 ## Without a container around it, a control keeps the height of the longest text it had.
@@ -91,6 +106,8 @@ func _show(title: String, text: String, has_buttons: bool) -> void:
 	_title.text = title
 	_text.text = text
 	(_buttons.get_parent() as Control).visible = has_buttons
+	_get.visible = not Updates.page.is_empty()
+	_reload.visible = not _get.visible
 	if not visible:
 		modulate.a = 0.0
 	visible = true

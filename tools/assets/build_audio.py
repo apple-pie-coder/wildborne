@@ -136,3 +136,8 @@ n = sec(2.0); t = np.arange(n)/SR; save("learned", room(.8*pluck(196, 0)+.8*pluc
 # ---- added in version 0.9: the inside of a house
 n = sec(14); save("room_loop", band(noise(n), 55, 190)*slow(n, 3.1, .45, 1)+.10*band(noise(n), 250, 700)*slow(n, 1.9, 0, 1)**2, .4)
 for i in range(4): n = sec(1.1+.25*i); save(f"creak_{i+1}", creak(n, 58+i*9, 84-i*6)*.8+.35*np.roll(knock(n, 170+i*24)*.4, sec(.3+.1*i)), .4)
+# ---- added in version 0.10: claws on a door, the bar behind it, shutters, and a new binding for a tool
+n = sec(1.1); save("door_scratch", sum(np.roll(band(noise(n), 700, 4200)*slow(n, .012, .1, 1)**2*env(n, .03, .10), sec(at))*g for at, g in ((.0, 1.), (.24, .8), (.44, 1.1)))+np.roll(thud_like(n, 1)*2.2+knock(n, 130)*.8, sec(.70)), .7)
+n = sec(.55); save("door_bar", band(noise(n), 260, 1500)*slow(n, .02, .3, 1)*env(n, .05, .12)*.7+np.roll(knock(n, 165)*1.2+thud_like(n, 0)*.9, sec(.17)), .55)
+n = sec(.8); save("shutter", creak(n, 130, 185)*.5+np.roll(knock(n, 270)*.7+.5*knock(n, 330, .07), sec(.42)), .42)
+n = sec(1.0); save("mend", sum(np.roll(band(noise(n), 900, 5200)*np.hanning(n)**30, sec(at))*.8 for at in (-.38, -.16))+np.roll(knock(n, 420)*.8, sec(.52))+np.roll(knock(n, 390), sec(.74)), .45)

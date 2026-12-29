@@ -31,11 +31,15 @@ var is_sheltered: bool = false
 var is_spared: bool = false
 ## Daylight, 0 to 1.
 var light: float = 1.0
+## Nobody sees, hears or smells anything.
+var is_hidden: bool = false
 
 
 ## How strongly an animal at `from`, looking along `facing`, notices it, from 0 to 1 by
 ## eyes, ears and nose.
 func noticed_by(kind: SpeciesDefinition, from: Vector3, facing: Vector3) -> Vector3:
+	if is_hidden:
+		return Vector3.ZERO
 	var away := Vector2(at.x - from.x, at.z - from.z)
 	var gap := away.length()
 	var way := away / maxf(gap, 0.01)

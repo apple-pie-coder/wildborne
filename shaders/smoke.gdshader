@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
 // Thin smoke that is lit by the sky.
 
+uniform float thickness = 0.24;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 
 varying float luck;
@@ -19,5 +20,5 @@ void fragment() {
 	float body = smoothstep(0.5, 0.05, length(at)) * smoothstep(0.28, 0.75, cloud);
 	ALBEDO = vec3(0.46, 0.46, 0.48);
 	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	ALPHA = body * COLOR.a * 0.24;
+	ALPHA = body * COLOR.a * thickness;
 }

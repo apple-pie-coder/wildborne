@@ -147,8 +147,8 @@ func test_every_screen_opens_alone() -> void:
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
 
-func test_debug_commands_change_the_game() -> void:
-	var commands := DebugCommands.new(game)
+func test_typed_commands_change_the_game() -> void:
+	var commands := CheatCommands.new(game)
 	commands.run("time 18:30")
 	equal(game.world.clock.clock_text(), "18:30", "the clock moved")
 	commands.run("time 06:00")
@@ -168,8 +168,8 @@ func test_debug_commands_change_the_game() -> void:
 	check(Vector2(player.global_position.x - 60.0, player.global_position.z + 40.0).length() < 1.0, "the player was moved")
 
 
-func test_debug_commands_refuse_nonsense() -> void:
-	var commands := DebugCommands.new(game)
+func test_typed_commands_refuse_nonsense() -> void:
+	var commands := CheatCommands.new(game)
 	var minutes := game.world.clock.total_minutes
 	for line: String in ["", "dance", "time", "time soon", "time 25:00", "give", "give moon 3", "set hunger", "set luck 5", "go", "go north", "hurt", "hurt -5", "find", "find dragon", "day_length 0", "spawn"]:
 		check(not commands.run(line).is_empty(), "'%s' is answered" % line)

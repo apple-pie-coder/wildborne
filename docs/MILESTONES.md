@@ -11,7 +11,8 @@
 | 6 | Weather, seasons, farming, water, food, injuries | Done, 29 December 2026, with the open points below |
 | 7 | Exploration, places, caves, skills, copper and leather | Done, 29 December 2026, with the open points below |
 | 8 | Art, animation, audio, interface, accessibility | Done, 29 December 2026, with the open points below |
-| 9 | Android, performance, exports, regression, packaging | |
+| – | Home, tools and food, and a cheat console, version 0.10.0, asked for before milestone 9 | Done, 29 December 2026 |
+| 9 | Android, performance, exports, regression, packaging | Begun |
 
 ## Milestone 0
 

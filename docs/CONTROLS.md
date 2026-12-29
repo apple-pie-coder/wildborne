@@ -49,19 +49,51 @@ Set a snare on open land or a fish trap in shallow water and come back later.
 To explore: walk up to what others left. E searches chests and sacks and takes pages. Found places are on the map, and those with a broken ring somebody only wrote about. Take a torch or a
 lantern into a cave, and a second one for the way back.
 
-For clean water: boil a bowl of water at a fire, or press E at a rain barrel or a well to drink and to fill bowls and skins. River and lake water is
+For clean water: boil a bowl of water at a fire, pour it into a sand filter, or press E at a rain barrel or a well to drink and to fill bowls and skins. River and lake water is
 safe only in small amounts. To look after a wound or a sprained ankle, hold a bandage, poultice or splint and use it.
 
 To make a fire: craft a Campfire, take it in the hand and use it where the pale shape shows. Red means it does not
 fit there. Then press E at the fire, add wood and light it with plant fibre or a torch. Cooking is on the same screen.
 To build: craft a Mallet, press B and choose a part. It appears where you look: green fits, red does not, and the reason is
-written beside it. Parts snap to what already stands. E opens doors, chests, benches and beds.
+written beside it. Parts snap to what already stands. E opens doors, shutters, chests, benches and beds. A barred door
+drops its bar when it is shut from inside; from outside it cannot be opened then.
+
+For light on a wall: take a torch holder or a tallow lamp in the hand, look at the wall and use it. Then press E at it to put in a torch or tallow, to light it and to put it out. A
+hearth moves against the wall by itself and shows where its chimney will be.
+
+To mend a tool: choose it in the backpack and press *Mend*. Beside a workbench it is as good as new. To name a chest: open it and press *Name it*.
+
+Inside a house you look through the eyes of the survivor. *Settings* has a switch to keep the view from behind.
 
 For a roof: stand inside, choose the roof and look up. The whole roof of the house shows, and every click lays one piece. R changes its shape: with gables,
 sloping to all sides, or to one side. The gables at its ends are closed with the part *Gable*.
 
 To take something down: look at it and press X. All it took comes back into your pack. Furniture, traps and cold fires need no tool; for a house the mallet comes out of the
 pack by itself. If more would come down with it, that turns red and X asks for a second press. With *Take something down* in the build menu, a click does the same until you choose a part again.
+
+## With your fingers
+
+On a phone or tablet the controls lie on the screen as soon as you touch it. They go away when you use a controller or a keyboard.
+
+| To do this | Do that |
+| --- | --- |
+| Walk | Put your left thumb down anywhere in the lower left and push. A little is slow, all the way runs |
+| Walk on without holding | Push the stick far up, onto the arrows, and let go. Push forward or back to stop |
+| Look around | Slide your right thumb over the free part of the picture |
+| Gather, chop, drink, open, tend | Hold the big **hand** |
+| Use what you hold; aim and let go with bow and spear | **Use**, which shows a picture of the thing. Keep it down and slide to aim |
+| Jump, crouch | The two buttons beside it |
+| Quick slots | Tap the bar at the bottom |
+| Backpack, crafting, map, menu | Upper right corner |
+| Build | With a mallet in the hand: choose a part, *Use* sets it, *Turn* turns it |
+| Take something down | A button that shows when you look at something of your own |
+| Mini map, guide | Tap them to open the map and all chapters |
+
+In the backpack: drag to move, hold a thing for a moment to split it, tap twice to use it. On the map: drag it, pinch to come closer, tap to set a marker.
+The back button of Android closes a screen or opens the menu. When you switch to another app, the game saves.
+
+*Settings, Touch* changes the size of the buttons, how clearly they show and which hand has the stick, and lets you put every button where your
+thumb likes it. With *Always*, the mouse plays the finger on a computer.
 
 ## Easier to use
 
@@ -78,26 +110,55 @@ In the settings:
 animals attack, food going bad and tools wearing out. Every change counts from then on.
 
 Controller input is implemented, but it has only been tested through simulated actions, not with a real controller.
-Touch controls are planned for milestone 9.
+Finger controls have been tested with simulated touches, not yet on a real phone.
 
-## Debug console
+## Cheats
 
-Debug builds and the editor open a console with **F1**. Release builds do not have it.
+The key below Esc (or **F1**) opens the console, and closes it again. *Menu › Cheats* does the same for fingers and controllers. The game goes on behind it.
 
-| Command | Effect |
+- **Type** and the console shows what the line can become and what that does. **Tab** fills in the first one, **up and down** choose, **Enter** does it. On an empty line, *up* brings back what you typed before.
+- **Or press the buttons:** one for every cheat that lasts, and for what is wanted most often.
+- `everything` switches on all that helps at once, `off` ends all of it, `cheats` lists what is on, `help` lists everything.
+- What lasts is kept with this game. While any cheat is on, *Cheats on* stands under the clock. Other games are not touched.
+- Names can be typed as they are written in the game (`give stone axe 2`), and a slip is answered with *Did you mean …*
+
+These last until you switch them off, each with its name alone, or with `on` and `off` behind it:
+
+| Cheat | Effect |
 | --- | --- |
-| `season winter`, `weather rain` | Goes on to that season; holds that weather |
-| `time 18:30` | Moves the clock forward to that hour |
-| `day_length 2` | Real minutes per day (normally 120) |
-| `give log 5`, `spawn stone 3`, `empty` | Backpack, ground, empty the backpack |
-| `set hunger 40`, `set warmth 30`, `set rest 20`, `hurt 20`, `heal` | Needs and health |
-| `fire` | A burning campfire in front of you |
-| `build hut`, `build stone_hut`, `build hall` | A finished building in front of you; the hall has 315 parts |
-| `sleep` | Sleep where you stand |
-| `go 60 -40`, `go lake`, `go start` | Teleport |
-| `find fir` | Teleport to the nearest loaded resource of that kind |
-| `find snow` | Teleport to the nearest forest, grassland, wetland, mountains or snow |
-| `animals`, `bring wolf 3` | What lives around you; puts a herd in front of you |
-| `map` | Makes the whole land known |
-| `regrow` | Lets thirty days go by |
-| `info` | Seed, position, frame rate, draw calls, memory |
+| `nodamage` | Nothing hurts or kills you |
+| `nohunger`, `nothirst`, `nocold`, `notired` | You need no food, no water, no warmth, no sleep |
+| `stamina` | Sprinting, swimming and work cost no strength |
+| `noillness` | No wounds and no bad stomach |
+| `peace`, `unseen` | No animal attacks you; animals do not notice you |
+| `freecraft` | Make anything, anywhere, from nothing, known or not |
+| `freebuild` | Parts of a house cost nothing. You get a mallet if you have none. Such parts give nothing back |
+| `instant` | Crafting, cooking and chopping take no time |
+| `nowear`, `nospoil`, `noweight` | Tools and torches last, food stays fresh, the pack weighs nothing |
+| `fly` | Jump goes up, crouch goes down, sprint is faster. Through trees and walls too. Hands work as on the ground |
+| `daylight` | Nights and caves are as bright as day |
+| `stoptime` | Sun, weather, hunger and cold wait. Work and plants go on |
+| `speed 3`, `jump 5` | From 0.5 to 10 times the usual; `off` ends it |
+
+`everything` leaves out the ones that change how the world plays: `unseen`, `fly`, `daylight`, `stoptime`, `speed` and `jump`.
+
+These happen once:
+
+| Cheat | Effect |
+| --- | --- |
+| `give log 5`, `give food`, `give tools` | Into your pack: a thing, or a stack of each kind of *food, tools, clothes, materials, seeds, furniture* |
+| `give everything` | Named chests with a stack of all there is, in front of you |
+| `heal`, `set hunger 40`, `hurt 20` | Everything full, wounds and illness gone; one need; less health |
+| `learn everything`, `learn kiln` | All recipes, or one |
+| `skill everything 10`, `skill hunting 5` | All skills, or one |
+| `go home`, `go lake`, `go cave`, `go clay bank`, `go 60 -40` | To your house, the lake, the nearest place of a kind, one of your markers, a point |
+| `find fir`, `find snow` | To the nearest plant, stone or kind of country |
+| `map` | The whole land and every place on it is known |
+| `time 18:30`, `time morning`, `season winter`, `weather rain` | Goes on to that hour or season; holds that weather until `weather off` |
+| `mend`, `grow`, `fires` | Tools as good as new; the garden is ripe; all fires and lamps burn |
+| `fire`, `build hut`, `build stone_hut`, `build hall` | A burning campfire; a finished house in front of you |
+| `bring wolf 3`, `kill`, `animals` | Animals in front of you; all within 80 m die; counts them |
+| `sleep`, `regrow`, `day_length 60` | Sleep anywhere; thirty days go by; real minutes in a day, usually 120 |
+| `spawn stone 3`, `empty` | Things on the ground; an empty pack |
+| `info` | Seed, position, pictures per second, memory |
+

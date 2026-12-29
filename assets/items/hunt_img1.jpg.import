@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cejgkr3os3gqs"
-path="res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.ctex"
+path.s3tc="res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.s3tc.ctex"
+path.etc2="res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b48071f28c9f8d2d5200299aaac01615"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/items/hunt_img1.jpg"
-dest_files=["res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.ctex"]
+dest_files=["res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.s3tc.ctex", "res://.godot/imported/hunt_img1.jpg-c36454b1682229259c0c5e76149e36b8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

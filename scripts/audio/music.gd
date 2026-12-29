@@ -17,6 +17,7 @@ const FADE := 5.0
 const ALARM := 0.45
 const RELIEF_SECONDS := 9.0
 const SILENT_DB := -60.0
+const LAST_ROUND_MSEC := 50
 
 ## Set by the game, several times a second.
 var hour: float = 12.0
@@ -58,6 +59,14 @@ func _ready() -> void:
 		stream.loop = true
 		(pair[0] as AudioStreamPlayer).stream = stream
 		(pair[0] as AudioStreamPlayer).volume_db = SILENT_DB
+
+
+## The mixer lets go of a piece one round after it was stopped. Quitting in the middle of one
+## would leave it behind.
+func _exit_tree() -> void:
+	for player: AudioStreamPlayer in [_piece, _low, _high]:
+		player.stop()
+	OS.delay_msec(LAST_ROUND_MSEC)
 
 
 ## The piece that belongs to a moment, or nothing.

@@ -120,6 +120,9 @@ static func _closing(building: Building, at: Vector4i) -> float:
 	if wall.part.steps_high == 1:
 		var upper := building.find(BuildingPart.Layer.EDGE, at + Vector4i(0, 1, 0, 0))
 		return wall.part.closes * (0.35 if upper == null else 1.0)
+	if wall.part.has_window:
+		var shutters := building.find(BuildingPart.Layer.DOOR, at)
+		return 1.0 if shutters != null and not shutters.is_open else wall.part.closes
 	if wall.part.has_opening:
 		var door := building.find(BuildingPart.Layer.DOOR, at)
 		return wall.part.closes * (0.35 if door == null or door.is_open else 1.0)

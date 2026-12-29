@@ -20,7 +20,8 @@ func _ready() -> void:
 			await _place(scene.trim_prefix("place_"))
 		else:
 			await call("_scene_" + scene)
-	get_tree().quit()
+	# Everything is on disk. A tidy end can take the software renderer a minute.
+	OS.kill(OS.get_process_id())
 
 
 func _start() -> void:
@@ -708,7 +709,7 @@ func _film(eye: Camera3D, from: Vector3, to: Vector3) -> void:
 func _raise(kind: String) -> void:
 	await _start()
 	_game.world.clock.total_minutes = 9.5 * 60.0
-	DebugCommands.new(_game).run("build " + kind)
+	CheatCommands.new(_game).run("build " + kind)
 	await _frames(8)
 
 
@@ -855,6 +856,78 @@ func _scene_apart_house() -> void:
 	_player.builder.take_down()
 	await _frames(4)
 	await _snap("aparthouse_ask")
+
+
+## Everything as somebody with a phone sees it: RES=1200x540 for the long ones, 960x540 for others.
+func _start_touch(interface: float = 1.3) -> void:
+	await _start()
+	for key: StringName in [&"touch", &"touch_size", &"touch_strength", &"touch_mirrored", &"touch_places"]:
+		Settings.put(key, Settings.DEFAULTS[key])
+	Settings.write(&"hud_scale", interface)
+	_finger(5, Vector2(700, 200), true)
+	await _frames(2)
+	_finger(5, Vector2(700, 200), false)
+	await _frames(3)
+
+
+func _finger(index: int, at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = at
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+func _slide(index: int, from: Vector2, to: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = to
+	event.relative = to - from
+	Input.parse_input_event(event)
+
+
+func _scene_touch() -> void:
+	await _start_touch()
+	_have({&"stone_hatchet": 1, &"wild_berries": 9, &"stick": 6, &"mallet": 1, &"boards": 12, &"plant_fibre": 5})
+	_stand_by(_nearest(&"berry_bush"), 1.5)
+	var window := Vector2(get_window().size)
+	_finger(0, window * Vector2(0.14, 0.72), true)
+	_slide(0, window * Vector2(0.14, 0.72), window * Vector2(0.17, 0.60))
+	await _frames(20)
+	await _snap("touch_gather")
+	_finger(0, window * Vector2(0.17, 0.60), false)
+	_player.builder.take_mallet()
+	await _frames(12)
+	await _snap("touch_mallet")
+	Settings.write(&"touch_mirrored", true)
+	await _frames(4)
+	await _snap("touch_mirrored")
+	Settings.write(&"touch_mirrored", false)
+	Settings.write(&"hud_scale", 1.0)
+
+
+## The screens at the size of a phone.
+func _scene_touch_screens() -> void:
+	await _start_touch(1.45 if get_window().size.x < 1000 else 1.3)
+	_have({&"stone_hatchet": 1, &"wild_berries": 9, &"stick": 6, &"mallet": 1, &"boards": 12, &"plant_fibre": 5})
+	for shown: Array in [[GameUI.Screen.INVENTORY, "pack"], [GameUI.Screen.MAP, "map"], [GameUI.Screen.PAUSE, "pause"], [GameUI.Screen.CONTROLS, "controls"], [GameUI.Screen.GUIDE, "guide"], [GameUI.Screen.SETTINGS, "settings"]]:
+		_ui.open(shown[0])
+		if shown[0] == GameUI.Screen.SETTINGS:
+			(_ui.get(&"_settings") as SettingsPanel).show_page(SettingsPanel.Page.TOUCH)
+		await _frames(5)
+		await _snap_flat("touch_screen_" + str(shown[1]))
+	(_ui.get(&"_settings") as SettingsPanel).arrange_buttons()
+	await _frames(4)
+	await _snap_flat("touch_screen_arrange")
+	(_ui.get(&"_settings") as SettingsPanel).step_back()
+	_ui.open(GameUI.Screen.NONE)
+	_ui.open_crafting(null)
+	await _frames(5)
+	await _snap_flat("touch_screen_crafting")
+	_ui.open_building()
+	await _frames(5)
+	await _snap_flat("touch_screen_building")
+	Settings.write(&"hud_scale", 1.0)
 
 
 ## The build menu with taking down chosen.
@@ -1595,7 +1668,7 @@ func _scene_bitten() -> void:
 ## Beds with crops of every age, and the screen of one of them.
 func _scene_body() -> void:
 	await _start()
-	var commands := DebugCommands.new(_game)
+	var commands := CheatCommands.new(_game)
 	commands.run("season winter")
 	commands.run("time 13:00")
 	commands.run("weather snow")
@@ -1784,7 +1857,7 @@ func _scene_guide() -> void:
 func _under_the_sky(title: String, season: String, kind: String, hours: int) -> void:
 	await _start()
 	Settings.write(&"show_guide", false)
-	var commands := DebugCommands.new(_game)
+	var commands := CheatCommands.new(_game)
 	var weather := _game.world.weather
 	if season != "spring":
 		commands.run("season " + season)
@@ -1852,7 +1925,7 @@ func _scene_minimap() -> void:
 func _scene_rainhut() -> void:
 	await _start()
 	Settings.write(&"show_guide", false)
-	var commands := DebugCommands.new(_game)
+	var commands := CheatCommands.new(_game)
 	commands.run("time 14:00")
 	commands.run("weather rain")
 	commands.run("build hut")
@@ -1867,3 +1940,543 @@ func _scene_rainhut() -> void:
 	_player.camera_rig.yaw = PI * 0.25
 	await _frames(24)
 	await _snap("rainhut_out")
+
+
+## A furnished hut at noon with the player in it. Gives its frame.
+func _live_in_hut(kind: String = "hut") -> Building:
+	await _start()
+	Settings.write(&"show_guide", false)
+	var commands := CheatCommands.new(_game)
+	commands.run("time 13:00")
+	commands.run("weather clear")
+	commands.run("build " + kind)
+	var hut := _game.buildings.buildings[_game.buildings.buildings.size() - 1]
+	_player.place_at(hut.frame * Vector3(1.2, 0.05, 1.4), 0.0)
+	_look_along(hut, 0.0, 1.0)
+	await _frames(4)
+	await _renew_sky()
+	await _frames(12)
+	return hut
+
+
+## Turns the view along a way in the house's own directions.
+func _look_along(hut: Building, x: float, z: float, pitch: float = 0.0) -> void:
+	var ahead := hut.frame.basis * Vector3(x, 0.0, z).normalized()
+	_player.camera_rig.yaw = atan2(-ahead.x, -ahead.z)
+	_player.camera_rig.pitch = pitch
+
+
+func _watch_from(hut: Building, from: Vector3, to: Vector3) -> Camera3D:
+	var camera := Camera3D.new()
+	camera.fov = 60.0
+	get_tree().root.add_child(camera)
+	camera.look_at_from_position(hut.frame * from, hut.frame * to)
+	camera.make_current()
+	return camera
+
+
+## The view through the player's own eyes in a house: ahead, down, sideways, working.
+func _scene_eyes() -> void:
+	var hut := await _live_in_hut()
+	await _snap("eyes_door")
+	_look_along(hut, 0.0, 1.0, -1.2)
+	await _frames(10)
+	await _snap("eyes_down")
+	_look_along(hut, 1.0, 0.4, -0.25)
+	await _frames(14)
+	await _snap("eyes_axe")
+	_look_along(hut, 1.0, -0.5, 0.5)
+	await _frames(14)
+	await _snap("eyes_up")
+	_player.input.crouch_pressed = true
+	_look_along(hut, 1.0, 0.6, -0.5)
+	await _frames(14)
+	await _snap("eyes_crouch")
+	_player.input.crouch_pressed = true
+	_look_along(hut, 0.0, 1.0, -0.6)
+	await _frames(12)
+	_player.input.move = Vector2(0, -1)
+	await _frames(3)
+	await _snap("eyes_walk")
+	_player.input.clear()
+
+
+## The body as others would see it while its owner looks around indoors.
+func _scene_shoulders() -> void:
+	var hut := await _live_in_hut()
+	var camera := _watch_from(hut, Vector3(1.2, 1.5, 4.0), Vector3(1.2, 1.0, 1.4))
+	for look: Array in [["ahead", 0.0, 0.0], ["left", 0.75, 0.0], ["right", -0.75, 0.0], ["down", 0.4, -1.1], ["up", 0.0, 0.9], ["feet", 1.6, 0.0]]:
+		_look_along(hut, sin(look[1]), cos(look[1]), look[2])
+		await _frames(3 if look[0] == "feet" else 10)
+		await _snap("shoulders_%s" % look[0])
+	camera.queue_free()
+
+
+## The door from the inside and from the outside, opening and falling shut.
+func _scene_door() -> void:
+	var hut := await _live_in_hut()
+	for side: String in ["in", "out"]:
+		var way := 1.0 if side == "in" else -1.0
+		var spot := hut.frame * Vector3(1.2, 0.05, 4.8 - 1.1 * way)
+		spot.y = maxf(spot.y, _game.world.height_at(spot.x, spot.z) + 0.05) if side == "out" else spot.y
+		_player.place_at(spot, 0.0)
+		_look_along(hut, -0.15, way, -0.35)
+		await _frames(16)
+		await _use_door("door_%s_open" % side, 6)
+		await _use_door("door_%s_shut" % side, 5)
+
+
+func _use_door(title: String, count: int) -> void:
+	_player.input.interact_held = true
+	for i in count:
+		await _frames(1 if i < 4 else 3)
+		await _snap("%s_%d" % [title, i])
+	_player.input.clear()
+	await _frames(12)
+
+
+## The same, watched from inside.
+func _scene_hinge() -> void:
+	var hut := await _live_in_hut()
+	_player.place_at(hut.frame * Vector3(1.2, 0.05, 3.7), 0.0)
+	_look_along(hut, 0.0, 1.0, -0.2)
+	var camera := _watch_from(hut, Vector3(3.3, 1.7, 1.6), Vector3(1.2, 1.0, 4.4))
+	await _frames(14)
+	await _use_door("hinge_open", 6)
+	await _use_door("hinge_shut", 5)
+	camera.queue_free()
+	_player.place_at(hut.frame * Vector3(1.2, 0.3, 6.0), 0.0)
+	_look_along(hut, 0.0, -1.0, -0.2)
+	camera = _watch_from(hut, Vector3(3.6, 1.6, 7.6), Vector3(1.2, 0.9, 4.8))
+	await _frames(14)
+	await _use_door("hinge_out", 6)
+	camera.queue_free()
+
+
+## What people do at home, through their own eyes: light, building, eating, making, sleeping.
+func _scene_athome() -> void:
+	var hut := await _live_in_hut("stone_hut")
+	var fire := _put_in(hut, "campfire", Vector3(3.5, 0.0, 1.3))
+	fire.state.is_lit = true
+	fire.state.fuel_minutes = 300.0
+	_put_in(hut, "chest", Vector3(4.2, 0.0, 3.6), -PI * 0.5)
+	_put_in(hut, "bed", Vector3(0.7, 0.0, 1.2))
+	_player.place_at(hut.frame * Vector3(2.0, 0.05, 3.2), 0.0)
+	_look_along(hut, 1.0, -0.9, -0.25)
+	await _frames(12)
+	await _snap("athome_day")
+	_have({&"boards": 12, &"mallet": 1, &"wild_berries": 6, &"bow": 1, &"arrow": 6, &"stick": 9, &"plant_fibre": 9})
+	_hold(&"mallet")
+	_look_along(hut, 0.9, -0.2, -0.2)
+	_player.builder.choose(_game.buildings.find_part(&"stone_wall"))
+	await _frames(12)
+	await _snap("athome_build")
+	_player.builder.start_removing()
+	await _frames(8)
+	await _snap("athome_remove")
+	_hold(&"wild_berries")
+	_player.survival.hunger = 40.0
+	_player.input.use_held = true
+	for i in 3:
+		await _frames(5)
+		await _snap("athome_eat_%d" % i)
+	_player.input.clear()
+	await _frames(12)
+	_hold(&"bow")
+	await _frames(8)
+	_player.input.use_held = true
+	await _frames(14)
+	await _snap("athome_bow")
+	_player.input.clear()
+	await _frames(12)
+	_have({&"stone_knife": 1})
+	_player.inventory.move(_slot_of(&"stone_knife"), 0)
+	_player.select_slot(0)
+	await _frames(10)
+	await _snap("athome_knife")
+	_player.crafting.add(Session.recipes.find(&"cord"), 2, _player.inventory)
+	await _frames(14)
+	await _snap("athome_make")
+	_look_along(hut, 0.9, -0.2, -0.55)
+	await _frames(8)
+	await _snap("athome_make_down")
+	CheatCommands.new(_game).run("time 23:00")
+	await _renew_sky()
+	await _take_only(&"torch")
+	_look_along(hut, 1.0, -0.9, -0.25)
+	await _frames(12)
+	await _snap("athome_torch")
+	_look_along(hut, -0.2, 1.0, -0.1)
+	await _frames(12)
+	await _snap("athome_torch_door")
+
+
+func _put_in(hut: Building, id: String, at: Vector3, turn: float = 0.0) -> Station:
+	return _game.stations.place(load("res://data/stations/%s.tres" % id) as StationDefinition, hut.frame * at, hut.frame.basis.get_euler().y + turn)
+
+
+func _slot_of(id: StringName) -> int:
+	for slot in _player.inventory.size():
+		if _player.inventory.stack_at(slot) != null and _player.inventory.stack_at(slot).item.id == id:
+			return slot
+	return 0
+
+
+## Walking in and out: the view goes from the shoulder to the eyes and back.
+func _scene_threshold() -> void:
+	var hut := await _live_in_hut()
+	_game.buildings.toggle_door(hut, hut.find(BuildingPart.Layer.DOOR, Vector4i(0, 0, 2, 0)), hut.frame * Vector3(1.2, 0.0, 6.0))
+	_player.place_at(hut.frame * Vector3(1.2, 0.4, 7.4), 0.0)
+	_look_along(hut, 0.0, -1.0, -0.15)
+	await _frames(18)
+	for way: String in ["in", "out"]:
+		_look_along(hut, 0.0, -1.0 if way == "in" else 1.0, -0.15)
+		await _frames(1)
+		_player.input.move = Vector2(0, -1)
+		for i in 9:
+			await _frames(3)
+			await _snap("threshold_%s_%d" % [way, i])
+			if i == 7:
+				_player.input.clear()
+		await _frames(12)
+
+
+func _scene_touchhome() -> void:
+	await _start_touch()
+	var hut := await _live_in_hut()
+	_player.place_at(hut.frame * Vector3(1.2, 0.05, 3.7), 0.0)
+	_look_along(hut, -0.15, 1.0, -0.25)
+	await _frames(14)
+	await _snap("touchhome")
+
+
+## A stone hearth in a hut by night, from inside and with its chimney from outside.
+func _scene_hearth() -> void:
+	var hut := await _live_in_hut("stone_hut")
+	CheatCommands.new(_game).run("time 20:15")
+	await _frames(4)
+	var hearth := _put_in(hut, "hearth", Vector3(4.17, 0.0, 2.3), -PI * 0.5)
+	hearth.state.fuel_minutes = 600.0
+	hearth.state.is_lit = true
+	hearth.settle()
+	hearth._show_fire()
+	_put_in(hut, "bed", Vector3(0.7, 0.0, 1.2))
+	_put_in(hut, "clay_lamp", Vector3(0.15, 1.5, 3.4), PI * 0.5).state.fuel_minutes = 400.0
+	_game.stations.all().back().state.light()
+	_player.place_at(hut.frame * Vector3(1.5, 0.05, 3.3), 0.0)
+	_look_along(hut, 1.0, -0.42, -0.1)
+	await _renew_sky()
+	await _frames(30)
+	await _snap("hearth_in")
+	_look_along(hut, -1.0, 0.1, 0.0)
+	await _frames(6)
+	await _snap("hearth_lamp")
+	var camera := _watch_from(hut, Vector3(10.5, 2.6, 7.6), Vector3(3.0, 2.4, 2.4))
+	CheatCommands.new(_game).run("time 17:40")
+	await _renew_sky()
+	await _frames(40)
+	await _snap("hearth_out")
+	camera.queue_free()
+
+
+## Lights on the walls of a hut, the pale one that is about to be hung, and one outside.
+func _scene_lights() -> void:
+	var hut := await _live_in_hut()
+	CheatCommands.new(_game).run("time 21:30")
+	await _frames(4)
+	for spot: Array in [[Vector3(0.07, 1.55, 3.6), PI * 0.5], [Vector3(4.73, 1.55, 1.2), -PI * 0.5], [Vector3(2.6, 1.6, 4.87), 0.0]]:
+		var light := _put_in(hut, "torch_holder", spot[0], spot[1])
+		light.state.fuel_minutes = 500.0
+		light.state.light()
+	_have({&"torch_holder": 1, &"clay_lamp": 1, &"torch": 1})
+	_player.place_at(hut.frame * Vector3(3.3, 0.05, 3.6), 0.0)
+	_look_along(hut, -1.0, -0.25, 0.0)
+	await _renew_sky()
+	await _frames(24)
+	await _snap("lights_in")
+	_player.place_at(hut.frame * Vector3(1.8, 0.05, 3.5), 0.0)
+	_look_along(hut, -1.0, 0.05, 0.05)
+	await _frames(8)
+	await _snap("lights_near")
+	_hold(&"clay_lamp")
+	_look_along(hut, -0.9, -0.42, 0.0)
+	await _frames(10)
+	await _snap("lights_place")
+	_player.place_at(hut.frame * Vector3(3.4, 0.3, 8.0), 0.0)
+	_look_along(hut, -0.15, -1.0, 0.0)
+	await _frames(14)
+	await _snap("lights_out")
+
+
+## The bar behind the door, and shutters from both sides.
+func _scene_locks() -> void:
+	var hut := await _live_in_hut()
+	var where := Vector4i(0, 0, 2, 0)
+	_game.buildings.take_down(hut, hut.find(BuildingPart.Layer.DOOR, where))
+	Huts.add(hut, &"barred_door", 0, 0, 2, 0, 0)
+	Huts.add(hut, &"shutters", 0, 0, 0, 1, 0)
+	hut.changed.emit()
+	var door := hut.find(BuildingPart.Layer.DOOR, where)
+	var shutters := hut.find(BuildingPart.Layer.DOOR, Vector4i(0, 0, 0, 1))
+	_player.place_at(hut.frame * Vector3(1.5, 0.05, 3.1), 0.0)
+	_look_along(hut, 0.0, 1.0, -0.12)
+	await _frames(12)
+	await _snap("locks_free")
+	_game.buildings.toggle_door(hut, door, _player.global_position)
+	await _frames(16)
+	await _snap("locks_open")
+	_game.buildings.toggle_door(hut, door, _player.global_position)
+	await _frames(16)
+	await _snap("locks_barred")
+	_player.place_at(hut.frame * Vector3(2.2, 0.05, 1.3), 0.0)
+	_look_along(hut, -1.0, 0.0, -0.06)
+	await _frames(10)
+	await _snap("locks_shutters_in_shut")
+	_game.buildings.toggle_door(hut, shutters, _player.global_position)
+	await _frames(4)
+	await _snap("locks_shutters_in_half")
+	await _frames(14)
+	await _snap("locks_shutters_in_open")
+	var camera := _watch_from(hut, Vector3(-3.4, 1.7, 2.6), Vector3(0.0, 1.3, 1.2))
+	await _frames(4)
+	await _snap("locks_shutters_out_open")
+	_game.buildings.toggle_door(hut, shutters, _player.global_position)
+	await _frames(14)
+	await _snap("locks_shutters_out_shut")
+	camera.queue_free()
+
+
+## Smoking meat and filtering water beside the hut.
+func _scene_upkeep() -> void:
+	var hut := await _live_in_hut()
+	var ground := func(x: float, z: float) -> Vector3:
+		var at := hut.frame * Vector3(x, 0.0, z)
+		return Vector3(at.x, _game.world.height_at(at.x, at.z), at.z)
+	var rack := _game.stations.place(load("res://data/stations/smoke_rack.tres") as StationDefinition, ground.call(7.4, 9.0), hut.frame.basis.get_euler().y + 0.2)
+	rack.state.fuel_minutes = 400.0
+	rack.state.light()
+	_have({&"raw_meat": 6})
+	rack.state.queue.add(Session.recipes.find(&"smoked_meat"), 6, _player.inventory)
+	var filter := _game.stations.place(load("res://data/stations/sand_filter.tres") as StationDefinition, ground.call(9.2, 9.4), 0.0)
+	filter.state.pour_raw(6)
+	filter.state.water = 5.0
+	filter.state.changed.emit()
+	_player.place_at(ground.call(8.3, 12.4) + Vector3.UP * 0.05, 0.0)
+	_look_along(hut, 0.0, -1.0, -0.12)
+	await _frames(40)
+	await _snap("upkeep")
+	var camera := _watch_from(hut, Vector3(8.4, 2.4, 11.9), Vector3(8.2, 1.3, 9.2))
+	rack.settle()
+	await _frames(4)
+	await _snap("upkeep_near")
+	camera.queue_free()
+
+
+## The windows for all that: a chest that gets a name, the filter, a worn axe, the hearth.
+func _scene_homeui() -> void:
+	await _start()
+	await _home_windows("")
+
+
+func _scene_touchhomeui() -> void:
+	await _start_touch()
+	await _home_windows("touch_")
+
+
+func _home_windows(prefix: String) -> void:
+	Settings.write(&"show_guide", false)
+	var place := _player.actions.placement_spot()
+	_have({&"stone": 3, &"cord": 4, &"tallow": 2, &"firewood": 6, &"raw_meat": 4, &"salt": 3, &"sand": 4, &"clay_pot": 1})
+	_player.inventory.add(Session.catalogue.find(&"stone_axe"), 1, 11)
+	_player.inventory.add(Session.catalogue.find(&"bowl_of_water"), 1)
+	var chest := _game.stations.place(load("res://data/stations/chest.tres") as StationDefinition, place, 0.0)
+	for id: StringName in [&"salted_meat", &"smoked_meat", &"smoked_fish", &"salted_fish"]:
+		chest.state.storage.add(Session.catalogue.find(id), 5)
+	_ui.use_station(chest)
+	await _frames(4)
+	_ui._storage._begin_naming()
+	_ui._storage._rename.text = "Meat and fish"
+	await _frames(3)
+	await _snap_flat(prefix + "homeui_naming")
+	_ui._storage._end_naming(true)
+	await _frames(3)
+	await _snap_flat(prefix + "homeui_named")
+	var filter := _game.stations.place(load("res://data/stations/sand_filter.tres") as StationDefinition, place + Vector3(2, 0, 0), 0.0)
+	filter.state.pour_raw(5)
+	filter.state.water = 2.0
+	_ui.use_station(filter)
+	await _frames(4)
+	await _snap_flat(prefix + "homeui_filter")
+	_ui.open(GameUI.Screen.INVENTORY)
+	await _frames(3)
+	_ui._inventory._on_chosen(_slot_of(&"stone_axe"))
+	await _frames(3)
+	await _snap_flat(prefix + "homeui_mend")
+	var hearth := _game.stations.place(load("res://data/stations/hearth.tres") as StationDefinition, place + Vector3(-2, 0, 0), 0.0)
+	hearth.state.fuel_minutes = 500.0
+	hearth.state.light()
+	hearth.state.output.add(Session.catalogue.find(&"roasted_meat"), 3)
+	hearth.state.left_on = 120.0
+	_ui.use_station(hearth)
+	await _frames(4)
+	await _snap_flat(prefix + "homeui_hearth")
+
+
+## The new things in the building menu and in the crafting list.
+func _scene_homemenus() -> void:
+	await _start()
+	_hold(&"mallet")
+	_have({&"log": 5, &"stone": 14, &"boards": 26, &"stick": 14, &"cut_stone": 14, &"clay": 9, &"tallow": 3, &"cord": 6, &"salt": 2, &"raw_meat": 3, &"torch": 1})
+	for part: StringName in [&"barred_door", &"shutters"]:
+		_player.builder.choose(_game.buildings.find_part(part))
+		_ui.open_building()
+		await _frames(5)
+		await _snap_flat("homemenus_%s" % part)
+	_ui.open(GameUI.Screen.NONE)
+	_ui.open_crafting(null)
+	var panel := _ui._crafting
+	panel._open_tab(RecipeDefinition.Group.FURNITURE)
+	for id: StringName in [&"hearth", &"clay_lamp", &"smoke_rack", &"sand_filter", &"sand"]:
+		panel._go_to(Session.recipes.find(id))
+		await _frames(5)
+		await _snap_flat("homemenus_%s" % id)
+	panel._open_tab(RecipeDefinition.Group.FOOD)
+	panel._go_to(Session.recipes.find(&"salted_meat"))
+	await _frames(5)
+	await _snap_flat("homemenus_salted")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	_have({&"hearth": 1})
+
+
+## A hearth held before a wall: where it would stand, and why it may not.
+func _scene_hearthplace() -> void:
+	var hut := await _live_in_hut()
+	_hold(&"hearth")
+	_look_along(hut, 0.0, -1.0, -0.15)
+	await _frames(12)
+	await _snap("hearthplace_wall")
+	_look_along(hut, 1.0, -0.2, -0.3)
+	await _frames(12)
+	await _snap("hearthplace_side")
+
+
+## The chapter about the home: its page, and the card of one of its steps.
+func _scene_homeguide() -> void:
+	await _start()
+	var guide := _game.guide
+	guide.follow(GuideBook.CHAPTERS.size() - 1)
+	guide.finished[&"mend"] = true
+	guide.changed.emit()
+	await _frames(20)
+	await _snap("homeguide_card")
+	_have({&"plant_fibre": 9, &"stone": 3})
+	_player.crafting.add(Session.recipes.find(&"cord"), 3, _player.inventory)
+	_player.survival.injuries.append(Injury.new(Injury.Kind.WOUND))
+	await _frames(6)
+	await _snap("homeguide_busy")
+	_ui.open(GameUI.Screen.GUIDE)
+	await _frames(5)
+	await _snap("homeguide_page")
+
+
+## The cheat console: its buttons, what it says while one types, an answer, and the help.
+func _scene_cheats() -> void:
+	await _start()
+	_ui.open(GameUI.Screen.PAUSE)
+	await _frames(4)
+	await _snap("cheats_pause")
+	await _cheat_pictures("cheats_")
+
+
+func _scene_touchcheats() -> void:
+	await _start_touch()
+	await _cheat_pictures("touchcheats_")
+
+
+func _scene_bigcheats() -> void:
+	await _start()
+	Settings.write(&"text_size", 2)
+	Settings.write(&"hud_scale", 1.4)
+	await _frames(3)
+	await _cheat_pictures("bigcheats_")
+	Settings.write(&"text_size", 0)
+	Settings.write(&"hud_scale", 1.0)
+
+
+func _cheat_pictures(prefix: String) -> void:
+	var console := _ui._console
+	_ui.open(GameUI.Screen.CONSOLE)
+	await _frames(5)
+	await _snap(prefix + "empty")
+	for line: String in ["nohunger", "fly", "speed 4", "give stone axe"]:
+		console.say(line)
+	await _frames(5)
+	await _snap_flat(prefix + "answers")
+	console._write("no")
+	await _frames(3)
+	await _snap_flat(prefix + "typing")
+	console._write("give to")
+	console._choose(1)
+	await _frames(3)
+	await _snap_flat(prefix + "things")
+	console._write("")
+	console.say("help")
+	await _frames(6)
+	await _snap_flat(prefix + "help")
+	Session.cheats.switch(&"fly", false)
+	console.say("everything")
+	await _frames(6)
+	await _snap_flat(prefix + "everything")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	await _frames(4)
+	await _snap(prefix + "hud")
+
+
+## In the air above the start, by day and then with the night made bright.
+func _scene_cheatfly() -> void:
+	await _start()
+	Session.cheats.switch(&"fly", true)
+	_player.input.jump = true
+	await _frames(24)
+	_player.input.jump = false
+	_player.input.move = Vector2(0.0, -1.0)
+	await _frames(12)
+	await _snap("cheatfly_day")
+	CheatCommands.new(_game).run("time 23:30")
+	await _frames(6)
+	await _snap("cheatfly_night")
+	Session.cheats.switch(&"daylight", true)
+	await _frames(6)
+	await _snap("cheatfly_bright")
+	_player.input.move = Vector2.ZERO
+	Session.cheats.switch(&"fly", false)
+	CheatCommands.new(_game).run("go start")
+	await _frames(12)
+	CheatCommands.new(_game).run("give everything")
+	await _frames(12)
+	await _snap("cheatfly_chests")
+
+
+## Making and building for nothing: what the windows say then.
+func _scene_cheatmake() -> void:
+	Settings.write(&"text_size", 0)
+	Settings.write(&"hud_scale", 1.0)
+	await _start()
+	Session.cheats.switch_all(true)
+	_hold(&"mallet")
+	_ui.open_crafting(null)
+	_ui._crafting._open_tab(RecipeDefinition.Group.FOOD)
+	for id: StringName in [&"roasted_meat", &"stone_axe"]:
+		_ui._crafting._go_to(Session.recipes.find(id))
+		await _frames(5)
+		await _snap_flat("cheatmake_%s" % id)
+	_player.builder.choose(_game.buildings.find_part(&"foundation"))
+	_ui.open_building()
+	await _frames(5)
+	await _snap_flat("cheatmake_build")
+	_ui.open(GameUI.Screen.NONE)
+	_player.reads_devices = false
+	await _frames(12)
+	await _snap("cheatmake_card")

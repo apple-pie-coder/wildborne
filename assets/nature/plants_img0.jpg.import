@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk50uemtuliu8"
-path="res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.ctex"
+path.s3tc="res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.s3tc.ctex"
+path.etc2="res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d5fc38c320566164d18ce5ff1513f455"
@@ -14,18 +16,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/nature/plants_img0.jpg"
-dest_files=["res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.ctex"]
+dest_files=["res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.s3tc.ctex", "res://.godot/imported/plants_img0.jpg-5b45e0bee142d1995dc7147c25f962ca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

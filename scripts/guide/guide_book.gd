@@ -7,19 +7,20 @@ extends RefCounted
 ## parts: pieces of a house, their material is listed.  seek: where the pin points to.
 ## seek may also be place:KIND,KIND for one that was not found yet, or find:chest, find:page.
 ## A key that begins with @ is an action and shows the key it really has.
+## `touch` replaces `how` for players who use their fingers, where the words would not fit.
 
 const CHAPTERS: Array[Dictionary] = [
 	{"id": &"feet", "title": "Find your feet", "about": "The keys you need all the time.", "steps": [
-		{"id": &"walk", "title": "Walk around", "how": "Hold {sprint} to run, or press {keep_walking} to go on without a hand on the keys.", "keys": ["@move_forward", "@move_left", "@move_back", "@move_right"], "pad": ["@move_forward"], "done": ["did:walked"]},
-		{"id": &"look", "title": "Look around", "how": "The world is as wide as it looks.", "keys": ["Mouse"], "pad": ["@look_left"], "done": ["did:looked"]},
-		{"id": &"gather", "title": "Gather something", "how": "Go up to a plant, a branch or a stone and hold the key until you have it.", "keys": ["@interact"], "pad": ["@interact"], "seek": "resource", "done": ["did:gathered"]},
-		{"id": &"pack", "title": "Look into your backpack", "how": "Drag what you use often into the first row. Those are the keys 1 to 8.", "keys": ["@inventory"], "pad": ["@inventory"], "done": ["did:saw_pack"]},
+		{"id": &"walk", "title": "Walk around", "how": "Hold {sprint} to run, or press {keep_walking} to go on without a hand on the keys.", "touch": "Put your left thumb down and push. All the way out you run. Push up to the arrows and let go to walk on by itself.", "keys": ["@move_forward", "@move_left", "@move_back", "@move_right"], "pad": ["@move_forward"], "done": ["did:walked"]},
+		{"id": &"look", "title": "Look around", "how": "The world is as wide as it looks.", "touch": "Move your right thumb over the picture. The world is as wide as it looks.", "keys": ["Mouse"], "pad": ["@look_left"], "done": ["did:looked"]},
+		{"id": &"gather", "title": "Gather something", "how": "Go up to a plant, a branch or a stone and hold {key} until you have it.", "keys": ["@interact"], "pad": ["@interact"], "seek": "resource", "done": ["did:gathered"]},
+		{"id": &"pack", "title": "Look into your backpack", "how": "Drag what you use often into the first row. Those are the keys 1 to 8.", "touch": "Drag what you use often into the first row. It is always at the bottom of the picture: tap it there to take it in your hand.", "keys": ["@inventory"], "pad": ["@inventory"], "done": ["did:saw_pack"]},
 		{"id": &"craft", "title": "See what you can make", "how": "What you can make already stands at the top.", "keys": ["@crafting"], "pad": ["@crafting"], "done": ["did:saw_crafting"]},
-		{"id": &"map", "title": "Open the map", "how": "Click on it to set markers. You can follow one, or travel there.", "keys": ["@map"], "pad": ["@map"], "done": ["did:saw_map"]},
+		{"id": &"map", "title": "Open the map", "how": "Click on it to set markers. You can follow one, or travel there.", "touch": "Tap it to set markers. You can follow one, or travel there. Two fingers bring it nearer.", "keys": ["@map"], "pad": ["@map"], "done": ["did:saw_map"]},
 	]},
 	{"id": &"body", "title": "Look after yourself", "about": "Water, food, tools, fire and a place to sleep.", "steps": [
-		{"id": &"drink", "title": "Drink", "how": "Stand at the edge of the water, look at it and hold the key.", "keys": ["@interact"], "pad": ["@interact"], "seek": "water", "done": ["did:drank"]},
-		{"id": &"eat", "title": "Eat something", "how": "Pick berries, choose them with {quick_next} or a number key, then {click}.", "keys": ["@use_item"], "pad": ["@use_item"], "seek": "berry_bush", "done": ["did:ate"]},
+		{"id": &"drink", "title": "Drink", "how": "Stand at the edge of the water, look at it and hold {key}.", "keys": ["@interact"], "pad": ["@interact"], "seek": "water", "done": ["did:drank"]},
+		{"id": &"eat", "title": "Eat something", "how": "Pick berries, choose them with {quick_next} or a number key, then {click}.", "touch": "Pick berries, tap them in the quick bar, then tap Use.", "keys": ["@use_item"], "pad": ["@use_item"], "seek": "berry_bush", "done": ["did:ate"]},
 		{"id": &"cord", "title": "Twist a cord", "how": "Nettles give the fibre. Almost everything you build needs cord.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"cord", "done": ["did:made:cord", "has:cord"]},
 		{"id": &"knife", "title": "Make a stone knife", "how": "First strike a stone into flakes, then bind a flake to a stick.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"stone_knife", "done": ["did:made:stone_knife", "has:stone_knife"]},
 		{"id": &"fire_kit", "title": "Gather a campfire", "how": "You want to have it before dark.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"campfire_kit", "done": ["has:campfire_kit", "stands:campfire", "did:placed:campfire"]},
@@ -35,17 +36,17 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"ground", "title": "Lay two foundations", "how": "Find level ground. Take the mallet, choose Foundation and {click}. Put the second one right beside the first.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"foundation": 2}, "done": ["built:ground:2"]},
 		{"id": &"doorway", "title": "Put up a doorway", "how": "Stand on the foundation and look at the edge where you want to go in.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"doorway": 1}, "done": ["built:doorway:1"]},
 		{"id": &"walls", "title": "Close the other sides with walls", "how": "Two foundations have six edges: one doorway and five walls. One log gives three boards. Is one in the wrong place? Look at it and press {take_down}: it comes down and you get all of it back.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"wall": 5}, "done": ["built:walls:5"]},
-		{"id": &"roof", "title": "Thatch the roof", "how": "Stand inside and look up: the whole roof shows, and every click lays one piece of it. {turn_part} changes its shape: with gables, sloping to all sides or to one.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"roof": 2}, "done": ["built:roof:2"]},
-		{"id": &"door", "title": "Hang a door", "how": "Choose Door and look at the doorway. Afterwards you open and close it with one key.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"door": 1}, "done": ["built:door:1"]},
+		{"id": &"roof", "title": "Thatch the roof", "how": "Stand inside and look up: the whole roof shows, and every press lays one piece of it. {turn_part} changes its shape: with gables, sloping to all sides or to one.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"roof": 2}, "done": ["built:roof:2"]},
+		{"id": &"door", "title": "Hang a door", "how": "Choose Door and look at the doorway. Afterwards {interact} opens and closes it.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"door": 1}, "done": ["built:door:1", "built:barred_door:1"]},
 		{"id": &"gables", "title": "Close the gables", "how": "The triangles at both ends of the roof still let the wind in. When all are closed and the door is shut, the house is sound.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"gable": 2}, "done": ["built:gable:2", "sound_room"]},
 		{"id": &"home", "title": "Sleep in your own house", "how": "Set up a campfire and a bed inside. A fire warms the whole room.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:slept_inside"]},
-		{"id": &"undo", "title": "Take something down", "how": "Nothing you make is for ever. Look at a wall, a chest or a cold fire and press {take_down}: it goes, and what it took is in your pack again. In the build menu you can do it by clicks.", "keys": ["@take_down"], "pad": ["@take_down"], "done": ["did:took_down"]},
+		{"id": &"undo", "title": "Take something down", "how": "Nothing you make is for ever. Look at a wall, a chest or a cold fire and press {take_down}: it goes, and what it took is in your pack again. In the build menu you can do it with {use_item}.", "keys": ["@take_down"], "pad": ["@take_down"], "done": ["did:took_down"]},
 	]},
 	{"id": &"hunt", "title": "Hunt and fish", "about": "Meat, hides, bones and feathers.", "steps": [
 		{"id": &"spear", "title": "Make a spear", "how": "Good for a thrust and for a throw.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"spear", "done": ["did:made:spear", "has:spear", "did:made:bow", "has:bow"]},
 		{"id": &"tracks", "title": "Read the ground", "how": "Crouch near tracks. They become clear, and point where the animal went. Deer and hares are out at dawn and dusk.", "keys": ["@crouch"], "pad": ["@crouch"], "done": ["did:read_tracks", "did:killed"]},
 		{"id": &"kill", "title": "Bring down an animal", "how": "Crouch and come against the wind, or they smell you. {Hold} to aim, {let go} to throw. Hit the chest. A wounded animal leaves blood to follow.", "keys": ["{Hold}", "@use_item"], "pad": ["{Hold}", "@use_item"], "done": ["did:killed"]},
-		{"id": &"butcher", "title": "Cut it up", "how": "You need a knife. Hold the key beside it.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:butchered"]},
+		{"id": &"butcher", "title": "Cut it up", "how": "You need a knife. Hold {key} beside it.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:butchered"]},
 		{"id": &"roast", "title": "Roast the meat", "how": "Raw meat makes you ill. Open a burning fire and roast it.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:campfire", "done": ["did:made:roasted_meat", "did:made:roasted_fish", "did:made:hearty_stew"]},
 		{"id": &"snare", "title": "Set a snare", "how": "Set it up where you see hare tracks, then go away. It catches while you do something else. Open it to hear how good the place is.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"snare", "done": ["stands:snare", "did:placed:snare"]},
 		{"id": &"bow", "title": "Make a bow and arrows", "how": "Ducks give the feathers. A bow reaches much further than a spear.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"bow", "done": ["did:made:bow", "has:bow"]},
@@ -56,7 +57,7 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"hoe", "title": "Make a stone hoe", "how": "It breaks up the ground.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"stone_hoe", "done": ["did:made:stone_hoe", "has:stone_hoe", "did:dug"]},
 		{"id": &"dig", "title": "Dig a garden bed", "how": "Take the hoe in your hand and {click} on grass or forest ground, best near water. You find wild seeds between the roots.", "keys": ["@use_item"], "pad": ["@use_item"], "done": ["did:dug", "stands:garden_bed"]},
 		{"id": &"sow", "title": "Sow the seeds", "how": "Open the bed and choose what to sow. Berries can be planted too.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:garden_bed", "done": ["did:sowed"]},
-		{"id": &"bowl", "title": "Carve a wooden bowl", "how": "To fill it, take it in your hand (keys 1 to 8), look at a lake or a river from the edge, and hold E.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"wooden_bowl", "done": ["did:made:wooden_bowl", "has:wooden_bowl", "has:bowl_of_water", "did:watered"]},
+		{"id": &"bowl", "title": "Carve a wooden bowl", "how": "To fill it, take it in your hand, look at a lake or a river from the edge, and hold {interact}.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"wooden_bowl", "done": ["did:made:wooden_bowl", "has:wooden_bowl", "has:bowl_of_water", "did:watered"]},
 		{"id": &"water", "title": "Water the bed", "how": "Bring a bowl of water, open the bed and choose Water it. Dry soil stops all growth. Rain waters it for you.", "keys": ["@interact"], "pad": ["@interact"], "need": {&"bowl_of_water": 1}, "done": ["did:watered"]},
 		{"id": &"heap", "title": "Set up a compost heap", "how": "Every harvest takes something from the soil. The heap turns fibre, nettles and berries into compost.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"compost_heap", "done": ["stands:compost_heap", "did:placed:compost_heap", "did:fed"]},
 		{"id": &"harvest", "title": "Harvest", "how": "Turnips are ripe first, after an hour or so, and sooner if you sleep. Look in now and then and water when the soil is dry. Meanwhile, do something else.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:garden_bed", "done": ["did:harvested"]},
@@ -82,6 +83,16 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"ore", "title": "Break copper out of the rock", "how": "Green stains show it. Mines and forked caves have it, and so have some rocks in the hills. You need a pickaxe.", "keys": ["@interact"], "pad": ["@interact"], "seek": "place:mine,cave_fork", "done": ["did:got:copper_ore", "has:copper_ore", "has:copper"]},
 		{"id": &"copper", "title": "Smelt it", "how": "Open the burning kiln and choose Copper. Charcoal is made in it too, out of logs.", "keys": ["@interact"], "pad": ["@interact"], "make": &"copper", "done": ["did:made:copper", "has:copper"]},
 	]},
+	{"id": &"home_life", "title": "Make it a home", "about": "Light, warmth, a door that holds, and food for the winter.", "steps": [
+		{"id": &"mend", "title": "Mend a worn tool", "how": "Choose the tool in your backpack and press Mend. By hand it gets half of its uses back, beside a workbench all of them.", "keys": ["@inventory"], "pad": ["@inventory"], "done": ["did:mended"]},
+		{"id": &"wall_light", "title": "Hang up a light", "how": "Take a torch holder in your hand, look at a wall from inside and {click}. Then look at it and press {interact} to put a torch in. A lamp burns tallow instead.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"torch_holder", "done": ["stands:torch_holder", "stands:clay_lamp"]},
+		{"id": &"bar", "title": "Bar your door", "how": "Hungry wolves push a plain door open when no light burns inside. Take the plain door down and hang a barred one: shut it from inside and the bar falls.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"barred_door": 1}, "done": ["built:barred_door:1"]},
+		{"id": &"window", "title": "Hang shutters", "how": "They go before a window wall. {interact} opens and shuts them, from inside and outside. Shut, they keep the wind out.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"shutters": 1}, "done": ["built:shutters:1"]},
+		{"id": &"hearth", "title": "Build a hearth", "how": "Look at a wall from inside and set it up: the chimney grows through the roof by itself. It cooks like a campfire, takes less wood and warms the whole house.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"hearth", "done": ["stands:hearth"]},
+		{"id": &"larder", "title": "Keep meat for the winter", "how": "Boil sea water in a clay pot for salt and rub meat or fish with it, or hang it in a smoke rack. Take cooked food off the fire in time, or it burns.", "keys": ["@crafting"], "pad": ["@crafting"], "done": ["did:made:salted_meat", "did:made:salted_fish", "did:made:smoked_meat", "did:made:smoked_fish"]},
+		{"id": &"filter", "title": "Let sand clean your water", "how": "Pour lake or river water into a sand filter. It drips out clean, without a fire.", "keys": ["@crafting", "@use_item"], "pad": ["@crafting", "@use_item"], "make": &"sand_filter", "done": ["stands:sand_filter", "did:placed:sand_filter"]},
+		{"id": &"label", "title": "Name a chest", "how": "Open a chest and press Name it. The name shows when you look at the chest.", "keys": ["@interact"], "pad": ["@interact"], "seek": "station:chest", "done": ["did:named"]},
+	]},
 ]
 ## Plants and stones that give an item.
 const SOURCES: Dictionary[StringName, Array] = {
@@ -90,7 +101,12 @@ const SOURCES: Dictionary[StringName, Array] = {
 	&"clay": [&"clay_bank"], &"alder_bark": [&"alder"], &"copper_ore": [&"copper_vein"],
 }
 ## Where the rest comes from, in words.
-const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold E"}
+const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold {interact}"}
+
+
+## What to do, with the player's own keys or buttons in the sentence.
+static func how(step: Dictionary, gamepad: bool) -> String:
+	return InputActions.fill(step["touch"] if InputActions.by_touch and not gamepad and step.has("touch") else step["how"], gamepad)
 
 
 static func find_step(id: StringName) -> Dictionary:

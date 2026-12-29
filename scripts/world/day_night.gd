@@ -6,6 +6,7 @@ const SUNRISE := 6.0
 const SUNSET := 20.0
 ## Height of the noon sun that all the light is made for.
 const HIGHEST := 0.88
+const NOON := (SUNRISE + SUNSET) * 0.5
 
 @export var sun: DirectionalLight3D
 @export var moon: DirectionalLight3D
@@ -16,6 +17,8 @@ const HIGHEST := 0.88
 var indoors: float = 0.0
 ## How much daylight reaches the player, 1 in the open and 0 deep in a cave.
 var sky_reach: float = 1.0
+## Shows noon wherever and whenever it is.
+var is_always_day: bool = false
 ## What falls thickens the air.
 var thickness: float = 0.0
 
@@ -69,13 +72,14 @@ func air_light() -> Vector3:
 
 func show_sky(clock: WorldClock, sky: SkyState) -> void:
 	_drift += sky.wind_direction() * (0.6 + sky.wind * 3.0) * get_process_delta_time()
-	show_time(clock.sun_hour(), Calendar.around(Calendar.NOON_HEIGHTS, clock.year()), sky)
+	show_time(NOON if is_always_day else clock.sun_hour(), Calendar.around(Calendar.NOON_HEIGHTS, clock.year()), sky)
 
 
 ## `noon` is how high the sun climbs today.
 func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void:
 	if sky == null:
 		sky = _calm
+	var open_sky := 1.0 if is_always_day else sky_reach
 	var height := sun_height(hour)
 	if height > 0.0:
 		height *= noon / HIGHEST
@@ -118,15 +122,15 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	_air_light = Vector3(air.r, air.g, air.b) * (1.0 + 0.5 * closed * day)
 	if DisplayServer.get_name() != "headless":
 		var sheen := horizon.srgb_to_linear() * (1.0 - day) * 0.8
-		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b) * sky_reach)
-		RenderingServer.global_shader_parameter_set(&"sky_reach", maxf(sky_reach, DEEPEST))
+		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b) * open_sky)
+		RenderingServer.global_shader_parameter_set(&"sky_reach", maxf(open_sky, DEEPEST))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
 	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0)) + 1.0 * closed * day
 	var inside := indoors * day
 	environment.tonemap_exposure = EXPOSURE * lerpf(1.0, INDOOR_EXPOSURE, inside) * (1.0 + 0.75 * closed * day * (1.0 - inside))
-	var reach := maxf(sky_reach, DEEPEST)
-	environment.tonemap_exposure *= lerpf(CAVE_EXPOSURE, 1.0, sky_reach)
+	var reach := maxf(open_sky, DEEPEST)
+	environment.tonemap_exposure *= lerpf(CAVE_EXPOSURE, 1.0, open_sky)
 	environment.ambient_light_energy *= reach
 	environment.ambient_light_color = ROOM_LIGHT
 	environment.ambient_light_sky_contribution = 1.0 - 0.6 * inside

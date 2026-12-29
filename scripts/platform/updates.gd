@@ -18,6 +18,10 @@ var version: String = ""
 var headline: String = ""
 ## Shown when a reload did not work out.
 var problem: String = ""
+## Where a new version can be fetched when the game cannot install it itself.
+var page: String = ""
+## Whether the game can put a new version in place itself or only say that there is one.
+var installs: bool = OS.get_name() != "Android"
 
 var _source: GameUpdate
 var _thread: Thread
@@ -66,13 +70,14 @@ func _find_source() -> GameUpdate:
 	if OS.has_feature("editor"):
 		var folder := SourceUpdate.new(ProjectSettings.globalize_path("res://"))
 		return folder if folder.is_git_folder() else null
-	if not OS.get_name() in ["Linux", "Windows", "macOS"]:
+	if not OS.get_name() in ["Linux", "Windows", "macOS", "Android"]:
 		return null
 	var releases := DownloadUpdate.RELEASES
 	# So that tools/download_test.sh can play GitHub. Released games ignore it.
 	if OS.is_debug_build() and OS.has_environment("WILDBORNE_RELEASES"):
 		releases = OS.get_environment("WILDBORNE_RELEASES")
 	var download := DownloadUpdate.new(DownloadUpdate.own_pack(), str(ProjectSettings.get_setting("application/config/version")), releases)
+	download.only_tells = not installs
 	return download if download.is_possible() else null
 
 
@@ -88,7 +93,15 @@ func has_news() -> bool:
 
 func put_off() -> void:
 	_put_off = _ready_commit
+	if not page.is_empty():
+		page = ""
+		problem = ""
 	changed.emit()
+
+
+func open_page() -> void:
+	if page.begins_with("https://"):
+		OS.shell_open(page)
 
 
 ## In one short line, for example "Version 0.5.0".
@@ -175,6 +188,9 @@ func _on_looked(outcome: GameUpdate.Outcome) -> void:
 			print("Update: ", _logged)
 			if outcome == GameUpdate.Outcome.BLOCKED:
 				problem = _source.notice
+				page = _source.page
+				version = _source.version if not _source.version.is_empty() else version
+				headline = _source.headline
 	_timer.start(_source.seconds_between)
 	var wants_reload := state == State.RELOADING
 	if not _source.commit.is_empty():
@@ -182,6 +198,7 @@ func _on_looked(outcome: GameUpdate.Outcome) -> void:
 		version = _source.version
 		headline = _source.headline
 		problem = ""
+		page = ""
 		_enter(State.READY)
 		if wants_reload:
 			reload(_reload_slot)

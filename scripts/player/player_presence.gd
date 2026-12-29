@@ -16,6 +16,7 @@ static func follow(player: Player, into: Presence, delta: float) -> void:
 	into.at = player.global_position
 	into.velocity = player.velocity
 	into.is_dead = player.survival.is_dead
+	into.is_hidden = Session.cheats.is_on(&"unseen")
 	into.is_asleep = player.is_asleep
 	into.is_crouching = player.is_crouching
 	var is_moving := Vector2(player.velocity.x, player.velocity.z).length() > 0.3

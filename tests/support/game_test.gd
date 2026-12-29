@@ -20,6 +20,7 @@ func before_each() -> void:
 	Session.world_name = "Test Valley"
 	Session.rules_id = Session.DEFAULT_RULES
 	Session.tuning = {}
+	Session.cheats.load_data(null)
 	await start_game()
 
 

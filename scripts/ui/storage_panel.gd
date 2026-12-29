@@ -8,12 +8,18 @@ signal closed
 const COLUMNS := 8
 ## Slots from here on belong to the chest.
 const CHEST := 1000
+const TITLE_SIZE := 32
+const SMALLEST_TITLE := 19
 
 var station: Station
 
 var _player: Player
 var _stations: StationField
-var _title := WildTheme.heading("", 32)
+var _title := WildTheme.heading("", TITLE_SIZE)
+## Takes the place of the title while the chest gets a name.
+var _rename := LineEdit.new()
+var _rename_button: Button
+var _is_naming: bool = false
 var _pack_slots: Array[ItemSlot] = []
 var _chest_slots: Array[ItemSlot] = []
 var _chest_grid := GridContainer.new()
@@ -43,13 +49,15 @@ func open(shown: Station) -> void:
 	for i in station.state.storage.size():
 		_chest_slots.append(_make_slot(CHEST + i, _chest_grid))
 	_picked = Inventory.NO_SLOT
-	_title.text = station.state.definition.display_name
+	_end_naming(false)
 	visible = true
 	_refresh()
 	_chest_slots[0].grab_focus()
 
 
 func close() -> void:
+	if _is_naming:
+		_end_naming(true)
 	visible = false
 	if is_instance_valid(station) and station.state.changed.is_connected(_refresh):
 		station.state.changed.disconnect(_refresh)
@@ -65,12 +73,26 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	page.add_child(top)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.resized.connect(_fit_title)
 	top.add_child(_title)
+	_rename.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rename.max_length = StationState.LONGEST_NAME
+	_rename.placeholder_text = "What is in it?"
+	_rename.accessibility_name = "Name of the chest"
+	_rename.visible = false
+	_rename.text_submitted.connect(func(_text: String) -> void:
+		_end_naming(true)
+		_rename_button.grab_focus())
+	_rename.focus_exited.connect(_end_naming.bind(true))
+	top.add_child(_rename)
+	_rename_button = WildTheme.button("Name it", _begin_naming, false)
+	top.add_child(_rename_button)
 	_apart = WildTheme.button("Pack up", _pack_up, false)
 	_take_all = WildTheme.button("Take all", _take_everything, false)
-	top.add_child(_apart)
-	top.add_child(_take_all)
 	top.add_child(WildTheme.button("Sort", func() -> void: station.state.storage.sort_from(0), false))
+	top.add_child(WildTheme.button("Close", func() -> void: closed.emit(), false))
 	_prepare(_chest_grid)
 	page.add_child(_chest_grid)
 	var middle := HBoxContainer.new()
@@ -80,6 +102,7 @@ func _build() -> void:
 	_weight.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_weight.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	middle.add_child(_weight)
+	middle.add_child(_take_all)
 	_match = WildTheme.button("Add to what is there", _add_matching, false)
 	_match.tooltip_text = "Puts in everything the chest already holds some of"
 	middle.add_child(_match)
@@ -92,9 +115,51 @@ func _build() -> void:
 		_pack_slots.append(slot)
 	var bottom := HBoxContainer.new()
 	page.add_child(bottom)
+	_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bottom.add_child(_name)
 	_facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_facts.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	bottom.add_child(_facts)
+	bottom.add_child(_apart)
+	# The window keeps its size when the button makes room for what is chosen.
+	bottom.custom_minimum_size.y = _apart.get_combined_minimum_size().y
+
+
+## A long name gets smaller letters instead of a wider window.
+func _fit_title() -> void:
+	var font := _title.get_theme_font(&"font")
+	var points := TITLE_SIZE
+	while points > SMALLEST_TITLE and font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, WildTheme.scaled(points)).x > _title.size.x:
+		points -= 1
+	WildTheme.resize_text(_title, points)
+
+
+func _begin_naming() -> void:
+	_is_naming = true
+	_title.visible = false
+	_rename_button.visible = false
+	_rename.visible = true
+	_rename.text = station.state.label
+	_rename.grab_focus()
+	_rename.edit()
+	_rename.select_all()
+
+
+## Goes back to the title, and keeps what was typed if `keeps`. An empty name brings the old
+## one back.
+func _end_naming(keeps: bool) -> void:
+	if _is_naming and keeps and is_instance_valid(station):
+		station.state.label = _rename.text
+	_is_naming = false
+	_rename.visible = false
+	_title.visible = true
+	_rename_button.visible = true
+	_refresh()
+
+
+func is_naming() -> bool:
+	return _is_naming
 
 
 func _prepare(grid: GridContainer) -> void:
@@ -105,7 +170,7 @@ func _prepare(grid: GridContainer) -> void:
 
 func _make_slot(index: int, grid: GridContainer) -> ItemSlot:
 	var slot := ItemSlot.new(index, true)
-	slot.custom_minimum_size = Vector2.ONE * 66.0
+	slot.custom_minimum_size = Vector2.ONE * 64.0
 	slot.chosen.connect(_on_chosen)
 	slot.move_requested.connect(_move)
 	slot.use_requested.connect(_send)
@@ -188,17 +253,21 @@ func _pack_up() -> void:
 func _refresh() -> void:
 	if not visible or not is_instance_valid(station):
 		return
+	_title.text = station.state.label if not station.state.label.is_empty() else station.state.definition.display_name
+	_fit_title()
+	_rename_button.text = "Rename" if not station.state.label.is_empty() else "Name it"
 	for slot in _pack_slots + _chest_slots:
 		slot.show_stack(_stack_in(slot.index))
 		slot.is_selected = slot.index == _picked
 	var stack := _stack_in(_picked)
-	_name.text = stack.item.display_name if stack != null else "Double-click to move something across, right-click for half"
+	_name.text = stack.item.display_name if stack != null else ("Tap twice to move it, hold for half" if InputActions.by_touch else "Double-click to move, right-click for half")
 	_name.add_theme_color_override("font_color", WildTheme.shown(WildTheme.TEXT if stack != null else WildTheme.MUTED))
 	WildTheme.resize_text(_name, 21 if stack != null else 18)
 	_facts.text = ItemFacts.of_stack(stack) if stack != null else ""
 	var load_kg := _player.burden_kg()
 	_weight.text = "%.1f / %.0f kg" % [load_kg, _player.movement.carry_limit_kg]
 	_weight.add_theme_color_override("font_color", WildTheme.shown(WildTheme.DANGER if load_kg > _player.movement.carry_limit_kg else WildTheme.MUTED))
+	_apart.visible = stack == null
 	_apart.disabled = not station.state.is_empty()
 	_apart.text = "Pack up" if station.state.is_empty() else "Empty it to pack it up"
 	_take_all.disabled = station.state.storage.is_empty()
