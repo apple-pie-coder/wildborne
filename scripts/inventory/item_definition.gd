@@ -3,8 +3,8 @@ extends Resource
 ## Data describing one kind of item. Every item rule lives here, never in code
 ## that checks for a particular item id.
 
-## Where clothing is worn. Hands and feet follow once there are hides.
-enum WearSlot { NONE, HEAD, BODY, BACK }
+## Where clothing is worn.
+enum WearSlot { NONE, HEAD, BODY, BACK, HANDS, FEET }
 enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE, BUILDING }
 
 @export var id: StringName
@@ -54,7 +54,7 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var spoils_into: ItemDefinition
 ## Kinds of food in it, see SurvivalState. Whoever eats of all of them stays strong.
 @export_flags("Meat", "Greens", "Fruit", "Grain") var food_kinds: int = 0
-## Item id that stays behind afterwards, for example the empty bowl.
+## Item id that stays behind afterwards, for example the empty bowl or the burned out lantern.
 @export var leaves_behind: StringName = &""
 
 @export_group("Clothing")
@@ -64,6 +64,10 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var carry_bonus_kg: float = 0.0
 ## Share of the rain it keeps off, 0 to 1.
 @export_range(0.0, 1.0, 0.01) var rain_cover: float = 0.0
+## Share by which deep snow slows less, 0 to 1.
+@export_range(0.0, 1.0, 0.05) var sure_footed: float = 0.0
+## Share of the effort it saves when working.
+@export_range(0.0, 0.5, 0.05) var work_ease: float = 0.0
 ## Hangs on the body, in the axes of the head or chest.
 @export var worn_visual: VisualSource
 ## A part of the character model that is shown while it is worn.
@@ -87,11 +91,15 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var places: StationDefinition
 ## Light while it is held. It then loses one use per in-game minute.
 @export var light_range: float = 0.0
+## Rain does not reach its flame.
+@export var sheds_rain: bool = false
 
 @export_group("Presentation")
 ## Shown in the hand, on the ground and in the icon.
 @export var visual: VisualSource
 @export var use_sound: StringName = &""
+## Hangs from the hand by its top instead of lying in it.
+@export var hangs: bool = false
 
 
 ## "an axe", "a knife": tool tags in a sentence.

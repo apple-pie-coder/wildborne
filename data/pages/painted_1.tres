@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"painted_1"
+title = "Hands"
+text = "I came to this island to draw plants, and I have drawn plants. But I sat in here for two days and drew nothing. One does not copy a thing like this.
+
+They blew colour over their hands and left the shape. Forty-one of them. The deer above them are running towards the entrance, towards the light. And there is a ring of strokes, eight, nine. I have seen that ring. It stands on the plain.
+
+I put my hand on the rock beside theirs, but I did not blow any colour. It is their wall.
+
+A. Quill"
+order = 110
+found_in = Array[StringName]([&"cave_painted"])
+leads_to = &"stone_circle"

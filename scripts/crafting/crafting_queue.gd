@@ -30,6 +30,10 @@ class Job:
 var jobs: Array[Job] = []
 ## Why the first job stands still, or empty.
 var waiting_for: String = ""
+## How quick the work goes.
+var pace: float = 1.0
+## Empty for stations, where everything on the list may be made.
+var knowledge: Knowledge
 
 var _book: RecipeBook
 
@@ -42,6 +46,8 @@ func _init(book: RecipeBook) -> void:
 func problem_with(recipe: RecipeDefinition, count: int, from: Inventory) -> String:
 	if recipe == null or count < 1 or count > MOST_AT_ONCE:
 		return "That cannot be made"
+	if knowledge != null and not knowledge.knows(recipe):
+		return "You do not know how to make that yet"
 	if jobs.size() >= JOB_LIMIT:
 		return "Too many jobs are waiting already"
 	for id in recipe.ingredients:
@@ -81,6 +87,8 @@ func add(recipe: RecipeDefinition, count: int, from: Inventory) -> String:
 func add_plan(plan: CraftingPlan, from: Inventory) -> String:
 	if not plan.is_possible():
 		return "You need more %s" % _book.catalogue.find(plan.missing.keys()[0]).display_name.to_lower() if plan.missing_tool == &"" else "You need " + ItemDefinition.a_tool(plan.missing_tool)
+	if knowledge != null and not plan.steps.all(func(step: Dictionary) -> bool: return knowledge.knows(step["recipe"])):
+		return "You do not know how to make that yet"
 	if jobs.size() + plan.steps.size() > JOB_LIMIT:
 		return "Too many jobs are waiting already"
 	for step in plan.steps:
@@ -145,7 +153,7 @@ func cancel(index: int) -> Array[ItemStack]:
 
 ## Works for a while. Results go into one inventory, tools come from another.
 func advance(minutes: float, into: Inventory, tools: Inventory) -> void:
-	var left := minutes
+	var left := minutes * pace
 	while left > 0.0 and not jobs.is_empty():
 		var job := jobs[0]
 		if job.is_owed:

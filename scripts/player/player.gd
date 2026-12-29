@@ -28,6 +28,8 @@ var inventory := Inventory.new(SLOTS)
 var equipment := Equipment.new()
 ## Work done by hand. It goes on while walking.
 var crafting: CraftingQueue
+var skills := Skills.new()
+var knowledge := Knowledge.new(Session.recipes, skills)
 var survival: SurvivalState
 var world: GameWorld
 ## Off while a menu is open or a test drives the player.
@@ -51,6 +53,9 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	survival = SurvivalState.new(rules)
 	survival.died.connect(_on_died)
 	crafting = CraftingQueue.new(Session.recipes)
+	crafting.knowledge = knowledge
+	skills.changed.connect(_use_skills)
+	_use_skills()
 	inventory.changed.connect(_refresh_held_item)
 	equipment.changed.connect(func() -> void: animator.show_worn(equipment))
 	actions.setup(self)
@@ -91,15 +96,20 @@ func can_work() -> bool:
 	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
 
 
-## A torch burns down while it is held. Returns true when this was its end.
-func burn_light(minutes: float) -> bool:
+## A light burns down while it is held, faster in the rain. Returns what has just gone out, or null.
+func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 	var stack := held_stack()
 	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING:
-		return false
-	_light_used += minutes
+		return null
+	var light := stack.item
+	_light_used += minutes * (1.0 if light.sheds_rain else 1.0 + rain)
 	var whole := floori(_light_used)
 	_light_used -= whole
-	return whole > 0 and inventory.wear(held_slot, whole)
+	if whole <= 0 or not inventory.wear(held_slot, whole):
+		return null
+	if light.leaves_behind != &"":
+		inventory.put(held_slot, ItemStack.new(Session.catalogue.find(light.leaves_behind), 1))
+	return light
 
 
 func select_slot(slot: int) -> void:
@@ -122,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		builder.tick(delta)
 		weapons.tick(delta)
 		angler.tick(delta)
-	var depth := maxf(world.water_level_at(global_position.x, global_position.z) - global_position.y, 0.0)
+	var depth := maxf(world.water_level_around(global_position) - global_position.y, 0.0)
 	_update_mode(depth)
 	match mode:
 		PlayerMovement.Mode.SWIMMING:
@@ -149,7 +159,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 	var speed := _pick_speed(wish) * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
 	if actions.is_busy() or angler.is_casting():
 		speed = 0.0
-	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth)
+	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth * equipment.snow_share())
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var pace := movement.air_acceleration
 	if is_on_floor():
@@ -216,7 +226,7 @@ func _swim(delta: float) -> void:
 	target += Vector3(stream.x, 0.0, stream.y)
 	velocity.x = lerpf(velocity.x, target.x, 1.0 - exp(-3.0 * delta))
 	velocity.z = lerpf(velocity.z, target.z, 1.0 - exp(-3.0 * delta))
-	var float_at := world.water_level_at(global_position.x, global_position.z) - movement.float_depth
+	var float_at := world.water_level_around(global_position) - movement.float_depth
 	velocity.y = lerpf(velocity.y, clampf((float_at - global_position.y) * 3.0, -2.0, 2.0), 1.0 - exp(-4.0 * delta))
 	if wish.length() > 0.1:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-5.0 * delta))
@@ -225,7 +235,7 @@ func _swim(delta: float) -> void:
 
 
 func _update_mode(depth: float) -> void:
-	var water_here := world.water_depth(global_position.x, global_position.z)
+	var water_here := world.water_depth_around(global_position)
 	if mode != PlayerMovement.Mode.SWIMMING:
 		if depth > movement.swim_depth and water_here > movement.swim_depth:
 			mode = PlayerMovement.Mode.SWIMMING
@@ -300,10 +310,15 @@ func _stay_in_world() -> void:
 	global_position.x = clampf(global_position.x, -limit, limit)
 	global_position.z = clampf(global_position.z, -limit, limit)
 	# Safety net: nobody falls out of the world, whatever goes wrong.
-	var ground := world.height_at(global_position.x, global_position.z)
+	var ground := world.ground_under(global_position)
 	if global_position.y < ground - 2.0:
 		global_position.y = ground + 0.1
 		velocity = Vector3.ZERO
+
+
+func _use_skills() -> void:
+	crafting.pace = skills.pace(&"crafting")
+	survival.sprint_effort = skills.effort(&"exploring")
 
 
 func _refresh_held_item() -> void:

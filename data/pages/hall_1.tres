@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hall_1"
+title = "Second Winter"
+text = "We moved in when the snow reached the windows. All nine of us, eleven weeks. It never got colder than an autumn day.
+
+It was the best time we had here. Roth taught Finn to read a chart. Varga laughed once, and denied it.
+
+Finn went exploring and came back white as chalk. There is another cave, with pictures in it. Hands on the walls, Finn said. Small ones, too.
+
+Ilse Roth, doctor"
+order = 90
+found_in = Array[StringName]([&"cave_hall"])
+leads_to = &"cave_painted"

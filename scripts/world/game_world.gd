@@ -7,6 +7,7 @@ signal build_progressed(fraction: float)
 signal resource_changed(resource: PlacedResource)
 
 ## Collision reaches this far. Everything that moves must stay inside it.
+const KEPT_FREE_M := 8.0
 const SOLID_DISTANCE := 60.0
 const RESOURCE_FOLDER := "res://data/resources"
 ## Main-thread time for adding tiles, per frame, while loading and while playing.
@@ -18,6 +19,7 @@ const READY_DISTANCE := 150.0
 @export var terrain_material: Material
 @export var water_material: Material
 @export var inland_water_material: Material
+@export var opening_shader: Shader
 @export var distant: DistantLand
 
 var sampler: TerrainSampler
@@ -26,6 +28,10 @@ var changes := WorldChanges.new()
 var cover := GroundCover.new()
 ## There once the world was built.
 var weather: Weather
+## Where the places of this island are. There once the world was built.
+var places: PlacePlan
+## Spots where nothing new may lie, because something was built there in an older version.
+var kept_free := PackedVector2Array()
 ## How far full detail reaches, in metres.
 var view_distance: float = 256.0:
 	set(value):
@@ -39,6 +45,8 @@ var _terrain: Dictionary[Vector2i, TerrainChunk] = {}
 var _chunks: Dictionary[Vector2i, ResourceChunk] = {}
 var _tiles: TileStreamer
 var _shapes := ColliderShapes.new()
+## Resources that belong to places instead of growing wild. Places draw them.
+var _extras: Array[PlacedResource] = []
 var _attention := Vector3.ZERO
 var _is_built: bool = false
 var _sea: MeshInstance3D
@@ -77,8 +85,9 @@ func _exit_tree() -> void:
 	distant.stop()
 
 
-## Await this. Loads the surroundings of `centre`, or of the starting point.
-func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Variant = null) -> void:
+## Await this. Loads the surroundings of `centre`, or of the starting point. `before_land` is
+## called with this world once it is known what lies where.
+func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Variant = null, before_land := Callable()) -> void:
 	_definitions = load_definitions()
 	for definition in _definitions:
 		for problem in definition.validation_errors():
@@ -89,11 +98,18 @@ func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Var
 	# Drawing a half-finished world would only slow the loading down.
 	visible = false
 	var made: Array[TerrainSampler] = [null]
-	var task := WorkerThreadPool.add_task(func() -> void: made[0] = LandGenerators.create(generator, world_seed), true, "Plan world")
+	var planned: Array[PlacePlan] = [null]
+	var kinds := PlacePlan.load_definitions()
+	var task := WorkerThreadPool.add_task(func() -> void:
+		made[0] = LandGenerators.create(generator, world_seed)
+		planned[0] = PlacePlan.new(made[0], kinds), true, "Plan world")
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
 	sampler = made[0]
+	places = planned[0]
+	if before_land.is_valid():
+		before_land.call(self)
 	weather = Weather.new(clock, sampler)
 	_season = clock.season()
 	build_progressed.emit(0.1)
@@ -126,9 +142,13 @@ func apply_changes() -> void:
 		_apply_changes_to(chunk)
 
 
+func add_extra(resource: PlacedResource) -> void:
+	_extras.append(resource)
+
+
 func mark_harvested(resource: PlacedResource) -> void:
 	changes.mark(resource.id, clock.lived_minutes())
-	var chunk := _chunk_of(resource)
+	var chunk := _chunk_of(resource) if not _extras.has(resource) else null
 	if chunk != null:
 		chunk.set_depleted(resource, true)
 	if _shows_distance() and resource.definition.variants[resource.variant].far != null:
@@ -160,6 +180,9 @@ func regrow() -> void:
 	if grown.is_empty():
 		return
 	changes.restore(grown)
+	for resource in _extras:
+		if grown.has(resource.id):
+			resource_changed.emit(resource)
 	for chunk: ResourceChunk in _chunks.values():
 		for resource in chunk.depleted_resources():
 			if not changes.harvested.has(resource.id):
@@ -172,6 +195,34 @@ func height_at(x: float, z: float) -> float:
 	if chunk == null:
 		return sampler.height(x, z)
 	return chunk.height_at(x - chunk.position.x, z - chunk.position.z)
+
+
+## What one stands on or falls to from here: the floor of a cave, or the ground.
+func ground_under(at: Vector3) -> float:
+	var cave := places.cave_at(at)
+	if cave != null:
+		var floor_ := cave.floor_at(at)
+		if is_finite(floor_):
+			return floor_
+	return height_at(at.x, at.z)
+
+
+func is_underground(at: Vector3) -> bool:
+	var cave := places.cave_at(at)
+	return cave != null and (cave.to_local * at).z < -1.0
+
+
+## The level of water around a point, which may be a pool in a cave.
+func water_level_around(at: Vector3) -> float:
+	var cave := places.cave_at(at)
+	if cave == null:
+		return water_level_at(at.x, at.z)
+	var local := cave.to_local * at
+	return cave.frame.origin.y + cave.definition.cave.pool_level(local.x, local.z)
+
+
+func water_depth_around(at: Vector3) -> float:
+	return maxf(water_level_around(at) - ground_under(at), 0.0)
 
 
 ## The level water has at this spot. There is only water if the ground lies below it.
@@ -205,6 +256,9 @@ func harvestable_near(at: Vector3, reach: float) -> Array[PlacedResource]:
 
 func _resources_near(at: Vector3, reach: float, wanted: Callable) -> Array[PlacedResource]:
 	var found: Array[PlacedResource] = []
+	for resource in _extras:
+		if resource.transform.origin.distance_squared_to(at) < reach * reach and wanted.call(resource.definition) and not is_harvested(resource):
+			found.append(resource)
 	var low := _chunk_coordinates(at.x - reach, at.z - reach)
 	var high := _chunk_coordinates(at.x + reach, at.z + reach)
 	for cz in range(low.y, high.y + 1):
@@ -276,9 +330,20 @@ func _compute_chunk(at: Vector2i) -> Dictionary:
 	var result := TerrainChunk.compute(sampler, at)
 	var area := Rect2(Vector2(at * TerrainChunk.SIZE), Vector2.ONE * TerrainChunk.SIZE)
 	var placed := ResourcePlacer.new(sampler, _definitions).place(area)
+	if not kept_free.is_empty():
+		placed = placed.filter(_may_lie)
 	result["resources"] = placed
 	result["batches"] = ResourceBatch.sort(placed, Vector3(area.position.x, 0.0, area.position.y), true)
 	return result
+
+
+func _may_lie(resource: PlacedResource) -> bool:
+	if resource.definition.placement_order < ResourceDefinition.LATE:
+		return true
+	for spot in kept_free:
+		if Vector2(resource.transform.origin.x, resource.transform.origin.z).distance_to(spot) < KEPT_FREE_M:
+			return false
+	return true
 
 
 func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
@@ -286,7 +351,8 @@ func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
 	var steps: Array[Callable] = [
 		func() -> void:
 			var ground := TerrainChunk.new()
-			ground.setup(at, data, terrain_material, inland_water_material)
+			var mouth := places.mouth_in(Rect2(Vector2(at * TerrainChunk.SIZE), Vector2.ONE * TerrainChunk.SIZE))
+			ground.setup(at, data, terrain_material if mouth == null else _with_opening(mouth), inland_water_material, mouth)
 			add_child(ground)
 			_terrain[at] = ground,
 		func() -> void:
@@ -304,6 +370,22 @@ func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
 	for first in range(0, (data["batches"] as Dictionary).size(), ResourceChunk.BATCHES_PER_STEP):
 		steps.append(func() -> void: chunk.draw_from(first))
 	return steps
+
+
+## The ground, but without what lies in the mouth of a cave.
+func _with_opening(mouth: Place) -> ShaderMaterial:
+	var look := terrain_material.duplicate() as ShaderMaterial
+	look.shader = opening_shader
+	var way := mouth.definition.cave.way
+	look.set_shader_parameter(&"to_cave", Projection(mouth.to_local))
+	var heights := PackedFloat32Array()
+	for i in 3:
+		var at := i * 5
+		var tall := way[at + 4]
+		look.set_shader_parameter([&"way_a", &"way_b", &"way_c"][i], Vector4(way[at], way[at + 1] + tall * 0.48, way[at + 2], way[at + 3]))
+		heights.append(tall * 0.5 / way[at + 3])
+	look.set_shader_parameter(&"way_height", Vector3(heights[0], heights[1], heights[2]))
+	return look
 
 
 func _remove_chunk(at: Vector2i) -> void:

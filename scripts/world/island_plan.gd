@@ -40,6 +40,8 @@ var lake_of: PackedInt32Array = []
 var lake_levels: PackedFloat32Array = []
 ## How far a river may drain each lake.
 var _lowest_levels: PackedFloat32Array = []
+## 1 for every node on land.
+var is_dry: PackedByteArray = []
 var start_lake: Vector2
 var segments: PackedFloat32Array = []
 ## Square to the river segments that matter inside it.
@@ -70,6 +72,9 @@ func _init(world_seed: int, setup_noise: Callable) -> void:
 	_flood()
 	_plan_lakes()
 	_plan_rivers()
+	is_dry.resize(_ground.size())
+	for i in _ground.size():
+		is_dry[i] = 1 if _ground[i] > SEA + 0.4 else 0
 	_ground.clear()
 	_filled.clear()
 	_downstream.clear()
@@ -122,6 +127,30 @@ func lake_level(x: float, z: float) -> float:
 		if lake_of[i] != NO_LAKE:
 			return lake_levels[lake_of[i]]
 	return -INF
+
+
+## Which nodes belong to the same land as a point: 1 where one can walk or wade to.
+func mainland(from: Vector2) -> PackedByteArray:
+	var reached := PackedByteArray()
+	reached.resize(SIDE * SIDE)
+	var start := nearest_node(from)
+	var open := PackedInt32Array([start])
+	reached[start] = 1
+	while not open.is_empty():
+		var i := open[-1]
+		open.resize(open.size() - 1)
+		for step: int in [-1, 1, -SIDE, SIDE]:
+			var next := i + step
+			if next >= 0 and next < is_dry.size() and reached[next] == 0 and is_dry[next] == 1:
+				reached[next] = 1
+				open.append(next)
+	return reached
+
+
+static func nearest_node(at: Vector2) -> int:
+	var column := roundi((at.x + HALF) / STEP)
+	var row := roundi((at.y + HALF) / STEP)
+	return node_index(column, row) if column >= 0 and row >= 0 and column < SIDE and row < SIDE else -1
 
 
 static func node_index(column: int, row: int) -> int:

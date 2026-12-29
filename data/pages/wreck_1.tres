@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wreck_1"
+title = "Log of the Alder Wren"
+text = "Struck at four in the morning, wind from the north-west. She held together until everyone was off. I will write that down first, because it matters most.
+
+Nine souls: Varga, Hale, Oduya, Brandt, Kole, Pell, Roth, Quill, and Finn, who hid aboard and is on no list.
+
+They have made fires above the tree line. I can see them from here. I shall go up as soon as I have finished being angry.
+
+I. Varga, master"
+order = 30
+found_in = Array[StringName]([&"wreck"])
+leads_to = &"camp"

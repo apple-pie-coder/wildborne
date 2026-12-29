@@ -161,6 +161,81 @@ def pack_straps(gap):
     P, N, U = (np.concatenate([o[k] for o in out]) for k in range(3)); g = np.concatenate([w[np.argmin(((p[None]-P[i:i+512, None])**2).sum(2), 1)] for i in range(0, len(P), 512)]); o = np.argsort(-g, 1)[:, :4]; top = np.take_along_axis(g, o, 1); print("straps", sum(len(t) for t in tri), "triangles")
     return [b.prim(P, N, U, np.concatenate(tri), b.material(f"straps_{gap}", rough=.95, factor=(.26, .19, .10, 1)), o, top/np.maximum(top.sum(1, keepdims=True), 1e-9))]
 
+# ---- leather clothes: shells over the body's own shape, with a rolled seam along every edge ----
+from build_water import leather
+from build_nature import Mesh as Tubes
+def shell_of(pos, f, keep, gap, calm=6):
+    """The kept faces moved out by gap (one number per vertex), with the small folds smoothed away."""
+    tri = f[:, :, 0]; use = keep[tri].all(1); n = normals(pos, tri); out = pos+n*gap[:, None]; e = tri[use][:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+    for _ in range(calm):
+        total = np.zeros_like(out); count = np.zeros(len(out)); [np.add.at(total, e[:, i], out[e[:, 1-i]]) for i in (0, 1)]; [np.add.at(count, e[:, i], 1) for i in (0, 1)]; ok = count > 0; mean = out.copy(); mean[ok] = total[ok]/count[ok, None]; out = out*.5+mean*.5
+        # Never closer to the body than most of the gap.
+        lack = np.maximum(gap*.75-((out-pos)*n).sum(1), 0); out += n*lack[:, None]
+    return out, f[use]
+
+def edges_of(tri):
+    """Closed loops of vertices along the open edges, longest first."""
+    e = tri[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2); once = {}
+    for a, c in e.tolist(): once[(a, c)] = 1
+    nxt = {a: c for a, c in once if (c, a) not in once}; loops = []
+    while nxt:
+        a, c = nxt.popitem(); loop = [a]
+        while c in nxt: loop.append(c); c = nxt.pop(c)
+        loops.append(loop)
+    return sorted(loops, key=len, reverse=True)
+
+def skinned(m, w, mat): o = np.argsort(-w, 1)[:, :4]; top = np.take_along_axis(w, o, 1); return b.prim(m[0], m[1], m[2], m[3], mat, o, top/np.maximum(top.sum(1, keepdims=True), 1e-9))
+def along(path, closed, radius, near, near_w, mat, sides=8, rounds=3):
+    """A round seam along a line, moving with the nearest points of the body."""
+    path = np.array(path, float)
+    for _ in range(rounds): path = (np.roll(path, 1, 0)+2*path+np.roll(path, -1, 0))/4 if closed else np.vstack([path[:1], (path[:-2]+2*path[1:-1]+path[2:])/4, path[-1:]])
+    if closed: path = np.vstack([path, path[:1]])
+    m = Tubes().tube(path, np.full(len(path), radius), sides, (6, 1)).out(); hit = np.array([np.argmin(((near-c)**2).sum(1)) for c in m[0]]); return skinned(m, near_w[hit], mat)
+
+hide_, dark_ = b.material("worn_leather", leather(), rough=.62, double=True), b.material("worn_leather_dark", darker(leather(), (.62, .60, .60)), rough=.58, double=True); lace = b.material("laces", rough=.95, factor=(.30, .225, .115, 1)); peg = b.material("toggles", rough=.8, factor=(.36, .24, .13, 1))
+of = lambda w, *keys: w[:, [i for i, k in enumerate(names) if any(x in k for x in keys)]].sum(1)
+FINGER = ("Hand",)+FINGERS
+
+def jacket():
+    p, vt, f, w = put(suit[0]), suit[1], suit[2], suit[3]; hem = head["Hips"][1]-.055; keep = (p[:, 1] > hem) & (of(w, "UpperLeg") < .75); fore = of(w, "LowerArm"); gap = .012+.010*np.clip((hem+.16-p[:, 1])/.16, 0, 1)+.003*fore; out, faces = shell_of(p, f, keep, gap); used = np.unique(faces[:, :, 0]); near, near_w = out[used], w[used]
+    a, n, uv, t, jn, wt = split(out, vt*3.2, faces, w); parts = [b.prim(a, n, uv, t, hide_, jn, wt)]; print("jacket", len(t), "triangles")
+    for loop in edges_of(faces[:, :, 0]):
+        if len(loop) > 9: parts.append(along(out[loop], True, .0062, near, near_w, dark_))
+    # The front: a flap down the middle, closed with pegs.
+    front = near[(near[:, 2] > 0) & (np.abs(near[:, 0]) < .05)]; ys = np.linspace(front[:, 1].min()+.004, head["Neck"][1]-.035, 34); at = lambda x_, y_: np.array([x_, y_, np.max(near[np.argsort(((near[:, :2]-[x_, y_])**2).sum(1)+(near[:, 2] < 0)*9)[:4], 2])]); line = np.array([at(.012, y) for y in ys]); line[:, 2] = np.convolve(np.pad(line[:, 2], 3, "edge"), np.ones(7)/7, "valid")
+    parts.append(along(line+[0, 0, .002], False, .0045, near, near_w, dark_))
+    for k in np.linspace(3, 30, 6).astype(int):
+        c = line[k]+[0, 0, .008]; parts.append(along([c+[-.017, .001, -.001], c, c+[.017, -.001, -.001]], False, .0042, near, near_w, peg, 9, 0)); parts.append(along([c+[-.030, 0, -.006], c+[-.012, .002, .002], c+[.012, -.002, .002], c+[.026, 0, -.006]], False, .0016, near, near_w, lace, 6, 0))
+    # A belt of cord where the waist is.
+    waist = head["Spine"][1]+.035; ring = []
+    for a_ in np.linspace(0, 2*np.pi, 60, endpoint=False):
+        d = np.array([np.sin(a_), 0, np.cos(a_)]); c = near[(np.abs(near[:, 1]-waist) < .035) & (of(near_w, "Arm", "Hand") < .2)]-[head["Spine"][0], 0, head["Spine"][2]]; m_ = c[(c@d) > .86*np.linalg.norm(c[:, [0, 2]], axis=1)]; ring.append(np.max(m_@d)+.0035 if len(m_) else np.nan)
+    ring = np.array(ring); ok = ~np.isnan(ring); ang = np.linspace(0, 2*np.pi, 60, endpoint=False); ring = np.interp(ang, ang[ok], ring[ok], period=2*np.pi)
+    for y_ in (0, .011): parts.append(along(np.stack([head["Spine"][0]+np.sin(ang)*ring, np.full(60, waist+y_), head["Spine"][2]+np.cos(ang)*ring], 1), True, .0055, near, near_w, lace))
+    return parts
+
+def boots():
+    parts = []; p, vt, f, w = put(shoes[0]), shoes[1], shoes[2], shoes[3]; n = normals(p, f[:, :, 0]); low = np.clip((.022-p[:, 1])/.012, 0, 1); a, n_, uv, t, jn, wt = split(p+n*(.0045+.003*low)[:, None], vt*2.6, f, w); parts.append(b.prim(a, n_, uv, t, dark_, jn, wt))
+    p, vt, f, w = put(suit[0]), suit[1], suit[2], suit[3]; top = .335; out, faces = shell_of(p, f, (p[:, 1] < top) & (of(w, "LowerLeg", "Foot", "Toes") > .3), .0085+.004*np.clip((p[:, 1]-.24)/.09, 0, 1), 10); used = np.unique(faces[:, :, 0]); near, near_w = out[used], w[used]; a, n_, uv, t, jn, wt = split(out, vt*3.2, faces, w); parts.append(b.prim(a, n_, uv, t, hide_, jn, wt)); print("boots", len(t), "triangles")
+    for loop in edges_of(faces[:, :, 0]):
+        if len(loop) > 7: parts.append(along(out[loop], True, .0058, near, near_w, dark_))
+    ang = np.linspace(0, 2*np.pi, 40, endpoint=False)
+    for s_ in (-1, 1):
+        mine = near[near[:, 0]*s_ > 0]
+        for y_ in (.115, .19, .265):
+            c = mine[np.abs(mine[:, 1]-y_) < .035]; mid = (c.min(0)+c.max(0))/2; ring = []
+            for a_ in ang: d = np.array([np.sin(a_), 0, np.cos(a_)]); q_ = c-mid; m_ = q_[(q_@d) > .85*np.linalg.norm(q_[:, [0, 2]], axis=1)]; ring.append(np.max(m_@d)+.002 if len(m_) else np.nan)
+            ring = np.array(ring); ok = ~np.isnan(ring); ring = np.interp(ang, ang[ok], ring[ok], period=2*np.pi)
+            for k in (0, .008): parts.append(along(np.stack([mid[0]+np.sin(ang)*ring, y_+k+.006*np.sin(ang), mid[2]+np.cos(ang)*ring], 1), True, .0036, near, near_w, lace))
+    return parts
+
+def gloves():
+    parts = []; p, vt, f, w = put(base), base_vt, base_f, W; hand = of(w, *FINGER); far = np.min([np.linalg.norm(p-head[x+"Hand"], axis=1) for x in ("Left", "Right")], 0); arm = (of(w, "LowerArm") > .4) & (far < .075); keep = (hand > .5) | arm; print("sleeve to the wrist", np.min(np.linalg.norm(put(suit[0])-head["LeftHand"], axis=1)).round(3))
+    out, faces = shell_of(p, f, keep, .0026+.012*np.clip((far-.02)/.05, 0, 1)*(hand < .5), 1); used = np.unique(faces[:, :, 0]); near, near_w = out[used], w[used]; a, n_, uv, t, jn, wt = split(out, vt*4., faces, w); parts.append(b.prim(a, n_, uv, t, hide_, jn, wt)); print("gloves", len(t), "triangles")
+    for loop in edges_of(faces[:, :, 0]):
+        if len(loop) > 7: parts.append(along(out[loop], True, .0042, near, near_w, dark_))
+    return parts
+
 # ---- posing -------------------------------------------------------------------
 def rot(axis, deg):
     a = np.radians(deg); c, s = np.cos(a), np.sin(a); x, y, z = axis
@@ -266,7 +341,7 @@ for n in names:
 ibm = np.tile(np.eye(4), (len(names), 1, 1))
 for n in names: ibm[idx[n]][3, :3] = -head[n]          # column-major, as glTF stores it
 b.j["skins"] = [{"joints": [first_node+i for i in range(len(names))], "inverseBindMatrices": b.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4"), "skeleton": first_node}]
-b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
+b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); b.mesh("LeatherJacket", jacket(), skin=0); b.mesh("LeatherBoots", boots(), skin=0); b.mesh("LeatherGloves", gloves(), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
 for name, (length, fn) in CLIPS.items():
     solved = [pose(**fn(float(t))) for t in np.linspace(0, length, max(int(round(length*30)), 8)+1)]; MOVES[name] = (length, [q for q, _ in solved], [hp for _, hp in solved])
 for name, (length, poses, hips) in MOVES.items():

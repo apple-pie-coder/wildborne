@@ -14,11 +14,16 @@ const HIGHEST := 0.88
 ## How far the player is under a roof, from 0 to 1. Eyes get used to the dark, and the
 ## light in a room comes off the walls more than from the sky.
 var indoors: float = 0.0
+## How much daylight reaches the player, 1 in the open and 0 deep in a cave.
+var sky_reach: float = 1.0
 ## What falls thickens the air.
 var thickness: float = 0.0
 
 const EXPOSURE := 1.05
 const INDOOR_EXPOSURE := 2.1
+## In the deepest dark, eyes still make out this much.
+const DEEPEST := 0.05
+const CAVE_EXPOSURE := 1.7
 const ROOM_LIGHT := Color(0.46, 0.38, 0.28)
 
 ## Clouds as dense as this close the sky, and the light turns flat and grey.
@@ -113,16 +118,20 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	_air_light = Vector3(air.r, air.g, air.b) * (1.0 + 0.5 * closed * day)
 	if DisplayServer.get_name() != "headless":
 		var sheen := horizon.srgb_to_linear() * (1.0 - day) * 0.8
-		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b))
+		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b) * sky_reach)
+		RenderingServer.global_shader_parameter_set(&"sky_reach", maxf(sky_reach, DEEPEST))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
 	environment.ambient_light_energy = lerpf(3.6, 1.9, day) + 0.9 * exp(-pow((height - 0.08) / 0.16, 2.0)) + 1.0 * closed * day
 	var inside := indoors * day
 	environment.tonemap_exposure = EXPOSURE * lerpf(1.0, INDOOR_EXPOSURE, inside) * (1.0 + 0.75 * closed * day * (1.0 - inside))
+	var reach := maxf(sky_reach, DEEPEST)
+	environment.tonemap_exposure *= lerpf(CAVE_EXPOSURE, 1.0, sky_reach)
+	environment.ambient_light_energy *= reach
 	environment.ambient_light_color = ROOM_LIGHT
 	environment.ambient_light_sky_contribution = 1.0 - 0.6 * inside
 	environment.fog_light_color = horizon.lerp(zenith, 0.25)
-	environment.fog_light_energy = lerpf(0.75, 0.85, day)
+	environment.fog_light_energy = lerpf(0.75, 0.85, day) * reach
 	environment.fog_sun_scatter = lerpf(0.30, 0.10, smoothstep(0.0, 0.4, height)) * up
 	# Mist gathers over the valley around dawn.
 	var mist := exp(-pow((hour - 6.6) / 1.3, 2.0)) * (1.0 - smoothstep(0.3, 0.7, sky.wind)) * (1.0 - 0.6 * closed)

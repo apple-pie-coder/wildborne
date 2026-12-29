@@ -32,7 +32,10 @@ func test_every_step_names_real_things() -> void:
 			var seek: String = step.get("seek", "")
 			if seek.begins_with("station:"):
 				check(StringName(seek.trim_prefix("station:")) in stations, "%s is a station" % seek)
-			elif not seek.is_empty() and seek not in ["water", "resource"]:
+			elif seek.begins_with("place:"):
+				for kind in seek.trim_prefix("place:").split(","):
+					check(ResourceLoader.exists("res://data/places/%s.tres" % kind), "%s is a place" % kind)
+			elif not seek.is_empty() and seek not in ["water", "resource", "find:chest", "find:page"]:
 				check(ResourceLoader.exists("res://data/resources/%s.tres" % seek), "%s grows somewhere" % seek)
 
 

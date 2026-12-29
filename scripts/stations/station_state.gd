@@ -61,6 +61,8 @@ func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: floa
 		_set_water(water + more)
 		return
 	if definition.burns:
+		if definition.sheds_rain:
+			rain = 0.0
 		_get_wet(minutes, rain)
 		if not is_lit:
 			return

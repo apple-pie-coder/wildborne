@@ -14,6 +14,7 @@ const RIM := Color("33241a")
 const COLOURS: Dictionary[StringName, Color] = {
 	&"loose_stone": Color("a9adb3"), &"boulder": Color("6f757d"), &"fallen_branch": Color("c08a4d"), &"shrub": Color("8c7a3c"),
 	&"berry_bush": Color("e8a5b4"), &"nettles": Color("86c25a"), &"reeds": Color("d8c873"), &"fern": Color("4f8f4a"),
+	&"copper_vein": Color("4fae8c"), &"clay_bank": Color("b9a184"),
 }
 const TREE := Color("2f4a28")
 const DEAD_TREE := Color("7a4f2a")
@@ -250,6 +251,12 @@ func _draw_rim(middle: Vector2) -> void:
 
 ## The player's marks, and what the guide points to. Those further away wait at the rim.
 func _draw_goals(middle: Vector2, inside: float) -> void:
+	var seen := _game.places.discoveries
+	for place in _game.world.places.near(_here(), reach()):
+		if seen.has_found(place) or seen.rumours.has(place.id):
+			var spot := _pixel_of(place.at())
+			if spot.distance_to(middle) < inside:
+				MapView.draw_sign(_marks, place, spot, 9.5, seen.has_found(place))
 	for marker in _game.atlas.markers.all:
 		var away := _pixel_of(marker.at) - middle
 		if away.length() < inside or marker == _game.atlas.markers.followed:

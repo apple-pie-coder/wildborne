@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mine_1"
+title = "How to Get It Out"
+text = "For whoever holds the pickaxe tomorrow.
+
+The ore is the green part. Break it small. Three handfuls of ore and two of charcoal into the kiln, not wood, wood is never hot enough. Keep it burning for an hour. What runs out at the bottom is copper, and what stays behind is rubbish.
+
+The charcoal comes from the big kiln in the woods. Ask nicely. It is dirty work.
+
+Maren Kole, smith"
+order = 40
+found_in = Array[StringName]([&"mine"])
+teaches = Array[StringName]([&"copper"])
+leads_to = &"old_kiln"

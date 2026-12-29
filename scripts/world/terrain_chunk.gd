@@ -16,6 +16,8 @@ var _covers: PackedColorArray
 var _dryness: PackedFloat32Array
 var _above: PackedFloat32Array
 var _collision: CollisionShape3D
+## A cave that opens in this ground, or null.
+var _mouth: Place
 
 
 ## Everything slow, safe to run on a worker thread.
@@ -28,7 +30,8 @@ static func compute(sampler: TerrainSampler, at: Vector2i) -> Dictionary:
 	return data
 
 
-func setup(at: Vector2i, data: Dictionary, ground: Material, water: Material) -> void:
+func setup(at: Vector2i, data: Dictionary, ground: Material, water: Material, mouth: Place = null) -> void:
+	_mouth = mouth
 	coordinates = at
 	heights = data["heights"]
 	_covers = data["covers"]
@@ -58,11 +61,24 @@ func set_solid(solid: bool) -> void:
 	var shape := HeightMapShape3D.new()
 	shape.map_width = POINTS
 	shape.map_depth = POINTS
-	shape.map_data = heights
+	shape.map_data = heights if _mouth == null else _heights_with_mouth()
 	_collision = CollisionShape3D.new()
 	_collision.shape = shape
 	_collision.position = Vector3(SIZE * 0.5, 0.0, SIZE * 0.5)
 	add_child(_collision)
+
+
+## Where the way into a cave runs there is no ground: a square whose corner has no height is
+## open. The rocks around the mouth take its place.
+func _heights_with_mouth() -> PackedFloat32Array:
+	var open := heights.duplicate()
+	var cave := _mouth.definition.cave
+	for z in POINTS:
+		for x in POINTS:
+			var at := _mouth.to_local * (position + Vector3(x, heights[z * POINTS + x], z))
+			if at.z < CaveShape.THRESHOLD - 0.4 and at.z > -CaveShape.OUTCROP * 1.4 and absf(at.x) < 4.0 and cave.holds(at, 0.4):
+				open[z * POINTS + x] = NAN
+	return open
 
 
 ## Ground height at a position inside this chunk, from its own data.

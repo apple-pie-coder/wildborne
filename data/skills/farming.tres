@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progress/skill_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/farming.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"farming"
+display_name = "Farming"
+practice = "Dig, sow, water and harvest"
+icon = ExtResource("2")
+order = 2
+bounty = 0.06

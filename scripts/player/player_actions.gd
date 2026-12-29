@@ -18,6 +18,7 @@ signal station_placed(station: Station)
 ## A bed was dug, sown, watered, fed or harvested.
 signal gardened(what: StringName, crop: CropDefinition)
 signal door_used(door: PlacedPart, at: Vector3)
+signal searched(placed: PlacedFind, is_empty: bool)
 signal carcass_cut(carcass: Animal, is_done: bool)
 
 ## Above this nobody needs a drink, and the water is offered for the bowl.
@@ -39,6 +40,7 @@ var pickups: PickupField
 var stations: StationField
 var buildings: BuildingField
 var wildlife: Wildlife
+var places: PlaceField
 
 var _player: Player
 var _look_wait: float = 0.0
@@ -133,7 +135,7 @@ func start(on: ActionTarget) -> bool:
 			var check := HarvestRules.check(definition, _player.inventory, _player.held_slot, _player.world.clock.season())
 			if not check["allowed"]:
 				return false
-			if not _player.survival.spend_stamina(definition.stamina_cost):
+			if not _player.survival.spend_stamina(definition.stamina_cost * _player.skills.effort(&"gathering") * _player.equipment.effort_share()):
 				notified.emit("You need to catch your breath")
 				_current = null
 				return false
@@ -275,6 +277,8 @@ func _on_action_hit() -> void:
 				_work_on(_current.resource)
 			ActionTarget.Kind.CARCASS:
 				_cut_up(_current.carcass)
+			ActionTarget.Kind.FIND:
+				_look_into(_current.find)
 	_current = null
 	_look_wait = 0.0
 
@@ -378,6 +382,7 @@ func _harvest(bed: Station) -> void:
 	var crop := bed.state.garden.crop
 	var at := bed.global_position
 	var given := bed.state.garden.harvest(hash([_player.world.sampler.world_seed, roundi(at.x * 10.0), roundi(at.z * 10.0)]))
+	_player.skills.add_bounty(&"farming", given, [_player.world.sampler.world_seed, roundi(at.x * 10.0), roundi(at.z * 10.0), _player.world.clock.lived_day()])
 	for item in given:
 		_give(item, given[item], at)
 	picked_up.emit()
@@ -466,8 +471,23 @@ func _work_on(resource: PlacedResource) -> void:
 	world.mark_harvested(resource)
 	resource_finished.emit(resource)
 	var given := HarvestRules.roll(definition, resource.id, world.sampler.world_seed, world.clock.lived_day(), world.clock.season())
+	_player.skills.add_bounty(&"gathering", given, [world.sampler.world_seed, resource.id, world.clock.lived_day()])
 	for item in given:
 		_give(item, given[item], resource.transform.origin)
+
+
+func _look_into(placed: PlacedFind) -> void:
+	if not places.is_there(placed):
+		return
+	if placed.find.kind == PlaceFind.Kind.PAGE:
+		places.read_page(placed)
+		return
+	var given := places.search(placed)
+	searched.emit(placed, given.is_empty())
+	for id in given:
+		var item := Session.catalogue.find(id)
+		if item != null:
+			_give(item, given[id], placed.transform.origin)
 
 
 func _cut_up(carcass: Animal) -> void:
@@ -483,6 +503,7 @@ func _cut_up(carcass: Animal) -> void:
 			notified.emit("Your %s broke" % tool_item.display_name.to_lower())
 	var at := carcass.global_position
 	var given := wildlife.butcher(carcass, check["power"])
+	_player.skills.add_bounty(&"hunting", given, [_player.world.sampler.world_seed, String(carcass.kind.id), roundi(carcass.died_at * 10.0)])
 	carcass_cut.emit(carcass, carcass.is_queued_for_deletion())
 	for item in given:
 		_give(item, given[item], at)
@@ -547,6 +568,16 @@ func _find_target() -> ActionTarget:
 			best.point = found["at"]
 			best.verb = "Close" if best.door.is_open else "Open"
 			best.title = best.door.part.display_name
+	for placed in places.finds_near(_player.global_position, REACH):
+		var score := _score(placed.focus_point())
+		if score < best_score:
+			best_score = score
+			best = ActionTarget.new()
+			best.kind = ActionTarget.Kind.FIND
+			best.find = placed
+			best.point = placed.focus_point()
+			best.verb = "Read" if placed.find.kind == PlaceFind.Kind.PAGE else "Search"
+			best.title = placed.find.title
 	for resource in _player.world.harvestable_near(_player.global_position, REACH):
 		var score := _score(resource.focus_point())
 		if score < best_score:
@@ -647,8 +678,8 @@ func _offer_filling(found: ActionTarget, clean: bool) -> String:
 func _find_water() -> ActionTarget:
 	var view := _player.camera_rig.forward()
 	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.0
-	var level := _player.world.water_level_at(ahead.x, ahead.z)
-	if _player.world.water_depth(ahead.x, ahead.z) < 0.04 or _player.global_position.y > level + 0.9:
+	var level := _player.world.water_level_around(ahead)
+	if _player.world.water_depth_around(ahead) < 0.04 or _player.global_position.y > level + 0.9:
 		return null
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.WATER

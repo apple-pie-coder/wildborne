@@ -2,10 +2,10 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL }
 
 ## Open while the world goes on. Opening another one of them closes the first.
-const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER]
+const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL]
 
 const MOUSE_SPEED := 0.0024
 
@@ -33,6 +33,7 @@ var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
 var _controls := ControlsPanel.new()
 var _guide := GuidePanel.new()
+var _journal := JournalPanel.new()
 ## Where closing the controls leads to: the pause menu, or back into the game.
 var _before_controls := Screen.PAUSE
 var _slots := SlotsPanel.new()
@@ -61,7 +62,7 @@ func _ready() -> void:
 	_root.add_child(_crafting)
 	for panel: Control in [_building, _storage, _map]:
 		_root.add_child(panel)
-	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water]:
+	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water, _journal]:
 		panel.visible = false
 	_building.closed.connect(func() -> void: open(Screen.NONE))
 	_storage.closed.connect(func() -> void: open(Screen.NONE))
@@ -69,13 +70,17 @@ func _ready() -> void:
 	_trap.closed.connect(func() -> void: open(Screen.NONE))
 	_garden.closed.connect(func() -> void: open(Screen.NONE))
 	_water.closed.connect(func() -> void: open(Screen.NONE))
+	_journal.closed.connect(func() -> void: open(Screen.NONE))
+	_journal.map_wanted.connect(func(place: Place) -> void:
+		open(Screen.MAP)
+		_map.open_at(place))
 	_rest.sleep_wanted.connect(func(station: Station) -> void: game.fall_asleep(station))
 	_crafting.backpack_wanted.connect(func() -> void: open(Screen.INVENTORY))
 	_crafting.closed.connect(func() -> void: open(Screen.NONE))
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water]:
+	for panel: Control in [_pause, _settings, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
@@ -120,6 +125,7 @@ func open(wanted: Screen) -> void:
 	_trap.visible = false
 	_garden.visible = false
 	_water.visible = false
+	_journal.visible = false
 	_map.close()
 	_slots.visible = false
 	if _console != null:
@@ -146,6 +152,8 @@ func open(wanted: Screen) -> void:
 			_garden.open(_station)
 		Screen.WATER:
 			_water.open(_station)
+		Screen.JOURNAL:
+			_journal.open()
 		Screen.MAP:
 			_map.open()
 		Screen.CONSOLE:
@@ -271,6 +279,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open(Screen.NONE if screen == Screen.INVENTORY else Screen.INVENTORY)
 	elif event.is_action_pressed(&"map") and (screen == Screen.NONE or screen in AT_HAND):
 		open(Screen.NONE if screen == Screen.MAP else Screen.MAP)
+	elif event.is_action_pressed(&"journal") and (screen == Screen.NONE or screen in AT_HAND):
+		open(Screen.NONE if screen == Screen.JOURNAL else Screen.JOURNAL)
 	elif event.is_action_pressed(&"controls") and screen in [Screen.NONE, Screen.PAUSE, Screen.CONTROLS]:
 		if screen == Screen.CONTROLS:
 			open(_before_controls)
@@ -325,7 +335,7 @@ func _go_back() -> void:
 	match screen:
 		Screen.NONE:
 			open(Screen.PAUSE)
-		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.PAUSE, Screen.CONSOLE:
+		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.PAUSE, Screen.CONSOLE:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.NONE)
 		Screen.CONTROLS, Screen.GUIDE:
@@ -347,6 +357,10 @@ func _on_ready_to_play() -> void:
 	_map.setup(game)
 	_garden.setup(game)
 	_water.setup(game)
+	_journal.setup(game)
+	game.places.page_read.connect(func(page: JournalPage, about: Place) -> void:
+		open(Screen.JOURNAL)
+		_journal.open_page(page, about))
 	_guide.setup(game.guide)
 	_sleep.setup(game.world.clock)
 	game.journey_ended.connect(func(reason: String) -> void:
@@ -435,6 +449,7 @@ func _build_pause() -> void:
 	column.add_child(WildTheme.button("Save game", func() -> void: _save_to(Session.slot)))
 	column.add_child(WildTheme.button("Save in another slot", func() -> void: open(Screen.SLOTS)))
 	column.add_child(WildTheme.button("Lie down", lie_down))
+	column.add_child(WildTheme.button("Journal", func() -> void: open(Screen.JOURNAL)))
 	column.add_child(WildTheme.button("Guide", open_guide))
 	column.add_child(WildTheme.button("Controls", open_controls))
 	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))

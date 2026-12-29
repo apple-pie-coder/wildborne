@@ -179,8 +179,15 @@ func show_held_item(item: ItemDefinition) -> void:
 	if item.light_range > 0.0:
 		var flame := FireView.new(0.42, item.light_range)
 		flame.keeps_upright = true
+		flame.is_enclosed = item.hangs
 		_held_model.add_child(flame)
-		flame.position = Vector3(0.0, _held_model.mesh.get_aabb().end.y - 0.07, TOOL_HOLD_POINT.z)
+		var top := _held_model.mesh.get_aabb().end.y
+		if item.hangs:
+			# The light comes from inside, so its own walls must not hold it back.
+			_held_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			flame.position = Vector3(0.0, top * 0.1, 0.0)
+		else:
+			flame.position = Vector3(0.0, top - 0.07, TOOL_HOLD_POINT.z)
 		flame.is_burning = true
 		flame.settle()
 
@@ -268,7 +275,10 @@ func _show_made(recipe: RecipeDefinition) -> void:
 
 ## Lays the held thing into the palm, turned round for a throw.
 func _turn_held() -> void:
-	if _held_model != null:
+	if _held_model != null and _held_item.hangs:
+		var at := hand.global_transform * GRIP_POINT
+		_held_model.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), at + Vector3.DOWN * (_held_model.mesh.get_aabb().end.y - 0.012))
+	elif _held_model != null:
 		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, pose.turned if _bow == null else 0.0))
 		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * TOOL_HOLD_POINT)
 

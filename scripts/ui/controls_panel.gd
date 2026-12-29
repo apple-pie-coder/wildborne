@@ -35,6 +35,7 @@ const GROUPS: Array[Dictionary] = [
 		["Map", ["@map"], ["@map"]],
 		["Mark this place", ["@mark_place"], ["On the map"]],
 		["Mini map: nearer, further, off", ["@zoom_minimap"], ["Settings"]],
+		["Journal: skills, pages, places", ["@journal"], ["Start, Journal"]],
 		["Guide, step by step", ["@guide"], ["Start, Guide"]],
 		["These controls", ["@controls"], ["Start, Controls"]],
 		["Pause, back", ["@pause"], ["Start"]],

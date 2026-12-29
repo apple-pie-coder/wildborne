@@ -20,10 +20,10 @@ footsteps carry the mood. Everything is original or openly licensed.
 
 - **Minutes:** look around, gather, drink, eat, watch your stamina.
 - **A day:** plan the daylight, stock up, be somewhere sensible at night.
-- **Weeks (from milestone 4):** shelter, stores, fields, animals, seasons.
-- **Exploration (from milestone 7):** regions, caves, ruins, new techniques.
+- **Weeks:** shelter, stores, fields, animals, seasons.
+- **Exploration:** regions, caves, ruins, new techniques.
 
-## What is in version 0.7
+## What is in version 0.8
 
 ### Needs
 
@@ -168,19 +168,21 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Resource | Needs | Gives | Grows back |
 | --- | --- | --- | --- |
 | Fir | Axe, 8 strokes | 3–4 logs, 2–4 sticks | No |
-| Alder | Axe, 6 strokes | 2–3 logs, 3–5 sticks | No |
+| Alder | Axe, 6 strokes | 2–3 logs, 3–5 sticks, alder bark | No |
 | Boulder | Pickaxe, 6 strokes | 5–8 stones | No |
 | Berry bush | Hands | 3–6 berries | 3 days |
 | Nettles | Hands | 2–4 plant fibre, 2–4 nettle leaves | 4 days |
 | Reeds, in wetland only | Hands | 2–4 reeds, sometimes a root | 5 days |
 | Fallen branch | Hands | Sticks | 5 days |
 | Loose stone | Hands | Stone | No |
+| Clay bank, low beside lakes and rivers | Hands | 4–6 clay | 5 days |
+| Copper vein, in mines, forked caves and the hills | Pickaxe | Copper ore | No |
 
 Ferns are scenery.
 
 ### Making things
 
-Times are in-game minutes; one takes a real second. Everything can be made from the start.
+Times are in-game minutes; one takes a real second. Everything in this table can be made from the start.
 
 | Makes | From | Tool | Time | Use |
 | --- | --- | --- | --- | --- |
@@ -222,6 +224,24 @@ Times are in-game minutes; one takes a real second. Everything can be made from 
 | Waterskin | 2 hides, 1 cord | Knife | 20 | Carries 4 drinks |
 | Rain barrel | 6 boards, 4 sticks, 2 cords | At a workbench | 40 | Clean water from the sky |
 | Well | 10 cut stones, 4 boards, 3 cords, 1 bowl | At a workbench | 90 | Clean water all year |
+
+These have to be learnt first, from a page or by getting better at something (see *Skills and knowledge*):
+
+| Makes | From | Where or with | Time | Learnt at | Use |
+| --- | --- | --- | --- | --- | --- |
+| Clay kiln | 12 clay, 10 stones, 4 plant fibre | | 45 | Crafting 2 | Hotter than a fire; rain does not reach it |
+| Clay pot | 4 clay | Kiln | 40 | Crafting 2 | Boils four drinks at once |
+| Storage jar | 8 clay | Kiln | 60 | Farming 3 | 8 stacks; food ages at a third of the pace |
+| 4 charcoal | 3 firewood | Kiln | 45 | Crafting 3 | For copper; burns 40 minutes a piece |
+| Copper | 3 copper ore, 2 charcoal | Kiln | 60 | Gathering 4 | Tools and lantern |
+| Leather | 1 hide, 2 alder bark | Drying rack | 180 | Hunting 3 | Clothes |
+| 2 tallow | 3 bones, 1 bowl of water | Campfire | 25 | Hunting 2 | Fuel for the lantern |
+| Copper axe, copper pickaxe | 3 copper, 1 stick, 2 cords | Workbench | 50 | Crafting 5 | 1.5 and 1.7 times as fast as stone, 260 and 230 strokes |
+| Copper knife | 1 copper, 1 stick, 1 cord | Workbench | 30 | Crafting 5 | 170 uses |
+| Lantern | 2 copper, 1 hide, 1 cord, 2 tallow | | 40 | Exploring 4 | 16 hours of light that rain cannot put out. Refilled with 2 tallow (Exploring 1) |
+| Leather jacket | 4 leather, 3 cords | Knife | 80 | Hunting 4 | +9.5 °C, keeps off 40 % of the rain |
+| Leather boots | 2 leather, 2 cords | Knife | 45 | Crafting 4 | Snow slows half as much |
+| Leather gloves | 1 leather, 1 cord | Knife | 30 | Crafting 4 | Work takes 15 % less effort |
 
 A fire holds up to 12 hours of fuel: log 150 minutes, firewood 45, stick 9, reed 4, cord 2, plant fibre 1.
 
@@ -290,12 +310,54 @@ and your own buildings.
   seconds, but costs the hours, food, water and rest of a steady walk, and the weather is felt on the way. It is not possible when too hungry, thirsty, cold
   or tired for the way, or while something hunts you. At night, wolves can end it.
 
+### Places
+
+About 105 places lie on an island, at least 150 m apart, and never where one starts. The seed decides where; the way there on foot is checked for each.
+
+| Place | How many | What it is good for |
+| --- | --- | --- |
+| Old camp, resting place | 12, 9 | A chest or sack with things for the road; the first pages. One camp is never far from the start |
+| Ruined cottage | 9 | Seeds and boards; walls against the wind |
+| Watchtower | 6 | From the top, half the island comes onto the map |
+| Wreck | 5 | Rope, boards, sometimes copper |
+| Hunter's hide | 10 | Pages about leather; deer are not far |
+| Standing stones, cairn, fallen kiln | 6, 16, 6 | Landmarks, pages |
+| Hollow, dripstone cave, forked cave, painted cave | 7, 4, 5, 3 | Shelter that never freezes; chests in the deep; copper in the forked one |
+| Old mine | 7 | Copper |
+
+Coming close is finding. A found place stays on the map with its sign. A page may tell of another place, which then appears with a broken ring until somebody has been there.
+Caves are dark a few steps behind the mouth, sheltered, about 9 °C all year, and they echo.
+
+**The story** is optional and lies on 21 pages. Nine people of the survey ship *Alder Wren* were stranded here. The pages say what they built, what they fell out
+about and where they went, in the order in which it happened, whichever place one comes to first. So no page can be missed.
+
+### Skills and knowledge
+
+| Skill | Grows by | Each of its ten levels |
+| --- | --- | --- |
+| Gathering | Picking, cutting, felling, mining | 3 % less effort, 4 % chance of one more |
+| Crafting | Making things | 5 % quicker |
+| Farming | Digging, sowing, watering, harvesting | 6 % chance of one more |
+| Hunting | Hunting, fishing, trapping, cutting up | 3 % harder to notice, 4 % chance of one more |
+| Building | Putting up parts | 5 % less effort |
+| Exploring | New land, places, pages, views | 3 % less effort when running, 5 % farther sight |
+
+Skills never fall, and a beginner is as good as everybody was before there were skills. What can be made with stone, wood and reed is known from the start. Fifteen
+recipes for clay, leather and copper have to be learnt, and each has two ways: a page that explains it, or a level in a skill. The crafting screen
+shows them as not known yet and says both ways. There is no order to follow.
+
+### Journal
+
+K opens it: skills, the pages found so far, the kinds of places, and a sheet for notes of one's own.
+
+### Signs of the wild
+
+Birds and crickets fall silent when a wolf is near, and birds also a few minutes before rain. Nothing on the screen says so. One of the pages does.
+
 ## What comes later
 
 | System | Direction | Milestone |
 | --- | --- | --- |
-| Crafting and cooking | Food quality, more stations; unlocks | 7 |
-| Discovery and progression | Ruins, camps, caves; skills by doing; open tech tree | 7 |
 | Finish | Art, animation, music, rebinding, accessibility | 8 |
 | Android | Touch controls, performance profiles | 9 |
 

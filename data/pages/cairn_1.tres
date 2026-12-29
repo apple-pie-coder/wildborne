@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cairn_1"
+title = "To Whoever Comes Next"
+text = "A ship. A real one. She lies in the bay and will not wait, so this is short.
+
+We were here for three winters. Nine came ashore and nine are leaving, and I am prouder of that than of any map I drew.
+
+Take what is in the chests. Everything we learned is written down, and the pages lie where we learned it. The water in the streams is not as clean as it looks. The wolves are afraid of fire. The mornings are worth getting up for.
+
+Good luck. You will do better than you think.
+
+Tomas Hale"
+order = 130
+found_in = Array[StringName]([&"cairn"])

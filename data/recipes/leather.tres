@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"leather"
+group = 3
+ingredients = Dictionary[StringName, int]({&"hide": 1, &"alder_bark": 2})
+results = Dictionary[StringName, int]({&"leather": 1})
+minutes = 180.0
+order = 11
+station = &"drying_rack"
+must_learn = true
+skill = &"hunting"
+skill_level = 3

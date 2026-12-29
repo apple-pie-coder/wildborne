@@ -202,9 +202,25 @@ func _look_for_roofs(at: Vector3) -> void:
 					var inside := back * Vector3(spot.x, middle.y, spot.y) - BuildingGrid.cell_centre(placed.cell())
 					if maxf(absf(inside.x), absf(inside.z)) < BuildingGrid.CELL * 0.5 + 0.2:
 						heights.set_pixelv(pixel, Color(maxf(heights.get_pixelv(pixel).r, top), 0.0, 0.0))
+	_add_caves(heights, area)
 	_roofs.update(heights)
 	for fall: MeshInstance3D in [_rain, _snow]:
 		(fall.material_override as ShaderMaterial).set_shader_parameter(&"roof_frame", Vector3(_roof_corner.x, _roof_corner.y, 1.0 / (ROOF_PIXEL * ROOF_SIDE)))
+
+
+## It does not rain in a cave, nor under the rock over its mouth.
+func _add_caves(heights: Image, area: Rect2) -> void:
+	for place in _world.places.near(area.get_center(), 60.0):
+		var cave := place.definition.cave
+		if cave == null:
+			continue
+		for y in ROOF_SIDE:
+			for x in ROOF_SIDE:
+				var spot := area.position + (Vector2(x, y) + Vector2.ONE * 0.5) * ROOF_PIXEL
+				var local := place.to_local * Vector3(spot.x, 0.0, spot.y)
+				var i := cave.index_at(local.x, local.z)
+				if i >= 0 and local.z < -0.8 and cave.floors[i] < cave.roofs[i]:
+					heights.set_pixel(x, y, Color(maxf(heights.get_pixel(x, y).r, place.frame.origin.y + cave.roofs[i] + 0.4), 0.0, 0.0))
 
 
 ## Bolts at uneven times while there is a storm. The sound comes as late as it is far.

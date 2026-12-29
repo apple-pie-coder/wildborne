@@ -1,4 +1,4 @@
-# Known limitations of version 0.7.0
+# Known limitations of version 0.8.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -14,9 +14,14 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## World
 
-- One island per world, about 7 km across, with five kinds of country. No ruins, camps or caves yet (7).
-- There are no overhangs, arches or natural caves in the land, because the ground is a height map. Caves will be
-  separate places (7).
+- One island per world, about 7 km across, with five kinds of country and about 105 places of 14 kinds. Places of one kind look alike, apart from
+  how they stand and what lies in them.
+- The ground is a height map, so the land itself has no overhangs or arches. Caves are models set into hillsides: four kinds and the mine, about 14 to 35 m
+  deep, always dry enough to walk. They cannot be dug further, and nothing can be built inside.
+- Nobody lives on the island. What happened there is told on 21 pages, and the story has no end to reach and no reward.
+- Chests and sacks are emptied once and never fill again. Copper veins do not grow back.
+- Mines, caves, camps and the other places never change, burn or fall down, and no animal lives in a cave.
+- The old valley of version 0.1.0 has no places.
 - The sea holds nothing; fish live in lakes and rivers. There are no boats or rafts, so the island cannot be left.
 - Weather is the same for the whole island at a time. Rivers, lakes and barrels do not freeze. Fields and houses are not damaged by storms, and lightning strikes nothing.
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
@@ -35,7 +40,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
 - Only wolves come for people, nearly always at night. Falls and bites are all that wounds.
 - Swimming is on the surface only. There is no diving.
-- There is no climbing. Ledges up to 45 cm are stepped onto, higher ones need a jump.
+- There is no climbing, except up stairs. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
 - Difficulty is chosen when a game begins, from three levels, and cannot be changed or adjusted in detail later.
 
@@ -46,12 +51,13 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There is no smoking or salting. Drying is the way to keep meat.
 - Three weapons: spear, bow and whatever blade is in the hand. There is no blocking or dodging, and no armour.
 - Tools break for good. They cannot be repaired.
-- Clothes do not wear out. There are three pieces: hat, cape and pack basket. Nothing for hands, legs or feet yet.
-- All recipes are open from the start. There are no skills, discoveries or unlocks (7).
+- Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
+- Fifteen recipes have to be learnt, from a page or by practice. All others are open from the start.
+- Six skills with ten levels each. They only grow, cannot be reset, and no choice between them is asked for. How fast they grow is a guess that needs play.
 - Cooked food is always the same quality, never burns and hides how old its parts were.
-- No metal, clay, leather or cloth.
+- Copper is the only metal. There is no bronze, iron or cloth.
 - The backpack always has 32 places. Only the weight that can be carried grows, with the pack basket.
-- A torch gives light only in the hand. There are no lamps or torches for walls.
+- Torch and lantern give light only in the hand. There are no lamps or torches for walls.
 
 ## Building and storage
 
@@ -63,7 +69,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a fire on a timber floor does no harm. Smoke passes through roofs; there are no chimneys or hearths.
-- Four kinds of workplace: campfire, workbench, drying rack and compost heap.
+- Five kinds of workplace: campfire, workbench, drying rack, compost heap and kiln.
 - A chest, bench or fire has to be emptied before it can be packed up. Chests cannot be named or searched.
 
 ## Animals
@@ -81,11 +87,12 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Map
 
 - One map, always with north at the top. It cannot be drawn on, apart from markers, or shared as a file.
-- Paths, resources and animals do not appear on it by themselves.
+- Paths, resources and animals do not appear on it by themselves. Places do, once they are found or a page tells of them.
 - The first time a world is opened, the drawing is measured in the background, which takes some seconds. Until then the sheet is blank.
 - A journey leads only over known land and never across a lake or the sea. Its route is worked out in steps of 32 m, so it can cut a small bay or miss a narrow ford.
 - On a journey nothing is seen of the country, and only wolves can interrupt it, not a boar.
 - Old saves know only the land around the player and around their buildings.
+- In games begun before 0.8.0, a place that would stand in or beside something built is left out for good, and so are clay and copper there.
 
 ## Look and animation
 
@@ -107,13 +114,14 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - No music (8). The settings show no music control, because it would do nothing.
 - All sounds are made by the computer; there are no recordings. The survivor has no voice.
-- Rooms do not change how things sound: wind and water are as loud inside as outside.
+- Houses hardly change how things sound: only rain, storm and wind are softer inside. Caves echo.
 
 ## Controls and interface
 
 - Keys and buttons cannot be changed (8).
 - Touch controls do not exist (9).
-- There is no way to write notes, apart from the names of markers (7).
+- Notes in the journal are one plain sheet of up to 12,000 characters, without pictures or chapters.
+- With a controller, notes need a keyboard.
 - The camera always looks from behind the survivor. There is no first-person view or photo mode.
 - English only.
 - No screen reader support, colour options, or choice of toggling instead of holding a button (8).
@@ -135,7 +143,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There is no installer or store page (9).
 - Updating has been tried on Linux only, not on Windows or macOS, for games from a Git clone and for downloaded ones alike.
 - Downloaded games update only within the same Godot version. After a change of Godot, the game says that a fresh download is needed.
-- Every update of a downloaded game loads the whole game file, about 140 MB, even for a small change.
+- Every update of a downloaded game loads the whole game file, about 225 MB, even for a small change.
 - A downloaded game must lie in a folder it may write to. Inside *Program Files*, or on macOS before the app was moved out of the download folder, it can only say
   that there is a new version.
 - An update is protected by GitHub's safe line and a checksum, not by a signature of its own. Whoever can publish in the repository can update every game.

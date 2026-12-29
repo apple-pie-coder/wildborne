@@ -110,6 +110,8 @@ func see_screen(screen: GameUI.Screen) -> void:
 			note(&"saw_crafting")
 		GameUI.Screen.MAP:
 			note(&"saw_map")
+		GameUI.Screen.JOURNAL:
+			note(&"saw_journal")
 
 
 ## What a step still asks for: item id to how many are needed. Crafting a stack too many is
@@ -200,6 +202,7 @@ func _process(delta: float) -> void:
 	_look_wait -= delta
 	if _look_wait <= 0.0:
 		_look_wait = LOOK_SECONDS
+		_look_closely()
 		look()
 	_seek_wait -= delta
 	if _seek_wait <= 0.0:
@@ -265,6 +268,9 @@ func _listen() -> void:
 		_note_made(recipe)
 		if station.state.definition.burns:
 			note(&"cooked"))
+	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
+	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
+	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
 	_player.angler.caught.connect(func(_kind: SpeciesDefinition) -> void: note(&"fished"))
 	_game.wildlife.died.connect(func(_animal: Animal, by_person: bool) -> void:
 		if by_person:
@@ -293,9 +299,17 @@ func _watch_body() -> void:
 		note(&"walked")
 	if _turned > TURNED:
 		note(&"looked")
-	if _player.is_crouching and _look_wait <= 0.0 and not _deeds.has(&"read_tracks") and _game.wildlife.trails.near(_player.global_position, 9.0) > 0:
+
+
+## What takes longer to find out, so not in every frame.
+func _look_closely() -> void:
+	if not _deeds.has(&"in_cave"):
+		var cave := _game.world.places.cave_at(_player.global_position)
+		if cave != null and cave.daylight(_player.global_position + Vector3.UP) < 0.75:
+			note(&"in_cave")
+	if _player.is_crouching and not _deeds.has(&"read_tracks") and _game.wildlife.trails.near(_player.global_position, 9.0) > 0:
 		note(&"read_tracks")
-	if _look_wait <= 0.0 and not _deeds.has(&"lit") and is_true("lit"):
+	if not _deeds.has(&"lit") and is_true("lit"):
 		note(&"lit")
 
 
@@ -354,6 +368,10 @@ func _seek() -> void:
 			var what: String = step["seek"]
 			if what.begins_with("station:"):
 				_seek_station(StringName(what.trim_prefix("station:")))
+			elif what.begins_with("place:"):
+				_seek_place(what.trim_prefix("place:").split(","))
+			elif what.begins_with("find:"):
+				_seek_find(PlaceFind.Kind.PAGE if what == "find:page" else PlaceFind.Kind.CONTAINER)
 			elif what == "resource":
 				_seek_any([&"loose_stone", &"fallen_branch", &"berry_bush", &"nettles"])
 			else:
@@ -388,6 +406,7 @@ func _seek_any(kinds: Array) -> void:
 ## the player, a few spots each time, so that nothing stutters. Returns whether it knows.
 func _seek_land(kind: StringName) -> bool:
 	var sampler := _game.world.sampler
+	var lowland := (load("res://data/resources/%s.tres" % kind) as ResourceDefinition).max_above_water
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
 	if _lands.get(kind) is Vector3:
 		target = _lands[kind]
@@ -411,7 +430,7 @@ func _seek_land(kind: StringName) -> bool:
 			if not sampler.is_inside(at.x, at.y):
 				continue
 			var land := sampler.sample(at.x, at.y)
-			if land.x < land.y - 0.3:
+			if land.x < land.y - 0.3 or land.x - land.z > lowland:
 				continue
 			var biome := sampler.biome_at(at.x, at.y)
 			if biome != null and biome.resource_chances.get(kind, 0.0) >= 0.3:
@@ -420,6 +439,32 @@ func _seek_land(kind: StringName) -> bool:
 	if _land_ring * LAND_STEP_M >= LAND_SEEK_M:
 		_land_ring = 0
 	return false
+
+
+## The nearest place of some kinds. One that was found already will do if there is no other.
+func _seek_place(kinds: PackedStringArray) -> void:
+	var at := Vector2(_player.global_position.x, _player.global_position.z)
+	var nearest := INF
+	for place in _game.world.places.places:
+		var gap := place.at().distance_to(at) + (5000.0 if _game.places.discoveries.has_found(place) else 0.0)
+		if kinds.has(String(place.definition.id)) and gap < nearest:
+			nearest = gap
+			target = place.frame.origin + Vector3.UP
+			target_name = place.definition.display_name
+
+
+func _seek_find(kind: PlaceFind.Kind) -> void:
+	var at := _player.global_position
+	var nearest := INF
+	for place in _game.world.places.places:
+		if place.definition.cave != null or place.frame.origin.distance_to(at) > nearest + 20.0:
+			continue
+		for placed in _game.places.finds_at(place):
+			var gap := placed.focus_point().distance_to(at)
+			if placed.find.kind == kind and gap < nearest and _game.places.is_there(placed):
+				nearest = gap
+				target = placed.focus_point()
+				target_name = placed.find.title
 
 
 func _seek_station(kind: StringName) -> void:

@@ -1,29 +1,30 @@
-# Wildborne 0.7.0
+# Wildborne 0.8.0
 
-**Water you can trust, and water you cannot.** River and lake water is fine in small amounts and makes you ill in large ones. Boil it, set up a **rain
-barrel**, or build a **well** near a lake or a river. A **waterskin** takes four drinks along.
+**You are not the first one here.** About a hundred places wait on every island: old camps, ruined cottages, a wreck on the beach, watchtowers with a view over half the
+island, standing stones, hunters' hides, mines and four kinds of caves. Search the chests, read the pages. They tell what became of the people of the *Alder Wren*.
 
-**Food goes bad.** Raw meat and fish within an hour of play, berries in about two, turnips after many, dried food never. A dot on the picture warns you. Cold and chests keep it longer, and
-what is spoiled still makes compost. Eating more than one kind of food makes you heal faster.
+**Caves.** Walk in, without a loading screen. It is dark, dry and quiet, and it never freezes. Take a torch, and a second one for the way back.
 
-**Wounds and sprains.** Bites and bad falls bleed until you bandage them, and an open wound gets infected: a nettle poultice cures that. A sprained ankle makes you limp
-until you splint it. Signs above your needs say what is wrong and what helps.
+**You get better at what you do.** Six skills grow by themselves: gathering, crafting, farming, hunting, building and exploring.
 
-**Seasons as long as you like.** Choose short, usual or long ones when you start a new game.
+**New things to make.** Dig clay and build a **kiln**. Fire **pots** that boil water for four drinks and **jars** that keep food three times as long. Tan **leather** for boots, gloves
+and a jacket. Break **copper** out of the rock for better tools and a **lantern** that rain cannot put out. Pages explain how, and so does practice.
 
-**Also new:** a guide chapter about staying healthy; snow lies on chests, barrels and benches; rain washes tracks away, and in snow they last longer.
+**A journal** on the K key keeps your skills, pages and places, and has a sheet for your own notes. Places you find are on the map. So are those you only read about.
 
-**Put right:** the guide sent you looking for reeds near the start, where none grow. It now leads you to the nearest wetland.
+**Listen.** When the birds fall silent, there is a reason.
 
-Games of all earlier versions still open.
+**Put right:** the guide now notices when you read tracks.
+
+Games of all earlier versions still open. Everything you built stays where it is, and everything you could make you still can.
 
 ## Download
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-0.7.0-windows.zip` |
-| macOS | `Wildborne-0.7.0-macos.zip` |
-| Linux | `Wildborne-0.7.0-linux.tar.gz` |
+| Windows | `Wildborne-0.8.0-windows.zip` |
+| macOS | `Wildborne-0.8.0-macos.zip` |
+| Linux | `Wildborne-0.8.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

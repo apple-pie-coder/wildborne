@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/camp.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "cold_fire"
+at = Vector3(0, 0, 0)
+turn = 0.2
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "seat_log"
+at = Vector3(-1.7, 0, 0.3)
+turn = 1.45
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "seat_log"
+at = Vector3(0.4, 0, 1.8)
+turn = 0.1
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "wood_stack"
+at = Vector3(2.2, 0, -1.5)
+turn = -0.7
+scale = 0.8
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"firewood": 4})
+picks = 2
+chances = Dictionary[StringName, float]({&"cord": 3, &"stick": 2, &"dried_berries": 3, &"beans": 2, &"bone": 2, &"torch": 3, &"spear": 1, &"wooden_bowl": 2})
+amounts = Dictionary[StringName, Vector2i]({&"cord": Vector2i(2, 5), &"stick": Vector2i(4, 8), &"dried_berries": Vector2i(2, 4), &"beans": Vector2i(3, 6), &"bone": Vector2i(2, 5), &"torch": Vector2i(1, 1), &"spear": Vector2i(1, 1), &"wooden_bowl": Vector2i(1, 2)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sack"
+at = Vector3(-1.2, 0, -1.5)
+turn = 0.5
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(0.45, 0.33, 1.8)
+turn = 2.9
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"fireplace"
+display_name = "Resting Place"
+where = "at a resting place"
+description = "A ring of stones, black with soot. People sat here on their way to somewhere else."
+map_sign = ExtResource("7")
+siting = 0
+count = 9
+order = 3
+radius = 3.6
+max_fall = 1.1
+clearing = 3.2
+spacing = 420.0
+first_within = Vector2(300, 700)
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

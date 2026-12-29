@@ -56,8 +56,8 @@ func use(wanted: CraftingQueue) -> void:
 
 
 ## Real seconds that are left for everything in a job.
-static func seconds_left(job: CraftingQueue.Job) -> float:
-	return (job.recipe.minutes * job.count - job.progress) / WorldClock.LIVED_PER_SECOND
+static func seconds_left(job: CraftingQueue.Job, pace: float = 1.0) -> float:
+	return (job.recipe.minutes * job.count - job.progress) / WorldClock.LIVED_PER_SECOND / pace
 
 
 static func time_text(seconds: float) -> String:
@@ -108,5 +108,5 @@ func _show() -> void:
 	_view.show_work(job.recipe, job.fraction(), not stands)
 	var item := Session.recipes.picture_item(job.recipe)
 	_title.text = item.display_name + (" ×%d" % job.count if job.count > 1 else "")
-	_note.text = queue.waiting_for if stands else "%s left" % time_text(seconds_left(job))
+	_note.text = queue.waiting_for if stands else "%s left" % time_text(seconds_left(job, queue.pace))
 	_note.add_theme_color_override("font_color", WildTheme.EMBER if stands else WildTheme.MUTED)

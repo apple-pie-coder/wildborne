@@ -30,8 +30,8 @@ func _process(_delta: float) -> void:
 
 
 ## Whoever stands somewhere sees the land around.
-func look_from(at: Vector3) -> void:
-	explored.look_from(Vector2(at.x, at.z), at.y)
+func look_from(at: Vector3, sight: float = 1.0) -> void:
+	explored.look_from(Vector2(at.x, at.z), at.y, sight)
 
 
 ## The way over known land, or nothing.

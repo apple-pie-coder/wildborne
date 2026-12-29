@@ -7,6 +7,8 @@ extends Control
 signal marker_picked(marker: MapMarker)
 ## Somebody clicked empty land.
 signal place_picked(at: Vector2)
+## Somebody clicked a place that was found or heard of.
+signal landmark_picked(place: Place)
 signal marker_dropped(marker: MapMarker, at: Vector2)
 
 const CLOSEST := 0.7
@@ -35,6 +37,8 @@ var metres_per_pixel: float = 1.6
 var _atlas: Atlas
 var _player: Player
 var _buildings: BuildingField
+var _places: PlaceField
+var _pointed: Place
 var _size_m: float = 8192.0
 var _sheet := ColorRect.new()
 var _look := ShaderMaterial.new()
@@ -48,7 +52,8 @@ var _is_dragging: bool = false
 var _hovered: MapMarker
 
 
-func setup(atlas: Atlas, player: Player, buildings: BuildingField, world_size: float) -> void:
+func setup(atlas: Atlas, player: Player, buildings: BuildingField, world_size: float, places: PlaceField = null) -> void:
+	_places = places
 	_atlas = atlas
 	_player = player
 	_buildings = buildings
@@ -119,6 +124,22 @@ func marker_at(pixel: Vector2) -> MapMarker:
 	return best
 
 
+## The place whose sign is at a point of the sheet, or null.
+func landmark_at(pixel: Vector2) -> Place:
+	var best: Place
+	for place in landmarks():
+		var gap := pixel_of(place.at()).distance_to(pixel)
+		if gap < BADGE + 2.0 and (best == null or gap < pixel_of(best.at()).distance_to(pixel)):
+			best = place
+	return best
+
+
+func landmarks() -> Array[Place]:
+	if _places == null:
+		return []
+	return _places.world.places.places.filter(func(place: Place) -> bool: return _places.discoveries.has_found(place) or _places.discoveries.rumours.has(place.id))
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -185,9 +206,11 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if _press_at == Vector2.INF:
 		var under := marker_at(motion.position)
-		if under != _hovered:
+		var sign := landmark_at(motion.position) if under == null else null
+		if under != _hovered or sign != _pointed:
 			_hovered = under
-			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if under != null else Control.CURSOR_ARROW
+			_pointed = sign
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if under != null or sign != null else Control.CURSOR_ARROW
 		return
 	if not _is_dragging and motion.position.distance_to(_press_at) > DRAG_FROM:
 		_is_dragging = true
@@ -205,6 +228,8 @@ func _release(pixel: Vector2) -> void:
 	elif walker == null:
 		if _held != null:
 			marker_picked.emit(_held)
+		elif landmark_at(pixel) != null:
+			landmark_picked.emit(landmark_at(pixel))
 		else:
 			place_picked.emit(place_at(pixel))
 	_held = null
@@ -214,6 +239,8 @@ func _release(pixel: Vector2) -> void:
 func _draw_marks() -> void:
 	for building in _buildings.buildings:
 		_draw_building(building)
+	for place in landmarks():
+		_draw_landmark(place)
 	var followed := _atlas.markers.followed
 	if route.size() > 1:
 		_draw_way(route, INK.lerp(Color("8c2f1c"), 0.75))
@@ -266,6 +293,26 @@ func _draw_building(building: Building) -> void:
 	_marks.draw_set_transform(Vector2.ZERO)
 
 
+## Drawn in ink, so that it is not taken for a mark of one's own. A place that was only read
+## about has a broken ring.
+func _draw_landmark(place: Place) -> void:
+	var at := pixel_of(place.at())
+	if not Rect2(Vector2.ZERO, size).grow(40.0).has_point(at) or _atlas.markers.all.any(func(marker: MapMarker) -> bool: return marker.at.distance_to(place.at()) < 3.0):
+		return
+	draw_sign(_marks, place, at, BADGE * (0.95 if metres_per_pixel < 4.0 else 0.72), _places.discoveries.has_found(place))
+
+
+static func draw_sign(on: Control, place: Place, at: Vector2, radius: float, is_found: bool) -> void:
+	on.draw_circle(at, radius, Color(PAPER, 0.92 if is_found else 0.7), true, -1.0, true)
+	if is_found:
+		on.draw_arc(at, radius, 0.0, TAU, 40, INK, 1.8, true)
+	else:
+		for i in 8:
+			on.draw_arc(at, radius, i * TAU / 8.0, (i + 0.6) * TAU / 8.0, 6, Color(INK, 0.8), 1.8, true)
+	var side := radius * 1.35
+	on.draw_texture_rect(place.definition.map_sign, Rect2(at - Vector2.ONE * side * 0.5, Vector2.ONE * side), false, Color(INK, 1.0 if is_found else 0.6))
+
+
 func _draw_marker(marker: MapMarker, scale_: float) -> void:
 	var at := pixel_of(marker.at)
 	if not Rect2(Vector2.ZERO, size).grow(120.0).has_point(at):
@@ -304,6 +351,19 @@ func _draw_titles() -> void:
 		var spot := area.position + Vector2(0.0, points - 3.0)
 		_marks.draw_string_outline(font, spot, marker.title, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 7, PAPER)
 		_marks.draw_string(font, spot, marker.title, HORIZONTAL_ALIGNMENT_LEFT, -1, points, INK)
+	# Places say their name from close by, or below the pointer.
+	for place in landmarks():
+		if metres_per_pixel > 1.3 and place != _pointed:
+			continue
+		var at := pixel_of(place.at())
+		var title := place.definition.display_name if _places.discoveries.has_found(place) else place.definition.display_name + " (heard of)"
+		var wide := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var area := Rect2(at + Vector2(-wide * 0.5, BADGE + 3.0), Vector2(wide, 17.0))
+		if not window.has_point(at) or (place != _pointed and taken.any(func(other: Rect2) -> bool: return other.intersects(area))):
+			continue
+		taken.append(area)
+		_marks.draw_string_outline(font, area.position + Vector2(0.0, 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, PAPER)
+		_marks.draw_string(font, area.position + Vector2(0.0, 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(INK, 0.85))
 
 
 ## The round sign of a mark, used by the map, the list and the compass.

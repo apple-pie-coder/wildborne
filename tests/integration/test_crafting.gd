@@ -187,11 +187,22 @@ func test_a_basket_carries_and_a_torch_burns_down() -> void:
 	_have(&"torch")
 	var slot := _slot_of(&"torch")
 	player.select_slot(slot)
-	player.burn_light(10.4)
+	equal(player.burn_light(10.4), null, "still burning")
 	player.burn_light(0.7)
 	near(player.inventory.stack_at(slot).durability, 289.0, "eleven minutes shorter", 1.0)
-	check(player.burn_light(400.0), "burned out")
+	equal(player.burn_light(400.0), Session.catalogue.find(&"torch"), "burned out")
 	equal(player.inventory.count_of(&"torch"), 0, "gone")
+
+
+func test_a_lantern_outlasts_the_rain_and_can_be_filled_again() -> void:
+	_have(&"lantern")
+	var slot := _slot_of(&"lantern")
+	player.select_slot(slot)
+	player.burn_light(100.0, 1.0)
+	near(player.inventory.stack_at(slot).durability, 860.0, "rain does not take more of it", 1.0)
+	equal(player.burn_light(2000.0), Session.catalogue.find(&"lantern"), "burned out")
+	equal([player.inventory.count_of(&"lantern"), player.inventory.count_of(&"empty_lantern")], [0, 1], "the lantern itself stays")
+	equal(player.inventory.stack_at(slot).item.id, &"empty_lantern", "in the same slot")
 
 
 func test_boulders_break_under_a_pickaxe() -> void:

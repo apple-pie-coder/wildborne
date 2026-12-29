@@ -1,13 +1,21 @@
 class_name Ambience
 extends Node
-## Wind, water, birds by day and crickets by night, following time and place.
+## Wind, water, birds by day and crickets by night, following time and place. Birds and
+## crickets fall silent while a hunter is about, and birds also shortly before it rains, so
+## whoever listens is warned.
 
 const FADE := 1.2
+## Minutes on the clock that birds know about rain in advance, about four real ones.
+const FORESIGHT_MINUTES := 50.0
 
 var world: GameWorld
 var listener: Node3D
 ## How much of the sky a roof keeps out, from 0 to 1.
 var roofed: float = 0.0
+## 0 outside, 1 deep in a cave.
+var depth: float = 0.0
+## 0 all is well, 1 a hunter is close by.
+var danger: float = 0.0
 
 var _wind: AudioStreamPlayer
 var _water: AudioStreamPlayer
@@ -40,26 +48,39 @@ func _process(delta: float) -> void:
 		_look_wait = 0.4
 		_look_around(at)
 	var forest := _forest
+	var calm := 1.0 - danger
 	var sky := world.weather.now
 	var rain := sky.rain_at(world.weather.air_c(at))
 	var loud := pow(rain, 0.6)
 	# Snow swallows sound, and so does a roof.
-	var hush := 1.0 - 0.45 * roofed
-	_fade(_rain, 0.62 * loud * (1.0 - 0.7 * roofed), delta)
+	var rock := 1.0 - 0.94 * depth
+	var hush := (1.0 - 0.45 * roofed) * rock
+	_fade(_rain, 0.62 * loud * (1.0 - 0.7 * roofed) * rock, delta)
 	_fade(_rain_on_roof, 0.6 * loud * roofed, delta)
 	_fade(_storm, 0.75 * smoothstep(0.45, 1.0, sky.wind) * hush, delta)
 	_fade(_wind, lerpf(0.30, 0.55, clampf(at.y / 40.0, 0.0, 1.0)) * lerpf(1.0, 0.75, forest) * (0.6 + sky.wind) * hush, delta)
-	_fade(_water, _water_near, delta)
-	_fade(_crickets, 0.30 * (1.0 - day) * (1.0 - minf(rain * 4.0, 1.0)) * smoothstep(3.0, 10.0, world.weather.air_c(at)) * lerpf(1.0, 0.5, forest), delta)
+	_fade(_water, _water_near * rock, delta)
+	_fade(_crickets, 0.30 * rock * calm * (1.0 - day) * (1.0 - minf(rain * 4.0, 1.0)) * smoothstep(3.0, 10.0, world.weather.air_c(at)) * lerpf(1.0, 0.5, forest), delta)
+	Sounds.set_echo(depth)
 	_next_call -= delta
-	if _next_call <= 0.0 and sky.falling > 0.12:
+	if _next_call <= 0.0 and depth > 0.5:
+		_next_call = randf_range(0.8, 5.0)
+		var side := Vector2.from_angle(randf() * TAU) * randf_range(3.0, 11.0)
+		Sounds.play_at(&"drip", at + Vector3(side.x, 0.3, side.y), -9.0, 0.2, &"Effects")
+	elif _next_call <= 0.0 and sky.falling > 0.12:
 		# Birds and owls sit still in the wet.
 		_next_call = 6.0
+	elif _next_call <= 0.0 and are_birds_quiet(danger, sky, world.weather.sky_at(world.clock.total_minutes + FORESIGHT_MINUTES)):
+		_next_call = 3.0
 	elif _next_call <= 0.0:
 		_next_call = randf_range(3.0, 9.0) if day > 0.6 else randf_range(16.0, 38.0)
 		var sound: StringName = &"bird" if day > 0.35 else &"owl"
 		var around := Vector2.from_angle(randf() * TAU) * randf_range(14.0, 34.0)
 		Sounds.play_at(sound, at + Vector3(around.x, randf_range(5.0, 11.0), around.y), -5.0, 0.12, &"Ambience")
+
+
+static func are_birds_quiet(hunter: float, now: SkyState, soon: SkyState) -> bool:
+	return hunter > 0.4 or now.falling > 0.12 or soon.falling > 0.25
 
 
 func play_thunder(distance_m: float) -> void:

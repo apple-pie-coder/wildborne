@@ -226,6 +226,11 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	var place := option.place()
 	var world := _field.world
 	var middle := place.origin
+	if world.is_underground(body) or world.is_underground(middle):
+		return "Not inside a cave"
+	var taken := world.places.taken_by(Vector2(middle.x, middle.z), 1.4)
+	if taken != null:
+		return "%s is in the way" % taken.definition.display_name
 	if part.on_ground:
 		if world.water_level_at(middle.x, middle.z) > world.height_at(middle.x, middle.z) - 0.05:
 			return "The ground is too wet"

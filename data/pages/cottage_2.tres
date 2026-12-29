@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cottage_2"
+title = "Winter Clothes"
+text = "Roth looked at our feet and said that we would lose toes. So we sat down and sewed.
+
+Boots: two pieces of leather, high up the leg, laced round and round. You do not sink in so far. Gloves: one piece, cut around your own hand. Everything goes easier with them, wood most of all.
+
+Varga is in the hill with the others, picking at green stones. I kept a pair warm.
+
+Adaeze Quill, who came here to draw flowers"
+order = 21
+found_in = Array[StringName]([&"cottage"])
+teaches = Array[StringName]([&"leather_boots", &"leather_gloves"])
+leads_to = &"mine"

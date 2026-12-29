@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/copper.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper"
+
+[resource]
+script = ExtResource("1")
+id = &"copper"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Copper"
+description = "Small red bars, poured in sand. Soft for a metal, but it keeps an edge longer than any stone."
+category = 0
+max_stack = 20
+weight_kg = 0.5

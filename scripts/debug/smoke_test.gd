@@ -88,6 +88,10 @@ func _play(game: Game) -> void:
 		_check(game.atlas.markers.all.size() == 1 and game.atlas.markers.all[0].title == "Smoke", "the map kept the mark")
 		_check(game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit), "the fire still burns")
 		_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "the hut still stands")
+		var kinds := game.world.places.definitions
+		_check(kinds.size() > 10 and game.world.places.places.size() > 50 and game.places.discoveries.pages.size() > 15 and game.player.skills.definitions.size() == 6, "places, pages and skills are there")
+		_check(kinds.filter(func(kind: PlaceDefinition) -> bool: return kind.cave != null).all(func(kind: PlaceDefinition) -> bool:
+			return PlaceView.model_in(PlaceView.CAVES, kind.cave.id) != null), "the caves have their models")
 		_check(game.stations.all().any(func(station: Station) -> bool:
 			return station.state.storage != null and station.state.storage.count_of(&"boards") == 7), "the chest kept what was in it")
 

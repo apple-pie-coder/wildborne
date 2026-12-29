@@ -1,7 +1,7 @@
 extends Node
 ## Runs the tests and quits with code 1 if any failed.
 ## godot --headless res://tests/test_runner.tscn -- [unit|integration] [name filter]
-## A filter that begins with ! runs everything else. A third word such as 2/3 runs the
+## A filter that begins with ! runs everything else, such as !test_places,test_building. A third word such as 2/3 runs the
 ## second third of the tests, so that a long file can be split over several processes.
 
 
@@ -21,7 +21,7 @@ func _ready() -> void:
 	for suite in suites:
 		var folder := "res://tests/%s" % suite
 		for file in ResourceLoader.list_directory(folder):
-			if not (file.begins_with("test_") and file.ends_with(".gd") and (filter.is_empty() or (filter in file if not filter.begins_with("!") else filter.substr(1) not in file))):
+			if not (file.begins_with("test_") and file.ends_with(".gd") and (filter.is_empty() or (filter in file if not filter.begins_with("!") else not Array(filter.substr(1).split(",")).any(func(name: String) -> bool: return name in file)))):
 				continue
 			var script := load(folder.path_join(file)) as GDScript
 			if script == null or not script.can_instantiate():

@@ -22,6 +22,7 @@ static func follow(player: Player, into: Presence, delta: float) -> void:
 	into.loudness_m = STEPS_M[player.exertion] if is_moving else 1.5
 	if player.is_crouching:
 		into.loudness_m = 4.5 if is_moving else 0.5
+	into.loudness_m *= player.skills.stealth(&"hunting")
 	into.noise_m = maxf(into.noise_m - NOISE_FADES * delta, 0.0)
 
 
@@ -31,7 +32,7 @@ static func judge(player: Player, into: Presence, room: Shelter, day_night: floa
 	var held := player.held_stack()
 	into.has_flame = held != null and held.item.light_range > 0.0 and player.mode != PlayerMovement.Mode.SWIMMING
 	# Among trees a figure is harder to make out, and only a head shows above the water.
-	var seen := 1.0 - 0.3 * player.world.sampler.cover(at.x, at.z, at.y).r
+	var seen := (1.0 - 0.3 * player.world.sampler.cover(at.x, at.z, at.y).r) * player.skills.stealth(&"hunting")
 	if player.is_crouching:
 		seen *= 0.5
 	if player.mode == PlayerMovement.Mode.SWIMMING:

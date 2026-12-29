@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cottage_1"
+title = "The Pantry"
+text = "We stopped calling it a camp today. A camp has no garden.
+
+The mice took half of the barley, so Kole made jars. Tall ones, eight fists of clay for each, fired for an hour, with a lid that sits tight. What goes in stays good for a season. I sleep better since.
+
+Kole burns the charcoal further off, because of the smoke. You will smell the place before you see it.
+
+Oduya"
+order = 20
+found_in = Array[StringName]([&"cottage"])
+teaches = Array[StringName]([&"storage_jar"])
+leads_to = &"old_kiln"

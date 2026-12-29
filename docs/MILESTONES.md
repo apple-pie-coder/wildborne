@@ -9,7 +9,7 @@
 | 4 | Building, shelter, storage, workstations | Done, 28 December 2026 |
 | 5 | Wildlife and ecosystem; also map, markers and self-updating downloads | Done, 29 December 2026 |
 | 6 | Weather, seasons, farming, water, food, injuries | Done, 29 December 2026, with the open points below |
-| 7 | Exploration, caves, progression | |
+| 7 | Exploration, places, caves, skills, copper and leather | Done, 29 December 2026, with the open points below |
 | 8 | Art, animation, audio, interface, accessibility | |
 | 9 | Android, performance, exports, regression, packaging | |
 
@@ -144,12 +144,31 @@ Asked for by the owner and added:
 
 Smoking food was left out: drying does the same. Asked for by the owner and added: a guide, a mini map, a new crafting screen, animated making and building, a day of two hours.
 
-## Milestone 7: plan
+## Milestone 7: acceptance criteria
 
-1. Places to discover: ruins, abandoned camps and caves, each with a reason to go there.
-2. Skills that grow by doing, and recipes that are discovered instead of known.
-3. More stations and materials: clay, a kiln, leather, first metal.
-4. Moods of the wild at night and in bad weather, told without words.
+| Criterion | Checked by |
+| --- | --- |
+| [x] Fourteen kinds of places: camps, resting places, cottages, a wreck, watchtowers, standing stones, hides, cairns, fallen kilns, four kinds of caves, mines | `test_places`, `test_caves`, pictures |
+| [x] Every place can be found and reached on foot from the start, in ten seeds | `test_places`, with a finer search than the one the game uses |
+| [x] Caves are walked into without a loading screen, are dark, sheltered and echo | `test_caves`, pictures |
+| [x] Finding, searching and reading; found places and rumours on the map | `test_exploring`, pictures |
+| [x] No discovery can be missed for good: pages come in order at any fitting place, and every recipe has a second way | `test_places`, `test_progress` |
+| [x] Six skills that grow by doing: gathering, crafting, farming, hunting, building, exploring | `test_progress`, `test_exploring` |
+| [x] Recipes learnt from pages or practice, without a fixed order | `test_progress`, `test_exploring` |
+| [x] Clay, kiln, pots, charcoal, leather, tallow, copper, lantern, clothes for hands and feet | `test_crafting`, both, `test_exploring`, pictures |
+| [x] Birds and crickets fall silent before rain and when a wolf is near | `test_exploring`. Nobody has listened to it yet |
+| [x] Old saves keep every recipe and everything built; no place appears in a house | `test_progress`, `test_exploring`, with a real save of 0.7.0 |
+| [x] Version 1 to 7 saves still open | `test_streaming`, `test_crafting`, `test_building`, `test_wildlife`, `test_exploring` |
+| [ ] Pace of skills and value of what is found | Open. Needs people who play |
 
-**Accepted when:** every place can be found and reached from the start in ten seeds; no discovery can be missed for good; old saves
-keep every recipe their owner used; and all earlier tests pass.
+Spec items left for later: configurable difficulty in detail and optional quests, both marked "later" by the owner's plan. Added on the way: own notes in the journal, a guide chapter about exploring.
+
+## Milestone 8: plan
+
+1. Movement: feet that reach for slopes and stairs, and recorded or better made movements for chopping, gathering, eating and building.
+2. Music that follows place, hour and danger, and a sound for being indoors.
+3. Settings: keys and buttons of one's own, toggling instead of holding, colours for colour-blind players, bigger text.
+4. Difficulty that can be adjusted in detail, and a pass over balance with what players report.
+
+**Accepted when:** every action can be bound to another key and button and is remembered; no foot floats on a slope in the pictures; the game can be
+played from start to first night with one hand on the keyboard and without holding a key; and all earlier tests pass.

@@ -16,4 +16,4 @@ snow = 0
 mud = 0
 grass = 1.0
 clumping = 0.75
-resource_chances = Dictionary[StringName, float]({&"fir": 0.46, &"alder": 0.3, &"fern": 0.55, &"berry_bush": 0.3, &"nettles": 0.22, &"loose_stone": 0.18, &"fallen_branch": 0.42, &"boulder": 0.12})
+resource_chances = Dictionary[StringName, float]({&"fir": 0.46, &"alder": 0.3, &"fern": 0.55, &"berry_bush": 0.3, &"nettles": 0.22, &"loose_stone": 0.18, &"fallen_branch": 0.42, &"boulder": 0.12, &"clay_bank": 0.5})

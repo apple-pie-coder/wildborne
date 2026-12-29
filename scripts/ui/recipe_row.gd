@@ -2,9 +2,9 @@ class_name RecipeRow
 extends Button
 ## One recipe in the list: what it makes, and beside it what it is made from.
 
-enum State { READY, WITH_PARTS, MISSING }
+enum State { READY, WITH_PARTS, MISSING, UNKNOWN }
 
-const COLOURS: Dictionary[State, Color] = {State.READY: WildTheme.MOSS, State.WITH_PARTS: WildTheme.EMBER, State.MISSING: Color(1, 1, 1, 0.08)}
+const COLOURS: Dictionary[State, Color] = {State.READY: WildTheme.MOSS, State.WITH_PARTS: WildTheme.EMBER, State.MISSING: Color(1, 1, 1, 0.08), State.UNKNOWN: Color(1, 1, 1, 0.03)}
 
 var recipe: RecipeDefinition
 
@@ -37,7 +37,7 @@ func _init(p_recipe: RecipeDefinition, item: ItemDefinition, place: String = "")
 	show_picture(_icon, item.icon, 46)
 	row.add_child(_icon)
 	var given := recipe.results[recipe.main_result()]
-	_title = WildTheme.label(item.display_name + (" ×%d" % given if given > 1 else ""), 20)
+	_title = WildTheme.label(Session.recipes.title(recipe) + (" ×%d" % given if given > 1 else ""), 20)
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var words := VBoxContainer.new()
@@ -66,8 +66,12 @@ func _init(p_recipe: RecipeDefinition, item: ItemDefinition, place: String = "")
 
 func show_state(state: State, pack: Inventory) -> void:
 	_edge.color = COLOURS[state]
-	_title.add_theme_color_override("font_color", WildTheme.TEXT if state != State.MISSING else Color(WildTheme.MUTED, 0.85))
-	_icon.modulate.a = 1.0 if state != State.MISSING else 0.6
+	var is_dim := state == State.MISSING or state == State.UNKNOWN
+	_title.add_theme_color_override("font_color", Color(WildTheme.MUTED, 0.85 if state == State.MISSING else 0.6) if is_dim else WildTheme.TEXT)
+	# Only the outline of what nobody has explained yet.
+	_icon.modulate = Color(0.32, 0.32, 0.32, 0.8) if state == State.UNKNOWN else Color(1, 1, 1, 0.6 if is_dim else 1.0)
+	for id in _amounts:
+		(_amounts[id].get_parent() as Control).visible = state != State.UNKNOWN
 	for id in _amounts:
 		var has := pack.count_of(id) >= recipe.ingredients[id]
 		_amounts[id].add_theme_color_override("font_color", WildTheme.MOSS if has else (WildTheme.EMBER if state == State.WITH_PARTS else WildTheme.DANGER))

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tower_1"
+title = "Evening Watch"
+text = "No ship. Nobody says it any more when they come down, they only shake their head.
+
+But one sees other things from here. In the late light there is a ring on the plain, too round to be natural. Quill and I walked over. Stones, taller than Brandt, and set up by people. So we are not the first who had to stay.
+
+I found that comforting. Quill did not.
+
+Finn"
+order = 70
+found_in = Array[StringName]([&"watchtower"])
+leads_to = &"stone_circle"

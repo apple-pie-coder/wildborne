@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/pot_raw.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "clay_pot"
+
+[resource]
+script = ExtResource("1")
+id = &"pot_raw"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Pot of Raw Water"
+description = "Water from a lake or a river. Boil it over a fire before you drink much of it."
+category = 1
+max_stack = 1
+max_durability = 4
+weight_kg = 2.6
+restores_thirst = 18.0
+taints = 9.0
+leaves_behind = &"clay_pot"
+fills_into = &"pot_raw"
+use_sound = &"drink"

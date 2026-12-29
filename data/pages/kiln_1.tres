@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiln_1"
+title = "Black Work"
+text = "Three days on, one day off, and I have not been clean since spring.
+
+The trick is to burn wood without letting it burn. Pack it tight into the kiln, light it, close it, keep it closed. Three billets give four lumps. It weighs nothing and burns so hot that it melts stone, if it is the right stone.
+
+That is Kole's business, up in the hill. Mine is not to fall asleep next to it.
+
+Brandt, carpenter, not charcoal burner"
+order = 60
+found_in = Array[StringName]([&"old_kiln"])
+teaches = Array[StringName]([&"charcoal"])
+leads_to = &"mine"

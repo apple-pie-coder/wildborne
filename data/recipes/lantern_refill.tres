@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern_refill"
+title = "Refill Lantern"
+group = 1
+ingredients = Dictionary[StringName, int]({&"empty_lantern": 1, &"tallow": 2})
+results = Dictionary[StringName, int]({&"lantern": 1})
+minutes = 4.0
+order = 9
+must_learn = true
+skill = &"exploring"
+skill_level = 1

@@ -18,6 +18,8 @@ var is_burning: bool = false:
 var strength: float = 1.0
 ## A torch tilts with the hand, its flame does not.
 var keeps_upright: bool = false
+## Behind glass or hide: only the light of it is seen.
+var is_enclosed: bool = false
 
 var _flames := GPUParticles3D.new()
 var _smoke := GPUParticles3D.new()
@@ -68,6 +70,10 @@ func _init(p_size: float = 1.0, light_range: float = 14.0) -> void:
 
 
 func _ready() -> void:
+	if is_enclosed:
+		for part: GPUParticles3D in [_flames, _smoke, _sparks]:
+			part.queue_free()
+		return
 	_sound.stream = Sounds.loop_stream(&"fire_loop")
 	_update_sound()
 
@@ -75,6 +81,8 @@ func _ready() -> void:
 ## Shows a fire that has been burning for a while, instead of one that just caught.
 func settle() -> void:
 	_glow = strength
+	if is_enclosed:
+		return
 	for part: GPUParticles3D in [_flames, _smoke, _sparks]:
 		part.preprocess = part.lifetime
 		part.restart()
@@ -96,6 +104,8 @@ func _process(delta: float) -> void:
 	_ember_look.emission_energy_multiplier = 2.6 * _glow * (0.75 + 0.25 * sin(_time * 2.3))
 	_light.position.x = 0.05 * _size * sin(_time * 7.9)
 	_light.position.z = 0.05 * _size * sin(_time * 6.3 + 2.0)
+	if is_enclosed:
+		return
 	_flames.amount_ratio = 0.35 + 0.65 * _glow
 	_flames.scale = Vector3.ONE * (0.62 + 0.38 * _glow)
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/charcoal.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "charcoal"
+
+[resource]
+script = ExtResource("1")
+id = &"charcoal"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Charcoal"
+description = "Wood that was burned without air. Light, clean to handle, and far hotter than the wood it was."
+category = 0
+max_stack = 30
+weight_kg = 0.1
+fuel_minutes = 40.0

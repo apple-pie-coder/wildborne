@@ -3,6 +3,9 @@ extends Resource
 ## Something that grows or lies in the wild: what it looks like, where it is
 ## found and what working on it gives. Scenery is a resource without yields.
 
+## Kinds placed from here on came into the world after people had built in it.
+const LATE := 20
+
 @export var id: StringName
 @export var display_name: String = ""
 @export var variants: Array[ResourceVariant] = []

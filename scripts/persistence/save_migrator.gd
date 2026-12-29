@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 7
+const CURRENT_VERSION := 8
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -17,6 +17,7 @@ func _init() -> void:
 	steps[4] = _add_wildlife
 	steps[5] = _add_weather
 	steps[6] = _add_body
+	steps[7] = _add_places
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -34,6 +35,17 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 8 knows places, skills and what one has to learn. Without a list of closed places
+## the game works out which of them would stand in what was built, see Discoveries.make_room.
+static func _add_places(data: Dictionary) -> Dictionary:
+	if data.get("world") is Dictionary:
+		data["world"]["places"] = {}
+	if data.get("player") is Dictionary:
+		data["player"]["skills"] = {}
+		data["player"]["learned"] = []
+	return data
 
 
 ## Version 7 knows the stomach, kinds of food and injuries. Food in older saves counts as fresh.

@@ -19,6 +19,12 @@ static func effects(item: ItemDefinition) -> String:
 		facts.append("Keeps out %d °C of cold" % roundi(item.insulation_c))
 	if item.rain_cover > 0.0:
 		facts.append("Keeps off %d %% of the rain" % roundi(item.rain_cover * 100.0))
+	if item.sure_footed > 0.0:
+		facts.append("Snow slows you %d %% less" % roundi(item.sure_footed * 100.0))
+	if item.work_ease > 0.0:
+		facts.append("Work takes %d %% less effort" % roundi(item.work_ease * 100.0))
+	if item.sheds_rain and item.light_range > 0.0:
+		facts.append("Rain cannot put it out")
 	if item.carry_bonus_kg > 0.0:
 		facts.append("Carry %d kg more" % roundi(item.carry_bonus_kg))
 	if item.max_durability > 0 and item.is_consumable():

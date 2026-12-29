@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/cairn.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "cairn"
+at = Vector3(0, 0, 0)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "cairn_pole"
+at = Vector3(0, 0, 0)
+turn = 0
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"dried_berries": 2})
+picks = 1
+chances = Dictionary[StringName, float]({&"cord": 3, &"torch": 3, &"bandage": 2, &"arrow": 2, &"copper": 1, &"flatbread": 2})
+amounts = Dictionary[StringName, Vector2i]({&"cord": Vector2i(2, 4), &"torch": Vector2i(1, 1), &"bandage": Vector2i(1, 1), &"arrow": Vector2i(3, 5), &"copper": Vector2i(1, 2), &"flatbread": Vector2i(1, 2)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sack"
+at = Vector3(0.95, 0, 0.75)
+turn = 0.9
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(-0.95, 0.02, 0.8)
+turn = 0.4
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"cairn"
+display_name = "Cairn"
+where = "at a cairn"
+description = "Stones piled up by hand, with a pole to be seen from far away."
+map_sign = ExtResource("7")
+siting = 3
+count = 16
+order = 4
+radius = 1.6
+max_fall = 1.3
+clearing = 1.4
+spacing = 480.0
+first_within = Vector2(300, 900)
+view = 260.0
+view_height = -1.0
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

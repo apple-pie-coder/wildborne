@@ -72,7 +72,7 @@ func near(at: Vector3, reach: float) -> Array[Building]:
 
 ## Height of what one would stand on here: the highest floor below, or the ground.
 func ground_at(at: Vector3) -> float:
-	var best := world.height_at(at.x, at.z)
+	var best := world.ground_under(at)
 	for building in near(at, 0.5):
 		var height := building.surface_below(building.frame.affine_inverse() * at)
 		if height > -INF:
@@ -163,7 +163,7 @@ func room_at(at: Vector3) -> Shelter:
 			_room_building = building
 			_room_cell = cell
 		return _room
-	return Shelter.new()
+	return Shelter.cave() if world.is_underground(at) else Shelter.new()
 
 
 ## Whether two points are in the same room.

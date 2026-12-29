@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progress/skill_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/skills/crafting.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"crafting"
+display_name = "Crafting"
+practice = "Make things, by hand or at a station"
+icon = ExtResource("2")
+order = 1
+pace = 0.05

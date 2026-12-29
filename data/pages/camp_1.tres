@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"camp_1"
+title = "First Camp"
+text = "Ninth day ashore. We are nine, and nobody is badly hurt.
+
+Kole dug grey clay out of the bank by the water and built an oven of it: a dome on a ring of stones, dried for a day, then fired hard. It holds heat like nothing else. The first pot cracked. The second did not, and now we boil water for everyone at once.
+
+Look for the grey banks close to lakes and rivers. You need no tool but your hands.
+
+Tomas Hale, surveyor"
+order = 10
+found_in = Array[StringName]([&"camp", &"fireplace"])
+teaches = Array[StringName]([&"kiln", &"clay_pot"])
+leads_to = &"cottage"

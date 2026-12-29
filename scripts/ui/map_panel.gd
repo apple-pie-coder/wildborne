@@ -57,7 +57,7 @@ func setup(game: Game) -> void:
 	_frame.add_theme_stylebox_override("panel", WildTheme.box(MapView.INK, 4, Color(MapView.PAPER, 0.35), 2))
 	add_child(_frame)
 	_frame.add_child(view)
-	view.setup(_atlas, _player, game.buildings, game.world.sampler.half_size * 2.0)
+	view.setup(_atlas, _player, game.buildings, game.world.sampler.half_size * 2.0, game.places)
 	_drawing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_drawing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,6 +70,7 @@ func setup(game: Game) -> void:
 	_side.minimum_size_changed.connect(func() -> void: _arrange.call_deferred())
 	view.marker_picked.connect(choose)
 	view.place_picked.connect(_on_place_picked)
+	view.landmark_picked.connect(mark_landmark)
 	view.marker_dropped.connect(func(marker: MapMarker, at: Vector2) -> void: _atlas.markers.move(marker, at))
 	_atlas.markers.changed.connect(_refresh)
 	_atlas.markers.followed_changed.connect(_refresh)
@@ -90,6 +91,13 @@ func open() -> void:
 	view.has_cross = false
 	view.open()
 	choose(null)
+
+
+## Opens with a place in the middle and marked.
+func open_at(place: Place) -> void:
+	open()
+	mark_landmark(place)
+	view.look_at_place(place.at())
 
 
 func close() -> void:
@@ -117,6 +125,20 @@ func _on_place_picked(at: Vector2) -> void:
 		choose(null)
 	else:
 		_mark(at)
+
+
+## Puts a mark of one's own onto a place, so that it can be followed or travelled to.
+func mark_landmark(place: Place) -> void:
+	for marker in _atlas.markers.all:
+		if marker.at.distance_to(place.at()) < 3.0:
+			choose(marker)
+			return
+	if view.chosen != null:
+		choose(null)
+	var added := _atlas.markers.add(place.at(), place.definition.display_name)
+	if added != null:
+		Sounds.play_flat(&"ui_accept")
+		choose(added)
 
 
 func _mark(at: Vector2) -> void:
@@ -192,6 +214,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var under := view.marker_at(view.size * 0.5)
 		if under != null and under != view.chosen:
 			choose(under)
+		elif under == null and view.landmark_at(view.size * 0.5) != null:
+			mark_landmark(view.landmark_at(view.size * 0.5))
 		else:
 			_on_place_picked(view.centre)
 	else:

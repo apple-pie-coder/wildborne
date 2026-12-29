@@ -132,6 +132,15 @@ static func shown_within(kind: SpeciesDefinition) -> float:
 
 
 ## Living animals and dead ones that lie within reach.
+## How near the closest wakeful hunter of people is: 0 far away, 1 right here.
+func danger_at(at: Vector3) -> float:
+	var most := 0.0
+	for animal in animals:
+		if animal.kind.temper == SpeciesDefinition.Temper.HUNTER and not animal.is_dead():
+			most = maxf(most, 1.0 - smoothstep(45.0, 110.0, animal.global_position.distance_to(at)))
+	return most
+
+
 func carcasses_near(at: Vector3, reach: float) -> Array[Animal]:
 	return carcasses.filter(func(animal: Animal) -> bool: return animal.global_position.distance_to(at) < reach + animal.kind.length_m * 0.4)
 
@@ -412,7 +421,7 @@ func _bring_near() -> void:
 
 func _may_appear(kind: SpeciesDefinition, home: Vector3, within: float) -> bool:
 	var gap := home.distance_to(presence.at)
-	if gap > within or not buildings.near(home, 16.0).is_empty():
+	if gap > within or not buildings.near(home, 16.0).is_empty() or world.places.taken_by(Vector2(home.x, home.z), 3.0) != null:
 		return false
 	if kind.medium == SpeciesDefinition.Medium.UNDERWATER:
 		return true

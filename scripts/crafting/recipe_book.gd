@@ -66,6 +66,10 @@ func all() -> Array[RecipeDefinition]:
 	return _recipes.values()
 
 
+func title(recipe: RecipeDefinition) -> String:
+	return recipe.title if not recipe.title.is_empty() else picture_item(recipe).display_name
+
+
 func picture_item(recipe: RecipeDefinition) -> ItemDefinition:
 	return catalogue.find(recipe.main_result())
 

@@ -19,6 +19,10 @@ static func felt_c(air: float, insulation: float, wetness: float, fire: float, s
 	return air + insulation * (1.0 - 0.65 * wetness) + fire + shelter * SHELTER_C - smoothstep(0.25, 1.0, wind) * GALE_C * (1.0 - shelter)
 
 
+## Deep in the rock it is as warm as the whole year on average.
+const CAVE_C := 9.0
+
+
 ## `warmth` is how warm the place is all in all, from 0 to 1; see TerrainSampler.warmth().
 ## Under clouds day and night differ less.
 static func air_c(warmth: float, year: float, sun_hour: float, sky: SkyState) -> float:

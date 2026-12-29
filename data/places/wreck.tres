@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/wreck.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "wreck"
+at = Vector3(0, 0, 0)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(-3.6, 0, 5.6)
+turn = 0.4
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(4.6, 0, 4.9)
+turn = 1.9
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"cord": 8, &"boards": 6})
+picks = 3
+chances = Dictionary[StringName, float]({&"copper": 3, &"hide": 3, &"leather": 2, &"tallow": 2, &"lantern": 1, &"bandage": 2, &"fishing_rod": 2, &"copper_knife": 0.5})
+amounts = Dictionary[StringName, Vector2i]({&"copper": Vector2i(2, 4), &"hide": Vector2i(2, 4), &"leather": Vector2i(1, 2), &"tallow": Vector2i(2, 4), &"lantern": Vector2i(1, 1), &"bandage": Vector2i(2, 3), &"fishing_rod": Vector2i(1, 1), &"copper_knife": Vector2i(1, 1)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+at = Vector3(1.4, 0, 5.7)
+turn = 2.8
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(-3.55, 0.81, 5.6)
+turn = 1.2
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"wreck"
+display_name = "Wreck"
+where = "at a wreck"
+description = "Ribs of a ship, half in the sand. The name on the bow can still be read: ALDER WREN."
+map_sign = ExtResource("7")
+siting = 2
+count = 5
+order = -3
+radius = 7.0
+max_fall = 3.0
+clearing = 7.0
+spacing = 1300.0
+first_within = Vector2(700, 2600)
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

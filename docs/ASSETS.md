@@ -96,6 +96,12 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Walls, floors, roofs, stairs, fences, doors and furniture | `tools/assets/build_building.py`, dressed with the sources above |
 | Rain barrel, well, waterskin, splint, poultice, spoiled food | `tools/assets/build_water.py` and `build_care.py`, dressed with the sources above |
 | Duck, spear, bow, arrows, rod, traps, hide, meat, bone, feather | `tools/assets/build_animals.py` and `build_hunt.py` |
+| Caves and mines | Shapes by `tools/assets/build_caves.py`, dressed with the sources above |
+| Camps, cottages, wreck, tower, standing stones, hide, cairn, kilns, chests, pages | `tools/assets/build_places.py`, dressed with the sources above |
+| Cave paintings | Drawn by `tools/assets/build_paintings.py` |
+| Clay, copper, leather, lantern, pots, kiln | `tools/assets/build_finds.py`, dressed with the sources above |
+| Jacket, boots and gloves of leather | Made by `tools/assets/build_character.py` |
+| The story of the *Alder Wren* and its pages | Written for this game, `data/pages/` |
 | Tracks and blood on the ground | Drawn by `build_hunt.py`, `shaders/trail.gdshader` |
 | The map | Measured from the land by `scripts/map/map_survey.gd`, drawn by `shaders/map.gdshader` |
 | Reeds | Drawn by `tools/assets/build_nature.py` |

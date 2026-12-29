@@ -8,11 +8,14 @@ You start alone beside a mountain lake with a worn hatchet, a little dried meat 
 ![The same hut at night](docs/pictures/home.jpg)
 ![A fire at night](docs/pictures/fire.jpg)
 ![A river](docs/pictures/river.jpg)
+![An old camp](docs/pictures/camp.jpg)
+![A painted cave by lantern light](docs/pictures/painting.jpg)
 ![Deer in the morning](docs/pictures/deer.jpg)
 ![The map with markers and a way to follow](docs/pictures/map.jpg)
 
-**State:** version 0.7.0, milestone 6 of 9. The island is about seven kilometres wide, with five kinds of country, seven kinds of animals, weather and four seasons.
-A guide leads from the first steps to a house, a garden and the hunt. You can make stone tools, clothes and fires, hunt, fish, farm, cook, dry food for the winter, build a house of
+**State:** version 0.8.0, milestone 7 of 9. The island is about seven kilometres wide, with five kinds of country, seven kinds of animals, weather and four seasons,
+and about a hundred places to find: camps, ruins, towers, mines and caves.
+A guide leads from the first steps to a house, a garden, the hunt and the first cave. You get better at what you do, learn from pages that others left, and can make tools of stone and copper, clothes and fires, hunt, fish, farm, cook, dry food for the winter, build a house of
 timber or stone with a well beside it, look after wounds, sleep, and find your way with a map, markers and a compass. What is limited or unproven is in
 [docs/LIMITATIONS.md](docs/LIMITATIONS.md), what comes next in [docs/MILESTONES.md](docs/MILESTONES.md).
 
@@ -25,7 +28,7 @@ itself up to date from then on. See [docs/SETUP.md](docs/SETUP.md#just-play) for
 The first start imports the assets, which takes about a minute.
 
 The controls are in [docs/CONTROLS.md](docs/CONTROLS.md). The short version: WASD to move, mouse to look,
-Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, **M** for the map, **H** for all controls, Esc to pause.
+Shift to sprint, **E** to gather or drink, Tab for the backpack, **Q** for crafting, **B** to build with a mallet in the hand, **M** for the map, **K** for the journal, **H** for all controls, Esc to pause.
 
 Played from a Git clone, the game keeps itself up to date: it notices a new push, installs it in the background and
 offers to reload. See [docs/SETUP.md](docs/SETUP.md#updates).
@@ -49,8 +52,8 @@ tools/release.sh    pack the builds for a release
 | Folder | Contents |
 | --- | --- |
 | `scenes/` | The game, wilderness, player and screens |
-| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, farming, weather, guide, gathering, wildlife, hunting, map, player, persistence, ui, audio, platform, debug |
-| `data/` | Items, recipes, stations, building parts, resources, animals, difficulty and movement numbers, editable in the inspector |
+| `scripts/` | Code by area: world, survival, inventory, crafting, stations, building, farming, weather, guide, places, progress, gathering, wildlife, hunting, map, player, persistence, ui, audio, platform, debug |
+| `data/` | Items, recipes, stations, building parts, resources, animals, places, pages, skills, difficulty and movement numbers, editable in the inspector |
 | `assets/`, `materials/`, `shaders/` | Everything seen and heard |
 | `tests/` | Unit and integration tests, and development scenes in `tests/support/` |
 | `tools/` | Docker image, test, export and asset build scripts |

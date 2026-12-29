@@ -65,7 +65,7 @@ func _first_stop(from: Vector3, to: Vector3) -> Dictionary:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		return {"share": from.distance_to(hit["position"]) / maxf(from.distance_to(to), 0.001), "is_hard": true}
-	var ground := maxf(world.height_at(to.x, to.z), world.water_level_at(to.x, to.z))
+	var ground := maxf(world.ground_under(to), world.water_level_around(to))
 	if to.y > ground:
 		return {"share": INF, "is_hard": false}
 	return {"share": clampf((from.y - ground) / maxf(from.y - to.y, 0.001), 0.0, 1.0), "is_hard": false}
@@ -91,7 +91,7 @@ func _come_to_rest(missile: Missile, at: Vector3, is_hard: bool) -> void:
 	if is_hard and missile.item.max_stack > 1 and randf() > SURVIVES_STONE:
 		return
 	var stack := ItemStack.new(missile.item, 1, missile.durability)
-	if world.water_depth(at.x, at.z) > 0.02:
+	if world.water_depth_around(at) > 0.02:
 		pickups.drop(stack, at, randf() * TAU)
 		return
 	# It sticks where it hit, a hand deep.

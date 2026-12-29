@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"camp_3"
+title = "What the Reef Took"
+text = "Counted again. The Alder Wren broke in two on the reef and the sea keeps bringing us pieces. The stern lies on the beach. Captain Varga goes there every week and comes back with rope, boards and a worse temper.
+
+If you are short of cord or metal, go and look. She was a good ship and she would not mind.
+
+Oduya, cook"
+order = 12
+found_in = Array[StringName]([&"camp", &"fireplace"])
+leads_to = &"wreck"

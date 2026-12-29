@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"circle_1"
+title = "The Ninth Stone"
+text = "Nine stones once, and nine of us. Finn thinks it means something. I think that people like the number nine.
+
+On midsummer morning the sun comes up exactly in the gap where the last one stood. We were all here to see it. Oduya had baked.
+
+Afterwards we agreed on it: if a ship comes, we go. And if we go, we leave the chests where they are, and full. Somebody will stand here after us, wet and frightened, as we were.
+
+I. Roth"
+order = 120
+found_in = Array[StringName]([&"stone_circle"])
+leads_to = &"cairn"

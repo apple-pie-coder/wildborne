@@ -116,6 +116,8 @@ func near(at: Vector3, reach: float, kind: int = -1) -> int:
 
 ## Below zero in water, zero where nothing can be seen.
 func _holds(at: Vector3) -> float:
+	if world.is_underground(at):
+		return 0.0
 	if world.water_depth(at.x, at.z) > 0.02:
 		return -1.0
 	return HOLDS.get(String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)]), 0.6)

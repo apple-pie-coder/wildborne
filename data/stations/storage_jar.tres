@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "storage_jar"
+
+[resource]
+script = ExtResource("1")
+id = &"storage_jar"
+display_name = "Storage Jar"
+visual = SubResource("r1")
+collider_radius = 0.25
+collider_height = 0.62
+room = 0.2
+salvage = Dictionary[StringName, int]({&"storage_jar": 1})
+storage_slots = 8
+food_ages = 0.35

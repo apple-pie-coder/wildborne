@@ -61,6 +61,10 @@ extends Resource
 @export var most_fuel_minutes: float = 720.0
 @export var warmth_c: float = 30.0
 @export var warmth_radius: float = 5.0
+## How big the flames are.
+@export var fire_scale: float = 1.0
+## Rain does not reach the fire.
+@export var sheds_rain: bool = false
 
 
 ## The space it takes up, standing at its own origin.

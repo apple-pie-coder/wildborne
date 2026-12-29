@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cottage_3"
+title = "A Light at Night"
+text = "Finn saw a light at sea. Nobody else did, but Finn is sixteen and has better eyes than all of us.
+
+So now we have a tower. Brandt put it up on the hill in twelve days, with four posts, stairs up the inside and a floor that does not move even in a gale. Somebody sits up there every evening until dark.
+
+It is my turn tomorrow. I will take the good blanket.
+
+A. Quill"
+order = 22
+found_in = Array[StringName]([&"cottage"])
+leads_to = &"watchtower"

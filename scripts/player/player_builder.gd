@@ -144,7 +144,7 @@ func take_down() -> bool:
 
 
 func _swing(at: Vector3, effect: Callable) -> bool:
-	if not _player.survival.spend_stamina(STAMINA_COST):
+	if not _player.survival.spend_stamina(STAMINA_COST * _player.skills.effort(&"building") * _player.equipment.effort_share()):
 		_player.actions.notified.emit("You need to catch your breath")
 		return false
 	_player.face_towards(at)

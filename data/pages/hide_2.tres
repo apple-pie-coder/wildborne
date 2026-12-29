@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hide_2"
+title = "The Jacket"
+text = "Four hides, tanned. Three lengths of cord. Sew every seam twice, and put pegs down the front, not laces, because you cannot tie laces with cold fingers.
+
+I sat a whole night in the snow in mine and heard the wolves go by on both sides. They did not care for the smell of alder.
+
+I leave signs on the hilltops when I go far. Follow the stones.
+
+Pell"
+order = 51
+found_in = Array[StringName]([&"hunters_hide"])
+teaches = Array[StringName]([&"leather_jacket"])
+leads_to = &"cairn"

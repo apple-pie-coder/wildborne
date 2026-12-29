@@ -39,6 +39,13 @@ const VIEWS: Dictionary[String, Array] = {
 	"waterskin_raw": ["waterskin_full", Vector3(40, 24, 0), 1.06, Color("8a8450")], "waterskin_clean": ["waterskin_full", Vector3(40, 24, 0), 1.06, Color("6fb4d8")],
 	"rain_barrel": ["rain_barrel", Vector3(24, 20, 0), 1.08], "well": ["well", Vector3(18, 32, 0), 1.08],
 	"splint": ["splint", Vector3(48, 38, 0), 1.06], "nettle_poultice": ["nettle_poultice", Vector3(44, 24, 0), 1.12], "spoiled_food": ["spoiled_food", Vector3(34, 20, 0), 1.12],
+	"clay": ["clay", Vector3(28, 20, 0), 1.12], "alder_bark": ["alder_bark", Vector3(38, 34, 0), 1.06], "charcoal": ["charcoal", Vector3(30, 20, 0), 1.12],
+	"leather": ["leather", Vector3(24, 36, 0), 1.08], "tallow": ["tallow", Vector3(30, 20, 0), 1.14], "copper_ore": ["copper_ore", Vector3(26, 24, 0), 1.1],
+	"copper": ["copper", Vector3(34, 30, 0), 1.12], "clay_pot": ["clay_pot", Vector3(26, 20, 0), 1.12],
+	"pot_raw": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("8a8450")], "pot_clean": ["clay_pot", Vector3(26, 20, 0), 1.12, Color("6fb4d8")],
+	"storage_jar": ["storage_jar", Vector3(16, 20, 0), 1.08], "kiln": ["kiln", Vector3(18, 24, 0), 1.08], "lantern": ["lantern", Vector3(14, 28, 0), 1.06], "empty_lantern": ["empty_lantern", Vector3(14, 28, 0), 1.06],
+	"copper_axe": ["copper_axe", Vector3(38, 90, 0), 1.06], "copper_pickaxe": ["copper_pickaxe", Vector3(38, 90, 0), 1.06], "copper_knife": ["copper_knife", Vector3(35, 90, 0), 1.06],
+	"leather_boots": ["leather_boots", Vector3(20, 32, 0), 1.08], "leather_gloves": ["leather_gloves", Vector3(58, 10, 0), 1.08], "leather_jacket": ["LeatherJacket", Vector3(4, 12, 0), 1.06],
 	"part_foundation": ["foundation", Vector3(26, 35, 0), 1.06],
 	"part_stone_foundation": ["stone_foundation", Vector3(26, 35, 0), 1.06],
 	"part_floor": ["floor", Vector3(34, 35, 0), 1.06],
@@ -79,7 +86,7 @@ func _add_drop(picture: Image, colour: Color) -> void:
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

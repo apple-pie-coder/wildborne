@@ -40,6 +40,7 @@ var _aim := AimMark.new()
 var guide_card := GuideCard.new()
 var _guide_pin := GuidePin.new()
 var mini_map := MiniMap.new()
+var notices := NoticeCard.new()
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
 ## How red the edges are, and the health seen last.
@@ -67,7 +68,9 @@ func setup(game: Game) -> void:
 	_game.region_entered.connect(func(title: String) -> void: show_message(title, 3.5))
 	_refresh_quick_bar()
 	_show_target(null)
-	_pin(UpdateCard.new(UpdateCard.Place.PLAYING), Control.PRESET_TOP_LEFT, Vector2(28, 24))
+	_pin(notices, Control.PRESET_CENTER_TOP, Vector2(0, 150))
+	_connect_notices()
+	_pin(UpdateCard.new(UpdateCard.Spot.PLAYING), Control.PRESET_TOP_LEFT, Vector2(28, 24))
 	_pin_ahead.setup(_player, _game.atlas.markers)
 	add_child(_pin_ahead)
 	move_child(_pin_ahead, 0)
@@ -90,6 +93,22 @@ func setup(game: Game) -> void:
 	_aim.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 
+func _connect_notices() -> void:
+	_game.places.place_found.connect(func(place: Place) -> void:
+		notices.say("Found", place.definition.display_name, place.definition.description, place.definition.map_sign, &"discovery"))
+	_game.places.viewed.connect(func(_place: Place) -> void:
+		show_message("You can see far from here. What you see is on your map", 5.0))
+	_player.skills.grown.connect(func(skill: SkillDefinition, level: int) -> void:
+		notices.say("You got better", "%s %d" % [skill.display_name, level], skill.effects(level).left(1).to_upper() + skill.effects(level).substr(1), skill.icon, &"learned", WildTheme.EMBER))
+	_player.knowledge.learned.connect(func(recipes: Array[RecipeDefinition]) -> void:
+		var names: PackedStringArray = []
+		for recipe in recipes:
+			var title := Session.recipes.title(recipe)
+			if not names.has(title):
+				names.append(title)
+		notices.say("New in crafting", ", ".join(names.slice(0, 2)) + (" and more" if names.size() > 2 else ""), "You know how to make this now. Press %s to see what it takes." % InputActions.prompt(&"crafting", _uses_gamepad), Session.recipes.picture_item(recipes[0]).icon, &"learned", Color.WHITE))
+
+
 func _show_build_card() -> void:
 	_build_card.visible = _bottom.visible and _player.builder.plan != null
 
@@ -98,6 +117,7 @@ func _show_build_card() -> void:
 func set_quiet(quiet: bool) -> void:
 	_bottom.visible = not quiet
 	_message.visible = not quiet
+	notices.hold(quiet)
 	guide_card.modulate.a = 0.0 if quiet else 1.0
 	_guide_pin.visible = not quiet
 	_compass.visible = not quiet and Settings.read(&"show_compass")
@@ -287,7 +307,7 @@ func _show_work() -> void:
 	var item := Session.recipes.picture_item(queue.jobs[0].recipe)
 	_work_view.show_work(queue.jobs[0].recipe, queue.jobs[0].fraction(), queue.waiting_for.is_empty() and _player.can_work())
 	_work_name.text = item.display_name
-	_work_time.text = "%s left" % WorkStrip.time_text(WorkStrip.seconds_left(queue.jobs[0])) if queue.waiting_for.is_empty() else queue.waiting_for
+	_work_time.text = "%s left" % WorkStrip.time_text(WorkStrip.seconds_left(queue.jobs[0], queue.pace)) if queue.waiting_for.is_empty() else queue.waiting_for
 
 
 ## Once, early in a new game, as soon as there is something to make.

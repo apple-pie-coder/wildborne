@@ -55,6 +55,8 @@ var ill_hours: float = 0.0
 var eaten: PackedFloat32Array = [0.5, 0.5, 0.0, 0.0]
 var injuries: Array[Injury] = []
 var is_exhausted: bool = false
+## Share of the effort that sprinting takes. Practice makes it easier.
+var sprint_effort: float = 1.0
 var is_dead: bool = false
 var cause_of_death: String = ""
 
@@ -97,7 +99,7 @@ func advance_stamina(seconds: float, exertion: Exertion) -> void:
 	var cost := 0.0
 	match exertion:
 		Exertion.SPRINTING:
-			cost = rules.sprint_cost
+			cost = rules.sprint_cost * sprint_effort
 		Exertion.SWIMMING:
 			cost = rules.swim_cost
 	if cost > 0.0:

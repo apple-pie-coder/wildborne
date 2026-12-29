@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/copper_ore.tres" id="6"]
+[ext_resource type="Material" path="res://materials/cave_rock.tres" id="m"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper_vein"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper_vein_spent"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("4")
+near = SubResource("r1")
+depleted = SubResource("r2")
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("5")
+item = ExtResource("6")
+minimum = 4
+maximum = 6
+
+[resource]
+script = ExtResource("1")
+id = &"copper_vein"
+display_name = "Copper Vein"
+variants = Array[ExtResource("4")]([SubResource("r3")])
+yields = Array[ExtResource("5")]([SubResource("r4")])
+action_name = "Mine"
+required_tool = &"pickaxe"
+work = 6.0
+tool_wear = 1
+stamina_cost = 8.0
+regrow_days = 18.0
+animation = &"chop"
+sound = &"pick"
+finish_sound = &"rock_break"
+placement_order = 20
+cell_size = 46.0
+min_height = 2.0
+min_flatness = 0.62
+min_scale = 0.8
+max_scale = 1.1
+footprint = 1.4
+follows_slope = true
+collides_as_mesh = true
+near_distance = 170.0
+focus_height = 0.5

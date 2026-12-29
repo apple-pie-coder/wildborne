@@ -4,9 +4,10 @@ extends RefCounted
 
 signal changed
 
-const SLOTS: Array[ItemDefinition.WearSlot] = [ItemDefinition.WearSlot.HEAD, ItemDefinition.WearSlot.BODY, ItemDefinition.WearSlot.BACK]
+const SLOTS: Array[ItemDefinition.WearSlot] = [ItemDefinition.WearSlot.HEAD, ItemDefinition.WearSlot.BODY, ItemDefinition.WearSlot.HANDS, ItemDefinition.WearSlot.FEET, ItemDefinition.WearSlot.BACK]
 const SLOT_NAMES: Dictionary[ItemDefinition.WearSlot, String] = {
 	ItemDefinition.WearSlot.HEAD: "Head", ItemDefinition.WearSlot.BODY: "Body", ItemDefinition.WearSlot.BACK: "Back",
+	ItemDefinition.WearSlot.HANDS: "Hands", ItemDefinition.WearSlot.FEET: "Feet",
 }
 
 var _worn: Dictionary[ItemDefinition.WearSlot, ItemStack] = {}
@@ -62,6 +63,16 @@ func rain_share() -> float:
 
 func carry_bonus_kg() -> float:
 	return _sum(func(stack: ItemStack) -> float: return stack.item.carry_bonus_kg)
+
+
+## Share of the effort that work still takes.
+func effort_share() -> float:
+	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.work_ease)
+
+
+## Share by which snow still slows.
+func snow_share() -> float:
+	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.sure_footed)
 
 
 func to_data() -> Array:

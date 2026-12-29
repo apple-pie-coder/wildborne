@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/leather_jacket.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "LeatherJacket"
+rotation_degrees = Vector3(-90, 0, 0)
+
+[resource]
+script = ExtResource("1")
+id = &"leather_jacket"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Leather Jacket"
+description = "Four hides, sewn double at the seams. The warmest thing you can put on, though a reed cape sheds more rain."
+category = 5
+max_stack = 1
+weight_kg = 2.4
+wear_slot = 2
+insulation_c = 9.5
+rain_cover = 0.4
+worn_model_part = &"LeatherJacket"

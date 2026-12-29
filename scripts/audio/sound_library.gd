@@ -12,6 +12,7 @@ var _pool_3d: Array[AudioStreamPlayer3D] = []
 var _pool_flat: Array[AudioStreamPlayer] = []
 var _next_3d: int = 0
 var _next_flat: int = 0
+var _echo := AudioEffectReverb.new()
 
 
 func _ready() -> void:
@@ -21,6 +22,11 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
+	_echo.room_size = 0.72
+	_echo.damping = 0.45
+	_echo.wet = 0.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Effects"), _echo)
+	set_echo(0.0)
 	for file in ResourceLoader.list_directory(FOLDER):
 		if not file.ends_with(".wav"):
 			continue
@@ -43,6 +49,13 @@ func _ready() -> void:
 		player.bus = &"Effects"
 		add_child(player)
 		_pool_flat.append(player)
+
+
+## How much the rock around throws every sound back, 0 to 1.
+func set_echo(amount: float) -> void:
+	var bus := AudioServer.get_bus_index(&"Effects")
+	_echo.wet = 0.34 * amount
+	AudioServer.set_bus_effect_enabled(bus, 0, amount > 0.03)
 
 
 func has_sound(sound: StringName) -> bool:

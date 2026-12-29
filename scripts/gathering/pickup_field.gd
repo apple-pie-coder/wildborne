@@ -41,7 +41,7 @@ func settle_around(at: Vector3, reach: float, lift: float = 0.0) -> void:
 
 
 func _resting_place(at: Vector3) -> Vector3:
-	return Vector3(at.x, maxf(buildings.ground_at(at), world.water_level_at(at.x, at.z) - 0.02), at.z)
+	return Vector3(at.x, maxf(buildings.ground_at(at), world.water_level_around(at) - 0.02), at.z)
 
 
 func near(at: Vector3, reach: float) -> Array[ItemPickup]:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"camp_2"
+title = "Pell Goes Alone"
+text = "Pell will not sleep in camp. Too loud, Pell says, and the deer know it. So Pell has built a blind in the woods and sits in it before sunrise with a bow and no breakfast.
+
+We laughed. Then there was venison. And Pell gave us a rule for it: when the birds stop all at once, look up at the sky, and then look behind you.
+
+I marked the nearest hide on my sheet, in case Pell does not come back from it one day.
+
+T. Hale"
+order = 11
+found_in = Array[StringName]([&"camp", &"fireplace"])
+leads_to = &"hunters_hide"

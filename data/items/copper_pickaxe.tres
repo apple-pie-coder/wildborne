@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/copper_pickaxe.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper_pickaxe"
+
+[resource]
+script = ExtResource("1")
+id = &"copper_pickaxe"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Copper Pickaxe"
+description = "Two cast points. Bites into rock where stone only chips."
+category = 3
+max_stack = 1
+weight_kg = 1.8
+tool_tag = &"pickaxe"
+tool_power = 1.7
+max_durability = 230
+damage = 19.0

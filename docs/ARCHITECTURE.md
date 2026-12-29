@@ -8,7 +8,7 @@
  world/ survival/ inventory/    simulation      rules and state, usable without a screen
  gathering/ crafting/ stations/
  building/ wildlife/ hunting/
- map/
+ map/ places/ progress/
  persistence/                   storage         turns state into files and back
  platform/                      device          input table, settings, graphics levels, updates
  data/*.tres                    definitions     every item, resource and number
@@ -69,6 +69,13 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Atlas` | Holds these together for the game, the save and the screens |
 | `MapView`, `MapPanel`, `CompassBar`, `WayPin` | The sheet, the screen around it, the strip at the top and the sign in the world |
 | `GroundCover` | Where grass and plants must give way |
+| `PlaceDefinition`, `PlacePiece`, `PlaceFind`, `LootTable` | What a kind of place looks like, where it may lie and what it holds, from `data/places/` |
+| `PlacePlan`, `WayFinder`, `Place` | Where the places of an island lie, purely from the seed, and whether one can walk there |
+| `CaveShape` | A cave as a grid of floor and roof heights, made together with its model |
+| `PlaceField`, `PlaceView` | Shows places near the player, makes them solid, answers what can be found |
+| `Discoveries`, `JournalPage` | What was found, searched and read |
+| `Skills`, `Practice`, `Knowledge` | Points and levels; what counts as practice; which recipes are known and why |
+| `JournalPanel`, `NoticeCard` | The journal, and the card that says what is new, one thing after the other |
 | `Equipment` | What is worn, with its warmth and carrying help |
 | `Climate` | Air temperature from place and hour, and what it feels like |
 | `ScreenCentre` | Centres a screen and makes it fit the window |
@@ -133,6 +140,22 @@ disk by seed and generator; `map.gdshader` draws coast, relief, contour lines an
 A journey is like sleep: the clock runs fast, `SurvivalState` is charged for walking, and climate and hunters look at the place on
 the way. The body stays where it was and is set down at the end, once the land there is solid.
 
+## Places and caves
+
+`PlacePlan` is made once per island on a worker thread, in about 0.7 s, after the land and without changing it. It tries one spot in every 76 m square. A kind of place says what
+ground it needs: level, a hillside, a beach or a summit. Then distance, dry ground and the way from the start are checked. Nothing of this is saved.
+
+A cave is a model with a hole in the land before it. The land is still a height map, so three things work together: the ground shader leaves the mouth open, the terrain's collision
+does the same, and everything that asks for the ground under a point (`GameWorld.ground_under`) asks `PlacePlan.cave_at` first. Model and height grid come from the
+same script, `tools/assets/build_caves.py`, and a test walks to every spot of every cave.
+
+Pages belong to kinds of places, not to one place. Whoever reads gets the next page of that kind, so the order of the story never depends on the order of
+travel. `Knowledge` opens a recipe through a page or a skill level, and tests check that both ways exist for each.
+
+Places were added to islands where people had already built. `Discoveries.make_room` closes those that would stand within 26 m of something built, once, when an older save is
+opened, and the save keeps the list. Resources with a `placement_order` from `ResourceDefinition.LATE` on stay away from those spots too. All earlier resources keep their ids, because
+later ones are placed after them.
+
 ## Saves
 
 A save is JSON inside an envelope with a version and a SHA-256 checksum. Writing goes: temporary file, read back and
@@ -180,6 +203,11 @@ add a test with an old save.
 | 31 | House parts are taken apart by their mesh, not modelled in pieces | Every part, also future ones, gets the animation for free | Some milliseconds once per model, when it is chosen |
 | 32 | Food ages in steps for all stores at once, by lived time | Nothing has to be loaded or looked at to spoil correctly, and a long absence costs the same as a short one | Freshness is one number per stack |
 | 33 | Tainted water adds up in the body instead of a throw of dice | The player can learn it and plan with it, and a test can prove it | Less surprise |
+| 34 | Caves are models set into hillsides, with their own floor grid | One walks in without loading; the height map can stay (see 5) | Caves need gentle hills and cannot be dug |
+| 35 | Places follow from the seed; only what was done there is saved | Small saves, the same island for the same seed | Changing the plan moves places in existing worlds |
+| 36 | Pages are given out in order, by kind of place | No page can be missed and the story keeps its order | Two camps cannot have different pages of their own |
+| 37 | Every recipe to learn has a page and a skill level | Nobody is forced to explore or to grind | Some pages teach what is known already |
+| 38 | What an old game built wins over new places | Nobody finds a ruin in the living room | Those worlds have a few places less |
 
 ## Adding things
 
@@ -190,6 +218,9 @@ add a test with an old save.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
 - **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
+- **A place:** a new `PlaceDefinition` in `data/places/`, its models in `tools/assets/build_places.py`. After a release this moves places in existing worlds.
+- **A page:** a new `JournalPage` in `data/pages/`. Its `order` puts it into the story.
+- **A skill:** a new `SkillDefinition` in `data/skills/`, and a line in `Practice` that lets it grow.
 - **A difficulty:** a new `SurvivalRules` in `data/rules/`, and its id in `Session.rule_ids()`.
 
 `unit/test_project` and `unit/test_harvest_rules` check every definition.

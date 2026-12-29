@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tallow"
+group = 3
+ingredients = Dictionary[StringName, int]({&"bone": 3, &"bowl_of_water": 1})
+results = Dictionary[StringName, int]({&"tallow": 2, &"wooden_bowl": 1})
+minutes = 25.0
+order = 10
+station = &"campfire"
+must_learn = true
+skill = &"hunting"
+skill_level = 2

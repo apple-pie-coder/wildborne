@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/copper_axe.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper_axe"
+
+[resource]
+script = ExtResource("1")
+id = &"copper_axe"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Copper Axe"
+description = "A cast head on a tough handle. Trees fall in half the time, and it outlasts two stone axes."
+category = 3
+max_stack = 1
+weight_kg = 1.5
+tool_tag = &"axe"
+tool_power = 2.0
+max_durability = 260
+damage = 26.0

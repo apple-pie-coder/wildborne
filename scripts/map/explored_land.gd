@@ -2,6 +2,9 @@ class_name ExploredLand
 extends RefCounted
 ## Which parts of the world the player has seen: one bit for each square of a fixed grid.
 
+## Squares that were never seen before came into sight.
+signal seen_more(squares: int)
+
 const SIDE := 256
 ## How far one sees over level ground, and how much farther from every metre of height.
 const SIGHT_M := 110.0
@@ -37,18 +40,19 @@ func knows_cell(cell: Vector2i) -> bool:
 
 
 ## Somebody stands at this place, at this height above the sea. Cheap to call often.
-func look_from(at: Vector2, height: float) -> void:
+## `sight` is more than one for eyes that know what to look for.
+func look_from(at: Vector2, height: float, sight: float = 1.0) -> void:
 	var here := cell_at(at)
 	if here != _last:
 		_last = here
 		# Small old worlds would be known after ten steps, so sight shrinks with them.
-		reveal(at.clamp(Vector2.ONE * _size * -0.5, Vector2.ONE * _size * 0.5), minf(SIGHT_M + maxf(height, 0.0) * FARTHER_PER_METRE, minf(FARTHEST_M, _size * 0.12)))
+		reveal(at.clamp(Vector2.ONE * _size * -0.5, Vector2.ONE * _size * 0.5), minf(SIGHT_M + maxf(height, 0.0) * FARTHER_PER_METRE, minf(FARTHEST_M, _size * 0.12)) * sight)
 
 
 func reveal(at: Vector2, radius: float) -> void:
 	var middle := (at + Vector2.ONE * _size * 0.5) / _cell
 	var reach := radius / _cell
-	var has_news := false
+	var news := 0
 	for row in range(maxi(floori(middle.y - reach), 0), mini(ceili(middle.y + reach), SIDE)):
 		for column in range(maxi(floori(middle.x - reach), 0), mini(ceili(middle.x + reach), SIDE)):
 			if Vector2(column + 0.5, row + 0.5).distance_to(middle) > reach:
@@ -56,9 +60,10 @@ func reveal(at: Vector2, radius: float) -> void:
 			var i := column + row * SIDE
 			if _bits[i >> 3] & (1 << (i & 7)) == 0:
 				_bits[i >> 3] |= 1 << (i & 7)
-				has_news = true
-	if has_news:
+				news += 1
+	if news > 0:
 		version += 1
+		seen_more.emit(news)
 
 
 ## Share of the world, 0 to 1.

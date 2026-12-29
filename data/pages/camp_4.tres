@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"camp_4"
+title = "The Way Down"
+text = "Brandt followed a cold draught into the hillside and was gone for five hours. There is a hall down there, Brandt says, with stone hanging from the roof like a wet curtain, and water so clear that you step into it by mistake.
+
+It is the same warmth in there, winter and summer. I have written down where it is. If the snow gets worse than last year, we will move in.
+
+T. Hale"
+order = 13
+found_in = Array[StringName]([&"camp", &"fireplace"])
+leads_to = &"cave_hall"

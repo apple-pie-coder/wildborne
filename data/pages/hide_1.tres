@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hide_1"
+title = "Bark and Hides"
+text = "They keep asking how the leather is done, so here it is, once.
+
+Peel an alder when it is down. The inside of the bark is red. Hang the hide on a drying rack with two good strips of it and leave it alone in dry weather. That is all. If it stinks you did it wrong.
+
+If the weather turns while you are out here, there is a hollow under the rocks, close by. I sleep there more often than in the cottage.
+
+Pell"
+order = 50
+found_in = Array[StringName]([&"hunters_hide"])
+teaches = Array[StringName]([&"leather"])
+leads_to = &"cave_den"

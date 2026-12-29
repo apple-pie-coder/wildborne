@@ -4,7 +4,7 @@
 tools/test.sh                          every suite, four at a time, about five minutes
 tools/wb test unit                     one kind
 tools/wb test integration test_saving  one file
-tools/wb test unit '!test_building'     all but one file
+tools/wb test unit '!test_building'     all but one file, or several: '!test_building,test_places'
 tools/update_test.sh [menu] [game]     a real update from push to reload, about two minutes for both
 tools/download_test.sh build           exports two versions of the game, about half a minute
 tools/download_test.sh play            lets the older one update itself to the newer one, by reloading and by quitting
@@ -26,6 +26,8 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `unit/test_animals` | Senses, moods, who hunts whom, what hits and cutting up give |
 | `unit/test_population` | A hundred years without dying out or growing without end, recovery after hunting, the same numbers near and far |
 | `unit/test_map` | Seen land, markers, saving both, broken data, ways around water, the survey |
+| `unit/test_places` | Ten islands: every kind of place exists, has room, stands dry and can be walked to; enough pages; the same seed gives the same places |
+| `unit/test_progress` | Skills, learning, both ways to every recipe, pages and chests that name real things, damaged data |
 | `unit/test_harvest_rules` | Tools, work and yields |
 | `unit/test_saves` | Interrupted writes, damaged files, backups, migration, saves from newer versions |
 | `unit/test_project` | Every script, scene and resource loads, every definition is valid |
@@ -41,6 +43,8 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_downloads` | Against a small server that plays GitHub: whole, cut off, damaged and hostile answers |
 | `integration/test_updates` | With real Git folders: a push is prepared and put in place; own changes, broken pushes and a missing network leave the game alone |
 | `integration/test_water` | Drinking by hand, barrel, well, skin, boiling, food ageing in pack and chest, tracks in rain and snow, limping |
+| `integration/test_caves` | Walks to every spot of every cave and out again |
+| `integration/test_exploring` | Finding, searching, reading, learning, climbing a tower, breaking copper, animals beside walls, the guide, notes, version 7 saves |
 | `integration/test_screens` | Backpack, pause, settings, slots, debug console; every screen fits at every interface size |
 
 `tools/update_test.sh` uses the files as they are, committed or not. In throwaway clones it starts the real game on a virtual screen, pushes a new
@@ -64,6 +68,8 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
   chop, felled, pack, craft, cook, fire, torch, worn, boulder, full, ground, dusk, night, forest, swim, pause, death, console, menu, backdrop, hut,
   stone_hut, seam, build, doomed, tower, home, home_screens, big, deer, boars, close, wolf_close, bow, spear, fishing, wolves, carcass, tracks, traps, bitten, map, map_more, compass, credits, water, body, and `place_` with forest, grassland, wetland, mountains, snow,
   river, coast or height. Do not run it beside the tests: both become too slow.
+- `SHOT=place_shot tools/photos.sh SCENE` photographs places. Scenes: den, den_torch, hall, fork, mine, painted, tour_a, tour_b, journal, journal_full, unknown, clay, heights, docs.
+- `tests/support/place_studio.tscn` shows models of places on bare ground, `cave_studio.tscn` caves from inside.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.
 - `tests/support/walk_profile.tscn` crosses the island and times the streaming.
 - `tests/support/wildlife_profile.tscn` times thirty animals, `zoo.tscn` shows every animal and movement.

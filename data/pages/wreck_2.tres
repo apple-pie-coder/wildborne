@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wreck_2"
+title = "Cargo, Corrected"
+text = "Of the instruments, one compass. Of the tools, nothing. Kole says that does not matter: the green stains in the hills are copper, and copper can be cast.
+
+Press the shape of an axe into damp sand. Pour. Let it go cold before you touch it, whatever Finn says. Three bars for an axe or a pickaxe, one for a knife. Then bind it to a good stick on a workbench.
+
+We came here to find copper for other people. Now we need it ourselves.
+
+I. Varga"
+order = 31
+found_in = Array[StringName]([&"wreck"])
+teaches = Array[StringName]([&"copper_axe", &"copper_pickaxe", &"copper_knife"])
+leads_to = &"mine"

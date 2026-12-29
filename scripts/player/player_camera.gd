@@ -65,7 +65,7 @@ func _follow(delta: float) -> void:
 	# Pull in at once, ease back out.
 	_reach = minf(wanted, _reach) if wanted < _reach else lerpf(_reach, wanted, 1.0 - exp(-5.0 * delta))
 	var at := side + turn.z * _reach
-	at.y = maxf(at.y, maxf(_player.world.height_at(at.x, at.z) + 0.25, _player.world.water_level_at(at.x, at.z) + 0.18))
+	at.y = maxf(at.y, maxf(_player.world.ground_under(at) + 0.25, _player.world.water_level_around(at) + 0.18))
 	camera.global_transform = Transform3D(turn, at)
 	var rushing := _player.exertion == SurvivalState.Exertion.SPRINTING
 	camera.fov = lerpf(camera.fov, base_fov + (6.0 if rushing else 0.0) - 14.0 * _aim, 1.0 - exp(-6.0 * delta))

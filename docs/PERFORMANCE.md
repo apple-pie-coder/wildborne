@@ -43,6 +43,17 @@ thread, with graphics uploads but without drawing. The house is measured with `t
 standing beside it, with the colliders in place, the animals with `tests/support/wildlife_profile.tscn`. The rows below the house were measured for 0.1.0 and 0.2.0 and
 not repeated.
 
+Measured for 0.8.0, on the same machine:
+
+| What | Result |
+| --- | --- |
+| Planning the places of an island and the ways to them (on a worker thread, while loading) | about 0.7 s |
+| Models and solid shapes of all places, prepared while loading | about 0.1 s |
+| Showing a place, then making it solid | 0.1–0.3 ms each |
+| Looking for places, chests and pages around the player | 0.02 ms |
+
+Without that preparation, the first cave cost up to 24 ms in one frame.
+
 A burning fire adds one shadow-casting light, three small particle systems and roughly 100 draw calls near it. With software drawing it
 made no clear difference to the time of a frame. That says little about a real graphics card.
 
@@ -60,9 +71,9 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 244 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | Yes, 241 MB | No | Not run |
-| macOS, Intel and Apple silicon | Yes, 222 MB zip | No | Not run |
+| Linux x86-64 | Yes, 288 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | 0.5.0 by hand, later ones by GitHub | No | Not run |
+| macOS, Intel and Apple silicon | Yes, 265 MB zip | No | Not run |
 | Android arm64 | No, preset only | No | Not run |
 
 Only Linux counts as working today. To check another computer, run the exported game with `-- --smoke-test`

@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/painting.svg" id="7"]
+[ext_resource type="Resource" path="res://data/places/shapes/painted.tres" id="8"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+spot = &"page"
+closed = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack"
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack_open"
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"tallow": 2})
+picks = 2
+chances = Dictionary[StringName, float]({&"feather": 3, &"copper": 2, &"barley_grain": 2, &"bone": 2})
+amounts = Dictionary[StringName, Vector2i]({&"feather": Vector2i(3, 6), &"copper": Vector2i(1, 2), &"barley_grain": Vector2i(4, 8), &"bone": Vector2i(2, 4)})
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 0
+title = "Sack"
+spot = &"offering"
+closed = SubResource("v1")
+opened = SubResource("v2")
+loot = SubResource("l1")
+
+[resource]
+script = ExtResource("1")
+id = &"cave_painted"
+display_name = "Painted Cave"
+where = "in a painted cave"
+description = "Red dust on the stones by the mouth. Somebody carried colour in here, long before there were ships."
+map_sign = ExtResource("7")
+siting = 1
+count = 3
+order = -7
+radius = 7.0
+spacing = 1200.0
+cave = ExtResource("8")
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

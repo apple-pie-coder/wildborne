@@ -11,6 +11,8 @@ signal notified(text: String)
 signal journey_ended(reason: String)
 
 ## Closer to the edge of a fire than this burns. Standing beside it and leaning on it does not.
+## Characters the player can write into the journal.
+const NOTES_LENGTH := 12000
 const BURN_REACH := 0.12
 const BURN_HEIGHT := 1.6
 const BURN_EVERY := 0.6
@@ -41,7 +43,10 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 @export var ambience: Ambience
 @export var day_night: DayNight
 @export var grass: GrassField
+@export var places: PlaceField
 
+## What the player wrote into the journal.
+var notes: String = ""
 var is_running: bool = false
 ## Teaches the game while it is played.
 var guide := Guide.new()
@@ -73,11 +78,12 @@ func _ready() -> void:
 	add_child(weather_view)
 	GraphicsQuality.apply(Settings.read(&"quality"), world)
 	world.clock.season_days = Session.season_days
-	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending))
+	await world.build(Session.world_seed, Session.generator, GameSnapshot.position_in(Session.pending), func(built: GameWorld) -> void: GameSnapshot.make_room(Session.pending, built))
 	pickups.world = world
 	pickups.buildings = buildings
 	grass.world = world
 	buildings.setup(world)
+	places.setup(world)
 	stations.setup(world, Session.recipes, buildings)
 	await wildlife.setup(world, buildings, stations)
 	wildlife.viewer = player.camera_rig.camera
@@ -89,6 +95,7 @@ func _ready() -> void:
 	player.actions.stations = stations
 	player.actions.buildings = buildings
 	player.actions.wildlife = wildlife
+	player.actions.places = places
 	player.setup(world, Session.rules())
 	player.builder.setup(player, buildings, stations, pickups)
 	player.weapons.setup(player, missiles, wildlife)
@@ -109,8 +116,7 @@ func _ready() -> void:
 	_connect_feedback()
 	apply_settings()
 	Settings.changed.connect(apply_settings)
-	world.focus_on(player.global_position)
-	buildings.focus_on(player.global_position)
+	_set_the_stage(player.global_position)
 	weather_view.show_weather(player.global_position, 0.0)
 	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position, true)
@@ -120,7 +126,7 @@ func _ready() -> void:
 	_feel_climate()
 	_be_noticed()
 	_region = world.sampler.region_name(player.global_position.x, player.global_position.z)
-	atlas.look_from(player.global_position)
+	atlas.look_from(player.global_position, player.skills.sight(&"exploring"))
 	is_running = true
 	guide.setup(self)
 	guide.look()
@@ -155,15 +161,21 @@ func _process(delta: float) -> void:
 		sleeper.watch(hours)
 	elif traveller.is_travelling:
 		_feel_climate()
-		atlas.look_from(_whereabouts())
+		atlas.look_from(_whereabouts(), player.skills.sight(&"exploring"))
 		traveller.watch(lived)
 	if player.can_work():
 		player.crafting.advance(lived * 60.0, player.inventory, player.inventory)
-	if player.burn_light(hours * 60.0 * (1.0 + world.weather.now.falling * (1.0 - _roofed))):
-		notified.emit("Your torch has burned out")
+	var gone_out := player.burn_light(hours * 60.0, world.weather.now.falling * (1.0 - maxf(_roofed, 1.0 - day_night.sky_reach)))
+	if gone_out != null:
+		notified.emit("Your %s has burned out" % gone_out.display_name.to_lower())
 	day_night.indoors = move_toward(day_night.indoors, _roofed, delta * 0.7)
+	var eye := player.camera_rig.camera.global_position
+	var cave := world.places.cave_at(eye)
+	day_night.sky_reach = move_toward(day_night.sky_reach, cave.daylight(eye) if cave != null else 1.0, delta * 1.2)
 	weather_view.show_weather(player.camera_rig.global_position, delta)
 	ambience.roofed = _roofed
+	ambience.depth = 1.0 - day_night.sky_reach
+	ambience.danger = wildlife.danger_at(player.global_position)
 	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position)
 	if not traveller.is_travelling:
@@ -173,11 +185,14 @@ func _process(delta: float) -> void:
 	if _focus_wait <= 0.0 and not traveller.is_travelling:
 		_focus_wait = 0.25
 		world.focus_on(player.global_position, true)
+		places.focus_on(player.global_position, true)
 		buildings.focus_on(player.global_position)
-		_watch_region(0.25)
+		if not world.is_underground(player.global_position):
+			_watch_region(0.25)
 		_feel_climate()
 		_be_noticed()
-		atlas.look_from(player.global_position)
+		atlas.look_from(player.global_position, player.skills.sight(&"exploring"))
+		places.look_around(player.global_position)
 		_watch_for_arrival()
 	_watch_flames(delta)
 	_watch_tiredness()
@@ -208,7 +223,7 @@ func ground_problem() -> String:
 	var at := player.global_position
 	if not is_running or player.survival.is_dead or sleeper.is_asleep or traveller.is_travelling:
 		return "Not now"
-	if world.water_depth(at.x, at.z) > 0.05:
+	if world.water_depth_around(at) > 0.05:
 		return "You cannot lie down in the water"
 	if not player.is_on_floor():
 		return "You need firm ground to lie down"
@@ -219,8 +234,8 @@ func ground_problem() -> String:
 func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead or traveller.is_travelling:
 		return "The game cannot be saved right now"
-	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, wildlife, atlas, {
-		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds, "guide": guide.to_data()})
+	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, wildlife, atlas, places, {
+		"name": Session.world_name, "rules": Session.rules_id, "played_seconds": played_seconds, "guide": guide.to_data(), "notes": notes})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
 		Session.slot = slot
@@ -241,14 +256,23 @@ func _start_fresh() -> void:
 
 
 func _resume(data: Dictionary) -> void:
-	for problem in GameSnapshot.apply(data, world, player, pickups, stations, buildings, wildlife, atlas, Session.catalogue):
+	for problem in GameSnapshot.apply(data, world, player, pickups, stations, buildings, wildlife, atlas, places, Session.catalogue):
 		push_warning("Loading: " + problem)
 	traps.show_catches()
 	larder.remember_time()
 	guide.load_data((data.get("player") as Dictionary).get("guide") if data.get("player") is Dictionary else null)
+	var written: Variant = data["player"].get("notes") if data.get("player") is Dictionary else null
+	notes = (written as String).left(NOTES_LENGTH) if written is String else ""
 	var summary: Variant = data.get("summary")
 	if summary is Dictionary:
 		played_seconds = float(summary.get("played_seconds", 0.0))
+
+
+## Everything solid around a point is there on return.
+func _set_the_stage(at: Vector3) -> void:
+	world.focus_on(at)
+	buildings.focus_on(at)
+	places.focus_on(at)
 
 
 ## Marks the place where the player stands.
@@ -285,8 +309,7 @@ func _on_journey_ended(reason: String, _has_arrived: bool) -> void:
 	if traveller.route.size() > 1:
 		var last := traveller.route[-1] - traveller.route[-2]
 		yaw = atan2(-last.x, -last.y)
-	world.focus_on(Vector3(way.x, 0.0, way.y))
-	buildings.focus_on(Vector3(way.x, world.height_at(way.x, way.y), way.y))
+	_set_the_stage(Vector3(way.x, world.height_at(way.x, way.y), way.y))
 	player.place_at(Traveller.standing_place(way, world, buildings) + Vector3.UP * 0.05, yaw)
 	player.camera_rig.yaw = yaw
 	grass.update_around(player.global_position, true)
@@ -307,9 +330,13 @@ func _feel_climate() -> void:
 	air_c = world.weather.air_c(at)
 	player.snow_depth = world.weather.ground.snow_at(world.weather.warmth_of(at)) if buildings.part_below(at) == null else 0.0
 	var room := buildings.room_at(at) if not traveller.is_travelling else Shelter.new()
+	var cave := world.places.cave_at(at) if not traveller.is_travelling else null
 	# An open porch is as bright as the open air.
-	_roofed = room.cover * smoothstep(0.35, 0.8, room.closed)
-	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at, room), room.value(), world.weather.now.wind)
+	_roofed = room.cover * smoothstep(0.35, 0.8, room.closed) if cave == null else 0.0
+	if cave != null:
+		air_c = lerpf(Climate.CAVE_C, air_c, cave.daylight(at))
+		player.snow_depth *= float(not world.is_underground(at))
+	felt_c = Climate.felt_c(air_c, player.equipment.insulation_c(), player.survival.wetness, stations.heat_at(at, room), room.value(), world.weather.now.wind * (1.0 - room.cover))
 	# Crowns hold back some of it. Dry snow hardly wets.
 	var falling := world.weather.now.rain_at(air_c) + world.weather.now.snow_at(air_c) * 0.25
 	rain_on_skin = falling * (1.0 - room.cover) * player.equipment.rain_share() * (1.0 - 0.45 * world.sampler.cover(at.x, at.z, at.y).r) if falling > 0.0 else 0.0
@@ -406,6 +433,15 @@ func _connect_feedback() -> void:
 		player.angler.stop()
 		wildlife.start_afresh())
 	traveller.ended.connect(_on_journey_ended)
+	places.page_read.connect(func(page: JournalPage, _about: Place) -> void:
+		Sounds.play_flat(&"paper")
+		player.knowledge.learn(page.teaches))
+	places.viewed.connect(func(place: Place) -> void: atlas.explored.reveal(place.at(), place.definition.view * player.skills.sight(&"exploring")))
+	actions.searched.connect(func(placed: PlacedFind, is_empty: bool) -> void:
+		Sounds.play_at(&"search", placed.focus_point())
+		if is_empty:
+			notified.emit("There is nothing in it"))
+	Practice.follow(self)
 	player.equipment.changed.connect(func() -> void: Sounds.play_flat(&"cloth"))
 	player.crafting.finished.connect(func(_recipe: RecipeDefinition) -> void: Sounds.play_flat(&"craft_done", -4.0))
 	player.crafting.tool_broke.connect(func(item: ItemDefinition) -> void: actions.tool_broke.emit(item))
@@ -505,10 +541,12 @@ func _on_injury(injury: Injury) -> void:
 
 func _on_footstep() -> void:
 	var at := player.global_position
-	var wading := at.y < world.water_level_at(at.x, at.z) - 0.06
+	var wading := at.y < world.water_level_around(at) - 0.06
 	var base := buildings.part_below(at)
 	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
-	if base == null and not wading and player.snow_depth > 0.10:
+	if base == null and not wading and world.places.cave_at(at) != null:
+		surface = &"step_stone"
+	elif base == null and not wading and player.snow_depth > 0.10:
 		surface = &"step_snow"
 	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
 	Sounds.play_at(surface, at, loudness)

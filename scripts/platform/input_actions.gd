@@ -9,7 +9,7 @@ const LABELS: Dictionary[StringName, String] = {
 	&"move_forward": "Move forward", &"move_back": "Move back", &"move_left": "Move left", &"move_right": "Move right",
 	&"jump": "Jump", &"sprint": "Sprint", &"walk": "Walk slowly", &"crouch": "Crouch", &"interact": "Gather or interact",
 	&"use_item": "Use held item", &"inventory": "Backpack", &"crafting": "Crafting", &"drop_item": "Drop held item", &"pause": "Pause",
-	&"map": "Map", &"mark_place": "Mark this place", &"controls": "Controls", &"lie_down": "Lie down", &"guide": "Guide", &"zoom_minimap": "Mini map",
+	&"map": "Map", &"mark_place": "Mark this place", &"controls": "Controls", &"lie_down": "Lie down", &"guide": "Guide", &"journal": "Journal", &"zoom_minimap": "Mini map",
 	&"build_menu": "Choose what to build", &"turn_part": "Turn the part", &"take_down": "Take a part down",
 	&"quick_next": "Next quick slot", &"quick_previous": "Previous quick slot",
 }
@@ -37,6 +37,7 @@ static func register() -> void:
 	_add(&"mark_place", [_key(KEY_N)])
 	_add(&"controls", [_key(KEY_H)])
 	_add(&"guide", [_key(KEY_J)])
+	_add(&"journal", [_key(KEY_K)])
 	_add(&"lie_down", [_key(KEY_Z)])
 	_add(&"zoom_minimap", [_key(KEY_V)])
 	_add(&"build_menu", [_key(KEY_B), _button(JOY_BUTTON_DPAD_LEFT)])

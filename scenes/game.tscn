@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://scripts/map/atlas.gd" id="16"]
 [ext_resource type="Script" path="res://scripts/player/traveller.gd" id="17"]
 
+[ext_resource type="Script" path="res://scripts/places/place_field.gd" id="18"]
+
 [sub_resource type="ParticleProcessMaterial" id="chip_motion"]
 emission_shape = 1
 emission_sphere_radius = 0.08
@@ -67,7 +69,7 @@ height = 0.014
 radial_segments = 6
 rings = 3
 
-[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "stations", "buildings", "wildlife", "missiles", "traps", "sleeper", "atlas", "traveller", "effects", "ambience", "day_night", "grass")]
+[node name="Game" type="Node" node_paths=PackedStringArray("world", "player", "pickups", "stations", "buildings", "wildlife", "missiles", "traps", "sleeper", "atlas", "traveller", "effects", "ambience", "day_night", "grass", "places")]
 script = ExtResource("1")
 world = NodePath("Wilderness")
 player = NodePath("Player")
@@ -84,6 +86,7 @@ effects = NodePath("Effects")
 ambience = NodePath("Ambience")
 day_night = NodePath("Wilderness/DayNight")
 grass = NodePath("Wilderness/GrassField")
+places = NodePath("Places")
 
 [node name="Wilderness" parent="." instance=ExtResource("2")]
 
@@ -95,6 +98,9 @@ script = ExtResource("8")
 
 [node name="Buildings" type="Node3D" parent="."]
 script = ExtResource("10")
+
+[node name="Places" type="Node3D" parent="."]
+script = ExtResource("18")
 
 [node name="Atlas" type="Node" parent="."]
 script = ExtResource("16")

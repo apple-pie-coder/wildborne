@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/clay.tres" id="6"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "clay_bank"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "clay_bank_dug"
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("4")
+near = SubResource("r1")
+depleted = SubResource("r2")
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("5")
+item = ExtResource("6")
+minimum = 4
+maximum = 6
+
+[resource]
+script = ExtResource("1")
+id = &"clay_bank"
+display_name = "Clay Bank"
+variants = Array[ExtResource("4")]([SubResource("r3")])
+yields = Array[ExtResource("5")]([SubResource("r4")])
+action_name = "Dig"
+work = 2.0
+stamina_cost = 4.0
+regrow_days = 5.0
+sound = &"clay"
+placement_order = 21
+cell_size = 24.0
+min_height = 0.25
+max_above_water = 2.4
+min_flatness = 0.7
+min_scale = 0.8
+max_scale = 1.15
+footprint = 1.3
+follows_slope = true
+near_distance = 130.0
+focus_height = 0.25
+casts_shadow = false

@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/cottage.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "cottage"
+at = Vector3(0, 0, 0)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "fallen_beams"
+at = Vector3(0.2, 0, 0.2)
+turn = 0
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "table"
+at = Vector3(1.7, 0, -1.55)
+turn = 0
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "rubble"
+at = Vector3(-3.9, 0, 1.6)
+turn = 0.7
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(3.75, 0, -1.4)
+turn = 0
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"cord": 4, &"barley_grain": 4})
+picks = 3
+chances = Dictionary[StringName, float]({&"turnip_seeds": 3, &"beans": 3, &"boards": 3, &"wooden_bowl": 2, &"clay_pot": 1.5, &"mallet": 1.5, &"stone_hoe": 1.5, &"tallow": 2, &"nettle_poultice": 2, &"leather_gloves": 0.6, &"compost": 2})
+amounts = Dictionary[StringName, Vector2i]({&"turnip_seeds": Vector2i(4, 8), &"beans": Vector2i(4, 8), &"boards": Vector2i(4, 8), &"wooden_bowl": Vector2i(1, 3), &"clay_pot": Vector2i(1, 1), &"mallet": Vector2i(1, 1), &"stone_hoe": Vector2i(1, 1), &"tallow": Vector2i(2, 4), &"nettle_poultice": Vector2i(1, 2), &"leather_gloves": Vector2i(1, 1), &"compost": Vector2i(1, 3)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+at = Vector3(-2.2, 0, -1.75)
+turn = 0.05
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(1.75, 0.77, -1.5)
+turn = 0.5
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"cottage"
+display_name = "Ruined Cottage"
+where = "at a ruined cottage"
+description = "The roof has come down, but the walls still keep the wind out. There was a garden once."
+map_sign = ExtResource("7")
+siting = 0
+count = 9
+order = 0
+radius = 6.5
+max_fall = 1.4
+clearing = 5.4
+spacing = 620.0
+first_within = Vector2(400, 1000)
+biomes = Array[StringName]([&"grassland", &"forest"])
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

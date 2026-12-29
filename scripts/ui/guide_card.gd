@@ -140,7 +140,10 @@ func _show_needs(step: Dictionary) -> void:
 		_needs.add_child(line)
 	_needs.visible = not wanted.is_empty()
 	_advice.text = advice_for(lack, _uses_gamepad)
-	if lack.is_empty() and step.has("make") and not wanted.is_empty():
+	var recipe := _guide.recipe_for(step["make"]) if step.has("make") else null
+	if recipe != null and not _player.knowledge.knows(recipe):
+		_advice.text = _player.knowledge.how_to_learn(recipe)
+	elif lack.is_empty() and step.has("make") and not wanted.is_empty():
 		_advice.text = "You have everything. Press %s and make it." % InputActions.prompt(&"crafting", _uses_gamepad)
 	_advice.visible = not _advice.text.is_empty()
 

@@ -48,7 +48,7 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 		state.changed.connect(_show_load)
 		_show_load()
 	if state.definition.burns:
-		_fire = FireView.new()
+		_fire = FireView.new(state.definition.fire_scale)
 		add_child(_fire)
 		state.changed.connect(_show_fire)
 		_show_fire()

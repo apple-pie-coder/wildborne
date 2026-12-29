@@ -5,6 +5,8 @@ extends Resource
 enum Group { TOOLS, FIRE, CLOTHING, MATERIALS, FOOD, FURNITURE }
 
 @export var id: StringName
+## Only if the name of what it makes would not say enough.
+@export var title: String = ""
 @export var group: Group = Group.MATERIALS
 @export var ingredients: Dictionary[StringName, int] = {}
 @export var results: Dictionary[StringName, int] = {}
@@ -18,6 +20,12 @@ enum Group { TOOLS, FIRE, CLOTHING, MATERIALS, FOOD, FURNITURE }
 ## Order in the list.
 @export var order: int = 10
 
+@export_group("Knowledge")
+## Unknown until it was read about or the skill is good enough.
+@export var must_learn: bool = false
+@export var skill: StringName = &""
+@export_range(0, 10) var skill_level: int = 0
+
 
 ## The item it is all about, shown as its picture and name.
 func main_result() -> StringName:
@@ -28,6 +36,8 @@ func validation_errors(catalogue: ItemCatalogue) -> PackedStringArray:
 	var errors: PackedStringArray = []
 	if id == &"" or ingredients.is_empty() or results.is_empty() or minutes <= 0.0:
 		errors.append("recipe '%s' is incomplete" % id)
+	if must_learn and (skill == &"" or skill_level < 1):
+		errors.append("recipe %s can be missed for good" % id)
 	for part: Dictionary[StringName, int] in [ingredients, results]:
 		for item in part:
 			if not catalogue.has(item):

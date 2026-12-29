@@ -124,3 +124,12 @@ n = sec(15); save("storm_loop", band(noise(n), 60, 300)*slow(n, 1.6, .3, 1)**1.5
 for i in range(3):
     n = sec(6.5); t = np.arange(n)/SR; roll = sum(np.exp(-((t-rng.uniform(.1, 3.6))/rng.uniform(.12, .5))**2)*rng.uniform(.3, 1) for _ in range(11)); near = [1., .5, .12][i]
     save(["thunder_near", "thunder_far_1", "thunder_far_2"][i], band(noise(n), 24, 130)*roll*np.exp(-t/2.3)*3+band(noise(n), 110, 420)*roll*np.exp(-t/1.2)*near+near*1.6*band(noise(n), 400, 5000)*env(n, .004, .16), .95)
+# Places: water that falls in the dark, paper, drawers and lids, clay, and the moment something is found.
+for i in range(3):
+    n = sec(1.5); f = [980, 1240, 760][i]; t = np.arange(n)/SR; plink = np.sin(2*np.pi*(f*t+f*.9*(1-np.exp(-t*26))/26))*np.exp(-t/.05)*np.minimum(t/.002, 1); save(f"drip_{i+1}", room(plink+.12*band(noise(n), 1500, 6000)*env(n, .001, .012), 2.2, .7), .5)
+for i in range(2):
+    n = sec(.6); save(f"paper_{i+1}", band(noise(n), 1800, 9000)*slow(n, .035, 0, 1)**2*np.hanning(n)+.5*grains(n, 34, 2500, 9000, .004, .05, .8, 1.), .4)
+    n = sec(.6); save(f"clay_{i+1}", .9*thud_like(n, i)+.9*band(noise(n), 140, 800)*env(n, .04, .11)+sum(np.roll(tone(rng.uniform(180, 420), n, .03), sec(rng.uniform(.06, .24))) for _ in range(5))*.25, .55)
+n = sec(1.3); save("search", .5*creak(n, 90, 130)*np.interp(np.arange(n)/SR, [0, .5, .6, 1.3], [1, 1, 0, 0])+grains(n, 70, 400, 3600, .02, .25, .65, 1.)*.9+.4*np.roll(knock(n, 210), sec(.55))+.3*np.roll(knock(n, 330), sec(.85)), .5)
+n = sec(3.2); t = np.arange(n)/SR; pluck = lambda f, at: np.roll(sum(np.sin(2*np.pi*f*k*t)*np.exp(-t*(1.6+k*1.1))/k**1.4 for k in (1, 2, 3, 4))*np.minimum(t/.004, 1), sec(at))*(np.arange(n) >= sec(at)); save("discovery", room(pluck(146.8, 0)+.8*pluck(220, .16)+.75*pluck(293.7, .34)+.5*pluck(329.6, .60), 2.4, .45), .5)
+n = sec(2.0); t = np.arange(n)/SR; save("learned", room(.8*pluck(196, 0)+.8*pluck(293.7, .12), 1.8, .4), .42)

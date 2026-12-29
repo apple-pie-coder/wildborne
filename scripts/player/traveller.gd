@@ -81,6 +81,8 @@ func _problem(plan: Plan, hours: float) -> String:
 	var body := _player.survival
 	if body.is_dead:
 		return "It is too late for that"
+	if _player.world.is_underground(_player.global_position):
+		return "Go outside first"
 	if _player.mode != PlayerMovement.Mode.GROUND:
 		return "You need firm ground under your feet"
 	if _wildlife.is_person_hunted():
@@ -167,9 +169,16 @@ func _length() -> float:
 
 ## Dry, fairly level ground without trees or walls, as close to a point as there is.
 static func standing_place(at: Vector2, world: GameWorld, buildings: BuildingField) -> Vector3:
+	# Whoever wants to go to a cave arrives before its mouth.
+	var place := world.places.taken_by(at, 1.0)
+	if place != null and place.definition.cave != null:
+		var out := place.frame * Vector3(0.0, 0.0, 6.0)
+		at = Vector2(out.x, out.z)
 	for i in 500:
 		var spot := at + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.3
 		if not world.sampler.is_inside(spot.x, spot.y) or world.water_depth(spot.x, spot.y) > 0.25 or world.sampler.normal(spot.x, spot.y, 1.0).y < 0.8:
+			continue
+		if world.places.taken_by(spot, 0.4) != null:
 			continue
 		var ground := Vector3(spot.x, world.height_at(spot.x, spot.y), spot.y)
 		if buildings.near(ground, 1.5).any(func(building: Building) -> bool: return building.covers(ground)):

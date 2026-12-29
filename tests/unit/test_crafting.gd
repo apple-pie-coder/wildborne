@@ -58,6 +58,8 @@ func test_everything_can_be_reached_from_nothing() -> void:
 		for id: StringName in known.keys():
 			var item := catalogue.find(id)
 			tools[item.tool_tag] = true
+			if item.leaves_behind != &"":
+				known[item.leaves_behind] = true
 			if item.spoils_into != null:
 				known[item.spoils_into.id] = true
 			if item.places != null:

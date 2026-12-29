@@ -5,7 +5,7 @@ config_version=5
 config/name="Wildborne"
 config/description="A single-player, offline wilderness survival simulation."
 config/icon="res://icon.svg"
-config/version="0.7.0"
+config/version="0.8.0"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
@@ -68,6 +68,10 @@ ground_weather={
 season_look={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
+}
+sky_reach={
+"type": "float",
+"value": 1.0
 }
 weather_now={
 "type": "vec4",

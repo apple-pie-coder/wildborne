@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fork_1"
+title = "Left or Right"
+text = "If you came for the ore, go right and mind your head. If you came to be alone, go left. There is a chest. Take what you need and put something back if you can.
+
+I have been thinking about the hands on the wall in the other cave. They had no metal and no ships and they stayed. We have both, or had, and count the days.
+
+M. Kole"
+order = 100
+found_in = Array[StringName]([&"cave_fork"])
+leads_to = &"cave_painted"

@@ -1,5 +1,41 @@
 # Development log
 
+## 29 December 2026: places, caves, skills, copper and leather, version 0.8.0 (milestone 7)
+
+**Built.** Fourteen kinds of places, about 105 on each island, placed by the seed; caves and mines that are walked into without loading; chests, 21 pages with the story of
+the *Alder Wren*, rumours on the map; six skills; fifteen recipes to learn, each in two ways; clay, kiln, pots, charcoal, leather, tallow, copper, a lantern, clothes for hands
+and feet; a journal with notes; paintings in a cave; silence as a warning; a guide chapter about exploring. Save version 8.
+
+**Decided.** Pages belong to kinds of places and come in order, so none can be missed. What an old game built wins over new places. Skills only grow and start where everybody
+was before.
+
+**Found on the way.** The test of ten islands found places too close together, a cave that opened into water and a cairn on a peak nobody can climb; now a way on foot is
+part of the plan. Walking up the watchtower showed that its flights turned the wrong way and that the last landing was too low for a head: pictures had not shown it. Chests were
+low enough to step onto. The guide hardly ever noticed that somebody read tracks, since 0.6.0. The first cave cost 24 ms in one frame, and is now prepared while loading.
+
+**Last test run, `tools/test.sh`:** 318 tests passed, 0 failed.
+
+| Suite | Tests |
+| --- | --- |
+| Units | 174 |
+| Building | 11 |
+| Caves | 3 |
+| Crafting | 13 |
+| Downloads | 10 |
+| Exploring | 10 |
+| Gardening | 5 |
+| Gathering | 8 |
+| Guide | 7 |
+| Hunting | 7 |
+| Map | 11 |
+| Player | 6 |
+| Saving | 6 |
+| Screens | 14 |
+| Streaming | 5 |
+| Updates | 9 |
+| Water | 7 |
+| Wildlife | 12 |
+
 ## 29 December 2026: water, food and injuries, version 0.7.0 (second part of milestone 6)
 
 **Built.** Tainted and clean water with rain barrel, well, waterskin and boiling; an illness of the stomach; food that ages by the warmth of its place, in the

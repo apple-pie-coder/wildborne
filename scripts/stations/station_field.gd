@@ -120,12 +120,15 @@ func near(at: Vector3, reach: float) -> Array[Station]:
 ## Why something cannot stand here, or nothing when it can.
 func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -> String:
 	var base := buildings.part_below(at)
-	var depth := world.water_level_at(at.x, at.z) - at.y
+	var depth := world.water_level_around(at) - at.y
+	var is_deep := world.is_underground(at)
 	if definition.needs_water:
 		if base != null or depth < TRAP_DEPTH.x:
 			return "It has to lie in the water"
 		if depth > TRAP_DEPTH.y:
 			return "The water is too deep"
+	elif is_deep and (definition.grows or definition.seeps_minutes > 0.0):
+		return "Not inside a cave"
 	elif definition.grows and base != null:
 		return "A bed needs open ground"
 	elif definition.seeps_minutes > 0.0 and base != null:
@@ -136,7 +139,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 			return "A fire would burn through this floor"
 	elif depth > -DRY:
 		return "The ground is too wet"
-	elif world.sampler.normal(at.x, at.z).y < definition.min_flatness:
+	elif not is_deep and world.sampler.normal(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"
 	elif definition.grows and not Digging.problem_at(world, at).is_empty():
 		return Digging.problem_at(world, at)

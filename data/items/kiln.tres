@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/finds.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/kiln.png" id="4"]
+[ext_resource type="Resource" path="res://data/stations/kiln.tres" id="5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "kiln"
+scale = 0.45
+
+[resource]
+script = ExtResource("1")
+id = &"kiln"
+icon = ExtResource("4")
+visual = SubResource("r1")
+display_name = "Clay Kiln"
+description = "A small dome of clay on a ring of stones. Hot enough to fire pots, burn charcoal and melt copper. Rain does not put it out."
+category = 7
+max_stack = 1
+weight_kg = 14.0
+places = ExtResource("5")

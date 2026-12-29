@@ -5,11 +5,11 @@ extends PanelContainer
 
 signal reload_wanted
 
-enum Place { MENU, PLAYING }
+enum Spot { MENU, PLAYING }
 
 const SHOWN_SECONDS := 9.0
 
-var _place: Place
+var _place: Spot
 var _title := WildTheme.label("", 22, WildTheme.TEXT, WildTheme.BOLD_FONT)
 var _text := WildTheme.label("", 18, WildTheme.MUTED)
 var _buttons := HBoxContainer.new()
@@ -19,7 +19,7 @@ var _fade: Tween
 var _told: String = ""
 
 
-func _init(place: Place = Place.MENU) -> void:
+func _init(place: Spot = Spot.MENU) -> void:
 	_place = place
 
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 	theme = WildTheme.build()
 	add_theme_stylebox_override("panel", WildTheme.box(WildTheme.PANEL, 6, WildTheme.LINE, 16, 20))
 	visible = false
-	if _place == Place.PLAYING:
+	if _place == Spot.PLAYING:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
@@ -54,10 +54,10 @@ func refresh() -> void:
 		_show("Reloading", "The new version starts in a moment.", false)
 	elif not Updates.problem.is_empty():
 		_show("Update not installed", Updates.problem, false)
-		if _place == Place.PLAYING:
+		if _place == Spot.PLAYING:
 			_leave_after(SHOWN_SECONDS)
 	elif Updates.has_news():
-		if _place == Place.PLAYING:
+		if _place == Spot.PLAYING:
 			if _told != Updates.title() + Updates.headline:
 				_told = Updates.title() + Updates.headline
 				_show("Update installed", "%s is ready. Pause and choose Reload when it suits you." % Updates.title(), false)

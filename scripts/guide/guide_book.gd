@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## make: item that is crafted, its ingredients are listed.  need: items to have.
 ## parts: pieces of a house, their material is listed.  seek: where the pin points to.
+## seek may also be place:KIND,KIND for one that was not found yet, or find:chest, find:page.
 ## A key that begins with @ is an action and shows the key it really has.
 
 const CHAPTERS: Array[Dictionary] = [
@@ -68,11 +69,24 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"remedy", "title": "Prepare for a wound", "how": "Bites bleed until you use a bandage, and turn bad if you wait. Then only a nettle poultice helps. A splint carries a sprained ankle.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"nettle_poultice", "done": ["did:made:nettle_poultice", "has:nettle_poultice"]},
 		{"id": &"skin", "title": "Sew a waterskin", "how": "It holds four drinks. Fill it at a barrel or a well, or from bowls of boiled water.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"waterskin", "done": ["did:made:waterskin", "has:waterskin"]},
 	]},
+	{"id": &"explore", "title": "Explore the island", "about": "People lived here before you. What they left shows you new things to make.", "steps": [
+		{"id": &"camp", "title": "Find an old camp", "how": "Follow the pin. Whatever you find is on your map from then on.", "keys": ["@map"], "pad": ["@map"], "seek": "place:camp,fireplace,cottage", "done": ["did:found_place"]},
+		{"id": &"chest", "title": "Search a chest", "how": "Look at a chest or a sack. Each can be emptied once.", "keys": ["@interact"], "pad": ["@interact"], "seek": "find:chest", "done": ["did:searched"]},
+		{"id": &"page", "title": "Read what they wrote", "how": "A page explains how to make something, or tells you of another place.", "keys": ["@interact"], "pad": ["@interact"], "seek": "find:page", "done": ["did:read_page"]},
+		{"id": &"journal", "title": "Open your journal", "how": "It keeps your pages, your places and your skills. You get better at whatever you do.", "keys": ["@journal"], "pad": ["Start"], "done": ["did:saw_journal"]},
+		{"id": &"light", "title": "Make a torch", "how": "Caves are dark a few steps behind the mouth. Take the torch in your hand, and a second one along.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"torch", "done": ["did:made:torch", "has:torch", "has:lantern"]},
+		{"id": &"cave", "title": "Go into a cave", "how": "It is dry in there and never freezes. Watch your light, and remember the way out.", "keys": ["@move_forward"], "pad": ["Left stick"], "seek": "place:cave_den,cave_hall,cave_fork,cave_painted,mine", "done": ["did:in_cave"]},
+		{"id": &"clay", "title": "Dig up clay", "how": "Grey banks lie low beside lakes and rivers. Bare hands are enough.", "keys": ["@interact"], "pad": ["@interact"], "seek": "clay_bank", "done": ["did:got:clay", "has:clay"]},
+		{"id": &"kiln", "title": "Build a clay kiln", "how": "It gets hotter than any open fire, and rain does not reach it.", "keys": ["@crafting", "Left click"], "pad": ["@crafting", "Right trigger"], "make": &"kiln", "done": ["stands:kiln", "did:placed:kiln", "has:kiln"]},
+		{"id": &"ore", "title": "Break copper out of the rock", "how": "Green stains show it. Mines and forked caves have it, and so have some rocks in the hills. You need a pickaxe.", "keys": ["@interact"], "pad": ["@interact"], "seek": "place:mine,cave_fork", "done": ["did:got:copper_ore", "has:copper_ore", "has:copper"]},
+		{"id": &"copper", "title": "Smelt it", "how": "Open the burning kiln and choose Copper. Charcoal is made in it too, out of logs.", "keys": ["@interact"], "pad": ["@interact"], "make": &"copper", "done": ["did:made:copper", "has:copper"]},
+	]},
 ]
 ## Plants and stones that give an item.
 const SOURCES: Dictionary[StringName, Array] = {
 	&"stick": [&"fallen_branch", &"shrub"], &"plant_fibre": [&"nettles"], &"nettle_leaves": [&"nettles"], &"stone": [&"loose_stone"], &"log": [&"dead_tree", &"fir", &"alder"],
 	&"reed": [&"reeds"], &"reed_root": [&"reeds"], &"wild_berries": [&"berry_bush"], &"bowl_of_water": [&"water"],
+	&"clay": [&"clay_bank"], &"alder_bark": [&"alder"], &"copper_ore": [&"copper_vein"],
 }
 ## Where the rest comes from, in words.
 const HINTS: Dictionary[StringName, String] = {&"feather": "Ducks on the shore have feathers", &"bone": "Bones come from the animals you hunt", &"bowl_of_water": "Take a wooden bowl in your hand, look at the water and hold E"}

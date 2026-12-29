@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lantern"
+group = 1
+ingredients = Dictionary[StringName, int]({&"copper": 2, &"hide": 1, &"cord": 1, &"tallow": 2})
+results = Dictionary[StringName, int]({&"lantern": 1})
+minutes = 40.0
+order = 8
+must_learn = true
+skill = &"exploring"
+skill_level = 4

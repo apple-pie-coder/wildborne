@@ -217,7 +217,7 @@ func _here() -> StringName:
 ## With bare hands the tabs also show what is made elsewhere, after the rest.
 func _recipes_of(tab: int) -> Array[RecipeDefinition]:
 	if _station != null:
-		return Session.recipes.for_station(_here())
+		return _known_first(Session.recipes.for_station(_here()))
 	var by_hand := Session.recipes.for_station(&"")
 	if tab == READY:
 		var found: Array[RecipeDefinition] = []
@@ -228,10 +228,18 @@ func _recipes_of(tab: int) -> Array[RecipeDefinition]:
 	for recipe in Session.recipes.all():
 		if recipe.group == tab and recipe.station != &"":
 			found.append(recipe)
-	return found
+	return _known_first(found)
+
+
+func _known_first(recipes: Array[RecipeDefinition]) -> Array[RecipeDefinition]:
+	var known := recipes.filter(_player.knowledge.knows)
+	known.append_array(recipes.filter(func(recipe: RecipeDefinition) -> bool: return not _player.knowledge.knows(recipe)))
+	return known
 
 
 func _state_of(recipe: RecipeDefinition) -> RecipeRow.State:
+	if not _player.knowledge.knows(recipe):
+		return RecipeRow.State.UNKNOWN
 	if recipe.station != _here() and recipe.station != &"":
 		return RecipeRow.State.MISSING
 	var plan := _plan(recipe, 1)
@@ -277,7 +285,8 @@ func _fill_list(tab: int) -> void:
 
 
 func _add_row(recipe: RecipeDefinition) -> void:
-	var row := RecipeRow.new(recipe, Session.recipes.picture_item(recipe), "" if recipe.station == _here() or recipe.station == &"" else "at a " + ItemSources.station_name(recipe.station))
+	var note := "" if recipe.station == _here() or recipe.station == &"" else "at a " + ItemSources.station_name(recipe.station)
+	var row := RecipeRow.new(recipe, Session.recipes.picture_item(recipe), note if _player.knowledge.knows(recipe) else "not known yet")
 	row.focus_entered.connect(func() -> void: _choose(row))
 	row.pressed.connect(func() -> void: _choose(row))
 	# A double click, or a second press on the same recipe, makes it at once.
@@ -354,7 +363,9 @@ func _change_amount(by: int) -> void:
 
 func _start() -> void:
 	var problem := ""
-	if _chosen.station != &"" and _chosen.station != _here():
+	if not _player.knowledge.knows(_chosen):
+		problem = "unknown"
+	elif _chosen.station != &"" and _chosen.station != _here():
 		problem = "elsewhere"
 	else:
 		var plan := _plan(_chosen, _amount)
@@ -419,11 +430,22 @@ func _show_details() -> void:
 	_problem.add_theme_color_override("font_color", WildTheme.EMBER if not is_here or not plan.is_possible() or plan.steps.size() > 1 else WildTheme.MUTED)
 	var queue := _player.crafting if _chosen.station == &"" else (_station.state.queue if is_here else null)
 	_make.disabled = queue == null or not plan.is_possible() or _is_on_the_way(plan) or queue.jobs.size() + plan.steps.size() > CraftingQueue.JOB_LIMIT
-	var seconds := plan.minutes() / WorldClock.LIVED_PER_SECOND
+	var is_known := _player.knowledge.knows(_chosen)
+	_picture.modulate = Color.WHITE if is_known else Color(0, 0, 0, 0.6)
+	if not is_known:
+		_problem.text = _player.knowledge.how_to_learn(_chosen) + "."
+		_problem.add_theme_color_override("font_color", WildTheme.EMBER)
+		_make.disabled = true
+		_make.text = "Not known yet"
+		return
+	# Skill makes the hands quicker, but not a fire.
+	var hands := WorldClock.LIVED_PER_SECOND * _player.crafting.pace
+	var own := _chosen.minutes * _amount / (hands if _chosen.station == &"" else WorldClock.LIVED_PER_SECOND)
+	var parts := (plan.minutes() - _chosen.minutes * _amount) / hands
 	if _chosen.station != &"" and is_here and plan.steps.size() > 1 and plan.is_possible():
-		_make.text = "Make the parts  ·  %s" % WorkStrip.time_text(seconds - _chosen.minutes * _amount / WorldClock.LIVED_PER_SECOND)
+		_make.text = "Make the parts  ·  %s" % WorkStrip.time_text(parts)
 	else:
-		_make.text = "Make  ·  %s" % WorkStrip.time_text(seconds if plan.is_possible() else _chosen.minutes * _amount / WorldClock.LIVED_PER_SECOND)
+		_make.text = "Make  ·  %s" % WorkStrip.time_text(own + (parts if plan.is_possible() else 0.0))
 
 
 ## The one sentence above the button.

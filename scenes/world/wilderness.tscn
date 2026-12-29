@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/game_world.gd" id="1"]
 [ext_resource type="Material" path="res://materials/terrain.tres" id="2"]
 [ext_resource type="Material" path="res://materials/water.tres" id="3"]
+[ext_resource type="Shader" path="res://shaders/terrain_opening.gdshader" id="40"]
 [ext_resource type="Script" path="res://scripts/world/day_night.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/world/grass_field.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="6"]
@@ -55,6 +56,7 @@ glow_hdr_threshold = 1.1
 [node name="Wilderness" type="Node3D" node_paths=PackedStringArray("distant")]
 script = ExtResource("1")
 terrain_material = ExtResource("2")
+opening_shader = ExtResource("40")
 water_material = ExtResource("3")
 inland_water_material = ExtResource("12")
 distant = NodePath("DistantLand")

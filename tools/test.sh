@@ -9,7 +9,7 @@ suites=(); for f in $(ls -S tests/integration/test_*.gd); do
   case "$name" in test_updates|test_downloads) parts=1 ;; esac
   for i in $(seq "$parts"); do suites+=("integration $name $i/$parts"); done
 done
-suites+=("unit test_building" "unit !test_building")
+suites+=("unit test_places 1/2" "unit test_places 2/2" "unit test_building" "unit !test_building,test_places")
 run() { start=$SECONDS; docker run --rm --init --memory 1200m --memory-swap 1200m -v "$PWD:/game" -e HOME=/tmp/h wildborne-dev timeout "${WB_LIMIT:-100}" godot --headless --fixed-fps 60 res://tests/test_runner.tscn -- $1 >"$logs/${1//[ \/]/_}" 2>&1; echo $? >"$logs/${1//[ \/]/_}.code"; echo $((SECONDS - start)) >"$logs/${1//[ \/]/_}.time"; }
 failed=0
 # Four at a time, and the next one starts as soon as a place is free.

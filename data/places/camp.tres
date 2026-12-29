@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/camp.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "tent"
+at = Vector3(0, 0, -2.1)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "cold_fire"
+at = Vector3(0.4, 0, 1.5)
+turn = 0.5
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "seat_log"
+at = Vector3(-1.5, 0, 2)
+turn = 1.1
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "seat_log"
+at = Vector3(1.1, 0, 3.3)
+turn = -0.25
+scale = 0.92
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"cord": 3})
+picks = 3
+chances = Dictionary[StringName, float]({&"torch": 3, &"bandage": 3, &"firewood": 3, &"dried_meat": 3, &"arrow": 2, &"hide": 2, &"stone_flake": 2, &"barley_grain": 2, &"fishing_rod": 1, &"waterskin": 1.5, &"bedroll": 1})
+amounts = Dictionary[StringName, Vector2i]({&"torch": Vector2i(1, 2), &"bandage": Vector2i(1, 2), &"firewood": Vector2i(3, 6), &"dried_meat": Vector2i(2, 4), &"arrow": Vector2i(4, 8), &"hide": Vector2i(1, 2), &"stone_flake": Vector2i(2, 4), &"barley_grain": Vector2i(4, 8), &"fishing_rod": Vector2i(1, 1), &"waterskin": Vector2i(1, 1), &"bedroll": Vector2i(1, 1)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+at = Vector3(2.3, 0, -1.2)
+turn = -1.1
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(-1.55, 0.33, 2.05)
+turn = 0.6
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"camp"
+display_name = "Old Camp"
+where = "at an old camp"
+description = "Canvas, a cold fire, and somebody's chest. Whoever slept here left in good order."
+map_sign = ExtResource("7")
+siting = 0
+count = 12
+order = 2
+radius = 5.0
+max_fall = 1.2
+clearing = 4.4
+spacing = 420.0
+first_within = Vector2(120, 260)
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

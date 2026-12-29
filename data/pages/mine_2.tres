@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mine_2"
+title = "Wind From Below"
+text = "Broke through at the end of the left passage and got wind in the face. There are caves behind this hill, and older than our digging by a long way.
+
+I went in through the front the next day, where the rock is split. After a while the way divides. Left is short. Right has ore in the wall, more than here, but I had one torch and it was half gone.
+
+Take two.
+
+M. Kole"
+order = 41
+found_in = Array[StringName]([&"mine"])
+leads_to = &"cave_fork"

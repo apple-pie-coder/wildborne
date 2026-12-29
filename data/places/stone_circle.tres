@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/stones.svg" id="7"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "standing_stone_a"
+at = Vector3(1.29, 0, 6.37)
+turn = 0.1
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "standing_stone_b"
+at = Vector3(5.08, 0, 4.05)
+turn = 1.02
+scale = 0.94
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "standing_stone_c"
+at = Vector3(6.5, 0, -0.17)
+turn = 1.5
+scale = 0.88
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "standing_stone_d"
+at = Vector3(4.87, 0, -4.3)
+turn = 2.41
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2")
+model = "standing_stone_a"
+at = Vector3(-3.39, 0, -5.54)
+turn = 3.81
+scale = 0.88
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2")
+model = "standing_stone_c"
+at = Vector3(-6.16, 0, -2.07)
+turn = 4.29
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("2")
+model = "standing_stone_b"
+at = Vector3(-6.05, 0, 2.38)
+turn = 5.21
+scale = 0.94
+
+[sub_resource type="Resource" id="p7"]
+script = ExtResource("2")
+model = "standing_stone_d"
+at = Vector3(-3.11, 0, 5.71)
+turn = 5.69
+scale = 0.88
+
+[sub_resource type="Resource" id="p8"]
+script = ExtResource("2")
+model = "altar_stone"
+at = Vector3(0, 0, 0)
+turn = 0.4
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sack_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"tallow": 2})
+picks = 2
+chances = Dictionary[StringName, float]({&"feather": 3, &"copper": 2, &"barley_grain": 2, &"bone": 2})
+amounts = Dictionary[StringName, Vector2i]({&"feather": Vector2i(3, 6), &"copper": Vector2i(1, 2), &"barley_grain": Vector2i(4, 8), &"bone": Vector2i(2, 4)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sack"
+at = Vector3(0.3, 0, -1.35)
+turn = 2.6
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(0.15, 0.72, 0.05)
+turn = 0.8
+closed = SubResource("v2")
+
+[resource]
+script = ExtResource("1")
+id = &"stone_circle"
+display_name = "Standing Stones"
+where = "among the standing stones"
+description = "Eight stones stand, one is gone. Nobody on the island remembers who raised them, because nobody is left."
+map_sign = ExtResource("7")
+siting = 0
+count = 6
+order = -2
+radius = 8.5
+max_fall = 2.0
+clearing = 8.0
+spacing = 1000.0
+first_within = Vector2(700, 1700)
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7"), SubResource("p8")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1")])

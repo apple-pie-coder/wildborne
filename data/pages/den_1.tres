@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"den_1"
+title = "A Good Hole"
+text = "Dry floor, one way in, a roof that has not moved in a thousand years. I have paid for worse rooms.
+
+For the long nights: boil bones in a bowl of water until the fat comes up, and let it set. That is tallow. Put it behind thin scraped hide in a copper frame and you have a lantern. It burns for most of a day and rain does not bother it. A torch is for people in a hurry.
+
+You will want one if you go down into the big cave.
+
+Pell"
+order = 80
+found_in = Array[StringName]([&"cave_den"])
+teaches = Array[StringName]([&"tallow", &"lantern", &"lantern_refill"])
+leads_to = &"cave_hall"

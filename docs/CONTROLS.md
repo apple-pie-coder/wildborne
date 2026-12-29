@@ -17,6 +17,7 @@
 | Mark the place where you stand | N | On the map |
 | Mini map: nearer, further, off | V | In the settings |
 | Guide: all chapters and steps | J | Start, then *Guide* |
+| Journal: skills, pages, places, notes | K | Start, then *Journal* |
 | Lie down where you stand | Z | Start, then *Lie down* |
 | Backpack | Tab or I | Y |
 | Crafting | Q | D-pad up |
@@ -29,7 +30,7 @@
 | **All controls, in the game** | H, or *Controls* in the menus | Start, then *Controls* |
 | Pause, back | Esc | Start |
 
-A guide leads from the first steps to a house, a garden and the hunt. Its card stands at the left; J shows all chapters, skips or hides it.
+A guide leads from the first steps to a house, a garden, the hunt and the first cave. Its card stands at the left; J shows all chapters, skips or hides it.
 
 In the backpack: drag to move, right-click to split, double-click to use or put on.
 
@@ -40,6 +41,9 @@ journey.
 
 To hunt: stay low and downwind, aim for the chest, and follow tracks and blood. Cut up what you killed with E and a blade.
 Set a snare on open land or a fish trap in shallow water and come back later.
+
+To explore: walk up to what others left. E searches chests and sacks and takes pages. Found places are on the map, and those with a broken ring somebody only wrote about. Take a torch or a
+lantern into a cave, and a second one for the way back.
 
 For clean water: boil a bowl of water at a fire, or press E at a rain barrel or a well to drink and to fill bowls and skins. River and lake water is
 safe only in small amounts. To look after a wound or a sprained ankle, hold a bandage, poultice or splint and use it.

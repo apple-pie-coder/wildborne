@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/cave.svg" id="7"]
+[ext_resource type="Resource" path="res://data/places/shapes/hall.tres" id="8"]
+[ext_resource type="Resource" path="res://data/resources/copper_vein.tres" id="r2"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"copper": 3, &"tallow": 3})
+picks = 2
+chances = Dictionary[StringName, float]({&"lantern": 3, &"copper_pickaxe": 1, &"copper_axe": 1, &"leather": 3, &"leather_boots": 1, &"charcoal": 2})
+amounts = Dictionary[StringName, Vector2i]({&"lantern": Vector2i(1, 1), &"copper_pickaxe": Vector2i(1, 1), &"copper_axe": Vector2i(1, 1), &"leather": Vector2i(2, 3), &"leather_boots": Vector2i(1, 1), &"charcoal": Vector2i(6, 12)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+spot = &"chest"
+closed = SubResource("v0")
+opened = SubResource("v1")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+spot = &"page"
+closed = SubResource("v2")
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("3")
+kind = 2
+title = "Copper Vein"
+spot = &"ore"
+resource = ExtResource("r2")
+
+[resource]
+script = ExtResource("1")
+id = &"cave_hall"
+display_name = "Dripstone Cave"
+where = "in a dripstone cave"
+description = "It goes down further than your voice carries. Water drips somewhere below."
+map_sign = ExtResource("7")
+siting = 1
+count = 4
+order = -9
+radius = 7.0
+spacing = 1100.0
+cave = ExtResource("8")
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1"), SubResource("f2")])

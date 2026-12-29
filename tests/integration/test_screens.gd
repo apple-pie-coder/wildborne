@@ -137,12 +137,12 @@ func test_what_lies_in_the_hand_says_how_it_is_used() -> void:
 func test_every_screen_opens_alone() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var chest := _set_up("chest")
-	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
+	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.JOURNAL, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
 		ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
 		ui.open(wanted)
 		await tree.process_frame
 		var shown := 0
-		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide]:
+		for panel: Control in [ui._settings, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide, ui._journal]:
 			shown += int(panel.is_visible_in_tree())
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
@@ -189,6 +189,11 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 	var snare := _set_up("snare")
 	for i in 20:
 		game.atlas.markers.add(Vector2(i * 30.0, 0.0), "A place with a rather long name")
+	# A journal with something in every tab.
+	for place: Place in game.world.places.places.slice(0, 50):
+		game.places.discoveries.find_place(place)
+	for page: JournalPage in game.places.discoveries.pages.slice(0, 15):
+		game.places.discoveries.read.append(page.id)
 	for size: Vector2i in [Vector2i(1600, 900), Vector2i(1280, 800), Vector2i(2400, 1080), Vector2i(1024, 768)]:
 		for factor: float in [0.8, 1.0, 1.4]:
 			window.size = size
@@ -213,6 +218,12 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 					continue
 				var taken := panel.get_global_rect()
 				check(whole.encloses(taken), "screen %d at %s, size %.1f: %s inside %s" % [wanted, size, factor, taken, whole])
+			ui.open(GameUI.Screen.JOURNAL)
+			for tab: JournalPanel.Tab in JournalPanel.TITLES:
+				ui._journal.show_tab(tab)
+				for i in 2:
+					await tree.process_frame
+				check(ui._root.get_global_rect().encloses(ui._journal.get_global_rect()), "journal, tab %d at %s, size %.1f: %s" % [tab, size, factor, ui._journal.get_global_rect()])
 	ui.open(GameUI.Screen.NONE)
 	window.content_scale_factor = 1.0
 	window.size = usual

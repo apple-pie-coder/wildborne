@@ -15,6 +15,14 @@ var closed: float = 0.0
 var cells: Dictionary[Vector3i, bool] = {}
 
 
+## A cave has rock on all sides. What hunts outside does not follow into it.
+static func cave() -> Shelter:
+	var room := Shelter.new()
+	room.cover = 1.0
+	room.closed = 1.0
+	return room
+
+
 ## 0 in the open, 1 in a sound room. One missing wall costs more than its share.
 func value() -> float:
 	return cover * closed * closed
