@@ -54,7 +54,10 @@ func test_a_station_opens_what_it_is_for() -> void:
 		equal(ui.screen, pair[1], pair[0])
 		ui.open(GameUI.Screen.NONE)
 		check(game.stations.pack_up(station, player), "%s is packed up" % pair[0])
-		equal(player.inventory.count_of(StringName(pair[0])), 1, "%s is back in the pack" % pair[0])
+		var back := station.state.definition.salvage
+		check(back.keys().all(func(id: StringName) -> bool: return player.inventory.count_of(id) >= back[id]), "what %s was made of is in the pack" % pair[0])
+		for slot in player.inventory.size():
+			player.inventory.take(slot)
 		await tree.process_frame
 
 

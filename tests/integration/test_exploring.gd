@@ -115,12 +115,20 @@ func test_work_makes_better() -> void:
 			told.append(recipe.id))
 	player.skills.practise(&"hunting", Skills.points_for(2))
 	equal(told, [&"tallow"] as Array[StringName], "a new level brings a new recipe")
-	# What nobody has explained cannot be made, whatever one carries.
-	for id: StringName in Session.recipes.find(&"kiln").ingredients:
-		player.inventory.add(Session.catalogue.find(id), Session.recipes.find(&"kiln").ingredients[id])
-	check(not player.crafting.add(Session.recipes.find(&"kiln"), 1, player.inventory).is_empty(), "no kiln before one has learned it")
-	player.knowledge.learn([&"kiln"])
-	equal(player.crafting.add(Session.recipes.find(&"kiln"), 1, player.inventory), "", "but afterwards")
+	# What nobody has explained cannot be made, whatever one carries: not in the hands, and not
+	# on the spot.
+	const UNKNOWN := "You do not know how to make that yet"
+	var kiln := Session.recipes.find(&"kiln")
+	var lantern := Session.recipes.find(&"lantern")
+	for recipe: RecipeDefinition in [kiln, lantern]:
+		for id in recipe.ingredients:
+			player.inventory.add(Session.catalogue.find(id), recipe.ingredients[id])
+	equal(player.sites.choose(kiln), UNKNOWN, "no kiln before one has learned it")
+	equal(player.crafting.add(lantern, 1, player.inventory), UNKNOWN, "and no lantern")
+	player.knowledge.learn([&"kiln", &"lantern"])
+	equal(player.sites.choose(kiln), "", "but afterwards a place for the kiln is looked for")
+	player.sites.cancel()
+	equal(player.crafting.add(lantern, 1, player.inventory), "", "and the lantern begun")
 
 
 func test_copper_from_the_rock_to_the_axe() -> void:

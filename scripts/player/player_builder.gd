@@ -52,7 +52,12 @@ func setup(player: Player, p_buildings: BuildingField, p_stations: StationField,
 
 func is_active() -> bool:
 	var stack := _player.held_stack()
-	return stack != null and stack.item.tool_tag == TOOL and not _player.survival.is_dead and _player.mode == PlayerMovement.Mode.GROUND
+	return stack != null and stack.item.tool_tag == TOOL and not _player.survival.is_dead and _player.mode == PlayerMovement.Mode.GROUND and not _is_elsewhere()
+
+
+## The hands are at something big, or a place for it is looked for.
+func _is_elsewhere() -> bool:
+	return _player.sites.is_choosing() or _player.sites.is_working()
 
 
 ## Takes a mallet from the pack into the hand. False when there is none.
@@ -113,7 +118,7 @@ func tick(delta: float) -> void:
 		if not _player.digger.is_active():
 			_player.input.turn_pressed = false
 		_forget()
-		if not is_free:
+		if not is_free or _is_elsewhere():
 			_player.input.take_down_pressed = false
 			_set_removal(null)
 		elif not _player.actions.is_busy():
@@ -172,6 +177,8 @@ func take_down() -> bool:
 	if removal == null or not removal.is_there(buildings):
 		_player.actions.notified.emit("Look at something you made, from close by")
 		return false
+	if removal.site != null:
+		return _give_up(removal.site)
 	if removal.station != null:
 		return _take_away(removal.station)
 	var building := removal.building
@@ -202,6 +209,12 @@ func _take_away(station: Station) -> bool:
 	return _player.actions.perform(&"gather", func() -> void: stations.pack_up(station, _player))
 
 
+## Something that is not finished. All of its material comes back.
+func _give_up(site: BuildSite) -> bool:
+	_player.face_towards(site.focus_point())
+	return _player.actions.perform(&"gather", func() -> void: stations.give_up(site, _player))
+
+
 ## Without a mallet in the hand. The one in the pack comes out when it is needed.
 func _take_down_by_hand() -> void:
 	if removal != null:
@@ -210,6 +223,8 @@ func _take_down_by_hand() -> void:
 	var found := _removal_in_view()
 	if found == null:
 		_player.actions.notified.emit("Look at something you made, from close by")
+	elif found.site != null:
+		_give_up(found.site)
 	elif found.station != null:
 		_take_away(found.station)
 	elif not take_mallet():
@@ -312,12 +327,16 @@ func _removal_in_view() -> Removal:
 		return null
 	if hit["collider"] is Station:
 		return Removal.of_station(hit["collider"], _player.global_position)
+	if hit["collider"] is BuildSite:
+		return Removal.of_site(hit["collider"])
 	return buildings.part_hit(hit)
 
 
 ## The station that the player would open, even when it is not quite in the middle.
 func _removal_by_hand() -> Removal:
 	var near := _player.actions.target
+	if near != null and is_instance_valid(near.site):
+		return Removal.of_site(near.site)
 	return Removal.of_station(near.station, _player.global_position) if near != null and is_instance_valid(near.station) else null
 
 

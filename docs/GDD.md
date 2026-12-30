@@ -140,8 +140,19 @@ The first beds of a world each bring seeds of another kind, later ones now and t
 ### Making things
 
 Every recipe shows what it is made from, where each part comes from and what else it is good for. Making something also makes the parts that
-are missing, if the raw things are in the backpack. Cord takes 3 seconds, a knife 8, an axe 14, a bed 60. The parts fly together in a
+are missing, if the raw things are in the backpack. Cord takes 3 seconds, a knife 8, an axe 14. The parts fly together in a
 picture that takes on colour from below; the survivor works with both hands while standing still; house parts come together log by log.
+
+### Building on the spot
+
+What is bigger than its maker is built where it will stand: campfire, workbench, chest, bed, drying rack, smoke rack, rain barrel, sand filter, compost heap, hearth, kiln, well and raft. The crafting list has them
+like everything else, but ends with *Choose a place*.
+
+- **Before.** An outline follows the look, green or red with the reason, and turns in steps of 45°. A card names the thing, its time and the keys. Nothing is paid yet.
+- **During.** The material leaves the backpack and lies in a heap beside the place. The survivor walks up, takes the mallet or the axe or works with both hands, and the thing grows from the ground, piece by
+  piece, while the heap shrinks. It takes as long as it did in the hands, from 10 seconds for a fire to 90 for a well.
+- **Breaks.** Moving, blocking, E and wounds end the work. Nothing is lost; E goes on. Night, rain and hunger do not wait meanwhile.
+- **After.** Taken down, a thing gives back all it was made of, except fired clay and burnt wood. One that is half built gives back everything.
 
 ### Country
 
@@ -252,8 +263,8 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Storage basket | 12 reeds, 2 cords | Knife | 30 | Holds 12 stacks |
 | Drying rack | 8 sticks, 4 cords | Knife | 25 | Dries berries and nettles |
 | Reed mat | 14 reeds, 3 cords | Knife | 30 | Sleep |
-| Chest | 8 boards, 2 sticks, 2 cords | At a workbench | 45 | Holds 24 stacks |
-| Bed | 2 logs, 6 boards, 14 reeds, 4 cords | At a workbench | 60 | Better sleep |
+| Chest | 8 boards, 2 sticks, 2 cords | Workbench within 14 m | 45 | Holds 24 stacks |
+| Bed | 2 logs, 6 boards, 14 reeds, 4 cords | Workbench within 14 m | 60 | Better sleep |
 | 2 cut stones | 3 stones | At a workbench | 12 | Stone parts |
 | Spear | 3 sticks, 1 flake, 1 cord | | 14 | Thrust 30, thrown 44, 60 uses |
 | Copper spear | 2 copper, 3 sticks, 2 cords | At a workbench | 45 | Thrust 42, thrown 58, 170 uses |
@@ -272,8 +283,8 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Spade | 2 boards, 2 sticks, 1 cord | Knife | 16 | Levels the ground |
 | Compost heap | 12 sticks, 2 cords | | 18 | Compost |
 | Waterskin | 2 hides, 1 cord | Knife | 20 | Carries 4 drinks |
-| Rain barrel | 6 boards, 4 sticks, 2 cords | At a workbench | 40 | Clean water from the sky |
-| Well | 10 cut stones, 4 boards, 3 cords, 1 bowl | At a workbench | 90 | Clean water all year |
+| Rain barrel | 6 boards, 4 sticks, 2 cords | Workbench within 14 m | 40 | Clean water from the sky |
+| Well | 10 cut stones, 4 boards, 3 cords, 1 bowl | Mallet | 90 | Clean water all year |
 | Torch holder | 1 board, 1 cord | | 8 | Lets a torch burn on a wall, twice as long as in the hand |
 | Tallow lamp | 1 clay, 1 board, 1 plant fibre | At a fire | 20 | Quiet light for the wall, 8 hours for each tallow |
 | Hearth | 12 cut stones, 8 clay, 3 boards | | 60 | A fire for the house, see below |

@@ -10,10 +10,18 @@ const SECONDS := 1.15
 ## Vertices closer than this belong together.
 const WELD := 0.0005
 ## Bigger models would take too long to take apart. They come up as one.
-const MOST_VERTICES := 16000
+const MOST_VERTICES := 18000
+
+## A piece that takes at least this share of the work is laid up from the ground.
+const LARGE := 0.18
+## How much more work a bigger piece is.
+const SIZE_COUNTS := 0.45
 
 static var _meshes: Dictionary[Mesh, Mesh] = {}
-static var _skins: Dictionary[Material, ShaderMaterial] = {}
+## When the work on each piece begins and ends, as shares of all of it, from the ground up. The
+## third number is 1 for a large one.
+static var _turns: Dictionary[Mesh, PackedVector3Array] = {}
+static var _skins: Dictionary[Array, ShaderMaterial] = {}
 
 var _share: float = 0.0
 var _seconds: float = SECONDS
@@ -47,6 +55,30 @@ static func of(source: Mesh) -> Mesh:
 	return _meshes[source]
 
 
+static func turns_of(source: Mesh) -> PackedVector3Array:
+	of(source)
+	return _turns[source]
+
+
+## How much of a model stands after a share of the work: only whole pieces, so that none hangs
+## in the air, but large ones as far as they are.
+static func standing(source: Mesh, share: float) -> float:
+	if share <= 0.0:
+		return 0.0
+	for turn in turns_of(source):
+		if share <= turn.y:
+			return share if turn.z > 0.0 else turn.y
+	return 1.0
+
+
+## The materials of the model, drawn by another shader that knows the marks.
+static func skins_of(source: Mesh, shader: Shader) -> Array[Material]:
+	var found: Array[Material] = []
+	for i in source.get_surface_count():
+		found.append(_skin(source.surface_get_material(i), shader))
+	return found
+
+
 static func _mark(source: Mesh) -> Mesh:
 	var surfaces: Array[Array] = []
 	var all := PackedVector3Array()
@@ -66,6 +98,22 @@ static func _mark(source: Mesh) -> Mesh:
 		var one := (low[a] + high[a]) * 0.5
 		var two := (low[b] + high[b]) * 0.5
 		return one.y + one.x * 0.08 < two.y + two.x * 0.08)
+	var work: Dictionary[int, float] = {}
+	var all_work := 0.0
+	for id: int in order:
+		var size: Vector3 = (high[id] - low[id]).max(Vector3.ONE * 0.02)
+		work[id] = pow(size.x * size.y * size.z, SIZE_COUNTS)
+		all_work += work[id]
+	var turns := PackedVector3Array()
+	var spans: Dictionary[int, Vector4] = {}
+	var done_ := 0.0
+	for id: int in order:
+		var part: float = work[id] / all_work
+		var is_large := part >= LARGE
+		turns.append(Vector3(done_, done_ + part, 1.0 if is_large else 0.0))
+		spans[id] = Vector4(done_, done_ + part, low[id].y if is_large else 0.0, high[id].y if is_large else 0.0)
+		done_ += part
+	_turns[source] = turns
 	var turn: Dictionary[int, float] = {}
 	for i in order.size():
 		turn[order[i]] = float(i) / maxi(order.size() - 1, 1)
@@ -75,6 +123,7 @@ static func _mark(source: Mesh) -> Mesh:
 		var count := (surfaces[i][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var marks := PackedFloat32Array()
 		marks.resize(count * 4)
+		var times := marks.duplicate()
 		for v in count:
 			var id := piece[from + v]
 			var middle := (low[id] + high[id]) * 0.5
@@ -82,12 +131,15 @@ static func _mark(source: Mesh) -> Mesh:
 			marks[v * 4 + 1] = middle.y
 			marks[v * 4 + 2] = middle.z
 			marks[v * 4 + 3] = turn[id]
+			for k in 4:
+				times[v * 4 + k] = spans[id][k]
 		from += count
 		var arrays := surfaces[i].duplicate()
-		for unused: int in [Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		for unused: int in [Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
 			arrays[unused] = null
 		arrays[Mesh.ARRAY_CUSTOM0] = marks
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		arrays[Mesh.ARRAY_CUSTOM1] = times
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 		result.surface_set_material(i, _skin(source.surface_get_material(i)))
 	return result
 
@@ -139,18 +191,19 @@ static func _join(parent: PackedInt32Array, a: int, b: int) -> void:
 	parent[b] = mini(one, two)
 
 
-static func _skin(material: Material) -> Material:
+static func _skin(material: Material, shader: Shader = SHADER) -> Material:
 	var plain := material as BaseMaterial3D
 	if plain == null:
 		return material
-	if not _skins.has(plain):
+	var key := [plain, shader]
+	if not _skins.has(key):
 		var skin := ShaderMaterial.new()
-		skin.shader = SHADER
+		skin.shader = shader
 		skin.set_shader_parameter(&"albedo", plain.albedo_color)
 		skin.set_shader_parameter(&"albedo_picture", plain.albedo_texture)
 		skin.set_shader_parameter(&"normal_picture", plain.normal_texture if plain.normal_enabled else null)
 		skin.set_shader_parameter(&"normal_depth", plain.normal_scale if plain.normal_enabled else 0.0)
 		skin.set_shader_parameter(&"roughness", plain.roughness)
 		skin.set_shader_parameter(&"specular", plain.metallic_specular)
-		_skins[plain] = skin
-	return _skins[plain]
+		_skins[key] = skin
+	return _skins[key]

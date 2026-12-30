@@ -1,7 +1,7 @@
 extends TestCase
 ## The guide may only speak of things that exist.
 
-const WORDS: PackedStringArray = ["did", "has", "stands", "built", "lit", "sound_room"]
+const WORDS: PackedStringArray = ["did", "has", "can", "stands", "built", "lit", "sound_room"]
 
 
 func test_every_step_names_real_things() -> void:

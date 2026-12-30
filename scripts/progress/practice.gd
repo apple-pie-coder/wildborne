@@ -22,6 +22,7 @@ static func follow(game: Game) -> void:
 	game.player.guard.met.connect(func(bite: Bite) -> void: skills.practise(&"hunting", GUARD.get(bite.answer, 0.0)))
 	game.traps.caught.connect(func(_station: Station, _kind: SpeciesDefinition) -> void: skills.practise(&"hunting", 3.0))
 	game.player.crafting.finished.connect(func(recipe: RecipeDefinition) -> void: skills.practise(&"crafting", worth(recipe)))
+	game.player.sites.finished.connect(func(recipe: RecipeDefinition, _station: Station) -> void: skills.practise(&"crafting", worth(recipe)))
 	game.stations.work_finished.connect(func(_station: Station, recipe: RecipeDefinition) -> void: skills.practise(&"crafting", worth(recipe) * 0.5))
 	game.buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: skills.practise(&"building", 2.5))
 	game.player.digger.dug.connect(func(_at: Vector3, _moved: Vector2) -> void: skills.practise(&"building", 0.5))

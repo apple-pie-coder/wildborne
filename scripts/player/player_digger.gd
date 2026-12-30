@@ -39,7 +39,7 @@ func setup(player: Player, buildings: BuildingField, stations: StationField) -> 
 
 func is_active() -> bool:
 	var stack := _player.held_stack()
-	return stack != null and stack.item.tool_tag == TOOL and not _player.survival.is_dead and _player.mode == PlayerMovement.Mode.GROUND
+	return stack != null and stack.item.tool_tag == TOOL and not _player.survival.is_dead and _player.mode == PlayerMovement.Mode.GROUND and not _player.sites.is_choosing() and not _player.sites.is_working()
 
 
 ## How much higher (or lower) the ground will be than where the player stands.

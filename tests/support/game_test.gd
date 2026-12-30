@@ -98,3 +98,23 @@ func interact_until(condition: Callable, limit: float) -> bool:
 	player.input.interact_held = false
 	await wait_until(func() -> bool: return not player.actions.is_busy(), 3.0)
 	return done
+
+
+## Chooses something big and builds it right ahead, with one press, the way a player does.
+## Everything it takes has to be in the pack.
+func build_ahead(id: StringName) -> Station:
+	var recipe := Session.recipes.find(id)
+	equal(player.sites.choose(recipe), "", "%s can be chosen" % id)
+	if not player.sites.is_choosing():
+		return null
+	await seconds(0.2)
+	equal(player.sites.spot.problem, "", "%s fits here" % id)
+	player.input.use_held = true
+	await seconds(0.1)
+	player.input.use_held = false
+	var done: Array[Station] = []
+	var take := func(_recipe: RecipeDefinition, station: Station) -> void: done.append(station)
+	player.sites.finished.connect(take)
+	check(await wait_until(func() -> bool: return not done.is_empty(), recipe.minutes / WorldClock.LIVED_PER_SECOND + 6.0), "%s is built" % id)
+	player.sites.finished.disconnect(take)
+	return done[0] if not done.is_empty() else null

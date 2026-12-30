@@ -118,6 +118,9 @@ What a body goes through is plain state: `SurvivalState` holds the needs, taint,
 A stack carries its staleness through every exchange, and one that spoils is replaced in its place by what its definition names.
 `counts_as` in an item lets it stand in for another in recipes, so clean water serves wherever water does, and the plainer one is used first.
 
+Big things are not jobs of the queue. `PlayerSites` looks for a place with the same `StationSpot` as everything that is set up, `StationField.begin` lays down a `BuildSite` with what was paid, and work on it
+adds minutes to its progress until `StationField.complete` puts the station there. The time comes from the same recipe and skill as before. Sites are saved among the stations, with recipe, progress and payment.
+
 Work by hand goes on only while the player can work: not while swimming, chopping or eating. Stations follow the world's
 clock instead, however far it jumps, so a fire burns down and food gets done while the player is far away. A fire
 keeps a list of the real pieces laid on it, so taking it apart gives back only what has not burnt.
@@ -275,6 +278,12 @@ add a test with an old save.
 | 70 | A shield is worn on the arm and not held (`WearSlot.ARM`) | The hand stays free for the spear, and older saves need no change because worn things are kept by item | Nobody can carry two weapons at once |
 | 71 | The pack takes turns, chosen by who stands best, first behind the back | Several bites at once cannot be answered with one shield | A large pack is hardly more dangerous than a small one, only longer |
 | 72 | The left trigger blocks. *Drop* gave up its button on the controller | A guard has to lie under a finger, dropping does not | Players with a controller drop things in the backpack |
+| 73 | Whether something is built where it stands is a flag of the station (`StationDefinition.is_built_in_place`); recipe, kit and model stay as they were | One line of data moves a thing from the hands to the ground. Kits and jobs of older saves still work | Thirteen kits remain that no new game ever sees |
+| 74 | What is being built is a `BuildSite`, not an unfinished `Station`. Both extend `Standing`, which knows outline, distance and focus | Nothing that asks for stations, fire, beds or chests can find a half-built one | Whoever asks what stands somewhere has to use `StationField.things` |
+| 75 | A site remembers what was paid and gives back exactly that. A finished thing gives back its `salvage`, which is all of it except what was fired or burnt | A chest is not lost by moving it, and a later change of a recipe cannot turn into free material | Things that came for nothing are marked as a gift and give nothing back |
+| 76 | The place follows the look and not the feet, up to 1.5 m further than the arm reaches, and the feet walk there by themselves | Whoever looks from behind sees the outline where they look | The survivor takes a few steps without a key |
+| 77 | The same shader sets the pieces for every thing: each gets a window of the work, from the ground up, and large ones are laid up in courses | No thing needs an animation of its own, and none pops up at once | It cannot show how a joint is really made |
+| 78 | A workbench is needed within 14 m, and not at all for a well | A well belongs where water is wanted. A chest should stand in the house and not beside the bench | |
 
 ## Adding things
 

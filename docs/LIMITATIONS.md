@@ -1,4 +1,4 @@
-# Known limitations of version 1.3.0
+# Known limitations of version 1.4.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.0.1 passed on a Mac with an Intel chip and 1.1.0 on one with an Apple chip; 1.2.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.3.0 passed the same check on GitHub's Macs, with an Apple and with an Intel chip; 1.4.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -86,7 +86,9 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Stacks that are put together share one freshness, the average of both.
 - Salt comes only from the sea. Smoked and salted food keeps for a month and three weeks, then it spoils like the rest; only what is dried keeps for good.
 - Food burns only on a fire that is open to look at: campfire and hearth. Nothing dries out too much or smokes too long.
-- Three weapons: spear, bow and whatever blade is in the hand. There is no blocking or dodging, and no armour.
+- Three weapons: spear, bow and whatever blade is in the hand.
+- Small things are made in the hands, thirteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps and lights for walls are made in the hands and set up from there.
+- While something is built on the spot, what was being made in the hands waits.
 - Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and clothes, torches and arrows cannot be mended.
 - Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
 - Fifteen recipes have to be learnt, from a page or by practice. All others are open from the start.
@@ -98,6 +100,10 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Building and storage
 
+- Big things are built by one person in one go or in several. One place is built on at a time, and nobody helps.
+- All that a big thing takes has to be in the backpack before the work begins. Parts cannot be brought one by one, as they can to a house.
+- A big thing cannot be moved. It has to be taken apart and built again, which takes the whole time once more. Clay that was fired and wood that burnt do not come back.
+- Whoever builds has three movements for it: with a hammer, with an axe and with bare hands. The hands do not touch every single piece.
 - Twenty-two parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
 - Each building has its own grid. A bridge joins two of them, but no wall or roof reaches from one to the other, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground, a platform on posts 6 m, and in water about up to the hip. Over deeper drops only a bridge leads.
@@ -142,7 +148,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - One survivor. Looks, body and voice cannot be chosen.
 - Most movements are recorded from people. Standing crouched, falling, treading water and dying are made by hand and look plainer.
-- Crafting has one movement of the hands for everything, and only while standing still.
+- What is made in the hands has one movement for everything, and only while standing still.
 - Garden beds and what is taken down appear and vanish without an animation. The hand does not touch the handle of a door in every position.
 - The survivor lies down on top of a bed, not under a blanket. On a slope the body lies level.
 - Bowls are eaten from without a spoon or a visible change of what is inside.

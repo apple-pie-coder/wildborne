@@ -32,6 +32,8 @@ const CHIMNEY_PIECE := 0.6
 @export_range(0.0, 1.5, 0.05) var comfort: float = 0.0
 ## Where the back of a sleeper lies, over the ground.
 @export var lying_height: float = 0.0
+## Too big for the hands: it is built where it will stand, see BuildSite.
+@export var is_built_in_place: bool = false
 ## What you get back when it is taken apart. Item id to amount.
 @export var salvage: Dictionary[StringName, int] = {}
 
@@ -169,6 +171,15 @@ func stands_in_the_way() -> bool:
 
 
 ## Width and depth of what it covers.
+## Metres from its middle to its outline in one direction, when it stands turned by `turn`.
+func reach_along(way: Vector3, turn: float) -> float:
+	if collider_box == Vector3.ZERO:
+		return collider_radius
+	var local := way.rotated(Vector3.UP, -turn)
+	var half := footprint() * 0.5
+	return absf(local.x) * half.x + absf(local.z) * half.y
+
+
 func footprint() -> Vector2:
 	return Vector2(collider_box.x, collider_box.z) if collider_box != Vector3.ZERO else Vector2.ONE * collider_radius * 2.0
 

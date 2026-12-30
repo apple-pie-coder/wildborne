@@ -53,6 +53,8 @@ func problem_with(recipe: RecipeDefinition, count: int, from: Inventory) -> Stri
 		return "That cannot be made"
 	if knowledge != null and not knowledge.knows(recipe):
 		return "You do not know how to make that yet"
+	if _book.raised_by(recipe) != null:
+		return "That is built where it will stand"
 	if jobs.size() >= JOB_LIMIT:
 		return "Too many jobs are waiting already"
 	if is_free:
@@ -96,6 +98,8 @@ func add_plan(plan: CraftingPlan, from: Inventory) -> String:
 		return "You need more %s" % _book.catalogue.find(plan.missing.keys()[0]).display_name.to_lower() if plan.missing_tool == &"" else "You need " + ItemDefinition.a_tool(plan.missing_tool)
 	if knowledge != null and not plan.steps.all(func(step: Dictionary) -> bool: return knowledge.knows(step["recipe"])):
 		return "You do not know how to make that yet"
+	if plan.steps.any(func(step: Dictionary) -> bool: return _book.raised_by(step["recipe"]) != null):
+		return "That is built where it will stand"
 	if jobs.size() + plan.steps.size() > JOB_LIMIT:
 		return "Too many jobs are waiting already"
 	for step in plan.steps:
@@ -161,7 +165,7 @@ func cancel(index: int) -> Array[ItemStack]:
 				jobs.erase(other)
 				gone.append(other)
 	changed.emit()
-	return _stacks_of(job.paid, job.count) if not job.is_owed else ([] as Array[ItemStack])
+	return _book.stacks_of(job.paid, job.count) if not job.is_owed else ([] as Array[ItemStack])
 
 
 ## Works for a while. Results go into one inventory, tools come from another.
@@ -229,7 +233,7 @@ func load_data(data: Variant) -> Array[ItemStack]:
 			var count := Saved.whole(entry, "count", 0, 0, MOST_AT_ONCE)
 			var recipe := _book.find(Saved.name(entry, "recipe"))
 			if recipe == null:
-				returned.append_array(_stacks_of(paid, count))
+				returned.append_array(_book.stacks_of(paid, count))
 			elif count > 0:
 				var job := Job.new()
 				job.recipe = recipe
@@ -246,14 +250,3 @@ func _wait(reason: String) -> void:
 	if waiting_for != reason:
 		waiting_for = reason
 		changed.emit()
-
-
-func _stacks_of(parts: Dictionary[StringName, int], times: int) -> Array[ItemStack]:
-	var stacks: Array[ItemStack] = []
-	var items := _book.resolve(parts, times)
-	for item in items:
-		var left := items[item]
-		while left > 0:
-			stacks.append(ItemStack.new(item, mini(left, item.max_stack)))
-			left -= item.max_stack
-	return stacks

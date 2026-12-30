@@ -616,7 +616,7 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	var old := option.building.find(part.layer, option.placed.at) if option.building != null else null
 	var light := _stations.standing_on(option.building, old) if old != null and part.layer == BuildingPart.Layer.EDGE else null
 	if light != null:
-		return "Take the %s off this wall first" % light.state.definition.display_name.to_lower()
+		return "Take the %s off this wall first" % light.definition.display_name.to_lower()
 	var space := PartShapes.bounds(part)
 	var inside := place.affine_inverse()
 	if part.layer != BuildingPart.Layer.DOOR:
@@ -628,9 +628,9 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 				return "%s is in the way" % definition.display_name
 		if _stands_in(space, inside * (body + Vector3.UP * 0.1), 0.24, 1.7) and part.layer != BuildingPart.Layer.FLOOR:
 			return "You are standing in the way"
-		for station in _stations.near(middle, 3.5):
-			if not station.state.definition.hangs_on_wall and _stands_in(space, inside * (station.global_position + Vector3.UP * 0.05), station.state.definition.collider_radius * 0.8, station.state.definition.collider_height):
-				return "%s is in the way" % station.state.definition.display_name
+		for station in _stations.things_near(middle, 3.5):
+			if not station.definition.hangs_on_wall and _stands_in(space, inside * (station.global_position + Vector3.UP * 0.05), station.definition.collider_radius * 0.8, station.definition.collider_height):
+				return "%s is in the way" % station.definition.display_name
 	for other in _field.near(middle, 1.0):
 		if other == option.building:
 			continue

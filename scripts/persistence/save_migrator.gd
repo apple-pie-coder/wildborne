@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 12
+const CURRENT_VERSION := 13
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -22,6 +22,7 @@ func _init() -> void:
 	steps[9] = _add_home
 	steps[10] = _add_shore
 	steps[11] = _add_earthwork
+	steps[12] = _add_sites
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -39,6 +40,12 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 13 knows things that are still being built where they will stand. An older save has
+## none, and what was made for the pack before can still be set up out of it.
+static func _add_sites(data: Dictionary) -> Dictionary:
+	return data
 
 
 ## Version 12 knows ground that was dug.

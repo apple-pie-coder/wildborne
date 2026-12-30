@@ -103,6 +103,7 @@ func _ready() -> void:
 	player.setup(world, Session.rules())
 	player.builder.setup(player, buildings, stations, pickups)
 	player.digger.setup(player, buildings, stations)
+	player.sites.setup(player, stations)
 	player.weapons.setup(player, missiles, wildlife)
 	player.angler.setup(player, wildlife)
 	sleeper.setup(player.survival, world.clock)
@@ -172,6 +173,7 @@ func _process(delta: float) -> void:
 		_feel_climate()
 		atlas.look_from(_whereabouts(), player.skills.sight(&"exploring"))
 		traveller.watch(lived)
+	player.sites.advance(lived * 60.0)
 	if player.can_work():
 		player.crafting.advance(lived * 60.0, player.inventory, player.inventory)
 	var gone_out := player.burn_light(hours * 60.0, world.weather.now.falling * (1.0 - maxf(_roofed, 1.0 - day_night.sky_reach)))
@@ -481,6 +483,7 @@ func _connect_feedback() -> void:
 			save_game())
 	traveller.began.connect(func(_marker: MapMarker) -> void:
 		player.sailor.stop()
+		player.sites.leave()
 		player.actions.cancel()
 		player.weapons.cancel()
 		player.angler.stop()
@@ -494,6 +497,12 @@ func _connect_feedback() -> void:
 		Sounds.play_at(&"search", placed.focus_point())
 		if is_empty:
 			notified.emit("There is nothing in it"))
+	player.sites.knocked.connect(func(site: BuildSite, material: StringName) -> void:
+		Sounds.play_at(BuildSite.SOUNDS.get(material, &"build"), site.nearest_to(player.global_position) + Vector3.UP * 0.4, -3.0))
+	player.sites.finished.connect(func(_recipe: RecipeDefinition, station: Station) -> void:
+		Sounds.play_at(&"craft_done", station.global_position)
+		notified.emit("The %s is finished" % station.state.definition.display_name.to_lower())
+		_feel_climate())
 	Practice.follow(self)
 	player.equipment.changed.connect(func() -> void: Sounds.play_flat(&"cloth"))
 	player.crafting.finished.connect(func(_recipe: RecipeDefinition) -> void: Sounds.play_flat(&"craft_done", -4.0))

@@ -218,7 +218,8 @@ func test_the_chest_and_packing_up() -> void:
 	look_at_point(raft.nearest_to(player.global_position))
 	await seconds(0.3)
 	check(player.builder._take_away(raft), "from the shore")
-	check(await wait_until(func() -> bool: return player.inventory.count_of(&"raft") == 1, 4.0), "back in the pack")
+	check(await wait_until(func() -> bool: return player.inventory.count_of(&"log") == 8, 4.0), "its trunks are back in the pack")
+	equal(player.inventory.count_of(&"raft"), 0, "and no raft fits in there")
 	check(game.stations.rafts().is_empty(), "and off the water")
 
 

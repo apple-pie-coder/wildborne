@@ -181,22 +181,16 @@ func test_a_first_night_with_one_hand_and_no_key_held() -> void:
 	equal(ui.screen, GameUI.Screen.CRAFTING, "one key opens crafting")
 	ui._crafting._go_to(Session.recipes.find(&"campfire_kit"))
 	ui._crafting._focus_something()
-	await _tap(KEY_ENTER)
-	check(await wait_until(func() -> bool: return player.inventory.count_of(&"campfire_kit") > 0, 60.0), "the campfire is made")
-	await _tap(KEY_Q)
-	game.world.clock.total_minutes += 60.0 * 12.0
-	for i in Player.QUICK_SLOTS:
-		if player.inventory.stack_at(i) != null and player.inventory.stack_at(i).item.id == &"campfire_kit":
-			await _tap((KEY_1 + i) as Key)
-	if player.held_stack() == null or player.held_stack().item.id != &"campfire_kit":
-		for i in player.inventory.size():
-			if player.inventory.stack_at(i) != null and player.inventory.stack_at(i).item.id == &"campfire_kit":
-				player.actions.take_in_hand(i)
-				break
-	player.camera_rig.pitch = -0.3
 	Settings.change_key(&"use_item", InputActions.from_text("key:%d" % KEY_F))
+	await _tap(KEY_ENTER)
+	equal(ui.screen, GameUI.Screen.NONE, "the list closes")
+	check(player.sites.is_choosing(), "to look for a place")
+	game.world.clock.total_minutes += 60.0 * 12.0
+	player.camera_rig.pitch = -0.3
+	await seconds(0.3)
+	equal(player.sites.spot.problem, "", "this one is good")
 	await _tap(KEY_F)
-	check(await wait_until(func() -> bool: return game.stations.all().size() > 0, 6.0), "the campfire stands")
+	check(await wait_until(func() -> bool: return game.stations.all().size() > 0, 20.0), "one press, and the campfire stands")
 	var fire: Station = game.stations.all()[0]
 	look_at_point(fire.global_position)
 	await wait_until(func() -> bool: return not player.actions.is_busy(), 3.0)

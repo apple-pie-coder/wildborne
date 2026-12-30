@@ -379,6 +379,9 @@ func _handle_quick_bar(event: InputEvent) -> void:
 
 func _go_back() -> void:
 	match screen:
+		Screen.NONE when game.player.sites.is_choosing():
+			Sounds.play_flat(&"ui_back")
+			game.player.sites.cancel()
 		Screen.NONE:
 			open(Screen.PAUSE)
 		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.PAUSE, Screen.CONSOLE:

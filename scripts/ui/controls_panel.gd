@@ -27,7 +27,7 @@ const GROUPS: Array[Dictionary] = [
 		["The one before", ["@quick_previous"], ["@quick_previous"]],
 		["Lie down to sleep", ["@lie_down"], ["Start, Lie down"]],
 		["Drop what you hold", ["@drop_item"], ["@inventory", "and", "Drop"]],
-		["Pack up what you set down", ["@take_down"], ["@take_down"]],
+		["Take apart what you set up", ["@take_down"], ["@take_down"]],
 	]},
 	{"title": "Hunting, fighting, fishing", "rows": [
 		["Aim, {let go} to shoot", ["{Hold}", "@use_item"], ["{Hold}", "@use_item"]],
@@ -54,6 +54,12 @@ const GROUPS: Array[Dictionary] = [
 		["Turn it", ["@turn_part"], ["@turn_part"]],
 		["Take down what you look at", ["@take_down"], ["@take_down"]],
 	]},
+	{"title": "Building a fire, a well, a bed", "rows": [
+		["Choose it, then a place", ["@crafting"], ["@crafting"]],
+		["Turn it", ["@turn_part"], ["@turn_part"]],
+		["Build it there", ["@use_item"], ["@use_item"]],
+		["Stop, go on later", ["@interact"], ["@interact"]],
+	]},
 	{"title": "On the water", "rows": [
 		["Climb out, climb aboard", ["@interact"], ["@interact"]],
 		["Take the paddle, put it away", ["@interact"], ["@interact"]],
@@ -71,7 +77,7 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 		["Gather, chop, drink, open", ["Hold", "@interact"]], ["Use what you hold", ["@use_item"]], ["Level the ground with a spade", ["Hold", "@use_item"]],
 		["Aim, let go to shoot", ["Hold", "@use_item", "and move"]],
 		["Block an attack", ["Hold", "@guard"]], ["Step aside while blocking", ["@guard", "then", "@jump"]], ["Strike while blocking", ["@guard", "then", "@use_item"]], ["Choose what to hold", ["Quick bar"]],
-		["Pack up what you set down", ["@take_down"]], ["Lie down to sleep", ["@pause", "Lie down"]],
+		["Take apart what you set up", ["@take_down"]], ["Lie down to sleep", ["@pause", "Lie down"]],
 	]},
 	{"title": "Screens", "rows": [
 		["Backpack", ["@inventory"]], ["Crafting", ["@crafting"]], ["Map", ["@map", "or", "Mini map"]],
@@ -82,6 +88,9 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "Building, with a mallet", "rows": [
 		["Choose a part", ["@build_menu"]], ["Put it up", ["@use_item"]], ["Turn it", ["@turn_part"]], ["Take down what you look at", ["@take_down"]],
+	]},
+	{"title": "Building a fire, a well, a bed", "rows": [
+		["Choose it, then a place", ["@crafting"]], ["Turn it", ["@turn_part"]], ["Build it there", ["@use_item"]], ["Stop, go on later", ["@interact"]],
 	]},
 	{"title": "On the water", "rows": [
 		["Climb out, climb aboard", ["@interact"]], ["Take the paddle, put it away", ["@interact"]], ["Paddle and turn", ["Left thumb"]],
@@ -231,7 +240,7 @@ func _make_first_day() -> Control:
 		["Look for berries, nettles, stones and fallen branches", "Walk up to one and hold %s. The nettles give fibre as well as leaves." % take],
 		["Drink at the lake", "Stand at the edge, look at the water and press %s." % take],
 		["Make tools", "Press %s. What you can make already is at the top. Begin with cord and stone tools." % make],
-		["Make a fire before dark", "Make a campfire, take it in your hand and %s to set it up. Press %s at the fire, add wood and light it." % [InputActions.fill("{click}", false), take]],
+		["Make a fire before dark", "Choose the campfire there, look at level ground and %s: you build it on the spot. Press %s at the fire, add wood and light it." % [InputActions.fill("{click}", false), take]],
 		["Cook and stay warm", "The screen of the fire has the recipes too. The rings at the bottom left show health, food, water, warmth and rest."],
 		["Sleep", "Press %s to lie down anywhere. A reed mat beside a fire is far more restful: set it up and press %s. The game saves by itself." % [InputActions.prompt(&"lie_down", false), take]],
 	]:

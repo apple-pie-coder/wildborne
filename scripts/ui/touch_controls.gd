@@ -110,16 +110,16 @@ func _wanted_buttons() -> Array[StringName]:
 	if is_arranging:
 		return PLACES.keys()
 	var wanted: Array[StringName] = [&"interact", &"jump", &"crouch", &"pause", &"inventory", &"crafting", &"map"]
-	if _player.held_stack() != null:
+	if _player.held_stack() != null or _player.sites.is_choosing():
 		wanted.append(&"use_item")
 	if _player.guard.has_shield() or _player.guard.is_needed():
 		wanted.append(&"guard")
 	var builder := _player.builder
-	if builder.removal != null and not builder.is_removing and not builder.removal.is_under_foot:
+	if builder.removal != null and not builder.is_removing and not builder.removal.is_under_foot or _player.sites.is_choosing():
 		wanted.append(&"take_down")
 	if builder.plan != null or builder.is_removing:
 		wanted.append(&"build_menu")
-	if builder.plan != null or _player.digger.plan != null:
+	if builder.plan != null or _player.digger.plan != null or _player.sites.can_turn():
 		wanted.append(&"turn_part")
 	return wanted
 
@@ -300,7 +300,11 @@ static func safe_part(size: Vector2) -> Rect2:
 
 
 func _held_picture() -> Texture2D:
-	var stack := _player.held_stack() if _player != null else null
+	if _player == null:
+		return null
+	if _player.sites.is_choosing():
+		return Session.recipes.picture_item(_player.sites.recipe).icon
+	var stack := _player.held_stack()
 	return stack.item.icon if stack != null else null
 
 

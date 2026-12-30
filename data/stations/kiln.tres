@@ -17,6 +17,7 @@ visual = SubResource("r1")
 collider_radius = 0.72
 collider_height = 1.0
 room = 0.8
+is_built_in_place = true
 salvage = Dictionary[StringName, int]({&"stone": 10, &"clay": 6})
 verb = "Use"
 burns = true

@@ -52,8 +52,8 @@ func look_around(around: Around, at: Vector3, kind: SpeciesDefinition) -> void:
 		var life := resource.definition
 		var wide := life.footprint * resource.scale * 0.8 if life.collides_as_mesh else life.collider_radius * resource.scale
 		around.rounds.append(Vector3(resource.transform.origin.x, resource.transform.origin.z, wide))
-	for station in stations.near(at, KEPT_WITHIN):
-		if station.state.definition.stands_in_the_way() and station.state.definition.catches.is_empty():
+	for station in stations.things_near(at, KEPT_WITHIN):
+		if station.definition.stands_in_the_way() and station.definition.catches.is_empty():
 			around.rounds.append_array(station.rounds())
 	for place in world.places.near(Vector2(at.x, at.z), KEPT_WITHIN + 12.0):
 		for round_ in place.rounds():

@@ -41,6 +41,7 @@ const FEET_TURN_SPEED := 4.2
 var input := PlayerInput.new()
 var sailor := PlayerSailor.new()
 var digger := PlayerDigger.new()
+var sites := PlayerSites.new()
 var guard := PlayerGuard.new()
 ## The edge one is pulling oneself up on right now, or null.
 var ledge: Ledge
@@ -108,6 +109,7 @@ func take_rules(rules: SurvivalRules) -> void:
 
 func place_at(at: Vector3, yaw: float) -> void:
 	sailor.stop()
+	sites.leave()
 	ledge = null
 	global_position = at
 	velocity = Vector3.ZERO
@@ -146,7 +148,7 @@ func burden_kg() -> float:
 
 
 func can_work() -> bool:
-	return not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and ledge == null and not sailor.is_steering() and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
+	return not sites.is_working() and not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and ledge == null and not sailor.is_steering() and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
 
 
 ## A light burns down while it is held, faster in the rain. Returns what has just gone out, or null.
@@ -168,6 +170,7 @@ func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 ## Lies down to sleep, right here or on a bed.
 func lie_down(bed: Station = null) -> void:
 	sailor.stop()
+	sites.leave()
 	is_asleep = true
 	is_crouching = false
 	_apply_height(STAND_HEIGHT)
@@ -211,9 +214,13 @@ func _physics_process(delta: float) -> void:
 	if survival.is_dead or is_asleep:
 		input.clear()
 		guard.drop()
+		sites.leave()
 	elif sailor.is_steering() or ledge != null:
+		sites.leave()
 		actions.tick(delta)
 	else:
+		# First, because its presses are not meant for anything else.
+		sites.tick(delta)
 		actions.tick(delta)
 		builder.tick(delta)
 		digger.tick(delta)
@@ -269,6 +276,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 	if _step_back > 0.0 and is_on_floor():
 		flat = _back_way * minf(_back_speed, _step_back / delta)
 		_step_back -= flat.length() * delta
+		if _step_back < 0.001:
+			# A rest too small to walk would hold the feet for ever.
+			_step_back = 0.0
 	velocity.x = flat.x
 	velocity.z = flat.z
 	animator.is_backing = false
@@ -277,6 +287,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 		_stand_for_aim(wish, delta)
 	elif guard.is_up:
 		_stand_by(guard.yaw, wish if speed > 0.0 else Vector3.ZERO, 14.0, delta)
+	elif sites.is_choosing() and not actions.is_busy():
+		# The place goes with the look, and so does the body.
+		_stand_by(camera_rig.yaw, wish if speed > 0.0 else Vector3.ZERO, 10.0, delta)
 	elif camera_rig.is_own_view():
 		_stand_by_view(wish if speed > 0.0 else Vector3.ZERO, delta)
 	elif wish.length() > 0.1 and speed > 0.0:
@@ -341,6 +354,10 @@ func step_aside(way: Vector3, length: float, speed: float = STEP_BACK_SPEED) -> 
 	_back_way = (way * Vector3(1, 0, 1)).normalized()
 	_step_back = length
 	_back_speed = speed
+
+
+func is_stepping() -> bool:
+	return _step_back > 0.0
 
 
 ## Paddling: the raft moves, and the body goes along.
@@ -608,6 +625,7 @@ func _refresh_held_item() -> void:
 
 func _on_died(cause: String) -> void:
 	sailor.stop()
+	sites.leave()
 	ledge = null
 	actions.cancel()
 	weapons.cancel()

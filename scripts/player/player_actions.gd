@@ -44,6 +44,10 @@ const AIM_WEIGHT := 2.2
 const EMPTY_SWING_COST := 3.0
 ## How far ahead something is put down.
 const PLACE_DISTANCE := 1.35
+## Room between somebody's middle and something big that they are going to build.
+const STANDS_OFF := 0.85
+## How much further out one may point while looking for a place. The feet follow by themselves.
+const POINTS_FURTHER := 1.5
 ## How near a workbench is for tools to be mended at it, and how much of the wear goes away
 ## there and by hand.
 const BENCH_REACH := 3.0
@@ -144,6 +148,8 @@ func start(on: ActionTarget) -> bool:
 		return not _interact_was_held and _player.climb(Ledge.ahead_of(_player))
 	if on.task != &"":
 		return not _interact_was_held and _use_raft(on)
+	if on.kind == ActionTarget.Kind.SITE:
+		return not _interact_was_held and not _player.sites.is_working() and _player.sites.work_on(on.site)
 	if on.kind == ActionTarget.Kind.STATION:
 		# Coming past with the button held down does not open anything.
 		if not _interact_was_held:
@@ -251,17 +257,44 @@ func place_slot(slot: int) -> bool:
 	return true
 
 
-## Where something would go now, and what is wrong with that.
-func spot_for(definition: StationDefinition) -> StationSpot:
+## Where something would go now, and what is wrong with that. `turned` is how far it was
+## turned by hand.
+func spot_for(definition: StationDefinition, turned: float = 0.0) -> StationSpot:
 	var eye := _player.camera_rig.camera.global_position
 	var view := _player.camera_rig.forward()
 	# From behind the player, walls between them and the camera do not count.
 	eye += view * maxf((_player.global_position + Vector3.UP * 1.4 - eye).dot(view), 0.0)
-	return stations.spot_for(definition, _player.global_position, eye, view, placement_spot(), _player.facing())
+	return stations.spot_for(definition, _player.global_position, eye, view, placement_spot(definition, turned), facing_for_placing() + turned, turned)
 
 
-func placement_spot() -> Vector3:
-	var spot := _player.global_position - Vector3(sin(_player.facing()), 0.0, cos(_player.facing())) * PLACE_DISTANCE
+## Which way things are set down. A place for something big is looked for with the eyes.
+func facing_for_placing() -> float:
+	return _player.camera_rig.yaw if _player.sites.is_choosing() else _player.facing()
+
+
+## Where the middle of the view meets the ground, seen from the feet. Flat, and never behind.
+func _pointed_at() -> Vector3:
+	var eye := _player.camera_rig.camera.global_position
+	var view := _player.camera_rig.forward()
+	var far := (eye.y - _player.global_position.y) / maxf(-view.y, 0.05)
+	var to := (eye + view * far - _player.global_position) * Vector3(1, 0, 1)
+	var ahead := -Vector3(sin(_player.camera_rig.yaw), 0.0, cos(_player.camera_rig.yaw))
+	return to if to.dot(ahead) > 0.0 else Vector3.ZERO
+
+
+## The ground ahead. Something big needs more room between its middle and the feet.
+func placement_spot(definition: StationDefinition = null, turned: float = 0.0) -> Vector3:
+	var way := -Vector3(sin(facing_for_placing()), 0.0, cos(facing_for_placing()))
+	var out := PLACE_DISTANCE
+	if definition != null and definition.is_built_in_place:
+		out = maxf(out, definition.reach_along(way, facing_for_placing() + turned) + STANDS_OFF)
+	if _player.sites.is_choosing():
+		var pointed := _pointed_at()
+		if pointed.length() > 0.8:
+			way = pointed.normalized()
+			out = maxf(PLACE_DISTANCE, definition.reach_along(way, facing_for_placing() + turned) + STANDS_OFF)
+		out = clampf(pointed.length(), out, out + POINTS_FURTHER)
+	var spot := _player.global_position + way * out
 	return Vector3(spot.x, buildings.ground_at(spot + Vector3.UP * 0.3), spot.z)
 
 
@@ -755,6 +788,8 @@ func _set_target(found: ActionTarget) -> void:
 
 
 func _find_target() -> ActionTarget:
+	if _player.sites.is_working():
+		return _describe_site(_player.sites.site)
 	if _player.sailor.is_steering():
 		return _describe_raft(_player.sailor.raft, _player.sailor.raft.focus_point())
 	if _player.mode == PlayerMovement.Mode.SWIMMING:
@@ -794,6 +829,15 @@ func _find_target() -> ActionTarget:
 			if score < best_score:
 				best_score = score
 				best = _describe_raft(station as Raft, side)
+	for site in stations.sites():
+		if site.outline_gap(_player.global_position) > REACH - 0.5:
+			continue
+		var point := site.nearest_to(_player.global_position).lerp(site.global_position, 0.3) + Vector3.UP * 0.35
+		var score := _score(point)
+		if score < best_score:
+			best_score = score
+			best = _describe_site(site)
+			best.point = point
 	for found in buildings.doors_near(_player.global_position, REACH):
 		var score := _score(found["at"])
 		if score < best_score:
@@ -923,6 +967,18 @@ func _describe_carcass(carcass: Animal, point: Vector3) -> ActionTarget:
 	found.allowed = check["allowed"]
 	found.reason = check["reason"]
 	found.progress = clampf(carcass.work_done / maxf(carcass.kind.butcher_work, 0.01), 0.0, 1.0)
+	return found
+
+
+func _describe_site(site: BuildSite) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.SITE
+	found.site = site
+	found.point = site.focus_point()
+	found.title = site.title() if not _player.sites.is_working() else "%s  ·  %s left" % [site.definition.display_name, WorkStrip.time_text(site.minutes_left() / (WorldClock.LIVED_PER_SECOND * _player.crafting.pace))]
+	found.verb = "Stop" if _player.sites.is_working() else "Go on building"
+	found.reason = _player.sites.work_problem(site).to_lower()
+	found.allowed = found.reason.is_empty()
 	return found
 
 

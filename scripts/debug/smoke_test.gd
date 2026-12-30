@@ -58,6 +58,7 @@ func _play(game: Game) -> void:
 	var fire := game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, player.actions.placement_spot(), 0.0)
 	fire.state.fuel_minutes = 300.0
 	_check(fire.state.light(), "a fire was lit")
+	var bench := await _begin_a_workbench(game)
 	CheatCommands.new(game).run("build hut")
 	_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "a hut was built")
 	if _failures > 0:
@@ -96,6 +97,7 @@ func _play(game: Game) -> void:
 		_check(game.player.inventory.count_of(&"stick") == 5, "the backpack was kept")
 		_check(game.atlas.markers.all.size() == 1 and game.atlas.markers.all[0].title == "Smoke", "the map kept the mark")
 		_check(game.stations.all().any(func(station: Station) -> bool: return station.state.is_lit), "the fire still burns")
+		_check(game.stations.sites().size() == 1 and absf(game.stations.sites()[0].share() - bench) < 0.01, "the workbench is as far as it was")
 		_check(game.buildings.buildings.size() == 1 and game.buildings.buildings[0].size() == HUT_PARTS, "the hut still stands")
 		var kinds := game.world.places.definitions
 		_check(kinds.size() > 10 and game.world.places.places.size() > 50 and game.places.discoveries.pages.size() > 15 and game.player.skills.definitions.size() == 6, "places, pages and skills are there")
@@ -103,6 +105,22 @@ func _play(game: Game) -> void:
 			return PlaceView.model_in(PlaceView.CAVES, kind.cave.id) != null), "the caves have their models")
 		_check(game.stations.all().any(func(station: Station) -> bool:
 			return station.state.storage != null and station.state.storage.count_of(&"boards") == 7), "the chest kept what was in it")
+
+
+## Works on something big for a moment and leaves it. Returns how far it is.
+func _begin_a_workbench(game: Game) -> float:
+	var player := game.player
+	var recipe := Session.recipes.find(&"workbench")
+	player.inventory.add(Session.catalogue.find(&"mallet"), 1)
+	var at := player.global_position + Basis(Vector3.UP, player.facing()) * Vector3(1.5, 0.0, 0.0)
+	at.y = game.world.height_at(at.x, at.z)
+	var site := game.stations.begin(recipe, Session.recipes.raised_by(recipe), StationSpot.new(at, player.facing() + PI * 0.5), recipe.ingredients.duplicate(), at + Vector3(0.0, 0.0, 1.4))
+	_check(player.sites.work_on(site), "work on a workbench began")
+	await _live(4.0)
+	_check(site.share() > 0.0 and site.share() < 1.0, "it grows")
+	player.sites.stop()
+	await _live(0.5)
+	return site.share()
 
 
 ## Runs at the shut door from both sides and stands on the floor, then goes back to where it was.

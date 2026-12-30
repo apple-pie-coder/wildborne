@@ -42,12 +42,14 @@ func test_a_new_player_can_make_a_knife_an_axe_and_a_fire() -> void:
 			await stand_by(spot.transform.origin, 0.9)
 			check(player.actions.start(player.actions._describe(spot)), "gathering %s" % need[0])
 			await wait_until(func() -> bool: return game.world.is_harvested(spot) and not player.actions.is_busy(), 4.0)
-	for step: Array in [[&"cord", 3], [&"stone_flake", 1], [&"stone_knife", 1], [&"stone_axe", 1], [&"campfire_kit", 1]]:
+	for step: Array in [[&"cord", 3], [&"stone_flake", 1], [&"stone_knife", 1], [&"stone_axe", 1]]:
 		equal(player.crafting.add(Session.recipes.find(step[0]), step[1], player.inventory), "", "making %s" % step[0])
 		check(await wait_until(func() -> bool: return player.crafting.jobs.is_empty(), 20.0), "%s is done" % step[0])
 	check(player.inventory.find_tool(&"knife") != Inventory.NO_SLOT, "a knife")
 	check(player.inventory.find_tool(&"axe") != Inventory.NO_SLOT, "an axe")
-	check(_slot_of(&"campfire_kit") != Inventory.NO_SLOT, "a fire to set up")
+	await stand_by(player.global_position + Vector3(3, 0, 3), 1.2)
+	var fire := await build_ahead(&"campfire_kit")
+	check(fire != null and fire.state.definition.id == &"campfire", "a fire to light")
 
 
 func test_a_fire_is_placed_lit_warms_and_cooks() -> void:
@@ -288,16 +290,17 @@ func test_parts_for_a_workbench_are_made_by_hand() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var panel := ui._crafting
 	var bench := game.stations.place(load("res://data/stations/workbench.tres") as StationDefinition, player.global_position + Vector3(0, 0, 3), 0.0)
-	_have(&"boards", 8)
-	_have(&"stick", 2)
-	_have(&"plant_fibre", 6)
+	player.knowledge.learn([&"copper_knife"] as Array[StringName])
+	_have(&"copper", 1)
+	_have(&"stick", 1)
+	_have(&"plant_fibre", 3)
 	ui.open_crafting(bench)
-	panel._go_to(Session.recipes.find(&"chest"))
+	panel._go_to(Session.recipes.find(&"copper_knife"))
 	panel._start()
 	equal([player.crafting.jobs.size(), bench.state.queue.jobs.size()], [1, 0], "the cord first")
 	check(panel._make.disabled and "hands" in panel._problem.text, "not twice")
 	check(await wait_until(func() -> bool: return player.crafting.jobs.is_empty(), 12.0), "cord is there")
-	check(not panel._make.disabled, "now the chest")
+	check(not panel._make.disabled, "now the knife")
 	panel._start()
 	equal(bench.state.queue.jobs.size(), 1, "in work at the bench")
 	ui.open(GameUI.Screen.NONE)

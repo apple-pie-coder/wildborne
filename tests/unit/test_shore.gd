@@ -101,4 +101,4 @@ func test_older_saves_keep_the_shore_free_of_what_was_built() -> void:
 	equal(old["world"]["places"]["free"], [[1.0, 2.0]], "the old save is untouched")
 	for nonsense: Variant in [{}, {"world": 3}, {"world": {"places": []}}, {"world": {"places": {"closed": [], "free": "x"}, "stations": 7}}]:
 		check(not migrator.migrate(nonsense, 10).has("error"), "damaged data does no harm")
-	equal(SaveMigrator.CURRENT_VERSION, 12, "this version")
+	equal(SaveMigrator.CURRENT_VERSION, 13, "this version")

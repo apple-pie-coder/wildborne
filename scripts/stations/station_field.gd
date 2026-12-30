@@ -155,6 +155,27 @@ func all() -> Array[Station]:
 	return found
 
 
+## What is still being built.
+func sites() -> Array[BuildSite]:
+	var found: Array[BuildSite] = []
+	for child in get_children():
+		if child is BuildSite and not child.is_queued_for_deletion():
+			found.append(child as BuildSite)
+	return found
+
+
+## Stations and sites alike: all that one can bump into.
+func things() -> Array[Standing]:
+	var found: Array[Standing] = []
+	found.assign(all())
+	found.append_array(sites())
+	return found
+
+
+func things_near(at: Vector3, reach: float) -> Array[Standing]:
+	return things().filter(func(thing: Standing) -> bool: return thing.gap_to(at) < reach)
+
+
 func near(at: Vector3, reach: float) -> Array[Station]:
 	return all().filter(func(station: Station) -> bool: return station.gap_to(at) < reach)
 
@@ -194,11 +215,11 @@ func _tie_rafts() -> void:
 
 ## Where somebody at `body` who looks along `view` would set something up. `ahead` is the
 ## spot on the ground in front of them.
-func spot_for(definition: StationDefinition, body: Vector3, eye: Vector3, view: Vector3, ahead: Vector3, facing: float) -> StationSpot:
+func spot_for(definition: StationDefinition, body: Vector3, eye: Vector3, view: Vector3, ahead: Vector3, facing: float, turned: float = 0.0) -> StationSpot:
 	if definition.hangs_on_wall:
 		return _spot_on_wall(definition, body, eye, view)
 	if definition.floats:
-		return _spot_on_water(definition, body, view)
+		return _spot_on_water(definition, body, view, turned)
 	var spot := StationSpot.new(ahead, facing)
 	if definition.backs_to_wall:
 		_move_to_wall(definition, spot, body)
@@ -252,9 +273,9 @@ func _spot_on_wall(definition: StationDefinition, body: Vector3, eye: Vector3, v
 
 
 ## The nearest water ahead that carries it, with its long side to the shore if possible.
-func _spot_on_water(definition: StationDefinition, body: Vector3, view: Vector3) -> StationSpot:
+func _spot_on_water(definition: StationDefinition, body: Vector3, view: Vector3, turned: float) -> StationSpot:
 	var way := (view * Vector3(1, 0, 1)).normalized()
-	var facing := atan2(-way.x, -way.z)
+	var facing := atan2(-way.x, -way.z) + turned
 	var worst := StationSpot.new(body + way * 3.0, facing, "Look at a lake, a river or the sea, from its edge")
 	worst.at.y = world.surface_height_at(worst.at.x, worst.at.z)
 	var out := LAUNCH_REACH.x
@@ -282,7 +303,8 @@ func _move_to_wall(definition: StationDefinition, spot: StationSpot, body: Vecto
 	if way.length() < 0.1:
 		return
 	way = way.normalized()
-	var from := Vector3(body.x, spot.at.y + 0.8, body.z)
+	# From where the feet are: the point ahead may lie outside, behind the wall and lower down.
+	var from := Vector3(body.x, body.y + 0.8, body.z)
 	var wall := _wall_along(from, from + way * HEARTH_REACH)
 	if wall.is_empty():
 		return
@@ -294,8 +316,9 @@ func _move_to_wall(definition: StationDefinition, spot: StationSpot, body: Vecto
 		var corner := _wall_along(at, at + way_out * (definition.collider_box.x * 0.5 + 0.03))
 		if not corner.is_empty():
 			at -= way_out * (definition.collider_box.x * 0.5 + 0.03 - at.distance_to(corner["at"]))
-	spot.at = Vector3(at.x, spot.at.y, at.z)
+	spot.at = Vector3(at.x, buildings.ground_at(Vector3(at.x, body.y + 0.3, at.z)), at.z)
 	spot.turn = atan2(out.x, out.z)
+	spot.is_at_wall = true
 
 
 ## Why something cannot stand here, or nothing when it can.
@@ -331,8 +354,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return Digging.problem_at(world, at)
 	elif definition.seeps_minutes > 0.0 and not _has_ground_water(at):
 		return "No water under this ground. Try lower, near a lake or a river"
-	for station in all():
-		if not station.state.definition.hangs_on_wall and station.global_position.distance_to(at) < station.state.definition.room + definition.room:
+	for thing in things():
+		if not thing.definition.hangs_on_wall and thing.global_position.distance_to(at) < thing.definition.room + definition.room:
 			return "Something stands in the way"
 	if _is_blocked(definition, at, turn):
 		return "There is not enough room"
@@ -376,6 +399,17 @@ func _is_blocked(definition: StationDefinition, at: Vector3, turn: float) -> boo
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+## Whether nothing solid is there, for things that somebody only lays down.
+func is_free(at: Vector3, radius: float) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = radius
+	query.shape = ball
+	query.collision_mask = GameLayers.SCENERY
+	query.transform.origin = at + Vector3.UP * (radius + 0.12)
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 func place(definition: StationDefinition, at: Vector3, turn: float) -> Station:
 	var state := StationState.new(definition, book)
 	if state.garden != null:
@@ -383,11 +417,61 @@ func place(definition: StationDefinition, at: Vector3, turn: float) -> Station:
 	return _add(state, at, turn)
 
 
+## Begins to build something big. `heap_at` is where its material is laid down.
+func begin(recipe: RecipeDefinition, definition: StationDefinition, spot: StationSpot, paid: Dictionary[StringName, int], heap_at: Vector3) -> BuildSite:
+	return _add_site(recipe, definition, spot.at, spot.turn, paid, 0.0, heap_at)
+
+
+## All the work is done, and the thing itself stands where the site was.
+func complete(site: BuildSite) -> Station:
+	var at := site.global_position
+	var turn := site.rotation.y
+	_remove_site(site)
+	var station := place(site.definition, at, turn)
+	station.state.is_gift = site.paid.is_empty()
+	return station
+
+
+## Leaves it unbuilt. Everything it took comes back.
+func give_up(site: BuildSite, player: Player) -> bool:
+	if not is_instance_valid(site) or site.is_queued_for_deletion():
+		return false
+	for id in site.paid:
+		if site.paid[id] > 0 and Session.catalogue.has(id):
+			player.actions.give(Session.catalogue.find(id), site.paid[id])
+	_remove_site(site)
+	Sounds.play_flat(&"place")
+	packed_up.emit(site.definition)
+	return true
+
+
+func _remove_site(site: BuildSite) -> void:
+	world.cover.set_patch(_patch_of(site), Transform2D.IDENTITY, {}, 1.0)
+	# At once, because what comes next needs the room.
+	remove_child(site)
+	site.queue_free()
+
+
+func _add_site(recipe: RecipeDefinition, definition: StationDefinition, at: Vector3, turn: float, paid: Dictionary[StringName, int], progress: float, heap_at: Vector3) -> BuildSite:
+	var site := BuildSite.new()
+	add_child(site)
+	site.global_position = at
+	site.rotation.y = turn
+	site.setup(recipe, definition, paid, progress)
+	site.heap_at = heap_at
+	var ground := func(spot: Vector3) -> float: return buildings.ground_at(spot + Vector3.UP * 0.4)
+	if world.water_level_around(heap_at) < float(ground.call(heap_at)):
+		site.lay_out(heap_at, ground)
+	if not definition.floats:
+		_bare_ground(site, Vector2i((definition.footprint() * 0.5 / BARE_SQUARE).ceil()))
+	return site
+
+
 ## Back into the pack, once it is empty and cold.
 func pack_up(station: Station, player: Player) -> bool:
 	if not is_instance_valid(station) or station.is_queued_for_deletion() or not station.state.is_empty():
 		return false
-	for id in station.state.definition.salvage:
+	for id in (station.state.definition.salvage if not station.state.is_gift else {}):
 		player.actions.give(Session.catalogue.find(id), station.state.definition.salvage[id])
 	for stack in station.state.leftovers(Session.catalogue):
 		player.actions.give(stack.item, stack.count, stack.durability)
@@ -415,18 +499,18 @@ func heat_at(at: Vector3, room: Shelter = null) -> float:
 
 
 ## What stands on one floor or foundation of a building, or hangs on one wall of it.
-func standing_on(building: Building, placed: PlacedPart) -> Station:
+func standing_on(building: Building, placed: PlacedPart) -> Standing:
 	if placed.part.layer == BuildingPart.Layer.EDGE:
 		return _hanging_on(building, placed)
 	if placed.part.layer != BuildingPart.Layer.FLOOR:
 		return null
-	for station in all():
-		if station.state.definition.hangs_on_wall:
+	for thing in things():
+		if thing.definition.hangs_on_wall:
 			continue
-		var local := building.frame.affine_inverse() * station.global_position
+		var local := building.frame.affine_inverse() * thing.global_position
 		var cell := BuildingGrid.cell_at(local)
 		if cell == Vector2i(placed.at.x, placed.at.z) and absf(local.y - placed.at.y * BuildingGrid.STEP) < 0.3:
-			return station
+			return thing
 	return null
 
 
@@ -442,11 +526,11 @@ func _hanging_on(building: Building, wall: PlacedPart) -> Station:
 
 
 func to_data() -> Array:
-	return all().map(func(station: Station) -> Dictionary:
-		var data := station.state.to_data()
-		var at := station.global_position
+	return things().map(func(thing: Standing) -> Dictionary:
+		var data: Dictionary = (thing as Station).state.to_data() if thing is Station else (thing as BuildSite).to_data()
+		var at := thing.global_position
 		data["at"] = [at.x, at.y, at.z]
-		data["turn"] = station.rotation.y
+		data["turn"] = thing.rotation.y
 		return data)
 
 
@@ -457,6 +541,8 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	_warmth.clear()
 	for station in all():
 		remove(station)
+	for site in sites():
+		_remove_site(site)
 	_remember_time()
 	if data is Array:
 		for entry: Variant in data:
@@ -468,6 +554,10 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 				push_warning("Loading: unknown station '%s'" % Saved.name(entry, "kind"))
 				continue
 			var at: Vector3 = place
+			if entry.get("site") is Dictionary:
+				for stack in _load_site(entry["site"], definition, at, Saved.number(entry, "turn")):
+					loose.append({"stack": stack, "at": at})
+				continue
 			var state := StationState.new(definition, book)
 			for stack in state.load_data(entry, catalogue):
 				loose.append({"stack": stack, "at": at})
@@ -475,8 +565,19 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	return loose
 
 
+## Returns what was paid for something that nobody can build any more.
+func _load_site(data: Dictionary, definition: StationDefinition, at: Vector3, turn: float) -> Array[ItemStack]:
+	var paid := Saved.amounts(data.get("paid"))
+	var recipe := book.find(Saved.name(data, "recipe"))
+	if recipe == null or not definition.is_built_in_place:
+		return book.stacks_of(paid)
+	var heap: Variant = Saved.point(data.get("heap"))
+	_add_site(recipe, definition, at, turn, paid, Saved.number(data, "progress", 0.0, 0.0, recipe.minutes), heap if heap != null else at + Vector3(0.8, 0.0, 0.8))
+	return []
+
+
 ## Grass gives way to a station, this many squares to each side of its middle.
-func _bare_ground(station: Station, reach: Vector2i) -> void:
+func _bare_ground(station: Standing, reach: Vector2i) -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	for x in range(-reach.x, reach.x):
 		for z in range(-reach.y, reach.y):
@@ -488,7 +589,7 @@ func _bare_ground(station: Station, reach: Vector2i) -> void:
 
 
 ## Buildings count upwards from one, so stations count downwards.
-func _patch_of(station: Station) -> int:
+func _patch_of(station: Standing) -> int:
 	return -absi(station.get_instance_id())
 
 

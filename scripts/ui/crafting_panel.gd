@@ -2,7 +2,8 @@ class_name CraftingPanel
 extends ScreenCentre
 ## What can be made, and from what. Recipes on the left with their parts beside them, the
 ## chosen one on the right with where every part comes from, the work itself below.
-## Works for bare hands and for any station.
+## Works for bare hands and for any station. What is too big for the hands is only chosen here:
+## then a place for it is looked for in the world, see PlayerSites.
 
 signal backpack_wanted
 signal closed
@@ -217,12 +218,19 @@ func _here() -> StringName:
 
 ## Whether it can be made right here, by hand or at the open station.
 func _is_here(recipe: RecipeDefinition) -> bool:
+	if _is_big(recipe):
+		return _player.sites.has_bench_for(recipe)
 	return recipe.station == &"" or recipe.station == _here() or CraftingQueue.is_free
+
+
+## Whether it is built where it will stand.
+static func _is_big(recipe: RecipeDefinition) -> bool:
+	return Session.recipes.raised_by(recipe) != null
 
 
 ## Whether the open station does the work, and not the hands.
 func _is_for_station(recipe: RecipeDefinition) -> bool:
-	return recipe.station != &"" and recipe.station == _here()
+	return not _is_big(recipe) and recipe.station != &"" and recipe.station == _here()
 
 
 ## With bare hands the tabs also show what is made elsewhere, after the rest.
@@ -233,13 +241,20 @@ func _recipes_of(tab: int) -> Array[RecipeDefinition]:
 	if tab == READY:
 		var found: Array[RecipeDefinition] = []
 		for state: RecipeRow.State in [RecipeRow.State.READY, RecipeRow.State.WITH_PARTS]:
-			found.append_array((Session.recipes.all() if CraftingQueue.is_free else by_hand).filter(func(recipe: RecipeDefinition) -> bool: return _state_of(recipe) == state))
+			found.append_array((Session.recipes.all() if CraftingQueue.is_free else _within_reach(by_hand)).filter(func(recipe: RecipeDefinition) -> bool: return _state_of(recipe) == state))
 		return found
 	var found := by_hand.filter(func(recipe: RecipeDefinition) -> bool: return recipe.group == tab)
 	for recipe in Session.recipes.all():
 		if recipe.group == tab and recipe.station != &"":
 			found.append(recipe)
 	return _known_first(found)
+
+
+## What the hands can make, and what needs a workbench that is close by.
+func _within_reach(by_hand: Array[RecipeDefinition]) -> Array[RecipeDefinition]:
+	var found := by_hand.duplicate()
+	found.append_array(Session.recipes.all().filter(func(recipe: RecipeDefinition) -> bool: return recipe.station != &"" and _is_big(recipe) and _is_here(recipe)))
+	return found
 
 
 func _known_first(recipes: Array[RecipeDefinition]) -> Array[RecipeDefinition]:
@@ -261,8 +276,8 @@ func _state_of(recipe: RecipeDefinition) -> RecipeRow.State:
 
 func _plan(recipe: RecipeDefinition, count: int) -> CraftingPlan:
 	var taken := _player.crafting.reserved()
-	if recipe.station != &"":
-		# A station can count on what the hands are making for it.
+	if recipe.station != &"" or _is_big(recipe):
+		# A station, or a building site, can count on what the hands are making for it.
 		for job in _player.crafting.jobs:
 			for id in job.recipe.results:
 				taken[id] = taken.get(id, 0) - job.recipe.results[id] * job.count
@@ -296,7 +311,11 @@ func _fill_list(tab: int) -> void:
 
 
 func _add_row(recipe: RecipeDefinition) -> void:
-	var note := "" if recipe.station == _here() or recipe.station == &"" else "at a " + ItemSources.station_name(recipe.station)
+	var note := ""
+	if _is_big(recipe):
+		note = "" if _is_here(recipe) else "near a " + ItemSources.station_name(recipe.station)
+	elif recipe.station != _here() and recipe.station != &"":
+		note = "at a " + ItemSources.station_name(recipe.station)
 	var row := RecipeRow.new(recipe, Session.recipes.picture_item(recipe), note if _player.knowledge.knows(recipe) else "not known yet")
 	row.focus_entered.connect(func() -> void: _choose(row))
 	row.pressed.connect(func() -> void: _choose(row))
@@ -355,13 +374,15 @@ func _focus_something() -> void:
 
 
 func _is_feasible(count: int) -> bool:
-	if count > CraftingQueue.MOST_AT_ONCE or not _is_here(_chosen):
+	if count > (1 if _is_big(_chosen) else CraftingQueue.MOST_AT_ONCE) or not _is_here(_chosen):
 		return false
 	return _plan(_chosen, count).is_possible()
 
 
 ## Whether the hands are still busy with the parts for work at a station.
 func _is_on_the_way(plan: CraftingPlan) -> bool:
+	if _is_big(_chosen):
+		return plan.is_possible() and plan.steps.size() == 1 and _player.crafting.possible(_chosen, _player.inventory) < 1
 	return _is_for_station(_chosen) and plan.is_possible() and plan.steps.size() == 1 and _station != null \
 			and _station.state.queue.possible(_chosen, _player.inventory) < _amount
 
@@ -380,6 +401,9 @@ func _start() -> void:
 		problem = "elsewhere"
 	else:
 		var plan := _plan(_chosen, _amount)
+		if _is_big(_chosen):
+			_build_it(plan)
+			return
 		if not _is_for_station(_chosen):
 			problem = _player.crafting.add_plan(plan, _player.inventory)
 		elif _is_on_the_way(plan):
@@ -393,6 +417,24 @@ func _start() -> void:
 	Sounds.play_flat(&"ui_accept" if problem.is_empty() else &"ui_back")
 	if problem.is_empty():
 		_amount = 1
+		_refresh()
+
+
+## The hands make what is lacking. When all of it is there, the list closes and a place is
+## looked for.
+func _build_it(plan: CraftingPlan) -> void:
+	var problem := ""
+	if _is_on_the_way(plan):
+		problem = "in work"
+	elif plan.is_possible() and plan.steps.size() > 1:
+		plan.steps.pop_back()
+		problem = _player.crafting.add_plan(plan, _player.inventory)
+	else:
+		problem = _player.sites.choose(_chosen)
+	Sounds.play_flat(&"ui_accept" if problem.is_empty() else &"ui_back")
+	if _player.sites.is_choosing() and problem.is_empty():
+		closed.emit()
+	elif problem.is_empty():
 		_refresh()
 
 
@@ -436,6 +478,8 @@ func _show_details() -> void:
 	_show_parts(plan, is_here)
 	_show_uses(item.id)
 	_amount_text.text = str(_amount)
+	for part: Control in [_less, _amount_text, _more]:
+		part.visible = not _is_big(_chosen)
 	_less.disabled = _amount <= 1
 	_more.disabled = not _is_feasible(_amount + 1)
 	_problem.text = _what_to_say(plan, is_here)
@@ -452,9 +496,13 @@ func _show_details() -> void:
 		return
 	# Skill makes the hands quicker, but not a fire.
 	var hands := WorldClock.LIVED_PER_SECOND * _player.crafting.pace
-	var own := _chosen.minutes * _amount / (hands if _chosen.station == &"" else WorldClock.LIVED_PER_SECOND)
+	var own := _chosen.minutes * _amount / (hands if _chosen.station == &"" or _is_big(_chosen) else WorldClock.LIVED_PER_SECOND)
 	var parts := (plan.minutes() - _chosen.minutes * _amount) / hands
-	if _chosen.station != &"" and is_here and plan.steps.size() > 1 and plan.is_possible():
+	if _is_big(_chosen) and (plan.steps.size() == 1 or not plan.is_possible()):
+		_make.text = "Choose a place"
+		if plan.is_possible() and is_here and not _is_on_the_way(plan):
+			_problem.text += " It is built right where it will stand: %s." % SiteCard.time_text(_chosen, _player.crafting.pace).to_lower()
+	elif (_is_big(_chosen) or _chosen.station != &"") and is_here and plan.steps.size() > 1 and plan.is_possible():
 		_make.text = "Make the parts  ·  %s" % WorkStrip.time_text(parts)
 	elif CraftingQueue.is_instant:
 		_make.text = "Make  ·  at once"
@@ -464,6 +512,8 @@ func _show_details() -> void:
 
 ## The one sentence above the button.
 func _what_to_say(plan: CraftingPlan, is_here: bool) -> String:
+	if not is_here and _is_big(_chosen):
+		return "It has to be built near a %s. Come closer to one." % ItemSources.station_name(_chosen.station)
 	if not is_here:
 		return "This is made at a %s. Go there and open it." % ItemSources.station_name(_chosen.station)
 	if CraftingQueue.is_free:
@@ -513,7 +563,7 @@ func _show_parts(plan: CraftingPlan, is_here: bool) -> void:
 	if not is_here:
 		var kit := _kit_of(_chosen.station)
 		if kit != null:
-			_add_tile(PartTile.new(kit.icon, "At a " + ItemSources.station_name(_chosen.station), "Set one up, then open it", "", WildTheme.MUTED, true, is_low), Session.recipes.by_hand(kit.id))
+			_add_tile(PartTile.new(kit.icon, ("Near a " if _is_big(_chosen) else "At a ") + ItemSources.station_name(_chosen.station), "Build one first" if _is_big(_chosen) else "Build one, then open it", "", WildTheme.MUTED, true, is_low), Session.recipes.by_hand(kit.id))
 	if had_focus:
 		_focus_something()
 

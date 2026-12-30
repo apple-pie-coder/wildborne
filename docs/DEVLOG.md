@@ -1,5 +1,30 @@
 # Development log
 
+## 30 December 2026: building on the spot, version 1.4.0
+
+**Built.** Thirteen big things are no longer made in the hands: campfire, workbench, chest, bed, drying and smoke rack, rain barrel, sand filter, compost heap, hearth, kiln, well and raft. They are chosen in the crafting list, placed
+with an outline that can be turned, and grow there piece by piece from a heap of their own material. Work can be left and gone on with, and what is half built is saved. Taking down gives back the material instead of a kit.
+
+**Decided.** What is being built is a thing of its own and not an unfinished workbench or fire, so that nothing in the game can sleep in half a bed or light half a fire. Recipes, times and skills stayed as they were. A well no longer needs
+a workbench beside it, because it belongs where the water is wanted.
+
+**Found on the way.**
+
+- A hearth said *not enough room* when one stood close to its wall. The point ahead lay outside the house then, at the height of the ground there. That was so before this version too. It is measured from the feet now.
+- A last tiny part of a step never came to its end, and the survivor could not turn to the work any more. That could already happen at doors.
+- The press that ended the work began it again in the same moment, and a press while the hands were still busy was lost. The first is kept back until the key is let go, the second counts for 0.8 seconds.
+- The place followed the feet and not the look, so that it jumped to the side whenever one looked past oneself.
+- The faint outline of what was missing covered the pieces that were already there, and the dome of the kiln came all at once. The pieces are laid up in courses now, and of the rest only the edges show.
+- Kneeling at a hearth inside a house, one had one's head in the firebox.
+- What a cheat had put down gave back real material when it was taken apart.
+- After a kiln could no longer be made in the hands, a test that nobody makes one without having learnt it still passed, for the wrong reason. It looks at both ways of making things now.
+- The page of 1.3.0 told people to download files called 1.2.0, because the names stood in the notes as plain text. A test compares them with the version now; it came after the full run and passed by itself.
+
+**Last test run, `tools/test.sh`:** 570 tests in 80 parts, 66,956 checks. One failed: the test of learning by doing still tried to make a kiln in the hands. The test was corrected, and its file passed when run again. All
+measured levels keep to their budgets, Ultra at a river and at a home only. The first measurement of Ultra at a river ended without a result, most likely because drawing in software needed more than the 3.7 GB of memory it was given; with 4.6 GB it came
+through. The exported Linux build of 1.4.0 passed its check, and so did the Windows build under Wine. The macOS build was made, and has not been started on a Mac.
+
+
 ## 30 December 2026: fighting, version 1.3.0
 
 **Built.** Blocking with a shield, a weapon, a tool or bare arms, on one button. A quick step aside. Boars that warn, charge in a line and throw people. Wolves that go round, take turns and give up. A hide shield, a bone vest, a

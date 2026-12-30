@@ -95,14 +95,17 @@ func test_looking_after_yourself() -> void:
 	var lack := guide.next_lack(guide.current_step())
 	equal(lack["item"], &"plant_fibre", "cord needs fibre")
 	check(await wait_until(func() -> bool: return guide.target_name == "Nettles", 2.5), "and it points to nettles")
-	for id: StringName in [&"cord", &"knife", &"fire_kit"]:
+	for id: StringName in [&"cord", &"knife"]:
 		equal(_step(), id, "the order")
 		await _follow_making()
+	equal(_step(), &"fire_kit", "then what a fire takes")
+	while not guide.next_lack(guide.current_step()).is_empty():
+		var lacks := guide.next_lack(guide.current_step())
+		_have(lacks["item"], lacks["missing"])
+	await _ticked(&"fire_kit")
 	await _go_to_open_ground()
-	var kit := _slot(&"campfire_kit")
-	check(player.actions.place_slot(kit), "the fire is laid out")
+	var fire := await build_ahead(&"campfire_kit")
 	await _ticked(&"fire_place", 4.0)
-	var fire := game.stations.all()[0]
 	_have(&"stick", 3)
 	_have(&"plant_fibre", 1)
 	equal(fire.state.add_fuel(&"stick", player.inventory, Session.catalogue), "", "fuel")

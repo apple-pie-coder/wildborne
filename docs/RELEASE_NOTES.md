@@ -1,4 +1,21 @@
-# Wildborne 1.3.0
+# Wildborne 1.4.0
+
+**Big things are built where they will stand.** Nobody makes a well in their hands any more. A campfire, a workbench, a chest, a bed, a rain barrel, a sand filter, drying and smoke racks, a compost heap, a
+hearth, a kiln, a well and a raft now grow on the spot, piece by piece, while you work.
+
+**How it goes.** Choose it in the crafting list and look for a place. An outline shows how it will stand, R turns it, a click begins. Your things lie down in a heap beside it, you kneel or take the mallet or
+the axe, and it rises from the ground.
+
+**Stop whenever you like.** Walk away, and what is half built stays as it is, also when you save. Press E at it to go on. If you change your mind, take it apart and get everything back.
+
+**No more kits in the backpack.** Small things are still made in your hands: tools, rope, clothes, snares, lamps and food. Taking down a chest or a well gives back what it was made of. Kits you
+already carry can still be set up.
+
+**A well needs only a mallet.** You can build it where the water is wanted, however far your workbench is. Chests, beds and rain barrels need a workbench within 14 metres.
+
+**A hearth finds its wall** also when you stand close to it. Worlds you already play get all of this too.
+
+## New since 1.2.0
 
 **Fighting is a skill now, not a matter of luck.** Boars and wolves show what they are about to do, and you can do something about it.
 
@@ -119,9 +136,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.2.0-windows.zip` |
-| macOS | `Wildborne-1.2.0-macos.zip` |
-| Linux | `Wildborne-1.2.0-linux.tar.gz` |
+| Windows | `Wildborne-1.4.0-windows.zip` |
+| macOS | `Wildborne-1.4.0-macos.zip` |
+| Linux | `Wildborne-1.4.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

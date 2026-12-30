@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"kiln"
 group = 5
-ingredients = Dictionary[StringName, int]({&"clay": 12, &"stone": 10, &"plant_fibre": 4})
+ingredients = Dictionary[StringName, int]({&"stone": 10, &"clay": 12, &"plant_fibre": 4})
 results = Dictionary[StringName, int]({&"kiln": 1})
 minutes = 45.0
 order = 14

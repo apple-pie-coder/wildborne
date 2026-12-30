@@ -15,7 +15,8 @@
 | 9 | Android, performance, exports, regression, packaging, version 1.0 | Done, 29 December 2026, with the open points below |
 | 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done, 30 December 2026 |
 | 11 | Building on uneven ground: platform on posts, long stairs, bridge, spade, houses in line, version 1.2.0 | Done, 30 December 2026 |
-| 12 | Fighting: blocking, stepping aside, charging boars, packs that take turns, shield and armour, version 1.3.0 | Done here, 30 December 2026 |
+| 12 | Fighting: blocking, stepping aside, charging boars, packs that take turns, shield and armour, version 1.3.0 | Done, 30 December 2026 |
+| 13 | Building on the spot: big things grow where they will stand instead of in the hands, version 1.4.0 | Done here, 30 December 2026 |
 
 ## Milestone 0
 
@@ -258,3 +259,17 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Attacks from out of sight are shown, and said in words for those who wish it | `integration/test_fighting`, pictures |
 | [x] Keys a player has changed stay as they are when the new button comes | `unit/test_controls` |
 | [x] The guide, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |
+
+## Milestone 13: building on the spot, version 1.4.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] None of the thirteen big things can be made in the hands; each is built where it was placed | `unit/test_crafting`, `integration/test_building_sites` |
+| [x] An outline shows where it will stand, whether it fits and why not, before anything is paid | `integration/test_building_sites`, pictures |
+| [x] It grows piece by piece from a heap of its own material, with a movement and a sound that fit | `integration/test_building_sites`, `unit/test_assembling`, pictures |
+| [x] Work can be stopped by walking away, by a key and by a wound, and goes on later where it ended | `integration/test_building_sites` |
+| [x] What is half built is saved, and gives everything back when it is given up | `integration/test_building_sites` |
+| [x] Taking down gives back the material and never more than was paid | `integration/test_building_sites`, `integration/test_taking_down` |
+| [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
+| [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
+| [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |

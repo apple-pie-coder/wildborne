@@ -41,6 +41,8 @@ var label: String = "":
 	set(value):
 		label = value.strip_edges().left(LONGEST_NAME)
 		changed.emit()
+## It cost nothing, so it gives nothing back.
+var is_gift: bool = false
 var is_lit: bool = false
 var fuel_minutes: float = 0.0
 ## How wet the fireplace is, 0 to 1. At 1 a fire goes out.
@@ -349,6 +351,8 @@ func to_data() -> Dictionary:
 		data["garden"] = garden.to_data()
 	if storage != null:
 		data["storage"] = storage.to_data()
+	if is_gift:
+		data["gift"] = true
 	return data
 
 
@@ -361,6 +365,7 @@ func load_data(data: Dictionary, catalogue: ItemCatalogue) -> Array[ItemStack]:
 	raw_water = Saved.number(data, "raw", 0.0, 0.0, definition.most_water) if definition.drips_minutes > 0.0 else 0.0
 	left_on = Saved.number(data, "left_on", 0.0, 0.0, BURNS_AFTER)
 	label = Saved.text(data, "label")
+	is_gift = Saved.flag(data, "gift")
 	pile.clear()
 	if data.get("pile") is Array:
 		for id: Variant in data["pile"]:

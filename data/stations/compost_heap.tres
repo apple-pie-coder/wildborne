@@ -20,4 +20,5 @@ collider_box = Vector3(1.05, 0.42, 1.05)
 room = 0.7
 output_slots = 4
 verb = "Fill"
-salvage = Dictionary[StringName, int]({&"stick": 8, &"cord": 1})
+is_built_in_place = true
+salvage = Dictionary[StringName, int]({&"stick": 12, &"cord": 2})

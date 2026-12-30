@@ -73,8 +73,8 @@ func _gather(at: Vector3, stations: StationField) -> void:
 		var definition := thing.definition
 		var wide := definition.footprint * thing.scale * 0.7 if definition.collides_as_mesh else definition.collider_radius * thing.scale + 0.45
 		_kept.append([Vector2(thing.transform.origin.x, thing.transform.origin.z), wide, definition.display_name])
-	for station in stations.near(at, REACH + 3.0):
-		var definition := station.state.definition
+	for station in stations.things_near(at, REACH + 3.0):
+		var definition := station.definition
 		if not definition.hangs_on_wall:
 			_kept.append([Vector2(station.global_position.x, station.global_position.z), definition.collider_radius + 0.7, definition.display_name])
 	for building in _buildings.near(at, REACH + 1.5):

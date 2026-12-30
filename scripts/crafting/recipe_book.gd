@@ -81,3 +81,21 @@ func resolve(parts: Dictionary[StringName, int], times: int = 1) -> Dictionary[I
 		if catalogue.has(id):
 			items[catalogue.find(id)] = parts[id] * times
 	return items
+
+
+## Parts as they lie in a pack, no more in one place than fit there.
+func stacks_of(parts: Dictionary[StringName, int], times: int = 1) -> Array[ItemStack]:
+	var stacks: Array[ItemStack] = []
+	var items := resolve(parts, times)
+	for item in items:
+		var left := items[item]
+		while left > 0:
+			stacks.append(ItemStack.new(item, mini(left, item.max_stack)))
+			left -= item.max_stack
+	return stacks
+
+
+## What a recipe raises where it will stand, or null when it is made in the hands.
+func raised_by(recipe: RecipeDefinition) -> StationDefinition:
+	var item := catalogue.find(recipe.main_result()) if recipe != null and catalogue.has(recipe.main_result()) else null
+	return item.places if item != null and item.places != null and item.places.is_built_in_place else null

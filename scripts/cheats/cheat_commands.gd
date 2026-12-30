@@ -404,6 +404,7 @@ func _give_chests() -> String:
 				spot += 1
 			var chest := _game.stations.place(definition, at, player.facing())
 			chest.state.label = group.capitalize()
+			chest.state.is_gift = true
 			chests.append(chest)
 			while not left.is_empty() and chest.state.storage.add(left[0], left[0].max_stack) == 0:
 				left.pop_front()
@@ -628,6 +629,7 @@ func _move_to(at: Vector2) -> String:
 func _fire() -> String:
 	var station := _game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, _game.player.actions.placement_spot(), 0.0)
 	station.state.fuel_minutes = 360.0
+	station.state.is_gift = true
 	station.state.light()
 	return "A fire burns in front of you"
 

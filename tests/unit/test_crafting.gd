@@ -399,7 +399,34 @@ func test_every_recipe_can_be_made_from_what_its_plan_asks_for() -> void:
 		plan = CraftingPlan.of(recipe, 2, pack, book)
 		check(plan.is_possible(), "%s is possible with all that was asked for" % recipe.id)
 		var queue := CraftingQueue.new(book)
+		var is_big := book.raised_by(recipe) != null
+		if is_big:
+			check("where it will stand" in queue.add_plan(plan, pack) and queue.jobs.is_empty(), "%s is not made in the hands" % recipe.id)
+			plan.steps.pop_back()
 		equal(queue.add_plan(plan, pack), "", "%s fits into the queue" % recipe.id)
 		queue.advance(100000.0, pack, pack)
 		check(queue.jobs.is_empty(), "%s: all steps done, waits for '%s'" % [recipe.id, queue.waiting_for])
+		if is_big:
+			check(recipe.ingredients.keys().all(func(id: StringName) -> bool: return pack.count_of(id) >= recipe.ingredients[id] * 2), "all parts for two of %s" % recipe.id)
+			continue
 		check(pack.count_of(recipe.main_result()) >= recipe.results[recipe.main_result()] * 2, "%s is made" % recipe.id)
+
+
+## Nobody carries a well about. What is taken apart gives back what went in, and never more.
+func test_big_things_are_built_where_they_will_stand() -> void:
+	var big: Array[StringName] = []
+	for recipe in book.all():
+		var definition := book.raised_by(recipe)
+		if definition == null:
+			continue
+		big.append(definition.id)
+		equal(recipe.results, {recipe.main_result(): 1} as Dictionary[StringName, int], "%s: one at a time" % recipe.id)
+		check(not definition.hangs_on_wall and definition.catches.is_empty(), "%s stands on its own" % recipe.id)
+		for id in definition.salvage:
+			check(recipe.ingredients.get(id, 0) >= definition.salvage[id], "%s gives no more %s back than it took" % [recipe.id, id])
+		for other in book.all():
+			check(not other.ingredients.has(recipe.main_result()), "nothing is made out of %s" % recipe.id)
+	big.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	equal(big, [&"bed", &"campfire", &"chest", &"compost_heap", &"drying_rack", &"hearth", &"kiln", &"raft", &"rain_barrel", &"sand_filter", &"smoke_rack", &"well", &"workbench"] as Array[StringName], "all of them")
+	for definition in StationField.load_definitions():
+		check(definition.is_built_in_place == (definition.id in big), "%s has a recipe" % definition.id)

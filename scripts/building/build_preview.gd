@@ -51,7 +51,10 @@ func _refresh() -> void:
 	var falling := _in_place(builder.doomed, builder.doomed_building)
 	var removal := builder.removal
 	if builder.is_removing and falling.is_empty() and removal != null and removal.is_there(builder.buildings):
-		if removal.station != null:
+		if removal.site != null:
+			var plan := removal.site.definition.visual
+			falling = [[plan.get_mesh(), removal.site.global_transform * plan.local_transform()]]
+		elif removal.station != null:
 			var model := removal.station.state.definition.visual
 			falling = [[model.get_mesh(), removal.station.global_transform * model.local_transform()]]
 		else:

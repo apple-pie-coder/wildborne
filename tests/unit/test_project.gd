@@ -29,6 +29,15 @@ func test_all_scripts_scenes_and_resources_load() -> void:
 			check((resource as GDScript).can_instantiate() or (resource as GDScript).is_abstract(), "%s compiles" % path)
 
 
+## The notes go onto the page people download from, with the names of the files.
+func test_release_notes_belong_to_this_version() -> void:
+	var version: String = ProjectSettings.get_setting("application/config/version")
+	var notes := FileAccess.get_file_as_string("res://docs/RELEASE_NOTES.md")
+	check(notes.begins_with("# Wildborne %s\n" % version), "the title names version %s" % version)
+	for file: String in ["windows.zip", "macos.zip", "linux.tar.gz"]:
+		check(notes.contains("`Wildborne-%s-%s`" % [version, file]), "the file for %s is named" % file)
+
+
 func _collect(folder: String, into: PackedStringArray) -> void:
 	if not DirAccess.dir_exists_absolute(folder):
 		return

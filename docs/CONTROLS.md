@@ -33,9 +33,12 @@ already taken swaps places, so nothing is ever left without one.
 | Choose a building part | B | D-pad left |
 | Build (with a mallet in the hand) | Left mouse button | Right trigger |
 | Turn the part | R | D-pad right |
+| Big things from the crafting list: build at the chosen place | Left mouse button | Right trigger |
+| Turn them; give up looking for a place | R; Esc | D-pad right; Start |
+| Stop building them, and go on later | E, or walk away | X, or walk away |
 | Level the ground (with a spade in the hand) | Hold the left mouse button | Hold the right trigger |
 | Take the height where you stand now | R | D-pad right |
-| Take down or pack up what you made: walls, roofs, furniture, traps, cold fires | X | Press right stick |
+| Take down what you made: walls, roofs, furniture, traps, cold fires | X | Press right stick |
 | Drop the held item | G | *Drop* in the backpack |
 | Quick slots | 1–8 or mouse wheel | Shoulder buttons |
 | **All controls, in the game** | H, or *Controls* in the menus | Start, then *Controls* |
@@ -62,8 +65,9 @@ lantern into a cave, and a second one for the way back.
 For clean water: boil a bowl of water at a fire, pour it into a sand filter, or press E at a rain barrel or a well to drink and to fill bowls and skins. River and lake water is
 safe only in small amounts. To look after a wound or a sprained ankle, hold a bandage, poultice or splint and use it.
 
-To make a fire: craft a Campfire, take it in the hand and use it where the pale shape shows. Red means it does not
-fit there. Then press E at the fire, add wood and light it with plant fibre or a torch. Cooking is on the same screen.
+To make a fire: choose the Campfire in the crafting list and press *Choose a place*. An outline shows where it will stand; red means it does not fit there, with the reason beside it. A click begins, and
+the fire grows there by itself. Then press E at it, add wood and light it with plant fibre or a torch. Cooking is on the same screen.
+Workbench, chest, bed, racks, barrel, filter, compost heap, hearth, kiln, well and raft are built the same way. Walk away whenever you like: E goes on with what is half built, X takes it apart.
 To build: craft a Mallet, press B and choose a part. It appears where you look: green fits, red does not, and the reason is
 written beside it. Parts snap to what already stands. E opens doors, shutters, chests, benches and beds. A barred door
 drops its bar when it is shut from inside; from outside it cannot be opened then.
@@ -75,8 +79,8 @@ To mend a tool: choose it in the backpack and press *Mend*. Beside a workbench i
 
 Inside a house you look through the eyes of the survivor. *Settings* has a switch to keep the view from behind.
 
-To cross the water: craft a raft and a paddle. Take the raft in the hand, look at the water from its edge and use it. Press E at the raft to climb aboard, E again to take the paddle, and
-steer. It needs water about up to the knee. Putting the paddle away beside a jetty ties the raft up there; anywhere else an anchor stone holds it. To pack it up, empty its chest and stand
+To cross the water: craft a paddle, then choose the raft in the crafting list, look at the water from its edge and click to build it there. Press E at the raft to climb aboard, E again to take the paddle, and
+steer. It needs water about up to the knee. Putting the paddle away beside a jetty ties the raft up there; anywhere else an anchor stone holds it. To take it apart, empty its chest and stand
 ashore.
 
 For a jetty: choose it with the mallet and look at the edge of the water. The next pieces go wherever you look from the one you stand on.
@@ -109,6 +113,7 @@ On a phone or tablet the controls lie on the screen as soon as you touch it. The
 | Quick slots | Tap the bar at the bottom |
 | Backpack, crafting, map, menu | Upper right corner |
 | Build | With a mallet in the hand: choose a part, *Use* sets it, *Turn* turns it |
+| Build a fire, a well, a bed | Choose it in the crafting list, look for a place, tap *Use*; the **hand** stops and goes on |
 | Level the ground | With a spade in the hand: hold *Use*; *Turn* takes the height where you stand |
 | Take something down | A button that shows when you look at something of your own |
 | Mini map, guide | Tap them to open the map and all chapters |

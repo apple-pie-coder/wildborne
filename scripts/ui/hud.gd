@@ -44,6 +44,7 @@ var _work_name := WildTheme.over_world(WildTheme.label("", 20))
 var _work_time := WildTheme.over_world(WildTheme.label("", 18, Color(WildTheme.TEXT, 0.85)))
 var _build_card := BuildCard.new()
 var _dig_card := DigCard.new()
+var _site_card := SiteCard.new()
 var _compass := CompassBar.new()
 var _pin_ahead := WayPin.new()
 var _was_told_to_craft: bool = false
@@ -112,6 +113,10 @@ func setup(game: Game) -> void:
 	_pin(_build_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40), Control.PRESET_TOP_RIGHT, Vector2(-20, 92), 0.85)
 	_dig_card.setup(_player)
 	_pin(_dig_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40), Control.PRESET_TOP_RIGHT, Vector2(-20, 92), 0.85)
+	_site_card.setup(_player)
+	_pin(_site_card, Control.PRESET_CENTER_RIGHT, Vector2(-30, 40), Control.PRESET_TOP_RIGHT, Vector2(-20, 92), 0.85)
+	_player.sites.view_changed.connect(_show_build_card)
+	_player.sites.view_changed.connect(_hint_at_building)
 	_player.builder.view_changed.connect(_show_build_card)
 	_player.digger.view_changed.connect(_show_build_card)
 	_show_build_card()
@@ -151,6 +156,7 @@ func _on_settings_changed() -> void:
 	mini_map.show_key(not InputActions.by_touch)
 	_build_card.use_gamepad(_uses_gamepad)
 	_dig_card.use_gamepad(_uses_gamepad)
+	_site_card.use_gamepad(_uses_gamepad)
 	guide_card.rewrite()
 	for slot in _quick:
 		slot.hint = _short(InputActions.prompt(StringName("quick_%d" % (slot.index + 1)), false))
@@ -180,6 +186,7 @@ func _connect_notices() -> void:
 func _show_build_card() -> void:
 	_build_card.visible = _bottom.visible and (_player.builder.plan != null or _player.builder.is_removing)
 	_dig_card.visible = _bottom.visible and _player.digger.plan != null
+	_site_card.visible = _bottom.visible and _player.sites.is_choosing()
 
 
 ## With the backpack open only the needs and the clock stay: the rest is in the pack.
@@ -250,7 +257,7 @@ func _process(_delta: float) -> void:
 	_stamina.modulate.a = move_toward(_stamina.modulate.a, 1.0 if tired else 0.0, 0.06)
 	_stamina.self_modulate = WildTheme.DANGER if body.is_exhausted else Color.WHITE
 	var clock := _game.world.clock
-	_clock_box.visible = Settings.read(&"show_clock") and not ((_build_card.visible or _dig_card.visible) and is_for_thumbs())
+	_clock_box.visible = Settings.read(&"show_clock") and not ((_build_card.visible or _dig_card.visible or _site_card.visible) and is_for_thumbs())
 	_cheats.visible = Session.cheats.are_any()
 	_day.text = "Day %d  ·  %s" % [clock.day(), Calendar.NAMES[clock.season()]]
 	_clock.text = "%s  %s\n%s  ·  %d °C" % [clock.part_of_day(), clock.clock_text(), _game.world.weather.now.describe(_game.air_c), roundi(_game.air_c)]
@@ -433,6 +440,13 @@ func _hint_at_blocking() -> void:
 		show_message(InputActions.fill("{Hold} {guard} to meet the attack. Press {jump} meanwhile to step aside", _uses_gamepad), 6.0)
 
 
+## Told once: nobody has to stand there until it is done.
+func _hint_at_building() -> void:
+	if _player.sites.is_working() and not _game.guide.has_done(&"built_big"):
+		_game.guide.note(&"built_big")
+		show_message("You can walk away and go on with it later. Nothing gets lost", 5.0)
+
+
 func _refresh_prompt() -> void:
 	_show_target(_player.actions.target)
 	_show_removal()
@@ -447,7 +461,7 @@ func _show_removal() -> void:
 		_name_key(_apart_key, _apart_picture, &"use_item" if builder.is_removing else &"take_down")
 		_apart_verb.text = removal.verb()
 		var problem := removal.problem(_game.stations)
-		var is_named := removal.station == null or builder.is_removing or _player.actions.target == null or _player.actions.target.station != removal.station
+		var is_named := (removal.station == null and removal.site == null) or builder.is_removing or _player.actions.target == null or _player.actions.target.station != removal.station or _player.actions.target.site != removal.site
 		_apart_title.text = removal.title() if is_named else ""
 		if not problem.is_empty():
 			_apart_title.text += (" · " if is_named else "") + problem

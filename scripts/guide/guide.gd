@@ -152,7 +152,8 @@ func recipe_for(item: StringName) -> RecipeDefinition:
 	return best
 
 
-## The words of GuideBook: did:X has happened, has:ITEM[:N] in the pack, stands:STATION,
+## The words of GuideBook: did:X has happened, has:ITEM[:N] in the pack, can:ITEM has all that
+## it is made from, stands:STATION,
 ## built:KIND:N counts parts of all houses, lit a fire burns, sound_room the player is in one.
 func is_true(word: String) -> bool:
 	var parts := word.split(":", true, 1)
@@ -163,6 +164,9 @@ func is_true(word: String) -> bool:
 		"has":
 			var item := rest.split(":")
 			return _player.inventory.count_of(StringName(item[0])) >= (int(item[1]) if item.size() > 1 else 1)
+		"can":
+			var recipe := recipe_for(StringName(rest))
+			return recipe != null and recipe.ingredients.keys().all(func(id: StringName) -> bool: return _player.inventory.count_of(id) >= recipe.ingredients[id])
 		"stands":
 			return _game.stations.all().any(func(station: Station) -> bool: return station.state.definition.id == StringName(rest) or station.state.definition.works_as == StringName(rest))
 		"built":
@@ -268,6 +272,9 @@ func _listen() -> void:
 			note(&"butchered"))
 	actions.gardened.connect(func(what: StringName, _crop: CropDefinition) -> void: note(what))
 	_player.crafting.finished.connect(_note_made)
+	_player.sites.finished.connect(func(recipe: RecipeDefinition, station: Station) -> void:
+		_note_made(recipe)
+		note(StringName("placed:" + station.state.definition.id)))
 	_game.stations.work_finished.connect(func(station: Station, recipe: RecipeDefinition) -> void:
 		_note_made(recipe)
 		if station.state.definition.burns:

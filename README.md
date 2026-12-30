@@ -26,6 +26,12 @@ A fire does more: it warms you and cooks your supper, as long as you keep feedin
 Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Build a stone hearth, and its chimney grows through the thatch
 by itself. Hang lamps and torches on the walls, close the shutters and bar the door: hungry wolves push at one that is only shut. When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
 
+## Watch it grow under your hands
+
+![A survivor builds a well of stone, with the outline of the rest above it](docs/pictures/promo_build.jpg)
+
+Choose a place, and see how it will look before you begin. Then a well rises stone by stone, a bed board by board, a raft log by log. Stop when night falls and go on in the morning.
+
 ## Even where the ground falls away
 
 ![A house on tall posts in a hillside](docs/pictures/promo_hill.jpg)
@@ -104,7 +110,7 @@ The warnings appear because this is a small free game without a paid certificate
 
 1. Drink at the lake and pick what grows around it: berries, nettles, sticks and stones.
 2. Press **Q** and make cord, a stone knife and a campfire.
-3. Set up the fire before dark, light it and stay close.
+3. Look for a level place, build the fire there before dark, light it and stay close.
 
 After that, follow the guide on the left, or your nose.
 

@@ -10,4 +10,5 @@ ingredients = Dictionary[StringName, int]({&"cut_stone": 10, &"boards": 4, &"cor
 results = Dictionary[StringName, int]({&"well": 1})
 minutes = 90.0
 order = 14
-station = &"workbench"
+tool = &"mallet"
+tool_wear = 2

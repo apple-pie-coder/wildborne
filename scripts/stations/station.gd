@@ -1,8 +1,6 @@
 class_name Station
-extends StaticBody3D
+extends Standing
 ## A station standing in the world.
-
-const SEEN_TO := 120.0
 
 var _model: MeshInstance3D
 var state: StationState
@@ -21,9 +19,8 @@ var chimney_height: float = 0.0
 ## `warmth` is how warm the place is, see TerrainSampler.
 func setup(p_state: StationState, warmth: float = 0.56) -> void:
 	state = p_state
+	definition = p_state.definition
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	collision_layer = GameLayers.SCENERY
-	collision_mask = 0
 	var look := state.definition.visual
 	var model := MeshInstance3D.new()
 	model.mesh = look.get_matt_mesh()
@@ -31,25 +28,7 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 	model.visibility_range_end = SEEN_TO
 	add_child(model)
 	_model = model
-	# What hangs on a wall is in nobody's way.
-	if not state.definition.hangs_on_wall:
-		var shape := CollisionShape3D.new()
-		shape.shape = state.definition.make_shape()
-		shape.position.y = state.definition.solid_height() * 0.5
-		add_child(shape)
-	for i in range(0, state.definition.solids.size(), 2):
-		var side := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = state.definition.solids[i + 1]
-		side.shape = box
-		side.position = state.definition.solids[i]
-		add_child(side)
-	if state.definition.stands_in_the_way():
-		var barrier := Barrier.body()
-		var outline := CollisionShape3D.new()
-		outline.shape = Barrier.over_box(state.definition.footprint(), state.definition.top()) if state.definition.collider_box != Vector3.ZERO else Barrier.over_round(state.definition.collider_radius, state.definition.top())
-		barrier.add_child(outline)
-		add_child(barrier)
+	_make_solid()
 	if state.garden != null:
 		_garden = GardenView.new()
 		add_child(_garden)
@@ -81,7 +60,6 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 
 ## Lets the chimney end this high above the floor, in as many pieces as it takes.
 func raise_chimney(to: float) -> void:
-	var definition := state.definition
 	if definition.chimney == null or is_equal_approx(to, chimney_height):
 		return
 	chimney_height = to
@@ -157,28 +135,6 @@ func heat_at(at: Vector3) -> float:
 	return state.definition.warmth_c * (1.0 - smoothstep(1.2, state.definition.warmth_radius, gap))
 
 
-## How far somebody is from it.
-func gap_to(at: Vector3) -> float:
-	return global_position.distance_to(at)
-
-
-## The space it takes up, as circles for animals to go round: x and z of the middle, and the
-## radius. Something long is a row of them.
-func rounds() -> PackedVector3Array:
-	if state.definition.hangs_on_wall:
-		return PackedVector3Array()
-	var size := state.definition.footprint()
-	var narrow := minf(size.x, size.y)
-	var rest := maxf(size.x, size.y) - narrow
-	var many := ceili(rest / maxf(narrow, 0.3)) + 1
-	var found := PackedVector3Array()
-	for i in many:
-		var along := 0.0 if many == 1 else (float(i) / (many - 1) - 0.5) * rest
-		var at := global_transform * (Vector3(along, 0.0, 0.0) if size.x > size.y else Vector3(0.0, 0.0, along))
-		found.append(Vector3(at.x, at.z, narrow * 0.5))
-	return found
-
-
 ## What the player can do with it.
 func verb() -> String:
 	if has_catch():
@@ -213,7 +169,7 @@ func has_catch() -> bool:
 func focus_point() -> Vector3:
 	if state.definition.hangs_on_wall:
 		return to_global(state.definition.flame_at * Vector3(1.0, 0.4, 1.0))
-	return global_position + Vector3.UP * maxf(state.definition.collider_height * 0.6, 0.2)
+	return super()
 
 
 func _make_water() -> MeshInstance3D:
@@ -236,7 +192,6 @@ func _make_water() -> MeshInstance3D:
 
 
 func _show_water() -> void:
-	var definition := state.definition
 	_water.visible = state.drinks() > 0
 	_water.position.y = lerpf(definition.water_from, definition.water_to, state.water / definition.most_water)
 

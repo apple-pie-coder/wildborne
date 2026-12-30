@@ -39,6 +39,7 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_gathering` | Chopping, picking, regrowth, drinking, dropping and picking up |
 | `integration/test_saving` | A whole game saved and loaded again |
 | `integration/test_crafting` | From gathering to knife, axe, fire and meal in the real world; saving in the middle; version 2 saves |
+| `integration/test_building_sites` | Big things placed, built, interrupted, saved half built, given up and taken down; outlines near walls and water; presses that come too early; version 12 saves |
 | `integration/test_building` | A hut built by aiming, a cold night, sleep, doors, stairs, chests, distance and saving, version 3 saves |
 | `integration/test_solid` | Runs against walls, floors, roofs, all furniture, fences on slopes and animals from many sides; nothing lets the player through |
 | `integration/test_outlines` | What one sees against what is solid, for every part, station, resource and place |
