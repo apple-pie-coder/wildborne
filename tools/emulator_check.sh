@@ -25,21 +25,33 @@ for i in $(seq 150); do kill -0 $phone 2>/dev/null || fail "the emulator ended: 
 for i in 1 2 3; do "$adb" install -r "$package" >install.log 2>&1 && break; sleep 10; done
 grep -q Success install.log || fail "it could not be installed: $(tail -c 400 install.log | tr '\n' ' ')"
 "$adb" logcat -G 8M; "$adb" logcat -c
-"$adb" shell monkey -p $game -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 "$adb" logcat -v time >phone.log 2>&1 &
-last=0
+# A phone that has only just started sometimes ignores the first request. Asked again only while the
+# game has never run: one that began and ended by itself is a fault, and is reported as one.
+is_running() { "$adb" shell pidof $game >/dev/null 2>&1; }
+open_game() {
+  local try s; : >launch.log
+  for try in 1 2 3 4 5; do
+    echo "request $try:" >>launch.log; "$adb" shell monkey -p $game -c android.intent.category.LAUNCHER 1 >>launch.log 2>&1
+    for s in $(seq "${WB_OPEN_SECONDS:-15}"); do if is_running || grep -aq "smoke: " phone.log; then return 0; fi; sleep 1; done
+  done
+  return 1
+}
+open_game || fail "the phone never opened the game: $(tail -c 700 launch.log | tr '\r\n' '  ')"
+echo "opened with $(grep -c '^request' launch.log) request(s)"
+last=0; ended=""
 for i in $(seq 400); do
   sleep 5; grep -qE "smoke: (PASS|FAIL)$|smoke: FAIL took" <(tr -d '\r' <phone.log) && break
   # Something to look at from the time while it plays.
   now="$(grep -c 'smoke: ' phone.log)"; [ "$now" = "$last" ] || { "$adb" exec-out screencap -p >android.png 2>/dev/null; last=$now; }
-  [ "$i" -lt 6 ] || "$adb" shell pidof $game >/dev/null || { sleep 3; break; }
+  [ "$i" -lt 6 ] || is_running || { sleep 3; ended=" It was opened and ended by itself."; break; }
 done
 "$adb" logcat -d -b crash >crash.log 2>&1
 grep -aoE "smoke: .*" phone.log | tr -d '\r'
 if grep -aq "smoke: PASS" phone.log && ! grep -aq "smoke: FAIL" phone.log; then
   tell notice "starts, draws, plays, saves and loads: $(grep -aoEm1 'smoke: .*' phone.log | tr -d '\r')"
 else
-  tell error "the check did not pass: $(grep -aoE 'smoke: .*' phone.log | tail -4 | tr '\r\n' '  ')"
+  tell error "the check did not pass.${ended:-} Last words: $(grep -aoE 'smoke: .*' phone.log | tail -4 | tr '\r\n' '  ')"
   grep -aE "godot|Godot|vulkan|FATAL|lowmemory|am_proc" phone.log | tail -60
   tell error "from the phone: $( (grep -aE ' E/| F/' phone.log | grep -aiE 'godot|vulkan|FATAL|DEBUG|lmkd' | tail -8; head -c 600 crash.log) | tr '\r\n' '  ' | cut -c1-1500)"
   tell error "from its graphics: $(grep -aE -B1 -A3 'VkEncoder|vulkan.*(rror|ail)|VK_ERROR' phone.log | cut -c1-220 | sort -u | head -14 | tr '\r\n' '  ' | cut -c1-1800)"
