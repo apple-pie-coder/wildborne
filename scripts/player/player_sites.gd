@@ -151,7 +151,7 @@ func tick(delta: float) -> void:
 
 func _choose(delta: float) -> void:
 	var input := _player.input
-	if _player.mode == PlayerMovement.Mode.SWIMMING or _player.sailor.is_steering() or _player.held_slot != _slot:
+	if _player.mode == PlayerMovement.Mode.SWIMMING or _player.sailor.is_steering() or _player.rider.is_riding() or _player.held_slot != _slot:
 		cancel()
 		return
 	var wants_away := input.take_down_pressed or (input.guard_held and not _kept.has(&"guard_held"))

@@ -7,6 +7,7 @@ var state: StationState
 
 var _fire: FireView
 var _load: MeshInstance3D
+var _filling: MeshInstance3D
 var _garden: GardenView
 var _water: MeshInstance3D
 var _fuel: MeshInstance3D
@@ -46,6 +47,14 @@ func setup(p_state: StationState, warmth: float = 0.56) -> void:
 		add_child(_load)
 		state.changed.connect(_show_load)
 		_show_load()
+	if state.definition.filled_visual != null:
+		_filling = MeshInstance3D.new()
+		_filling.mesh = state.definition.filled_visual.get_matt_mesh()
+		_filling.transform = state.definition.filled_visual.local_transform()
+		_filling.visibility_range_end = SEEN_TO
+		add_child(_filling)
+		state.changed.connect(_show_filling)
+		_show_filling()
 	if state.definition.burns:
 		_fire = FireView.new(state.definition.fire_scale, state.definition.light_range)
 		_fire.position = state.definition.flame_at
@@ -138,7 +147,7 @@ func heat_at(at: Vector3) -> float:
 ## What the player can do with it.
 func verb() -> String:
 	if has_catch():
-		return "Take the catch"
+		return "Take the eggs" if state.definition.is_nest else "Take the catch"
 	if state.garden != null and not state.garden.is_empty():
 		return "Harvest" if state.garden.is_ripe() else ("Clear" if state.garden.is_dead() else "Look after")
 	return "Tend" if state.is_lit else state.definition.verb
@@ -156,6 +165,11 @@ func title() -> String:
 		return "%s  ·  burns for %s" % [state.definition.display_name, StationBox.hours(state.fuel_minutes)]
 	if state.is_scorching():
 		return "%s  ·  the food is about to burn" % state.definition.display_name
+	if state.definition.is_for_animals:
+		var feed := 0
+		for slot in state.storage.size():
+			feed += state.storage.stack_at(slot).count if state.storage.stack_at(slot) != null else 0
+		return "%s  ·  %s, %s" % [state.definition.display_name, "no feed" if feed == 0 else "%d feed" % feed, "no water" if state.drinks() == 0 else "%d water" % state.drinks()]
 	if state.definition.most_water > 0:
 		return "%s  ·  %s" % [state.definition.display_name, "empty" if state.drinks() == 0 else ("1 drink" if state.drinks() == 1 else "%d drinks" % state.drinks())]
 	return state.garden.crop.display_name if state.garden != null and not state.garden.is_empty() else state.definition.display_name
@@ -163,7 +177,7 @@ func title() -> String:
 
 ## Something is caught in it.
 func has_catch() -> bool:
-	return not state.definition.catches.is_empty() and not state.output.is_empty()
+	return (state.definition.is_nest or not state.definition.catches.is_empty()) and not state.output.is_empty()
 
 
 func focus_point() -> Vector3:
@@ -186,6 +200,8 @@ func _make_water() -> MeshInstance3D:
 	look.metallic_specular = 0.6
 	disc.material = look
 	surface.mesh = disc
+	surface.scale.x = state.definition.water_stretch
+	surface.position.x = state.definition.water_aside
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.visibility_range_end = SEEN_TO
 	return surface
@@ -194,6 +210,10 @@ func _make_water() -> MeshInstance3D:
 func _show_water() -> void:
 	_water.visible = state.drinks() > 0
 	_water.position.y = lerpf(definition.water_from, definition.water_to, state.water / definition.most_water)
+
+
+func _show_filling() -> void:
+	_filling.visible = state.holds_something()
 
 
 func _show_load() -> void:

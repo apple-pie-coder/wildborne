@@ -16,7 +16,15 @@
 | 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done, 30 December 2026 |
 | 11 | Building on uneven ground: platform on posts, long stairs, bridge, spade, houses in line, version 1.2.0 | Done, 30 December 2026 |
 | 12 | Fighting: blocking, stepping aside, charging boars, packs that take turns, shield and armour, version 1.3.0 | Done, 30 December 2026 |
-| 13 | Building on the spot: big things grow where they will stand instead of in the hands, version 1.4.0 | Done here, 30 December 2026 |
+| 13 | Building on the spot: big things grow where they will stand instead of in the hands, version 1.4.0 | Done, 30 December 2026 |
+| 14 | Living with animals: taming, pens, feeding, young ones, goats, fowl, wild horses and riding, more fish, finer coats, feet that follow the slope, version 1.5.0 | Done, 30 December 2026 |
+| 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island | Planned |
+| 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms | Planned |
+| 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm | Planned |
+| 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon | Planned |
+| 19 | Health: broken bones, burns, colds, poisonous plants, and their cures | Planned |
+| 20 | Crafting: cloth, bronze and iron | Planned |
+| 21 | The world: trees that grow back and can be planted, chests and copper that return, animals in caves | Planned |
 
 ## Milestone 0
 
@@ -273,3 +281,23 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
 | [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
 | [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |
+
+## Milestone 14: living with animals, version 1.5.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Goats, wild fowl and horses live on the island, also in worlds of older versions | `unit/test_population` over 100 years, `integration/test_livestock` with a save made by 1.4.0 |
+| [x] Young animals are seen beside their mothers in their season, grow up, and are defended by those that can | `integration/test_young_animals` |
+| [x] An animal can be won with the food it likes, step by step, and never by accident | `integration/test_livestock`, `unit/test_kept_animals` |
+| [x] Whoever trusts the player follows, stays where told, and has a name | `integration/test_livestock` |
+| [x] Fences and gates hold animals in, and hunters out | `integration/test_livestock`, `integration/test_riding`, pictures |
+| [x] Troughs feed and water them; in summer they also graze; hay carries them through the winter | `integration/test_livestock`, `unit/test_kept_animals`, `integration/test_young_animals` |
+| [x] Milk, eggs, goat hair and dung come from animals that are well, and each has a use | `unit/test_kept_animals`, `unit/test_crafting`, `integration/test_livestock` |
+| [x] Animals that are kept have young | `integration/test_livestock` |
+| [x] A neglected animal goes back to the wild instead of dying | `integration/test_young_animals` |
+| [x] They go on living while the player is far away, asleep or travelling, and are saved | `integration/test_young_animals`, `integration/test_livestock`, `integration/test_nonsense_saves` |
+| [x] A horse can be ridden across the land and carries bags | `integration/test_riding`, `integration/test_livestock`, pictures |
+| [x] Perch and trout live beside the pike | `unit/test_population`, `integration/test_hunting` |
+| [x] Wolf, fox and boar have a coat that looks real from close by, and all animals set their feet on the slope | Pictures; `unit/test_kept_animals` for the feet |
+| [x] The guide, the map, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_livestock`, `test_controls`, `test_touch`, `test_screens`, pictures |
+| [x] Saves of version 1.4.0 open | `integration/test_livestock`, with a save made by 1.4.0 |

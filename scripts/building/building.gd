@@ -441,7 +441,8 @@ func top_over(point: Vector3) -> float:
 
 ## Whether a body as wide as `radius` is stopped by a wall, a closed door or the edge of a
 ## floor on its way between two points of the grid. For animals, which have no colliders.
-func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
+## `as_if_shut` asks what it would be like with every door and gate shut.
+func stops(from: Vector3, to: Vector3, radius: float, tall: float, as_if_shut: bool = false) -> bool:
 	const STEP_UP := 0.5
 	var a := Vector2(from.x, from.z)
 	var b := Vector2(to.x, to.z)
@@ -452,17 +453,23 @@ func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
 			for placed: PlacedPart in _columns.get(Vector2i(x, z), []):
 				var part := placed.part
 				if part.layer == BuildingPart.Layer.EDGE:
-					var base := placed.transform().origin.y
-					if base + part.steps_high * BuildingGrid.STEP < from.y + 0.25 or base > from.y + tall + STEP_UP:
+					var base := placed.at.y * BuildingGrid.STEP
+					var least := base + (minf(placed.ends.x, placed.ends.y) if part.follows_ground else 0.0)
+					var most := base + (maxf(placed.ends.x, placed.ends.y) if part.follows_ground else 0.0)
+					if most + part.tall() < from.y + 0.25 or least > from.y + tall + STEP_UP:
 						continue
 					var ends := BuildingGrid.ends(placed.at)
 					var left := Vector2(ends[0].x, ends[0].z) * BuildingGrid.CELL
 					var right := Vector2(ends[1].x, ends[1].z) * BuildingGrid.CELL
-					if part.has_opening and not _is_shut(placed):
+					if part.has_opening and not _is_shut(placed, as_if_shut):
 						# The jambs still stand on both sides of the way through.
 						var middle := (left + right) * 0.5
 						var way := (right - left).normalized() * 0.5
 						if _comes_near(a, b, left, middle - way, radius * 0.6) or _comes_near(a, b, middle + way, right, radius * 0.6):
+							return true
+					elif part.is_gate and placed.is_open and not as_if_shut:
+						# Only the posts are left.
+						if _comes_near(a, b, left, left, radius * 0.6) or _comes_near(a, b, right, right, radius * 0.6):
 							return true
 					elif _comes_near(a, b, left, right, radius):
 						return true
@@ -477,9 +484,9 @@ func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
 	return false
 
 
-func _is_shut(doorway: PlacedPart) -> bool:
+func _is_shut(doorway: PlacedPart, as_if_shut: bool = false) -> bool:
 	var door := find(BuildingPart.Layer.DOOR, doorway.at)
-	return door != null and not door.is_open
+	return door != null and (as_if_shut or not door.is_open)
 
 
 static func _comes_near(a: Vector2, b: Vector2, c: Vector2, d: Vector2, gap: float) -> bool:

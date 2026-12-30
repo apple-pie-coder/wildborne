@@ -167,6 +167,17 @@ out between trees, walls and water by asking `Footing`, without the physics engi
 An attack is a plan of its own, `Assault`: near, circle, warn, rush, rest, reel. It only sees numbers (how far, how far to the side, who has the turn), so it is tested without a world. The herd says whose turn it is
 (`Herd.may_begin`). A blow that lands becomes a `Bite`. `Wildlife.person_bitten` hands it round, `PlayerGuard.meet` writes into it what became of it, and the animal goes by that.
 
+### Animals of one's own
+
+`Livestock` holds a `KeptAnimal` for each animal that knows the player: trust, food, water, what it is about to give. That record is the animal. A body (`Animal`, with `kept` set) is only lent to it
+while the player is near, and `KeptAnimal.live` moves it on by hours, wherever it is. `WorldClock.hour_lived` tells when, so sleep, journeys and cheats need no code of their own. `Wildlife.hand_over` takes a wild animal out of
+its herd and out of `Population`; `let_loose` gives it back.
+
+`Pasture` finds out whether a piece of land is closed: it spreads over cells of 1.2 m until it meets fences, walls and water, a few cells per frame, and is thrown away when something near it is built or a gate moves.
+It asks the same question as walking animals do (`Building.stops`), so what holds in numbers also holds bodies.
+
+`PlayerRider` says where to and how fast. The horse goes with its own legs and its own care (`AnimalMind.State.RIDDEN`), and only after it has moved is the player put into the saddle.
+
 ## Map
 
 The drawing is data and a shader: `MapSurvey` measures height, water and country at 1024 × 1024 points on worker threads and writes them to
@@ -284,6 +295,14 @@ add a test with an old save.
 | 76 | The place follows the look and not the feet, up to 1.5 m further than the arm reaches, and the feet walk there by themselves | Whoever looks from behind sees the outline where they look | The survivor takes a few steps without a key |
 | 77 | The same shader sets the pieces for every thing: each gets a window of the work, from the ground up, and large ones are laid up in courses | No thing needs an animation of its own, and none pops up at once | It cannot show how a joint is really made |
 | 78 | A workbench is needed within 14 m, and not at all for a well | A well belongs where water is wanted. A chest should stand in the house and not beside the bench | |
+| 79 | An animal of the player's own is a record that borrows a body, not a body that is saved | It lives on far away, asleep and on journeys with the same few lines, and nothing can get lost with a body | Far away it stands still on the map |
+| 80 | Neglect sends an animal back to the wild and never kills it | Somebody who plays twice a week should not come home to dead animals | Less is at stake |
+| 81 | Whether a pen is closed is found out from the ground and what is built, not declared by a sign or a special block | Any fence, wall, shore or cliff may be part of it, and houses are stables | It takes a moment of computing after building, so it is spread over frames |
+| 82 | Trust grows only from food in the hand, at most once in a minute and a half | It cannot happen by accident, and one spends time with the animal | |
+| 83 | The horse steers itself round obstacles; the player only gives a direction | Trees stand close here, and a horse would not run into one | One cannot force it over an edge |
+| 84 | Reins are drawn between the halter and the hands in every frame | They have to meet two bodies that move on their own | |
+| 85 | The young are worked out from seed, season and place in the herd, not saved | A herd that goes out of sight comes back with the same ones | All are born and grown at about the same time |
+| 86 | Which fish bites is drawn among all kinds that live there, by their numbers | A lake full of perch gives perch, and a pike stays something special | |
 
 ## Adding things
 
@@ -292,7 +311,7 @@ add a test with an old save.
 - **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
 - **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
-- **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`.
+- **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`. With `likes`, `feedings` and `products` it can be kept, with a `seat` ridden.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A place:** a new `PlaceDefinition` in `data/places/`, its models in `tools/assets/build_places.py`. After a release this moves places in existing worlds.
 - **A page:** a new `JournalPage` in `data/pages/`. Its `order` puts it into the story.

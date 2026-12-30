@@ -1,0 +1,124 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/keeping/animal_product.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/animals/goat.glb" id="m0"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="raw_meat"]
+[ext_resource type="Resource" path="res://data/items/hide.tres" id="hide"]
+[ext_resource type="Resource" path="res://data/items/bone.tres" id="bone"]
+[ext_resource type="Resource" path="res://data/items/goat_hair.tres" id="goat_hair"]
+[ext_resource type="Resource" path="res://data/items/bowl_of_milk.tres" id="bowl_of_milk"]
+[ext_resource type="Resource" path="res://data/items/dung.tres" id="dung"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_meat")
+minimum = 2
+maximum = 4
+chance = 1.0
+
+[sub_resource type="Resource" id="y1"]
+script = ExtResource("2")
+item = ExtResource("hide")
+minimum = 1
+maximum = 1
+chance = 1.0
+
+[sub_resource type="Resource" id="y2"]
+script = ExtResource("2")
+item = ExtResource("bone")
+minimum = 1
+maximum = 2
+chance = 1.0
+
+[sub_resource type="Resource" id="y3"]
+script = ExtResource("2")
+item = ExtResource("goat_hair")
+minimum = 1
+maximum = 2
+chance = 1.0
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("3")
+id = &"milk"
+item = ExtResource("bowl_of_milk")
+amount = 1
+days = 0.5
+winter = 0.4
+females_only = true
+vessel = &"wooden_bowl"
+verb = "Milk"
+title = "Milk"
+sound = &"milking"
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("3")
+id = &"hair"
+item = ExtResource("goat_hair")
+amount = 2
+days = 4.0
+tool = &"knife"
+verb = "Shear"
+title = "Hair"
+sound = &"shears"
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("3")
+id = &"dung"
+item = ExtResource("dung")
+amount = 1
+days = 1.0
+verb = "Pick up dung of"
+title = "Dung"
+sound = &"pickup"
+
+[resource]
+script = ExtResource("1")
+id = &"goat"
+display_name = "Goat"
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m0"), ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0"), SubResource("y1"), SubResource("y2"), SubResource("y3")])
+products = Array[ExtResource("3")]([SubResource("p0"), SubResource("p1"), SubResource("p2")])
+length_m = 1.15
+height_m = 0.85
+radius_m = 0.27
+health = 42.0
+walk_speed = 0.8
+trot_speed = 2.4
+run_speed = 7.4
+turn_speed = 3.0
+stamina = 20.0
+clip_speeds = Dictionary[StringName, float]({&"walk": 0.8, &"trot": 2.0, &"run": 4.2})
+sight_m = 55.0
+view_degrees = 320.0
+hearing = 0.9
+smell_m = 40.0
+night_sight = 0.6
+call_sound = &"goat_bleat"
+alarm_sound = &"goat_bleat"
+hurt_sound = &"goat_bleat"
+activity = PackedFloat32Array(0.3, 0.8, 1.0, 0.8, 0.6, 0.8, 1.0, 0.5)
+males = PackedInt32Array(1)
+male_name = "Billy Goat"
+female_name = "Nanny Goat"
+tints = PackedColorArray(1, 1, 1, 1, 0.62, 0.46, 0.34, 1, 1.25, 1.2, 1.12, 1, 0.42, 0.38, 0.36, 1)
+herd_size = Vector2i(3, 6)
+density = Dictionary[StringName, float]({&"mountains": 46.0, &"grassland": 26.0, &"forest": 8.0})
+likes_woods = -0.4
+births_per_year = 1.8
+deaths_per_year = 0.45
+roams = 0.05
+track = 0
+track_size_m = 0.055
+butcher_work = 4.0
+young_name = "Kid"
+born_size = 0.42
+grows_days = 7.0
+likes = Dictionary[StringName, float]({&"hay": 1.0, &"cut_grass": 0.35, &"nettle_leaves": 0.35, &"turnip": 0.5, &"barley_grain": 0.3, &"beans": 0.3, &"wild_berries": 0.15})
+feedings = 4
+pasture_m2 = 45.0
+litter = Vector2i(1, 2)
+carries_days = 5.0
+drinks_a_day = 3.0
+young_sound = &"kid_bleat"

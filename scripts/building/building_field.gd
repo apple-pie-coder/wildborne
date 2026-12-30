@@ -184,9 +184,9 @@ func doors_near(at: Vector3, reach: float) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for building in near(at, reach):
 		for placed in building.parts():
-			if placed.part.layer == BuildingPart.Layer.DOOR:
+			if placed.part.swings():
 				var frame := building.frame * placed.transform()
-				var handle := frame * (Vector3(0.0, 1.4, 0.0) if placed.part.is_shutter else Vector3(0.25, 1.0, 0.0))
+				var handle := frame * (Vector3(0.0, 1.4, 0.0) if placed.part.is_shutter else Vector3(0.45 if placed.part.is_gate else 0.25, 1.0, 0.0))
 				if handle.distance_to(at + Vector3.UP) < reach:
 					found.append({"building": building, "door": placed, "at": handle, "is_inside": (frame.affine_inverse() * at).z < 0.0})
 	return found

@@ -4,7 +4,7 @@ extends Node3D
 
 const CELL := Vector2(2.3, 1.5)
 ## Small animals are shown larger, so that all can be judged.
-const SHOWN: Dictionary[String, float] = {"stag": 0.78, "doe": 0.95, "boar": 1.45, "wolf": 1.4, "fox": 2.4, "hare": 2.6, "pike": 2.4, "duck": 3.0}
+const SHOWN: Dictionary[String, float] = {"stag": 0.78, "doe": 0.95, "boar": 1.45, "wolf": 1.4, "fox": 2.4, "hare": 2.6, "pike": 2.4, "perch": 5.0, "trout": 3.6, "duck": 3.0, "horse": 0.78, "goat": 1.3, "hen": 2.8, "cock": 2.4}
 
 
 func _ready() -> void:
@@ -19,7 +19,7 @@ func _ready() -> void:
 		for i in moments.size():
 			var body := (load("res://assets/animals/%s.glb" % animal) as PackedScene).instantiate() as Node3D
 			add_child(body)
-			body.scale *= SHOWN.get(animal, 1.0)
+			body.scale *= SHOWN.get(animal, 1.0) * float(OS.get_environment("NEAR") if OS.has_environment("NEAR") else "1")
 			body.position = Vector3(i * CELL.x, -row * CELL.y, 0)
 			body.rotation.y = PI * 0.5 + 0.35
 			for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D"):

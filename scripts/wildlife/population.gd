@@ -68,6 +68,12 @@ func take_one(kind: int, square: int, by_hunter: bool = false) -> void:
 		_seen_kills[kind][square] += 1.0
 
 
+## One that lived with people comes back.
+func add_one(kind: int, square: int) -> void:
+	if kind >= 0 and habitat.room[kind][square] > 0.0:
+		numbers[kind][square] += 1.0
+
+
 ## Catches up with the calendar.
 func advance_to(today: int) -> void:
 	while day < today:

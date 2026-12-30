@@ -59,6 +59,7 @@ func setup(game: Game) -> void:
 	_frame.add_child(view)
 	view.setup(_atlas, _player, game.buildings, game.world.sampler.half_size * 2.0, game.places)
 	view.stations = game.stations
+	view.livestock = game.livestock
 	_drawing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_drawing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_drawing.mouse_filter = Control.MOUSE_FILTER_IGNORE

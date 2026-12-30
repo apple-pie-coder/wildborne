@@ -229,3 +229,50 @@ func _scene_hill() -> void:
 		await _snap("promo_hill_%d" % number)
 		number += 1
 	eye.queue_free()
+
+
+## Riding along the lake in the evening, and a pen in the morning.
+func _scene_ride() -> void:
+	await _clean()
+	_game.world.clock.total_minutes = 17.6 * 60.0
+	await _renew_sky()
+	var lake := _game.world.sampler.lake_centre
+	var spot := Vector2(_player.global_position.x, _player.global_position.z)
+	var way := (lake - spot).normalized()
+	while _game.world.water_depth(spot.x + way.x * 7.0, spot.y + way.y * 7.0) < 0.05:
+		spot += way
+	var along := Vector3(-way.y, 0.0, way.x)
+	var yaw := atan2(-along.x, -along.z)
+	for thing in _game.world.solid_resources_near(Vector3(spot.x, 0.0, spot.y), 26.0):
+		_game.world.mark_harvested(thing)
+	_player.place_at(Vector3(spot.x, _game.world.height_at(spot.x, spot.y) + 0.05, spot.y), yaw)
+	_game.world.focus_on(_player.global_position)
+	while not _game.world.is_settled():
+		await get_tree().process_frame
+	var kind := _game.wildlife.habitat.species[_game.wildlife.habitat.index_of(&"horse")]
+	var horse := _game.livestock.add(kind, 0, _player.global_position + along * 2.0)
+	horse.has_halter = true
+	horse.bags = Inventory.new(kind.bag_slots)
+	while horse.body == null:
+		await get_tree().process_frame
+	horse.body._yaw = yaw
+	horse.body.show_gear(true, true)
+	_player.rider.mount(horse.body)
+	_player.camera_rig.yaw = yaw
+	await _frames(12)
+	_player.input.move = Vector2(0.0, -1.0)
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.fov = 40.0
+	var number := 0
+	for view: Array in [[Vector3(-4.6, 1.3, -3.4), 10], [Vector3(-5.4, 1.5, -1.2), 3], [Vector3(-3.6, 1.9, 5.2), 3], [Vector3(4.4, 1.2, -4.6), 3]]:
+		await _frames(view[1])
+		var frame := Transform3D(Basis(Vector3.UP, horse.body.yaw()), horse.body.global_position)
+		eye.global_position = frame * (view[0] as Vector3)
+		eye.global_position.y = maxf(eye.global_position.y, maxf(_game.world.height_at(eye.global_position.x, eye.global_position.z), 0.0) + 0.6)
+		eye.look_at(frame * Vector3(0.0, 1.35, -0.3))
+		eye.current = true
+		await _snap("promo_ride_%d" % number)
+		number += 1
+	_player.input.clear()
+	eye.queue_free()

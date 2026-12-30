@@ -65,6 +65,13 @@ const GROUPS: Array[Dictionary] = [
 		["Take the paddle, put it away", ["@interact"], ["@interact"]],
 		["Paddle and turn", ["@move_forward", "@move_left", "@move_back", "@move_right"], ["@move_forward"]],
 	]},
+	{"title": "Animals and riding", "rows": [
+		["Feed one from the hand, look after it", ["@interact"], ["@interact"]],
+		["Cut grass, with a knife", ["{Hold}", "@interact"], ["{Hold}", "@interact"]],
+		["Get on a horse, get off", ["@interact"], ["@interact"]],
+		["Look after a horse with a halter", ["@crouch", "then", "@interact"], ["@crouch", "then", "@interact"]],
+		["Gallop", ["@sprint"], ["@sprint"]],
+	]},
 ]
 ## The same for fingers: what it does and the button, or how the finger moves.
 const TOUCH_GROUPS: Array[Dictionary] = [
@@ -94,6 +101,10 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "On the water", "rows": [
 		["Climb out, climb aboard", ["@interact"]], ["Take the paddle, put it away", ["@interact"]], ["Paddle and turn", ["Left thumb"]],
+	]},
+	{"title": "Animals and riding", "rows": [
+		["Feed one from the hand, look after it", ["@interact"]], ["Cut grass, with a knife", ["Hold", "@interact"]], ["Get on a horse, get off", ["@interact"]],
+		["Look after a horse with a halter", ["@crouch", "then", "@interact"]], ["Gallop", ["Stick all the way"]],
 	]},
 ]
 const COLUMN := 430.0

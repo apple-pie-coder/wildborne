@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/cut_grass.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "cut_grass"
+
+[resource]
+script = ExtResource("1")
+id = &"cut_grass"
+display_name = "Cut Grass"
+description = "Goats and horses like it best. Dried on a rack it becomes hay, which keeps for the winter."
+category = 0
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 20
+weight_kg = 0.2

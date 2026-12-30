@@ -1,6 +1,6 @@
 class_name StoragePanel
 extends ScreenCentre
-## A chest above and the backpack below. Things move by dragging, by a double click, or
+## A chest, a trough or saddlebags above, and the backpack below. Things move by dragging, by a double click, or
 ## by choosing something and then a place.
 
 signal closed
@@ -11,8 +11,11 @@ const CHEST := 1000
 const TITLE_SIZE := 32
 const SMALLEST_TITLE := 19
 
+## Null for the bags of an animal.
 var station: Station
+var animal: KeptAnimal
 
+var _store: Inventory
 var _player: Player
 var _stations: StationField
 var _title := WildTheme.heading("", TITLE_SIZE)
@@ -30,6 +33,11 @@ var _weight := WildTheme.label("", 18, WildTheme.MUTED)
 var _apart: Button
 var _take_all: Button
 var _match: Button
+## Only a trough has water beside what lies in it.
+var _water_row := HBoxContainer.new()
+var _water := WildTheme.label("", 19)
+var _water_bar := ProgressBar.new()
+var _pour: Button
 
 
 func setup(player: Player, stations: StationField) -> void:
@@ -43,10 +51,23 @@ func open(shown: Station) -> void:
 	close()
 	station = shown
 	station.state.changed.connect(_refresh)
+	_show_store(station.state.storage)
+
+
+## What an animal carries.
+func open_bags(shown: KeptAnimal) -> void:
+	close()
+	animal = shown
+	animal.bags.changed.connect(_refresh)
+	_show_store(animal.bags)
+
+
+func _show_store(store: Inventory) -> void:
+	_store = store
 	for slot in _chest_slots:
 		slot.free()
 	_chest_slots.clear()
-	for i in station.state.storage.size():
+	for i in _store.size():
 		_chest_slots.append(_make_slot(CHEST + i, _chest_grid))
 	_picked = Inventory.NO_SLOT
 	_end_naming(false)
@@ -61,7 +82,10 @@ func close() -> void:
 	visible = false
 	if is_instance_valid(station) and station.state.changed.is_connected(_refresh):
 		station.state.changed.disconnect(_refresh)
+	if animal != null and animal.bags != null and animal.bags.changed.is_connected(_refresh):
+		animal.bags.changed.disconnect(_refresh)
 	station = null
+	animal = null
 
 
 func _build() -> void:
@@ -91,10 +115,23 @@ func _build() -> void:
 	top.add_child(_rename_button)
 	_apart = WildTheme.button("Pack up", _pack_up, false)
 	_take_all = WildTheme.button("Take all", _take_everything, false)
-	top.add_child(WildTheme.button("Sort", func() -> void: station.state.storage.sort_from(0), false))
+	top.add_child(WildTheme.button("Sort", func() -> void: _store.sort_from(0), false))
 	top.add_child(WildTheme.button("Close", func() -> void: closed.emit(), false))
 	_prepare(_chest_grid)
 	page.add_child(_chest_grid)
+	_water_row.add_theme_constant_override("separation", 12)
+	page.add_child(_water_row)
+	_water.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_water_row.add_child(_water)
+	_water_bar.show_percentage = false
+	_water_bar.step = 0.0
+	_water_bar.custom_minimum_size = Vector2(120, 8)
+	_water_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_water_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_water_bar.add_theme_stylebox_override("fill", WildTheme.box(WildTheme.WATER, 3, Color.TRANSPARENT, 0))
+	_water_row.add_child(_water_bar)
+	_pour = WildTheme.button("", _pour_in, false)
+	_water_row.add_child(_pour)
 	var middle := HBoxContainer.new()
 	page.add_child(middle)
 	var title := WildTheme.heading("Backpack", 26)
@@ -154,7 +191,6 @@ func _end_naming(keeps: bool) -> void:
 	_is_naming = false
 	_rename.visible = false
 	_title.visible = true
-	_rename_button.visible = true
 	_refresh()
 
 
@@ -180,7 +216,7 @@ func _make_slot(index: int, grid: GridContainer) -> ItemSlot:
 
 
 func _side(slot: int) -> Inventory:
-	return station.state.storage if slot >= CHEST else _player.inventory
+	return _store if slot >= CHEST else _player.inventory
 
 
 func _stack_in(slot: int) -> ItemStack:
@@ -217,7 +253,7 @@ func _send(slot: int, half: bool = false) -> void:
 	var stack := _stack_in(slot)
 	if stack == null:
 		return
-	var other := _player.inventory if slot >= CHEST else station.state.storage
+	var other := _player.inventory if slot >= CHEST else _store
 	var amount := ceili(stack.count * 0.5) if half else stack.count
 	if _side(slot).send_to(slot % CHEST, other, amount) > 0:
 		Sounds.play_flat(&"pickup")
@@ -228,7 +264,7 @@ func _send(slot: int, half: bool = false) -> void:
 
 
 func _take_everything() -> void:
-	var storage := station.state.storage
+	var storage := _store
 	for slot in storage.size():
 		if storage.stack_at(slot) != null:
 			storage.send_to(slot, _player.inventory, storage.stack_at(slot).count)
@@ -238,7 +274,7 @@ func _take_everything() -> void:
 
 ## The quick bar stays as it is.
 func _add_matching() -> void:
-	var storage := station.state.storage
+	var storage := _store
 	for slot in range(Player.QUICK_SLOTS, _player.inventory.size()):
 		var stack := _player.inventory.stack_at(slot)
 		if stack != null and storage.count_of(stack.item.id) > 0:
@@ -250,12 +286,39 @@ func _pack_up() -> void:
 		closed.emit()
 
 
-func _refresh() -> void:
-	if not visible or not is_instance_valid(station):
+func _pour_in() -> void:
+	var problem := _player.actions.pour_into(station)
+	if problem.is_empty():
+		Sounds.play_at(&"splash", station.global_position, -6.0)
+	else:
+		_player.actions.notified.emit(problem)
+	_refresh()
+
+
+func _show_water() -> void:
+	_water_row.visible = station != null and station.state.definition.is_for_animals
+	if not _water_row.visible:
 		return
-	_title.text = station.state.label if not station.state.label.is_empty() else station.state.definition.display_name
+	var most := station.state.definition.most_water
+	_water.text = "Water  %d of %d" % [station.state.drinks(), most]
+	_water_bar.max_value = most
+	_water_bar.value = station.state.water
+	var raw := _player.actions.raw_water_slot()
+	_pour.text = "Pour in your %s" % _player.inventory.stack_at(raw).item.display_name.to_lower() if raw != Inventory.NO_SLOT else "Rain fills it, or bring water"
+	_pour.disabled = raw == Inventory.NO_SLOT or station.state.room_for_raw() < 1
+
+
+func _refresh() -> void:
+	if not visible or _store == null or (not is_instance_valid(station) and animal == null):
+		return
+	if station != null:
+		_title.text = station.state.label if not station.state.label.is_empty() else station.state.definition.display_name
+		_rename_button.text = "Rename" if not station.state.label.is_empty() else "Name it"
+	else:
+		_title.text = "%s's bags" % animal.given_name
+	_rename_button.visible = station != null and not _is_naming and not station.state.definition.is_for_animals
 	_fit_title()
-	_rename_button.text = "Rename" if not station.state.label.is_empty() else "Name it"
+	_show_water()
 	for slot in _pack_slots + _chest_slots:
 		slot.show_stack(_stack_in(slot.index))
 		slot.is_selected = slot.index == _picked
@@ -267,7 +330,8 @@ func _refresh() -> void:
 	var load_kg := _player.burden_kg()
 	_weight.text = "%.1f / %.0f kg" % [load_kg, _player.movement.carry_limit_kg]
 	_weight.add_theme_color_override("font_color", WildTheme.shown(WildTheme.DANGER if load_kg > _player.movement.carry_limit_kg else WildTheme.MUTED))
-	_apart.visible = stack == null
-	_apart.disabled = not station.state.is_empty()
-	_apart.text = "Pack up" if station.state.is_empty() else "Empty it to pack it up"
-	_take_all.disabled = station.state.storage.is_empty()
+	_apart.visible = stack == null and station != null
+	if station != null:
+		_apart.disabled = not station.state.is_empty()
+		_apart.text = "Pack up" if station.state.is_empty() else "Empty it to pack it up"
+	_take_all.disabled = _store.is_empty()

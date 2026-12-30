@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/cheese.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="6"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "cheese"
+
+[resource]
+script = ExtResource("1")
+id = &"cheese"
+display_name = "Goat Cheese"
+description = "Mild and firm. It keeps for a whole season, and there is a lot in a little."
+category = 1
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 10
+weight_kg = 0.3
+restores_hunger = 26.0
+use_sound = &"eat"
+food_kinds = 1
+keeps_days = 45.0
+spoils_into = ExtResource("6")

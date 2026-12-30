@@ -1,4 +1,28 @@
-# Wildborne 1.4.0
+# Wildborne 1.5.0
+
+**Live with animals.** Wild goats, hens and horses roam the island now, also in worlds you already play. Win them over, and they stay with you.
+
+**Trust comes through the stomach.** Take hay or grass in your hand for a goat or a horse, grain or berries for a hen. Crouch, keep still, and one of them comes up to you. Feed it a few times, and it is
+yours: it has a name, comes along when you want, and stays where you tell it to.
+
+**A pen with a gate.** Fences hold animals in now, and wolves out. Build a gate into one side, and shut it for the night: what stands in the open may be gone in the morning.
+
+**What they give.** Goats give milk and hair, hens lay eggs in a nest, and dung makes good compost. Boil the milk down to cheese, bake eggs in the embers, knit a warm cap. Animals that are well have young.
+
+**What they need.** Grass, water and company. A trough holds feed and water. Cut high grass with a knife and dry it to hay on a rack, because in winter nothing grows. Whoever is
+forgotten does not starve: it goes back to the wild.
+
+**Ride.** A horse that trusts you takes a halter. It carries you without tiring you, gallops far faster than you can run until it is out of breath, goes round trees by itself and stops at a cliff. Saddlebags carry twelve stacks more.
+
+**Young animals.** Fawns, piglets and leverets run beside their mothers from spring to autumn. Keep away from a sow with piglets.
+
+**Fish.** Perch live in lakes, trout in streams and rivers, beside the pike.
+
+**A closer look.** Wolf, fox and boar have a real coat, and all animals set their feet on the slope they stand on.
+
+**The guide has a new chapter, *Keep animals*.** Your own animals are on the map. Everything works with keys, a controller and fingers.
+
+## New since 1.3.0
 
 **Big things are built where they will stand.** Nobody makes a well in their hands any more. A campfire, a workbench, a chest, a bed, a rain barrel, a sand filter, drying and smoke racks, a compost heap, a
 hearth, a kiln, a well and a raft now grow on the spot, piece by piece, while you work.
@@ -136,9 +160,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.4.0-windows.zip` |
-| macOS | `Wildborne-1.4.0-macos.zip` |
-| Linux | `Wildborne-1.4.0-linux.tar.gz` |
+| Windows | `Wildborne-1.5.0-windows.zip` |
+| macOS | `Wildborne-1.5.0-macos.zip` |
+| Linux | `Wildborne-1.5.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

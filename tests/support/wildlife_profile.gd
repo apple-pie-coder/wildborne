@@ -28,6 +28,20 @@ func _ready() -> void:
 	for group: Array in [[&"deer", 6, 14.0, 0.0], [&"deer", 5, 20.0, 2.0], [&"boar", 5, 16.0, 4.0], [&"hare", 5, 10.0, 1.0], [&"fox", 3, 18.0, 5.0], [&"wolf", 6, 22.0, 3.0]]:
 		life.summon(group[0], at + Vector3(group[2], 0, 0).rotated(Vector3.UP, group[3]), group[1])
 	await _measure(game, "%d animals, calm" % life.animals.size())
+	# As many as one can look after, all of them near, beside the wild ones.
+	for i in Livestock.MOST:
+		var spot := at + Vector3(6.0 + (i % 6) * 1.8, 0.0, 0.0).rotated(Vector3.UP, i * 0.7)
+		game.livestock.add(life.habitat.species[life.habitat.index_of([&"goat", &"fowl", &"horse"][i % 3])], i % 2, Vector3(spot.x, game.world.height_at(spot.x, spot.z), spot.z))
+	while game.livestock.kept.any(func(knows: KeptAnimal) -> bool: return knows.body == null):
+		await get_tree().process_frame
+	await _measure(game, "%d animals, %d one's own" % [life.animals.size(), game.livestock.kept.size()])
+	var began := Time.get_ticks_usec()
+	for hour in 24:
+		game.livestock.live(1.0)
+	print("PROFILE an hour of life of %d of one's own: %.2f ms" % [Livestock.MOST, (Time.get_ticks_usec() - began) / 24000.0])
+	began = Time.get_ticks_usec()
+	game.livestock.measure_all()
+	print("PROFILE measuring all their pastures at once: %.1f ms, spread over frames in a game" % ((Time.get_ticks_usec() - began) / 1000.0))
 	for herd in life.herds:
 		herd.danger_at = at
 		for animal in herd.members:

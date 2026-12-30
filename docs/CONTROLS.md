@@ -22,6 +22,11 @@ already taken swaps places, so nothing is ever left without one.
 | Climb out of the water, or aboard a raft | E, or Space while swimming | X, or A while swimming |
 | Take the paddle, and put it away again | E | X |
 | Raft: ahead, back, turn; faster | WASD; Shift | Left stick; press it |
+| Feed an animal from the hand, milk, shear, look after it | E | X |
+| Cut high grass (with a knife in the hand) | Hold E, looking down | Hold X, looking down |
+| Get on a horse with a halter; get off | E; E or C | X; X or B |
+| Look after a horse with a halter instead | Crouch, then E | Crouch, then X |
+| Ride: direction; gallop | WASD; Shift | Left stick; press it |
 | Map | M | View (Back) |
 | Mark the place where you stand | N | On the map |
 | Mini map: nearer, further, off | V | In the settings |
@@ -58,6 +63,9 @@ Set a snare on open land or a fish trap in shallow water and come back later.
 
 To fight: a boar scrapes the ground before it charges, a wolf crouches before it jumps. Hold the guard towards it, or step aside at the last moment. A guard raised just in time makes it stagger. A click thrusts
 the spear without lowering the shield for long. Bows around the middle of the screen show attacks that come from where you do not look. A shield is worn: put it on in the backpack.
+
+To keep animals: hold hay for goats and horses, or grain for hens, crouch and wait until one comes. Feed it with E, a few times with a minute or two between. Then E opens its window: come along, stay
+here, feed, halter, bags. Shut the gate of its pen before night.
 
 To explore: walk up to what others left. E searches chests and sacks and takes pages. Found places are on the map, and those with a broken ring somebody only wrote about. Take a torch or a
 lantern into a cave, and a second one for the way back.
@@ -186,7 +194,7 @@ These happen once:
 | `time 18:30`, `time morning`, `season winter`, `weather rain` | Goes on to that hour or season; holds that weather until `weather off` |
 | `mend`, `grow`, `fires` | Tools as good as new; the garden is ripe; all fires and lamps burn |
 | `fire`, `build hut`, `build stone_hut`, `build hall` | A burning campfire; a finished house in front of you |
-| `bring wolf 3`, `kill`, `animals` | Animals in front of you; all within 80 m die; counts them |
+| `bring wolf 3`, `tame`, `kill`, `animals` | Animals in front of you; goats, hens and horses near you become yours; all within 80 m die; counts them |
 | `sleep`, `regrow`, `day_length 60` | Sleep anywhere; thirty days go by; real minutes in a day, usually 120 |
 | `spawn stone 3`, `empty` | Things on the ground; an empty pack |
 | `info` | Seed, position, pictures per second, memory |

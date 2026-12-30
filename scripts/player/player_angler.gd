@@ -193,17 +193,28 @@ func _spot_ahead() -> Variant:
 	return null
 
 
-## Index of the kind of fish that lives here, or -1.
+## Index of a kind of fish that lives here, or -1. The more there are of one, the likelier.
 func _fish_at(at: Vector3) -> int:
 	var habitat := _wildlife.habitat
 	var here := _wildlife.world.sampler.sample(at.x, at.z)
+	var square := habitat.square_at(at.x, at.z)
+	var fits: Dictionary[int, float] = {}
+	var passes: Dictionary[int, float] = {}
 	for i in habitat.species.size():
 		var kind := habitat.species[i]
-		if kind.medium == SpeciesDefinition.Medium.UNDERWATER and Habitat.suits(kind, _wildlife.world.sampler, Vector2(at.x, at.z), Vector3(here.x, here.y, here.z)) > 0.0:
-			return i
-	# Too shallow right here, but fish pass by from the deep water beside it.
-	for i in habitat.species.size():
-		if habitat.species[i].medium == SpeciesDefinition.Medium.UNDERWATER and habitat.room[i][habitat.square_at(at.x, at.z)] > 0.0 and not _wildlife.world.sampler.is_salt_water(at.x, at.z):
+		var many := _wildlife.population.numbers[i][square]
+		if kind.medium != SpeciesDefinition.Medium.UNDERWATER or many < 1.0:
+			continue
+		if Habitat.suits(kind, _wildlife.world.sampler, Vector2(at.x, at.z), here) > 0.0:
+			fits[i] = many
+		# Too shallow right here, but fish pass by from the deep water beside it.
+		elif not _wildlife.world.sampler.is_salt_water(at.x, at.z):
+			passes[i] = many
+	var found := fits if not fits.is_empty() else passes
+	var dice: float = _random.randf() * found.values().reduce(func(sum: float, many: float) -> float: return sum + many, 0.0)
+	for i in found:
+		dice -= found[i]
+		if dice <= 0.0:
 			return i
 	return -1
 

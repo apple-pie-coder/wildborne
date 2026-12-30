@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "trough"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "trough_feed"
+
+[resource]
+script = ExtResource("1")
+id = &"trough"
+display_name = "Trough"
+visual = SubResource("r1")
+filled_visual = SubResource("r2")
+collider_radius = 0.85
+collider_height = 0.55
+collider_box = Vector3(1.75, 0.55, 0.62)
+room = 0.35
+is_built_in_place = true
+salvage = Dictionary[StringName, int]({&"log": 2, &"stick": 4, &"cord": 2})
+verb = "Fill"
+storage_slots = 4
+most_water = 24
+catches_rain = true
+is_for_animals = true
+water_from = 0.36
+water_to = 0.475
+water_radius = 0.165
+water_stretch = 2.2
+water_aside = 0.40

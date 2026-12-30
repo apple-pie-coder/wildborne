@@ -30,6 +30,9 @@ var changes := WorldChanges.new()
 ## Where the player moved the ground.
 var earth := Earthwork.new()
 var cover := GroundCover.new()
+## Where grass was cut. Only the grass goes by it.
+var mown := GroundCover.new()
+var meadow := Meadow.new()
 ## There once the world was built.
 var weather: Weather
 ## Where the places of this island are. There once the world was built.
@@ -207,6 +210,15 @@ func height_at(x: float, z: float) -> float:
 	if chunk == null:
 		return sampler.height(x, z)
 	return chunk.height_at(x - chunk.position.x, z - chunk.position.z)
+
+
+## How thick grass stands, 0 to 1, the way it is drawn; see GrassField. Not whether it was cut.
+func grass_at(x: float, z: float) -> float:
+	var chunk := terrain_chunk_at(x, z)
+	if chunk == null:
+		return 0.0
+	var local := Vector2(x - chunk.position.x, z - chunk.position.z)
+	return chunk.cover_at(local.x, local.y).a * (1.0 - chunk.bare_at(local.x, local.y)) * smoothstep(0.45, 1.5, chunk.above_water_at(local.x, local.y))
 
 
 ## See TerrainSampler.normal(), but of the ground as it is now.

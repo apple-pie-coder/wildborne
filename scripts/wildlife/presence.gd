@@ -16,6 +16,10 @@ var visibility: float = 1.0
 var loudness_m: float = 0.0
 ## A single noise such as an axe blow, fading quickly.
 var noise_m: float = 0.0
+## What is held out in the open hand, for animals that like it.
+var offers: StringName = &""
+## On the back of one, which moves out of everybody's way by itself.
+var is_riding: bool = false
 ## Holds something that burns.
 var has_flame: bool = false
 ## 0 is healthy, 1 nearly dead. Hunters notice.

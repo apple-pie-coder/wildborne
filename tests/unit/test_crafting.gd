@@ -55,6 +55,12 @@ func test_everything_can_be_reached_from_nothing() -> void:
 			if tools.has(recipe.tool) and stations.has(recipe.station) and recipe.ingredients.keys().all(func(id: StringName) -> bool: return known.has(id)):
 				for id in recipe.results:
 					known[id] = true
+		# Whoever has something an animal likes can win it over, and then has what it gives.
+		for kind in Habitat.load_species():
+			if kind.can_be_kept() and kind.likes.keys().any(func(id: StringName) -> bool: return known.has(id)):
+				for product in kind.products:
+					if tools.has(product.tool) and (product.vessel == &"" or known.has(product.vessel)):
+						known[product.item.id] = true
 		for id: StringName in known.keys():
 			var item := catalogue.find(id)
 			tools[item.tool_tag] = true
@@ -79,6 +85,8 @@ func test_everything_can_be_reached_from_nothing() -> void:
 						_learn_from(kind.id, known)
 			if PlayerAngler.handles(item):
 				_learn_from(&"pike", known)
+			if item.tool_tag == &"knife":
+				known[Meadow.GIVES] = true
 			if item.places != null and item.places.grows:
 				for find: Array in Digging.FINDS:
 					known[find[0]] = true
@@ -427,6 +435,6 @@ func test_big_things_are_built_where_they_will_stand() -> void:
 		for other in book.all():
 			check(not other.ingredients.has(recipe.main_result()), "nothing is made out of %s" % recipe.id)
 	big.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	equal(big, [&"bed", &"campfire", &"chest", &"compost_heap", &"drying_rack", &"hearth", &"kiln", &"raft", &"rain_barrel", &"sand_filter", &"smoke_rack", &"well", &"workbench"] as Array[StringName], "all of them")
+	equal(big, [&"bed", &"campfire", &"chest", &"compost_heap", &"drying_rack", &"hearth", &"kiln", &"raft", &"rain_barrel", &"sand_filter", &"smoke_rack", &"trough", &"well", &"workbench"] as Array[StringName], "all of them")
 	for definition in StationField.load_definitions():
 		check(definition.is_built_in_place == (definition.id in big), "%s has a recipe" % definition.id)

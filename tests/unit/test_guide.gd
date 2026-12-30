@@ -35,6 +35,9 @@ func test_every_step_names_real_things() -> void:
 			elif seek.begins_with("place:"):
 				for kind in seek.trim_prefix("place:").split(","):
 					check(ResourceLoader.exists("res://data/places/%s.tres" % kind), "%s is a place" % kind)
+			elif seek.begins_with("animal:"):
+				for kind in seek.trim_prefix("animal:").split(","):
+					check(ResourceLoader.exists("res://data/species/%s.tres" % kind), "%s is an animal" % kind)
 			elif not seek.is_empty() and seek not in ["water", "resource", "find:chest", "find:page"]:
 				check(ResourceLoader.exists("res://data/resources/%s.tres" % seek), "%s grows somewhere" % seek)
 

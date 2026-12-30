@@ -14,6 +14,10 @@ const SNAPS_AT := 0.34
 ## Metres per second at which a blow throws it back, times its poise, and how soon that ends.
 const RECOIL := 84.0
 const RECOIL_FADES := 11.0
+## Trust that a blow costs.
+const LET_DOWN := 0.35
+## Lived minutes after a meal from the hand in which somebody may stand beside it.
+const STAYS_CALM := 70.0
 
 var kind: SpeciesDefinition
 var look: int
@@ -38,9 +42,21 @@ var arrows: Array[StringName] = []
 ## Only for the dead: effort already spent on it, and the minute it died.
 var work_done: float = 0.0
 var died_at: float = 0.0
+## What it is to the player. Null for all that are wild.
+var kept: KeptAnimal
+## Somebody sits on it. `rein` is where to, as long as the way is wanted, and `pace` how fast.
+var is_ridden: bool = false
+var rein := Vector2.ZERO
+var pace: float = 0.0
+## Something is in its way, and it will not go on.
+var refuses: bool = false
+## How far it has grown up, 0 to 1. The young are smaller, slower and weaker.
+var grown: float = 1.0
 ## Share of its meat that other animals took.
 var eaten: float = 0.0
 
+## Size it has beside others of its age.
+var _build: float = 1.0
 var _yaw: float = 0.0
 var _speed: float = 0.0
 var _wanted_speed: float = 0.0
@@ -68,6 +84,12 @@ var _shore_wait: float = 0.0
 ## A shut door between it and the person it wants, see BuildingField.door_between.
 var _door := {}
 var _door_wait: float = 0.0
+## Seconds in which it chews and minds nobody.
+var _chews: float = 0.0
+## On its way to a hand it stops again and again, the less it trusts, the longer.
+var _hesitates: float = 0.0
+var _sings: float = 0.0
+var _keeps_up: bool = false
 var _random := RandomNumberGenerator.new()
 
 
@@ -81,7 +103,9 @@ func setup(p_field: Wildlife, p_kind: SpeciesDefinition, p_look: int, at: Vector
 	view = AnimalView.new()
 	add_child(view)
 	view.setup(kind, look)
-	view.scale = Vector3.ONE * (1.0 + _random.randf_range(-1.0, 1.0) * kind.size_variation)
+	_build = 1.0 + _random.randf_range(-1.0, 1.0) * kind.size_variation
+	view.ground = _floor_at
+	grow_to(1.0)
 	global_position = at
 	_yaw = yaw
 	_height = at.y
@@ -90,6 +114,27 @@ func setup(p_field: Wildlife, p_kind: SpeciesDefinition, p_look: int, at: Vector
 	_think_wait = _random.randf() * THINK_SECONDS
 	_enter(AnimalMind.State.GRAZE)
 	facts.planned *= _random.randf()
+
+
+## Metres of a grown one of its kind to metres of this one.
+func size() -> float:
+	return kind.size_at(grown)
+
+
+func is_grown() -> bool:
+	return grown >= 1.0
+
+
+func grow_to(share: float) -> void:
+	var before := size()
+	grown = clampf(share, 0.0, 1.0)
+	health *= size() / before
+	view.grow(size() * _build, grown)
+
+
+## Its health when nothing is wrong with it.
+func full_health() -> float:
+	return kind.health * size()
 
 
 func is_dead() -> bool:
@@ -142,7 +187,7 @@ func tick(delta: float, distance: float, is_seen: bool) -> void:
 				_enter(AnimalMind.State.FLEE)
 	if bleeding > 0.0:
 		bleeding -= delta
-		health -= kind.health * BLEED_SHARE * delta
+		health -= full_health() * BLEED_SHARE * delta
 		if health <= 0.0:
 			die(was_hit_by_person)
 			return
@@ -160,7 +205,7 @@ func hurt(amount: float, from: Vector3, by_person: bool) -> bool:
 	if health <= 0.0:
 		die(by_person)
 		return true
-	bleeding = BLEED_SECONDS * clampf(amount / kind.health * 2.0, 0.3, 1.0)
+	bleeding = BLEED_SECONDS * clampf(amount / full_health() * 2.0, 0.3, 1.0)
 	facts.is_hurt = true
 	facts.alarm = 1.0
 	herd.danger_at = from
@@ -170,6 +215,8 @@ func hurt(amount: float, from: Vector3, by_person: bool) -> bool:
 		if amount >= kind.poise:
 			_reel()
 	field.call_out(self, kind.hurt_sound, 0.0)
+	if kept != null and by_person:
+		kept.be_let_down(LET_DOWN)
 	herd.warn(self, from)
 	_think_wait = 0.0
 	return false
@@ -186,6 +233,56 @@ func die(by_person: bool) -> void:
 	field.on_death(self, by_person)
 
 
+## Takes something out of a hand, or out of a trough.
+func eat_from_hand() -> void:
+	_chews = 3.2
+	facts.alarm = 0.0
+	field.call_out(self, &"munch", -6.0)
+
+
+## Shows something that only this one can do.
+func sing(clip: StringName) -> void:
+	if view.has_clip(clip):
+		_sings = view.clip_seconds(clip)
+		view.show_clip(clip)
+
+
+func show_gear(halter: bool, bags: bool) -> void:
+	view.wear(&"halter", halter)
+	view.wear(&"reins", halter and not is_ridden)
+	view.wear(&"bags", bags)
+
+
+## Goes somewhere for a moment, if it has nothing better to do.
+func go_to(place: Vector3) -> void:
+	if state == AnimalMind.State.GRAZE or state == AnimalMind.State.REST or state == AnimalMind.State.WANDER:
+		_enter(AnimalMind.State.WANDER)
+		_goal = place
+		facts.planned = 14.0
+
+
+## Stands somewhere else from now on.
+func be_at(place: Vector3) -> void:
+	global_position = place
+	_height = place.y
+	_speed = 0.0
+	around.centre = Vector3(INF, 0, INF)
+	field.look_around(self)
+
+
+## Where somebody sits on it.
+func rein_rings() -> PackedVector3Array:
+	return [view.worn_place(&"halter", "Head", kind.rein_ring), view.worn_place(&"halter", "Head", kind.rein_ring * Vector3(-1, 1, 1))]
+
+
+func seat_place() -> Vector3:
+	return view.bone_place(kind.seat_bone) + global_basis.orthonormalized() * Vector3(0.0, kind.seat.x, -kind.seat.y) * size() * _build
+
+
+func gap_to(place: Vector3) -> float:
+	return _flat_gap(place)
+
+
 ## Puts it down as it was found in a save.
 func lie_dead(minute: float) -> void:
 	state = AnimalMind.State.DEAD
@@ -197,7 +294,7 @@ func lie_dead(minute: float) -> void:
 func to_data() -> Dictionary:
 	var at := global_position
 	return {
-		"kind": String(kind.id), "look": look, "at": [at.x, at.y, at.z], "turn": _yaw, "died": died_at, "work": work_done, "eaten": eaten,
+		"kind": String(kind.id), "look": look, "at": [at.x, at.y, at.z], "turn": _yaw, "died": died_at, "work": work_done, "eaten": eaten, "grown": grown,
 		"arrows": arrows.map(func(id: StringName) -> String: return String(id)),
 	}
 
@@ -206,8 +303,8 @@ func to_data() -> Dictionary:
 func met_by(from: Vector3, to: Vector3) -> Dictionary:
 	var at := global_position
 	var way := ahead()
-	var tall := kind.height_m
-	var long := kind.length_m
+	var tall := kind.height_m * size()
+	var long := kind.length_m * size()
 	var head_height := 0.35 if view_clip() == &"graze" else 1.08
 	var best := {}
 	var parts: Array[Array] = [
@@ -235,22 +332,34 @@ func _think(passed: float) -> void:
 	var at := global_position
 	facts.dice = _random.randf()
 	facts.spent += passed
-	facts.health = health / kind.health
+	facts.health = health / full_health()
+	facts.is_young = not is_grown()
+	facts.nerve = kind.guards_young if is_grown() and herd.has_young() else 1.0
 	facts.wakefulness = kind.wakefulness(field.world.clock.sun_hour())
 	facts.is_tired = _tired >= 1.0
 	facts.hunger = minf(facts.hunger + passed * 0.0025, 1.0)
 	facts.knows_water = herd.water is Vector3
-	var felt := Vector3.ZERO if person.is_dead else person.noticed_by(kind, at, ahead())
+	var is_own := kept != null and kept.is_own
+	var felt := Vector3.ZERO if person.is_dead or is_own else person.noticed_by(kind, at, ahead())
 	var total := felt.x * 1.5 + felt.y * 1.1 + felt.z * 0.55
 	# Asleep on their feet, they notice less.
 	total *= 0.55 if state == AnimalMind.State.REST else 1.0
+	facts.is_tempted = field.livestock != null and kind.can_be_kept() and field.livestock.is_lured(self)
+	facts.wants_along = is_own and kept.order == KeptAnimal.Order.FOLLOW
+	facts.is_ridden = is_ridden
+	if facts.is_tempted or (kept != null and field.world.clock.lived_minutes() - kept.fed_at < STAYS_CALM and person.velocity.length() < 3.0):
+		total = 0.0
+	elif kept != null:
+		total = maxf(total - kept.trust * 1.2, 0.0)
 	if total > 0.02:
 		facts.alarm = minf(facts.alarm + total * passed * 1.1, 1.0)
 		if facts.alarm >= AnimalMind.NOTICES:
 			herd.danger_at = person.at
 	else:
 		facts.alarm = maxf(facts.alarm - CALMS_PER_SECOND * passed, 0.0)
-	_watch_for_hunters()
+	if _watch_for_hunters():
+		facts.is_tempted = false
+		facts.wants_along = false
 	_look_for_prey()
 	facts.gap = _gap_to_matter()
 	facts.is_bold = kind.temper == SpeciesDefinition.Temper.HUNTER and field.is_person_tempting(self)
@@ -270,6 +379,9 @@ func _think(passed: float) -> void:
 	elif wanted == AnimalMind.State.ATTACK and state != wanted and kind.temper == SpeciesDefinition.Temper.DEFENSIVE:
 		hunts_person = true
 	facts.is_hurt = false
+	if facts.is_young and (state == AnimalMind.State.GRAZE or state == AnimalMind.State.REST or state == AnimalMind.State.WANDER) and wanted == state:
+		_keep_to_mother()
+		wanted = state
 	if wanted != state:
 		_enter(wanted)
 	elif facts.spent >= facts.planned and state != AnimalMind.State.ATTACK and state != AnimalMind.State.STALK:
@@ -313,6 +425,8 @@ func _enter(new: AnimalMind.State) -> void:
 		AnimalMind.State.WANDER:
 			var spread := maxf(kind.length_m * 1.6, 1.2)
 			_goal = herd.goal + Vector3(_random.randf_range(-spread, spread), 0.0, _random.randf_range(-spread, spread)) * 1.5
+			if kept != null:
+				_goal = kept.place_to_go(_random)
 		AnimalMind.State.DRINK:
 			if herd.water is Vector3:
 				_goal = herd.water + Vector3(_random.randf_range(-3.0, 3.0), 0.0, _random.randf_range(-3.0, 3.0))
@@ -320,6 +434,20 @@ func _enter(new: AnimalMind.State) -> void:
 			if herd != null:
 				herd.is_alarmed = false
 			_goal = global_position
+
+
+## The young are never far from a grown one, and hurry after her when they are.
+func _keep_to_mother() -> void:
+	var mother := herd.mother_of(self)
+	if mother == null:
+		return
+	var beside := mother.global_position + mother.ahead().cross(Vector3.UP) * kind.length_m * (0.8 if get_index() % 2 == 0 else -0.8)
+	var gap := _flat_gap(beside)
+	if gap > kind.length_m * (1.0 if state == AnimalMind.State.WANDER else 2.2):
+		if state != AnimalMind.State.WANDER:
+			_enter(AnimalMind.State.WANDER)
+		_goal = beside
+		facts.planned = facts.spent + 6.0
 
 
 ## Straight at the person, or straight on once they are passed. Reeling, it does not turn at all.
@@ -341,7 +469,7 @@ func _act(delta: float) -> void:
 			var place := field.meal_near(self) if state == AnimalMind.State.FEED else _goal
 			var gap := _flat_gap(place)
 			_goal = place
-			_wanted_speed = 0.0 if gap < 0.7 + kind.length_m * 0.45 else (kind.trot_speed if gap > 22.0 else kind.walk_speed)
+			_wanted_speed = 0.0 if gap < 0.7 + kind.length_m * 0.45 else (kind.trot_speed if gap > (6.0 if facts.is_young else 22.0) else kind.walk_speed)
 			if _wanted_speed == 0.0 and state == AnimalMind.State.WANDER:
 				facts.planned = 0.0
 			if _wanted_speed == 0.0 and state == AnimalMind.State.FEED:
@@ -363,8 +491,44 @@ func _act(delta: float) -> void:
 			_wanted_speed = kind.trot_speed if gap > 24.0 else kind.walk_speed * 1.25
 		AnimalMind.State.ATTACK:
 			_attack(delta)
+		AnimalMind.State.FOLLOW:
+			_go_along()
+		AnimalMind.State.COME:
+			_come_for_food(delta)
+	if _chews > 0.0:
+		_chews -= delta
+		_wanted_speed = 0.0
 	if _bite_running:
 		_wanted_speed = minf(_wanted_speed, kind.walk_speed)
+
+
+## Behind the person and to the side, each at its own place, and only when they are away.
+func _go_along() -> void:
+	var person := field.presence
+	var place := herd.members.find(self)
+	var near := 1.4 + kind.length_m * 0.8 + place * 0.45
+	var gap := _flat_gap(person.at)
+	_keeps_up = gap > (near + 0.5 if _keeps_up else near + 2.0)
+	var side := (0.7 + 0.5 * floorf(place * 0.5)) * (1.0 if place % 2 == 0 else -1.0)
+	_goal = person.at - person.facing.rotated(Vector3.UP, side) * near
+	var speed := Vector2(person.velocity.x, person.velocity.z).length()
+	_wanted_speed = 0.0
+	if _keeps_up:
+		_wanted_speed = clampf(maxf(speed * 1.12, kind.walk_speed * 1.2) + maxf(gap - near - 3.0, 0.0) * 0.5, 0.0, kind.run_speed)
+
+
+## Step by step towards the hand with food in it. Those that trust the person just come.
+func _come_for_food(delta: float) -> void:
+	var trust := kept.trust if kept != null else 0.0
+	var gap := _flat_gap(field.presence.at)
+	_goal = field.presence.at
+	_hesitates -= delta
+	if _hesitates < -lerpf(1.8, 7.0, trust):
+		_hesitates = lerpf(2.4, 0.0, trust) * _random.randf_range(0.6, 1.2) if trust < 1.0 else 0.0
+	if gap < kind.length_m * 0.45 + 0.62 or (_hesitates > 0.0 and gap > 2.2):
+		_wanted_speed = 0.0
+	else:
+		_wanted_speed = kind.trot_speed if trust >= 1.0 and gap > 7.0 else kind.walk_speed
 
 
 func _swim_about() -> void:
@@ -529,6 +693,9 @@ func footing_blocks(target: Vector3) -> bool:
 
 func _move(delta: float, distance: float) -> void:
 	var at := global_position
+	if state == AnimalMind.State.RIDDEN:
+		_carry(delta, distance)
+		return
 	if is_flying() or (state == AnimalMind.State.FLEE and kind.medium == SpeciesDefinition.Medium.SURFACE):
 		_fly(delta)
 		return
@@ -541,7 +708,8 @@ func _move(delta: float, distance: float) -> void:
 	else:
 		_was_stopped = false
 	_steer_wait -= delta
-	if _steer_wait <= 0.0 and not is_set and (_wanted_speed > 0.0 or state == AnimalMind.State.WATCH):
+	var only_looks := state == AnimalMind.State.WATCH or (state == AnimalMind.State.COME and _wanted_speed <= 0.0)
+	if _steer_wait <= 0.0 and not is_set and (_wanted_speed > 0.0 or only_looks):
 		# Never all in the same frame, even when a herd bolts.
 		_steer_wait = (0.12 if is_rushing else 0.25) * _random.randf_range(0.75, 1.25)
 		if field.footing.is_stale(around, at):
@@ -549,6 +717,8 @@ func _move(delta: float, distance: float) -> void:
 		var wanted := Vector2(_goal.x - at.x, _goal.z - at.z)
 		if state == AnimalMind.State.WATCH:
 			_wanted_way = Vector2(herd.danger_at.x - at.x, herd.danger_at.z - at.z).normalized()
+		elif only_looks:
+			_wanted_way = wanted.normalized()
 		elif wanted.length() > 0.05:
 			var reach := clampf(_wanted_speed * 0.55, 0.9, 4.2)
 			if state == AnimalMind.State.ATTACK:
@@ -559,7 +729,7 @@ func _move(delta: float, distance: float) -> void:
 				_wanted_way = Vector2(ahead().x, ahead().z).rotated(1.2 * around.side)
 				_speed *= 0.4
 	var turning := 0.0
-	if _wanted_way != Vector2.ZERO and (_wanted_speed > 0.0 or state == AnimalMind.State.WATCH or state == AnimalMind.State.ATTACK):
+	if _wanted_way != Vector2.ZERO and (_wanted_speed > 0.0 or only_looks or state == AnimalMind.State.ATTACK):
 		var wish := atan2(-_wanted_way.x, -_wanted_way.y)
 		turning = angle_difference(_yaw, wish)
 		var pace := kind.turn_speed * (1.6 if is_rushing else 1.0)
@@ -568,7 +738,7 @@ func _move(delta: float, distance: float) -> void:
 			turning = clampf(turning, -0.2, 0.2)
 		_yaw += clampf(turning, -pace * delta, pace * delta)
 	# Nothing runs around a corner at full speed.
-	var allowed := _wanted_speed * lerpf(1.0, 0.25, clampf(absf(turning) / 1.6, 0.0, 1.0))
+	var allowed := _wanted_speed * lerpf(1.0, 0.25, clampf(absf(turning) / 1.6, 0.0, 1.0)) * lerpf(0.78, 1.0, grown)
 	if bleeding > 0.0 or facts.health < 0.4:
 		allowed *= 0.82
 	_speed = move_toward(_speed, allowed, (kind.run_speed * (3.0 if is_set else 1.6) if is_rushing else kind.walk_speed * 2.5) * delta)
@@ -597,6 +767,43 @@ func _move(delta: float, distance: float) -> void:
 		_walked = 0.0
 		_left_foot = not _left_foot
 		field.leave_mark(self, _left_foot, distance)
+
+
+## Somebody sits on it and says where to. It still minds trees, walls, cliffs and deep water.
+func _carry(delta: float, distance: float) -> void:
+	var at := global_position
+	if field.footing.is_stale(around, at):
+		field.look_around(self)
+	var turning := angle_difference(_yaw, atan2(-rein.x, -rein.y)) if rein.length() > 0.1 else 0.0
+	var agile := lerpf(3.4, 1.7, clampf(_speed / kind.run_speed, 0.0, 1.0))
+	_yaw += clampf(turning * 4.0, -agile, agile) * delta
+	var allowed := pace * lerpf(1.0, 0.3, clampf(absf(turning) / 1.7, 0.0, 1.0))
+	_speed = move_toward(_speed, allowed, (kind.run_speed * 0.45 if allowed > _speed else kind.run_speed * 0.9) * delta)
+	refuses = false
+	_moved = 0.0
+	if _speed > 0.01:
+		var next := field.footing.push_out(around, at + ahead() * _speed * delta, kind)
+		var far := kind.length_m * 0.45 + _speed * 0.12
+		var nose := at + ahead() * far
+		if footing_blocks(next) or footing_blocks(nose) or not field.footing.can_stand(around, Vector2(nose.x, nose.z), at.y, far, kind, true):
+			refuses = true
+			_speed = 0.0
+		else:
+			_moved = Vector2(next.x - at.x, next.z - at.z).length()
+			_walked += _moved
+			at = next
+	velocity = ahead() * _speed
+	_settle_height(at, delta, distance)
+	if _walked > kind.length_m * 0.36 * (1.0 + _speed / kind.run_speed):
+		_walked = 0.0
+		_left_foot = not _left_foot
+		field.leave_mark(self, _left_foot, distance)
+		field.call_out(self, &"hoof", lerpf(-13.0, -4.0, _speed / kind.run_speed))
+
+
+## The same as a function of x and z, for its feet.
+func _floor_at(x: float, z: float) -> float:
+	return field.world.height_at(x, z) if around.walls.is_empty() else field.buildings.ground_at(Vector3(x, global_position.y + 0.3, z))
 
 
 func _ground_at(at: Vector3) -> float:
@@ -659,6 +866,11 @@ func _fly(delta: float) -> void:
 
 func _show(delta: float, distance: float, is_seen: bool) -> void:
 	var clip := &"idle"
+	if _sings > 0.0:
+		_sings -= delta
+		if _speed < 0.2:
+			view.update(delta, distance, is_seen)
+			return
 	if is_after_person() and assault.step == Assault.Step.REEL and view.has_clip(&"reel"):
 		clip = &"reel"
 	elif is_after_person() and assault.step == Assault.Step.WARN and _speed < 0.4 and view.has_clip(&"warn"):
@@ -674,7 +886,9 @@ func _show(delta: float, distance: float, is_seen: bool) -> void:
 			clip = &"walk" if _speed < (kind.walk_speed + kind.trot_speed) * 0.55 else (&"trot" if _speed < (kind.trot_speed + kind.run_speed) * 0.45 else &"run")
 		else:
 			clip = &"walk" if _speed < kind.trot_speed or kind.medium == SpeciesDefinition.Medium.SURFACE else &"run"
-	elif state == AnimalMind.State.WATCH:
+	elif _chews > 0.0:
+		clip = &"graze"
+	elif state == AnimalMind.State.WATCH or state == AnimalMind.State.COME:
 		clip = &"look"
 	elif state == AnimalMind.State.FEED or state == AnimalMind.State.DRINK or (state == AnimalMind.State.GRAZE and kind.temper != SpeciesDefinition.Temper.HUNTER and kind.prey.is_empty()):
 		clip = &"graze"
@@ -704,16 +918,17 @@ func _drift(delta: float) -> void:
 
 
 ## Prey sees a hunter coming.
-func _watch_for_hunters() -> void:
+func _watch_for_hunters() -> bool:
 	if not kind.prey.is_empty() or kind.medium == SpeciesDefinition.Medium.UNDERWATER:
-		return
+		return false
 	for other in field.animals:
 		if other.kind.prey.has(kind.id) and not other.is_dead():
 			var notices := 32.0 if other.state == AnimalMind.State.ATTACK else 13.0
 			if other.global_position.distance_to(global_position) < notices:
 				facts.alarm = 1.0
 				herd.danger_at = other.global_position
-				return
+				return true
+	return false
 
 
 func _look_for_prey() -> void:
@@ -726,7 +941,7 @@ func _look_for_prey() -> void:
 	facts.has_meal = facts.hunger > 0.15 and field.meal_near(self) != Vector3.INF
 	var best := kind.sight_m * 0.7
 	for other in field.animals:
-		if kind.prey.has(other.kind.id) and not other.is_dead() and not other.is_flying():
+		if kind.prey.has(other.kind.id) and not other.is_dead() and not other.is_flying() and not other.is_ridden and (other.kept == null or not field.presence.is_spared):
 			var gap := other.global_position.distance_to(global_position)
 			if gap < best:
 				best = gap

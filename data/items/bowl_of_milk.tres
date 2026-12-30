@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/bowl_of_milk.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="6"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bowl_milk"
+
+[resource]
+script = ExtResource("1")
+id = &"bowl_of_milk"
+display_name = "Bowl of Milk"
+description = "Fresh from the goat. It feeds and it quenches, but it does not keep. Cheese does."
+category = 1
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 5
+weight_kg = 0.7
+restores_hunger = 9.0
+restores_thirst = 14.0
+leaves_behind = &"wooden_bowl"
+use_sound = &"drink"
+food_kinds = 1
+keeps_days = 2.0
+spoils_into = ExtResource("6")

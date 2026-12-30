@@ -4,7 +4,7 @@ extends SkeletonModifier3D
 ## whatever the legs do. Hands are placed by solving the arm, so they really touch what
 ## they hold. Everything is in the space of the skeleton: x to the left hand, y up, z ahead.
 
-enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH, PADDLE, HAUL, GUARD_SHIELD, GUARD_SPEAR, GUARD_TOOL, GUARD_ARMS }
+enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH, PADDLE, HAUL, GUARD_SHIELD, GUARD_SPEAR, GUARD_TOOL, GUARD_ARMS, RIDE }
 
 ## Every change of pose is blended over this time.
 ## How much of looking up and down the hands go along with.
@@ -110,6 +110,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			_carry_light(skeleton, weight)
 		Style.PADDLE:
 			_paddle(skeleton, weight)
+		Style.RIDE:
+			_hold_reins(skeleton, weight)
 		Style.HAUL:
 			_haul(skeleton, weight)
 		Style.REACH:
@@ -254,6 +256,13 @@ func _paddle(skeleton: Skeleton3D, weight: float) -> void:
 	var top := _beside(skeleton, Vector3(-0.03, -0.17 + 0.07 * lift * effort, 0.34 + 0.10 * sin(swing) * effort))
 	_place(skeleton, _right, top, -way, Vector3.RIGHT + Vector3.BACK * 0.15, weight, Vector3(-0.9, -0.5, -0.2))
 	_place(skeleton, _left, top + way * HANDS_ON_PADDLE, -way, Vector3(0.25, 0.0, 1.0), weight, Vector3(0.9, -0.8, -0.3))
+
+
+## Upright in the saddle, both hands low before the belly. The faster, the further ahead.
+func _hold_reins(skeleton: Skeleton3D, weight: float) -> void:
+	_lean_back(skeleton, Vector2(0.04 + 0.34 * effort, 0.0), 0.0)
+	for arm: Arm in [_left, _right]:
+		_place(skeleton, arm, _beside(skeleton, Vector3(0.09 * arm.side, -0.36 + 0.05 * effort, 0.33 + 0.07 * effort)), Vector3(-0.45 * arm.side, 1.0, 0.1), Vector3(0.0, 0.1, 1.0), weight, Vector3(0.45 * arm.side, -1.0, -0.5))
 
 
 ## Both palms on the edge of whatever one pulls oneself up on.

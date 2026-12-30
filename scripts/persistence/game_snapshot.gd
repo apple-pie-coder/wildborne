@@ -17,6 +17,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"], "tuning": facts.get("tuning", {}), "cheats": facts.get("cheats", {}),
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "earth": world.earth.to_data(), "pickups": pickups.to_data(),
 			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
+			"livestock": wildlife.livestock.to_data() if wildlife.livestock != null else [], "meadow": world.meadow.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
@@ -66,6 +67,9 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 				pickups.drop_all(catalogue.find(id), refund["paid"][id], refund["at"])
 	var body := Saved.table(data, "player")
 	wildlife.load_data(world_data.get("wildlife"))
+	if wildlife.livestock != null:
+		problems.append_array(wildlife.livestock.load_data(world_data.get("livestock"), catalogue))
+	world.meadow.load_data(world_data.get("meadow"))
 	var homes := PackedVector3Array()
 	for building in buildings.buildings:
 		homes.append(building.frame.origin)

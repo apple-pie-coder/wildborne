@@ -3,7 +3,7 @@ extends RefCounted
 ## Decides what an animal does next. Pure rules over a handful of facts, so every
 ## decision can be tested without a world. How it is carried out is the body's business.
 
-enum State { GRAZE, WANDER, REST, DRINK, WATCH, FLEE, STALK, ATTACK, FEED, DEAD }
+enum State { GRAZE, WANDER, REST, DRINK, WATCH, FLEE, STALK, ATTACK, FEED, DEAD, FOLLOW, COME, RIDDEN }
 
 const NOTICES := 0.35
 const SURE := 1.0
@@ -20,6 +20,10 @@ class Facts:
 	var health: float = 1.0
 	## Just hurt by someone.
 	var is_hurt: bool = false
+	## Not grown up yet. It fights nobody.
+	var is_young: bool = false
+	## How much farther than usual it goes for somebody, with young ones to look after.
+	var nerve: float = 1.0
 	## A fire or a torch close to where it wants to go.
 	var fears_flame: bool = false
 	var wakefulness: float = 1.0
@@ -37,6 +41,11 @@ class Facts:
 	## Seconds without getting closer.
 	var stuck: float = 0.0
 	var has_meal: bool = false
+	## A person holds out something that it likes, and keeps still.
+	var is_tempted: bool = false
+	## It belongs to the player, who asked it to come along, and it is time to move.
+	var wants_along: bool = false
+	var is_ridden: bool = false
 	var knows_water: bool = false
 	## Between 0 and 1, new for every decision.
 	var dice: float = 0.5
@@ -44,9 +53,13 @@ class Facts:
 
 ## The next state. Returns the present one when nothing changes.
 static func next(state: State, kind: SpeciesDefinition, facts: Facts) -> State:
+	if state == State.DEAD:
+		return State.DEAD
+	if facts.is_ridden:
+		return State.RIDDEN
 	match state:
-		State.DEAD:
-			return State.DEAD
+		State.RIDDEN:
+			return State.GRAZE
 		State.FLEE:
 			return _after_flight(kind, facts)
 		State.ATTACK:
@@ -56,6 +69,12 @@ static func next(state: State, kind: SpeciesDefinition, facts: Facts) -> State:
 	var answer := _answer_to_person(state, kind, facts)
 	if answer != State.GRAZE:
 		return answer
+	if facts.is_tempted:
+		return State.COME
+	if facts.wants_along:
+		return State.FOLLOW
+	if state == State.COME or state == State.FOLLOW:
+		return State.GRAZE
 	if state == State.WATCH:
 		return State.WATCH if facts.spent < facts.planned or facts.alarm >= NOTICES else State.GRAZE
 	if facts.has_meal:
@@ -91,7 +110,7 @@ static func seconds_for(state: State, dice: float) -> float:
 static func _answer_to_person(state: State, kind: SpeciesDefinition, facts: Facts) -> State:
 	if facts.is_hurt:
 		return State.ATTACK if _fights_back(kind, facts) else State.FLEE
-	if facts.alarm < NOTICES:
+	if facts.alarm < NOTICES or (facts.is_tempted and facts.alarm < SURE):
 		return State.GRAZE
 	match kind.temper:
 		SpeciesDefinition.Temper.HUNTER:
@@ -100,17 +119,19 @@ static func _answer_to_person(state: State, kind: SpeciesDefinition, facts: Fact
 			# By day a pack keeps out of the way.
 			return State.FLEE if facts.alarm >= SURE and facts.gap < kind.sight_m * 0.5 else State.WATCH
 		SpeciesDefinition.Temper.DEFENSIVE:
-			if facts.alarm >= SURE and facts.gap < kind.charge_distance_m and not facts.fears_flame:
+			if facts.is_young:
+				return State.FLEE if facts.alarm >= SURE else State.WATCH
+			if facts.alarm >= SURE and facts.gap < kind.charge_distance_m * facts.nerve and not facts.fears_flame:
 				# It warns before it charges.
 				return State.ATTACK if state == State.WATCH and facts.spent > 1.1 else State.WATCH
-			if facts.alarm >= SURE and facts.gap > kind.charge_distance_m * 2.0:
-				return State.WATCH if facts.gap > kind.charge_distance_m * 4.0 else State.FLEE
+			if facts.alarm >= SURE and facts.gap > kind.charge_distance_m * facts.nerve * 2.0:
+				return State.WATCH if facts.gap > kind.charge_distance_m * facts.nerve * 4.0 else State.FLEE
 			return State.WATCH
 	return State.FLEE if facts.alarm >= SURE else State.WATCH
 
 
 static func _fights_back(kind: SpeciesDefinition, facts: Facts) -> bool:
-	if not kind.is_dangerous() or facts.fears_flame or facts.health < 0.35:
+	if not kind.is_dangerous() or facts.is_young or facts.fears_flame or facts.health < 0.35:
 		return false
 	return facts.gap < (22.0 if kind.temper == SpeciesDefinition.Temper.DEFENSIVE else 14.0)
 

@@ -44,6 +44,19 @@ func _rich_save() -> String:
 	game.world.changes.progress[&"something"] = 3.0
 	for i in 5:
 		game.pickups.drop(ItemStack.new(Session.catalogue.find(&"stone"), i + 1), at + Vector3(i, 0.0, -3.0))
+	commands.run("bring goat 2")
+	commands.run("bring horse 1")
+	commands.run("bring fowl 2")
+	commands.run("tame")
+	for knows in game.livestock.own():
+		if knows.kind.can_be_ridden():
+			knows.has_halter = true
+			knows.bags = Inventory.new(knows.kind.bag_slots)
+			knows.bags.add(Session.catalogue.find(&"stone"), 3)
+		knows.carrying = 0.4
+	check(game.livestock.own().size() >= 5, "animals of the player's own")
+	for i in 6:
+		game.world.meadow.cut(at + Vector3(i * 0.7, 0.0, -5.0))
 	game.notes = "Clay below the big fir."
 	equal(game.save_game(), "", "a rich game was saved")
 	_rich = JSON.stringify(Session.store.read(1)["payload"])

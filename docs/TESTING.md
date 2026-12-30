@@ -60,6 +60,9 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_shore`, `unit/test_shore` | Where driftwood, mussels and seaweed lie, gathering in the water, the bucket, a jetty from the shore and back, climbing out, version 10 saves |
 | `unit/test_hillside`, `integration/test_hillside` | Platforms, long stairs and bridges by numbers and by aiming, walking over all of it, houses in line, version 11 saves |
 | `unit/test_fighting`, `integration/test_fighting` | Steps of an attack and blocking by numbers; charges against somebody who stands still, blocks, turns the attack, steps aside or stands behind a wall; packs taking turns without running through each other |
+| `unit/test_kept_animals`, `integration/test_livestock` | Trust, needs, gifts and pens by numbers; winning a goat over by hand, fences and gates, troughs, nests, births, nights in the open, coming along, mowing, the window, saving, version 13 saves |
+| `integration/test_riding` | Getting on, trot, gallop and breath, reins in the hands, fences in the way, getting off, who may not ride, a horse that falls |
+| `integration/test_young_animals` | The young by season, fawns and their mothers, sows with piglets, neglect, life going on asleep and far away |
 | `integration/test_duels` | Whole fights by a player made of code, careless and careful, with the health they cost, to keep the balance |
 | `unit/test_earthwork`, `integration/test_digging` | Dug ground by numbers; a slope made into a building site, what may not be dug, plants, things and carcasses on changed ground, saving |
 | `integration/test_on_the_water` | A raft launched, boarded, paddled, stopped by shores and jetties, tied up, saved in the middle of a lake and packed up |
@@ -91,6 +94,7 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
   chop, felled, pack, craft, cook, fire, torch, worn, boulder, full, ground, dusk, night, forest, swim, pause, death, console, menu, backdrop, hut,
   stone_hut, seam, build, walls, doomed, tower, home, home_screens, big, deer, boars, close, wolf_close, bow, spear, fishing, wolves, carcass, tracks, traps, bitten, map, map_more, compass, credits, water, body, and `place_` with forest, grassland, wetland, mountains, snow,
   river, coast or height. `quality_0` to `quality_3` in front of a scene photographs it at that level, 0 being the lowest. Do not run it beside the tests: both become too slow.
+- `SHOT=keep_shot tools/photos.sh SCENE` photographs animals of one's own. Scenes: yard, ride, slope, window, map, store, meadow.
 - `SHOT=place_shot tools/photos.sh SCENE` photographs places. Scenes: den, den_torch, hall, fork, mine, painted, tour_a, tour_b, journal, journal_full, unknown, clay, heights, docs.
 - `tests/support/place_studio.tscn` shows models of places on bare ground, `cave_studio.tscn` caves from inside.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.

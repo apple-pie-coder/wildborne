@@ -35,6 +35,8 @@ enum Group { BASE, WALLS }
 @export_enum("1:1", "2:2", "4:4") var turns: int = 1
 ## Takes a door.
 @export var has_opening: bool = false
+## A piece of fence that opens by itself, without a doorway.
+@export var is_gate: bool = false
 ## Takes shutters.
 @export var has_window: bool = false
 ## Goes over a window instead of into a doorway.
@@ -84,6 +86,22 @@ enum Group { BASE, WALLS }
 ## A ramp or roof that rises one step from its low edge at +Z to its high edge at -Z.
 @export var is_slope: bool = false
 @export var slope_thickness: float = 0.12
+
+var _tall: float = -1.0
+
+
+## How high it stands in anybody's way. Nothing stands on a fence, but it is not flat.
+func tall() -> float:
+	if _tall < 0.0:
+		_tall = steps_high * BuildingGrid.STEP
+		for i in range(0, solids.size(), 2):
+			_tall = maxf(_tall, solids[i].y + solids[i + 1].y * 0.5)
+	return _tall
+
+
+## Whether it has a leaf that opens and closes.
+func swings() -> bool:
+	return layer == Layer.DOOR or is_gate
 
 
 func validation_errors() -> PackedStringArray:

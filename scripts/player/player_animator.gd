@@ -2,6 +2,8 @@ class_name PlayerAnimator
 extends Node3D
 ## Picks the animation for what the player is doing and holds the current item.
 
+## The whole body stands as it will be drawn.
+signal posed
 signal footstep
 signal action_hit
 
@@ -100,6 +102,7 @@ var _flame: FireView
 var _door: Node3D
 var _door_seconds: float = 0.0
 var _feet := FootPlant.new()
+var _legs := RidePose.new()
 ## 1 while both hands hold the tool.
 var _both_hands: float = 0.0
 var _carries_long: float = 0.0
@@ -132,6 +135,7 @@ func _ready() -> void:
 		part.visible = false
 	# The feet first, because they lower the whole body.
 	skeleton.add_child(_feet)
+	skeleton.add_child(_legs)
 	skeleton.add_child(_gaze)
 	skeleton.add_child(_raised)
 	skeleton.add_child(pose)
@@ -143,6 +147,7 @@ func _ready() -> void:
 	skeleton.skeleton_updated.connect(_draw_bow)
 	skeleton.skeleton_updated.connect(_turn_held)
 	skeleton.skeleton_updated.connect(_move_shield)
+	skeleton.skeleton_updated.connect(func() -> void: posed.emit())
 	hand.reparent(skeleton, false)
 	hand.bone_name = "RightHand"
 	_player.play(&"idle")
@@ -240,13 +245,14 @@ func show_movement(body: Player) -> void:
 	_gaze.yaw = angle_difference(rotation.y, body.camera_rig.yaw)
 	_gaze.pitch = body.camera_rig.pitch
 	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING and not body.camera_rig.is_own_view()
-	_feet.wanted = body.mode == PlayerMovement.Mode.GROUND and not _dead and _one_shot not in OFF_THE_FEET
+	_legs.wanted = body.rider.is_riding() and not _dead
+	_feet.wanted = body.mode == PlayerMovement.Mode.GROUND and not _dead and not _legs.wanted and _one_shot not in OFF_THE_FEET
 	_both_hands = move_toward(_both_hands, 1.0 if _one_shot in TWO_HANDED else 0.0, get_physics_process_delta_time() / REGRIP)
 	_carries_long = move_toward(_carries_long, 1.0 if _held_item != null and _held_item.tool_tag == PlayerDigger.TOOL and _one_shot != &"dig" else 0.0, get_physics_process_delta_time() / REGRIP)
 	_pick_pose(body)
 	_watch_one_shot()
 	# In the air there is nothing to walk on.
-	var is_carried := body.can_fly or body.ledge != null or body.sailor.is_steering()
+	var is_carried := body.can_fly or body.ledge != null or body.sailor.is_steering() or body.rider.is_riding()
 	var speed := 0.0 if is_carried else Vector2(body.velocity.x, body.velocity.z).length()
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
 	_shift_to_bed()
@@ -498,6 +504,9 @@ func _pick_pose(body: Player) -> void:
 	if _flame != null:
 		_flame.closeness = OWN_FLAME if pose.is_own_view else 1.0
 	_show_made(making)
+	if body.rider.is_riding():
+		style = WeaponPose.Style.RIDE
+		pose.effort = lerpf(pose.effort, clampf(body.rider.speed() / body.rider.animal.kind.run_speed, 0.0, 1.0), 1.0 - exp(-4.0 * gone))
 	_door_seconds -= body.get_physics_process_delta_time()
 	if _door_seconds > 0.0 and is_instance_valid(_door) and _one_shot == &"":
 		pose.keeps = style
@@ -518,6 +527,11 @@ func _guard_style(body: Player) -> WeaponPose.Style:
 
 
 ## The shield goes from the back to the left arm and back again.
+## The middle of the left and of the right fist. Only right while `posed` is told.
+func fists() -> PackedVector3Array:
+	return [_left_hand.global_transform * (GRIP_POINT * Vector3(-1, 1, 1)), hand.global_transform * GRIP_POINT]
+
+
 func _move_shield() -> void:
 	if _shield == null:
 		return
@@ -534,7 +548,7 @@ func _making(body: Player) -> RecipeDefinition:
 	var queue := body.crafting
 	if queue == null or queue.jobs.is_empty() or not queue.waiting_for.is_empty() or _dead or _one_shot != &"" or _flame != null or body.is_crouching:
 		return null
-	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or body.ledge != null or body.sailor.is_steering() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
+	if body.mode != PlayerMovement.Mode.GROUND or not body.can_work() or body.ledge != null or body.sailor.is_steering() or body.rider.is_riding() or Vector2(body.velocity.x, body.velocity.z).length() > 0.2 or body.builder.is_active():
 		return null
 	return queue.jobs[0].recipe
 

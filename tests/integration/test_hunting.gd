@@ -109,8 +109,13 @@ func test_a_fish_is_caught_with_the_rod() -> void:
 	player.input.use_held = false
 	check(await wait_until(func() -> bool: return angler.step == PlayerAngler.Step.WAITING, 4.0), "the float lies on the water")
 	check(game.world.water_depth(angler.float_at.x, angler.float_at.z) > 0.5, "where it is deep")
-	var pike := life.habitat.index_of(&"pike")
-	var before: float = life.population.total(pike)
+	var all_fish := func() -> float:
+		var sum := 0.0
+		for i in life.habitat.species.size():
+			if life.habitat.species[i].medium == SpeciesDefinition.Medium.UNDERWATER:
+				sum += life.population.total(i)
+		return sum
+	var before: float = all_fish.call()
 	# Too slow the first time.
 	check(await wait_until(func() -> bool: return angler.step == PlayerAngler.Step.BITING, 90.0), "a fish bites")
 	check(await wait_until(func() -> bool: return angler.step == PlayerAngler.Step.WAITING, 5.0), "whoever sleeps loses it")
@@ -120,7 +125,7 @@ func test_a_fish_is_caught_with_the_rod() -> void:
 	await seconds(0.1)
 	player.input.use_held = false
 	check(await wait_until(func() -> bool: return player.inventory.count_of(&"raw_fish") > 0, 5.0), "and is landed")
-	near(life.population.total(pike), before - 1.0, "one pike less in the lake", 0.01)
+	near(all_fish.call(), before - 1.0, "one fish less in the lake", 0.01)
 	player.camera_rig.yaw += PI
 	player.input.use_held = true
 	await seconds(0.1)

@@ -32,6 +32,8 @@ var walker: Variant = null
 var has_cross: bool = false
 ## Where rafts lie, so that nobody has to remember. Null leaves them out.
 var stations: StationField
+## The animals of the player's own. Null leaves them out.
+var livestock: Livestock
 
 var centre := Vector2.ZERO
 var metres_per_pixel: float = 1.6
@@ -272,6 +274,7 @@ func _draw_marks() -> void:
 		_draw_building(building)
 	for raft: Raft in stations.rafts() if stations != null else []:
 		_draw_raft(raft)
+	_draw_animals()
 	for place in landmarks():
 		_draw_landmark(place)
 	var followed := _atlas.markers.followed
@@ -330,6 +333,33 @@ func _draw_building(building: Building) -> void:
 	_marks.draw_rect(box, INK, false, 1.8)
 	_marks.draw_line(box.position + Vector2(0, side * 0.5), box.position + Vector2(side, side * 0.5), INK, 1.4)
 	_marks.draw_set_transform(Vector2.ZERO)
+
+
+## Those of a kind that stand together share one sign with their number.
+func _draw_animals() -> void:
+	var groups: Array[Dictionary] = []
+	for knows in livestock.own() if livestock != null else []:
+		var at := pixel_of(Vector2(knows.at.x, knows.at.z))
+		var picture := AnimalPanel.texture_of(knows)
+		var joined := false
+		for group in groups:
+			if group["picture"] == picture and (group["at"] as Vector2).distance_to(at) < 30.0:
+				group["count"] += 1
+				joined = true
+				break
+		if not joined:
+			groups.append({"at": at, "picture": picture, "count": 1})
+	var font := get_theme_default_font()
+	for group in groups:
+		var at: Vector2 = group["at"]
+		if not Rect2(Vector2.ZERO, size).grow(20.0).has_point(at):
+			continue
+		_marks.draw_circle(at, 15.0, Color(PAPER, 0.94), true, -1.0, true)
+		_marks.draw_arc(at, 15.0, 0.0, TAU, 40, INK, 1.8, true)
+		_marks.draw_texture_rect(group["picture"], Rect2(at - Vector2.ONE * 12.0, Vector2.ONE * 24.0), false)
+		if group["count"] > 1:
+			_marks.draw_circle(at + Vector2(12, 11), 8.5, INK, true, -1.0, true)
+			_marks.draw_string(font, at + Vector2(4, 15.5), str(group["count"]), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 12, PAPER)
 
 
 ## Trunks side by side, with the bow where it points.

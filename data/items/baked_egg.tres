@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/baked_egg.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="6"]
+[ext_resource type="Resource" path="res://data/items/burnt_food.tres" id="7"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "baked_egg"
+
+[resource]
+script = ExtResource("1")
+id = &"baked_egg"
+display_name = "Baked Egg"
+description = "Turned in the embers until it was firm."
+category = 1
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 12
+weight_kg = 0.06
+restores_hunger = 13.0
+restores_warmth = 3.0
+use_sound = &"eat"
+food_kinds = 1
+keeps_days = 4.0
+spoils_into = ExtResource("6")
+burns_into = ExtResource("7")

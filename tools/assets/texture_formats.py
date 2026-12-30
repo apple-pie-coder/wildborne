@@ -17,8 +17,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # Seen from close by, with fine shades that the smaller format would turn into steps.
 FINE = ("assets/animals", "assets/characters")
 PLAIN = ("assets/shared", "assets/items", "assets/building", "assets/places", "assets/nature")
-# Larger than anybody can see: relief under layers of fur, and a fish as long as an arm.
-LIMITS = {"wolf_wolf_fur.jpg": 1024, "fox_fox_fur.jpg": 1024, "pike_ESOX-V2.png": 1024}
+# Larger than anybody can see: relief under layers of fur, a fish as long as an arm, a hen.
+LIMITS = {
+    "wolf_wolf_coat.jpg": 1024, "wolf_wolf_fur.jpg": 1024, "fox_fox_coat.jpg": 1024, "fox_fox_fur.jpg": 1024,
+    "pike_ESOX-V2.png": 512, "pike_scales.png": 512, "hen_UV-Texture.jpg": 512, "hen_ChickenNorm.jpg": 512, "cock_Rooster-UV.jpg": 512,
+    "horse_HorseMain4k00Norm00-small.jpg": 512,
+}
 # Icons and pictures without mipmaps belong to the interface or are cut out by shaders that need clean edges.
 
 

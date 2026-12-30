@@ -76,6 +76,10 @@ const VIEWS: Dictionary[String, Array] = {
 	"dried_seaweed": ["dried_seaweed", Vector3(40, 24, 0), 0.84], "bucket": ["bucket", Vector3(24, 24, 0), 1.04],
 	"bucket_raw": ["bucket_water", Vector3(32, 24, 0), 1.10, Color("8a8450")], "bucket_clean": ["bucket_clean", Vector3(32, 24, 0), 1.10, Color("6fb4d8")],
 	"paddle": ["paddle", Vector3(38, 90, 0), 1.04], "shell_knife": ["shell_knife", Vector3(35, 90, 0), 1.08],
+	"cut_grass": ["cut_grass", Vector3(30, 28, 26), 1.02], "hay": ["hay", Vector3(24, 32, 0), 1.06], "egg": ["egg", Vector3(34, 20, 0), 1.14], "baked_egg": ["baked_egg", Vector3(40, 10, 0), 1.12],
+	"bowl_of_milk": ["bowl_milk", Vector3(42, 0, 0), 1.12], "cheese": ["cheese", Vector3(34, 24, 0), 1.12], "goat_hair": ["goat_hair", Vector3(34, 20, 0), 1.1], "dung": ["dung", Vector3(30, 20, 0), 1.14],
+	"halter": ["halter", Vector3(62, 18, 0), 1.06], "saddlebags": ["saddlebags", Vector3(20, 28, 0), 1.08], "wool_cap": ["wool_cap", Vector3(14, 28, 0), 1.08],
+	"trough": ["trough", Vector3(24, 30, 0), 1.06], "nest": ["nest", Vector3(34, 20, 0), 1.1], "part_gate": ["gate", Vector3(14, 32, 0), 1.08],
 	"raft": ["raft", Vector3(28, 40, 0), 0.84], "part_jetty": ["jetty_shown", Vector3(20, 32, 0), 0.94],
 	"part_platform": ["platform_shown", Vector3(18, 32, 0), 0.98], "part_bridge": ["bridge_shown", Vector3(24, 34, 0), 0.94], "spade": ["spade", Vector3(-20, 15, -38), 1.0],
 	"tusk": ["tusk", Vector3(48, 24, 0), 1.06], "hide_shield": ["hide_shield", Vector3(10, 24, 0), 1.06], "tusk_helmet": ["tusk_helmet", Vector3(14, 28, 0), 1.06],
@@ -103,10 +107,15 @@ func _add_drop(picture: Image, colour: Color) -> void:
 		picture.blend_rect(layer, Rect2i(Vector2i.ZERO, layer.get_size()), Vector2i(SIZE - side - 4 + inset, SIZE - side - 4 + inset + int(inset * 0.35)))
 
 
+## Animals that can be kept, with the room around them, and the size of their pictures.
+const ANIMALS: Dictionary[String, float] = {"goat": 1.35, "hen": 1.5, "cock": 1.4, "horse": 1.32}
+const PORTRAIT := 256
+
+
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/items/keeping.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()
@@ -171,4 +180,60 @@ func _ready() -> void:
 		viewport.queue_free()
 	for source in sources:
 		source.free()
+	for animal: String in ANIMALS:
+		if wanted.is_empty() or "animal_" + animal in wanted:
+			await _portrait(animal)
 	get_tree().quit()
+
+
+## The whole animal from the side, for the window about one that is kept.
+func _portrait(animal: String) -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i.ONE * PORTRAIT * 2
+	viewport.transparent_bg = true
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var body := (load("res://assets/animals/%s.glb" % animal) as PackedScene).instantiate() as Node3D
+	viewport.add_child(body)
+	body.rotation.y = PI * 0.5 - 0.5
+	var box := AABB()
+	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D"):
+		mesh.visible = mesh.name not in AnimalView.GEAR
+		if mesh.visible:
+			AnimalCoat.dress(mesh, animal, 12)
+	var player := body.find_children("*", "AnimationPlayer")[0] as AnimationPlayer
+	player.play(&"look")
+	player.seek(0.0, true)
+	player.pause()
+	var skeleton := body.find_children("*", "Skeleton3D")[0] as Skeleton3D
+	for bone in skeleton.get_bone_count():
+		if not skeleton.get_bone_name(bone).begins_with("IK"):
+			var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+			box = AABB(at, Vector3.ZERO) if box == AABB() else box.expand(at)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = maxf(box.size.x, box.size.y) * ANIMALS[animal]
+	camera.position = box.get_center() + Vector3(0, camera.size * 0.02, 4)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0, 0, 0, 0)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.78, 0.85)
+	environment.ambient_light_energy = 0.55
+	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	camera.environment = environment
+	viewport.add_child(camera)
+	for light: Array in [[Vector3(-42, -35, 0), 1.5, Color(1.0, 0.93, 0.82)], [Vector3(-10, 140, 0), 0.5, Color(0.7, 0.85, 1.0)]]:
+		var lamp := DirectionalLight3D.new()
+		lamp.rotation_degrees = light[0]
+		lamp.light_energy = light[1]
+		lamp.light_color = light[2]
+		viewport.add_child(lamp)
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	var picture := viewport.get_texture().get_image()
+	picture.convert(Image.FORMAT_RGBA8)
+	picture.resize(PORTRAIT, PORTRAIT, Image.INTERPOLATE_LANCZOS)
+	picture.save_png("res://assets/icons/animal_%s.png" % animal)
+	viewport.queue_free()

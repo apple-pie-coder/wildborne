@@ -19,6 +19,9 @@ signal station_placed(station: Station)
 signal gardened(what: StringName, crop: CropDefinition)
 signal door_used(door: PlacedPart, at: Vector3)
 signal searched(placed: PlacedFind, is_empty: bool)
+## Somebody wants to know how an animal is.
+signal animal_opened(animal: KeptAnimal)
+signal grass_cut(at: Vector3)
 signal carcass_cut(carcass: Animal, is_done: bool)
 signal mended(item: ItemDefinition)
 ## A light on a wall was lit, put out, or given something to burn.
@@ -34,6 +37,8 @@ const REACH := 2.5
 ## Room that a door needs to swing past somebody, and the length of an arm to its handle.
 const DOOR_SWEEP := 1.2
 const DOOR_ARM := 0.72
+## The same for a gate, which is wider.
+const GATE_SWEEP := 2.3
 const LOOK_INTERVAL := 0.08
 const DRINK_AMOUNT := 18.0
 ## What a drink leaves in the stomach, see SurvivalState. Moving water is cleaner.
@@ -60,6 +65,8 @@ var pickups: PickupField
 var stations: StationField
 var buildings: BuildingField
 var wildlife: Wildlife
+var livestock: Livestock
+var meadow: Meadow
 var places: PlaceField
 
 var _player: Player
@@ -94,7 +101,7 @@ func has_more_work() -> bool:
 
 
 static func _is_long_work(on: ActionTarget) -> bool:
-	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER]
+	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER, ActionTarget.Kind.GRASS]
 
 
 func cancel() -> void:
@@ -118,7 +125,7 @@ func tick(delta: float) -> void:
 	var can_start := not is_busy() and _player.mode == PlayerMovement.Mode.GROUND
 	if (can_start or (target != null and (target.ledge != null or target.task == &"board") and not is_busy())) and _player.input.interact_held and target != null:
 		start(target)
-	elif can_start and _player.input.use_held and not _player.sailor.is_steering():
+	elif can_start and _player.input.use_held and not _player.sailor.is_steering() and not _player.rider.is_riding():
 		_use_held_item(not _use_was_held)
 	_use_was_held = _player.input.use_held
 	_interact_was_held = _player.input.interact_held
@@ -146,15 +153,19 @@ func start(on: ActionTarget) -> bool:
 		return false
 	if on.kind == ActionTarget.Kind.LEDGE:
 		return not _interact_was_held and _player.climb(Ledge.ahead_of(_player))
-	if on.task != &"":
+	if on.station is Raft and on.task != &"":
 		return not _interact_was_held and _use_raft(on)
+	if on.kind == ActionTarget.Kind.ANIMAL:
+		return not _interact_was_held and _tend_animal(on)
 	if on.kind == ActionTarget.Kind.SITE:
 		return not _interact_was_held and not _player.sites.is_working() and _player.sites.work_on(on.site)
 	if on.kind == ActionTarget.Kind.STATION:
 		# Coming past with the button held down does not open anything.
 		if not _interact_was_held:
 			_player.face_towards(on.point)
-			if on.station.has_catch():
+			if on.task == &"pour":
+				perform(&"gather", _pour_out.bind(on.station))
+			elif on.station.has_catch():
 				_empty_trap(on.station)
 			elif on.station.is_ripe():
 				perform(&"gather", _harvest.bind(on.station))
@@ -165,6 +176,10 @@ func start(on: ActionTarget) -> bool:
 		return not _interact_was_held
 	if on.kind == ActionTarget.Kind.DOOR:
 		return not _interact_was_held and _use_door(on)
+	if on.kind == ActionTarget.Kind.GRASS:
+		if not _player.survival.spend_stamina(1.5):
+			return false
+		return perform(&"gather", _cut_grass.bind(on.point))
 	_effect = Callable()
 	_using = null
 	_placing = null
@@ -194,6 +209,109 @@ func start(on: ActionTarget) -> bool:
 	return true
 
 
+## Feeding, milking, putting on what it wears, riding, or just having a look at it.
+func _tend_animal(on: ActionTarget) -> bool:
+	var animal := on.animal
+	if on.task == &"get_off":
+		_player.rider.stop()
+		return true
+	if not is_instance_valid(animal) or animal.is_dead():
+		return false
+	_player.face_towards(animal.global_position)
+	match on.task:
+		&"look_after":
+			animal_opened.emit(animal.kept)
+			return true
+		&"ride":
+			return _player.rider.mount(animal)
+	return perform(&"gather", _finish_tending.bind(animal, on.task))
+
+
+## The moment the hand is there. Until then either of them may have gone.
+func _finish_tending(animal: Animal, task: StringName) -> void:
+	if not is_instance_valid(animal) or animal.is_dead() or animal.gap_to(_player.global_position) > REACH + animal.kind.length_m * 0.5:
+		return
+	var held := _player.held_stack()
+	match task:
+		&"feed":
+			if held != null and livestock.feeding_problem(animal, held.item.id).is_empty():
+				var id := held.item.id
+				_player.inventory.take(_player.held_slot, 1)
+				livestock.feed(animal, id)
+		&"halter", &"bags":
+			dress(animal.kept, task)
+		&"harvest":
+			var product := livestock.product_for(animal.kept, held.item if held != null else null)
+			if product != null:
+				harvest(animal.kept, product)
+
+
+## Milk, hair or dung. The panel does it as well, with what is in the pack.
+func harvest(knows: KeptAnimal, product: AnimalProduct) -> String:
+	if not knows.gives(product) or not knows.is_ready(product):
+		return "Not yet"
+	if product.vessel != &"" and not _player.inventory.remove(product.vessel, 1):
+		return "You need %s" % Session.catalogue.find(product.vessel).display_name.to_lower()
+	if product.tool != &"":
+		var tool := _player.inventory.find_tool(product.tool)
+		if tool == Inventory.NO_SLOT:
+			return "You need a %s" % String(product.tool)
+		var item := _player.inventory.stack_at(tool).item
+		if _player.inventory.wear_tool(tool, 1):
+			tool_broke.emit(item)
+	livestock.harvest(knows, product)
+	var amount := product.amount + (1 if product.amount > 1 and randf() < _player.skills.level(&"farming") * 0.06 else 0)
+	_player.skills.practise(&"farming", 1.0)
+	_give(product.item, amount, knows.at + Vector3.UP * 0.5)
+	return ""
+
+
+## Puts a halter or bags on an animal, out of the pack.
+func dress(knows: KeptAnimal, what: StringName) -> String:
+	var id := &"halter" if what == &"halter" else &"saddlebags"
+	if not _player.inventory.remove(id, 1):
+		return "You need %s" % Session.catalogue.find(id).display_name.to_lower()
+	if what == &"halter":
+		knows.has_halter = true
+	else:
+		knows.bags = Inventory.new(knows.kind.bag_slots)
+	if knows.body != null:
+		knows.body.show_gear(knows.has_halter, knows.bags != null)
+	knows.changed.emit()
+	return ""
+
+
+## Takes them off again. Bags have to be empty.
+func undress(knows: KeptAnimal, what: StringName) -> String:
+	if what == &"bags" and knows.bags != null and not knows.bags.is_empty():
+		return "Empty the bags first"
+	if (what == &"halter" and not knows.has_halter) or (what == &"bags" and knows.bags == null):
+		return ""
+	if what == &"halter":
+		knows.has_halter = false
+	else:
+		knows.bags = null
+	if knows.body != null:
+		knows.body.show_gear(knows.has_halter, knows.bags != null)
+	give(Session.catalogue.find(&"halter" if what == &"halter" else &"saddlebags"), 1)
+	knows.changed.emit()
+	return ""
+
+
+## Cuts the grass ahead. It takes a while to grow again.
+func _cut_grass(at: Vector3) -> void:
+	var amount := meadow.cut(at)
+	if amount <= 0:
+		return
+	var knife := _player.inventory.find_tool(&"knife")
+	var item := _player.inventory.stack_at(knife).item if knife != Inventory.NO_SLOT else null
+	if item != null and _player.inventory.wear_tool(knife, 1):
+		tool_broke.emit(item)
+	_player.skills.practise(&"gathering", 0.5)
+	grass_cut.emit(at)
+	give(Session.catalogue.find(Meadow.GIVES), amount)
+
+
 ## Goes aboard, takes the paddle or puts it away again.
 func _use_raft(on: ActionTarget) -> bool:
 	var raft := on.station as Raft
@@ -220,6 +338,9 @@ func use_slot(slot: int) -> bool:
 	if _player.sailor.is_steering():
 		notified.emit("Put the paddle away first")
 		return false
+	if _player.rider.is_riding():
+		notified.emit("Get off the horse first")
+		return false
 	if stack != null and stack.item.places != null:
 		return place_slot(slot)
 	if stack != null and stack.item.is_clothing():
@@ -241,7 +362,7 @@ func use_slot(slot: int) -> bool:
 ## Sets something up on the ground ahead. The effect follows with the animation.
 func place_slot(slot: int) -> bool:
 	var stack := _player.inventory.stack_at(slot)
-	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND or _player.sailor.is_steering():
+	if stack == null or stack.item.places == null or is_busy() or _player.mode != PlayerMovement.Mode.GROUND or _player.sailor.is_steering() or _player.rider.is_riding():
 		return false
 	var spot := spot_for(stack.item.places)
 	if not spot.fits():
@@ -420,9 +541,10 @@ func _use_door(on: ActionTarget) -> bool:
 	if on.door.part.is_shutter:
 		return _use_shutters(on, frame)
 	var out := frame.basis.z.normalized() * signf(here.z)
+	var sweep := GATE_SWEEP if on.door.part.is_gate else DOOR_SWEEP
 	if on.door.is_open:
-		if BuildingField.leaf_side(on.door) == signf(here.z) and absf(here.x) < DOOR_SWEEP and absf(here.z) < DOOR_SWEEP:
-			_player.step_aside(out, DOOR_SWEEP - absf(here.z))
+		if BuildingField.leaf_side(on.door) == signf(here.z) and absf(here.x) < sweep and absf(here.z) < sweep:
+			_player.step_aside(out, minf(sweep - absf(here.z), 1.4))
 	elif absf(here.z) > DOOR_ARM:
 		_player.step_aside(-out, minf(absf(here.z) - DOOR_ARM, 0.7))
 	_player.face_towards(on.point)
@@ -520,10 +642,10 @@ func mend_slot(slot: int) -> bool:
 		mended.emit(item))
 
 
-## Pours what raw water there is in the pack into a filter. Returns what is wrong, or nothing.
+## Pours what raw water there is in the pack into a filter or a trough. Returns what is wrong, or nothing.
 func pour_into(filter: Station) -> String:
 	if filter.state.room_for_raw() < 1:
-		return "It is full to the brim. Give it time"
+		return "It is full to the brim" if filter.state.definition.is_for_animals else "It is full to the brim. Give it time"
 	var slot := raw_water_slot()
 	if slot == Inventory.NO_SLOT:
 		return "Bring water from a lake or a river"
@@ -537,6 +659,11 @@ func pour_into(filter: Station) -> String:
 	elif _player.inventory.take(slot, 1) != null and empty != null:
 		give(empty, 1)
 	return ""
+
+
+func _pour_out(trough: Station) -> void:
+	if is_instance_valid(trough) and pour_into(trough).is_empty():
+		Sounds.play_at(&"splash", trough.global_position, -6.0)
 
 
 func raw_water_slot() -> int:
@@ -792,6 +919,8 @@ func _find_target() -> ActionTarget:
 		return _describe_site(_player.sites.site)
 	if _player.sailor.is_steering():
 		return _describe_raft(_player.sailor.raft, _player.sailor.raft.focus_point())
+	if _player.rider.is_riding():
+		return _describe_mount(_player.rider.animal)
 	if _player.mode == PlayerMovement.Mode.SWIMMING:
 		return _find_way_out()
 	if _player.mode != PlayerMovement.Mode.GROUND:
@@ -814,6 +943,13 @@ func _find_target() -> ActionTarget:
 		if score < best_score:
 			best_score = score
 			best = _describe_carcass(carcass, point)
+	for animal in livestock.at_hand(_player.global_position, REACH):
+		var point := animal.global_position + Vector3.UP * animal.kind.height_m * animal.size() * 0.6
+		# Whoever stands right beside a horse need not look at the middle of it.
+		var score := _score(point, animal.kind.radius_m)
+		if score < best_score:
+			best_score = score
+			best = _describe_animal(animal, point)
 	for station in stations.near(_player.global_position, REACH):
 		var point := station.focus_point()
 		if station is Raft and (station as Raft).carries(_player.global_position) and not _is_meant(point):
@@ -879,6 +1015,8 @@ func _find_target() -> ActionTarget:
 		return _describe_raft(raft, raft.to_global(Raft.PLACE + Vector3.UP * 0.4))
 	if best == null:
 		best = _find_water()
+	if best == null and raft == null:
+		best = _find_grass()
 	return best if best != null or raft == null else _describe_raft(raft, raft.to_global(Raft.PLACE + Vector3.UP * 0.4))
 
 
@@ -924,11 +1062,11 @@ func _describe_raft(raft: Raft, point: Vector3) -> ActionTarget:
 
 
 ## Lower is better. INF when it is behind the player's view.
-func _score(point: Vector3) -> float:
+func _score(point: Vector3, broad: float = 0.0) -> float:
 	var view := _player.camera_rig.forward()
 	var from_body := point - _player.global_position
 	var flat := Vector3(from_body.x, 0.0, from_body.z)
-	if flat.length() > 0.9 and flat.normalized().dot(Vector3(view.x, 0.0, view.z).normalized()) < 0.35:
+	if flat.length() > 0.9 + broad and flat.normalized().dot(Vector3(view.x, 0.0, view.z).normalized()) < 0.35:
 		return INF
 	var from_eye := (point - _player.camera_rig.camera.global_position).normalized()
 	return flat.length() + (1.0 - from_eye.dot(view)) * AIM_WEIGHT * 10.0
@@ -970,6 +1108,81 @@ func _describe_carcass(carcass: Animal, point: Vector3) -> ActionTarget:
 	return found
 
 
+func _describe_mount(animal: Animal) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.ANIMAL
+	found.animal = animal
+	found.point = animal.global_position + Vector3.UP * animal.kind.height_m
+	found.task = &"get_off"
+	found.verb = "Get off"
+	found.title = "%s  ·  steer with {steer}" % animal.kept.display_name()
+	return found
+
+
+## What there is to do with a living animal depends on what is in the hand.
+func _describe_animal(animal: Animal, point: Vector3) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.ANIMAL
+	found.animal = animal
+	found.point = point
+	var knows := animal.kept
+	var held := _player.held_stack()
+	var item := held.item if held != null else null
+	var kind_name := animal.kind.title(animal.look, animal.is_grown())
+	var is_own := knows != null and knows.is_own
+	found.title = knows.display_name() if is_own else kind_name
+	if item != null and animal.kind.likes.has(item.id):
+		found.task = &"feed"
+		found.verb = "Feed"
+		found.reason = livestock.feeding_problem(animal, item.id)
+		found.allowed = found.reason.is_empty()
+		if not is_own:
+			found.title = "%s  ·  trust %d of %d" % [kind_name, roundi((knows.trust if knows != null else 0.0) * animal.kind.feedings), animal.kind.feedings]
+		return found
+	if not is_own:
+		found.verb = "Win over"
+		found.allowed = false
+		found.reason = "hold out something it likes: %s" % livestock.favourites(animal.kind)
+		return found
+	var product := livestock.product_for(knows, item)
+	if item != null and item.id == &"halter" and animal.kind.can_be_ridden() and not knows.has_halter and animal.is_grown():
+		found.task = &"halter"
+		found.verb = "Put the halter on"
+	elif item != null and item.id == &"saddlebags" and animal.kind.bag_slots > 0 and knows.bags == null and animal.is_grown():
+		found.task = &"bags"
+		found.verb = "Put the bags on"
+	elif product != null and (product.tool != &"" or product.vessel != &""):
+		found.task = &"harvest"
+		found.verb = product.verb
+	elif knows.has_halter and not _player.is_crouching:
+		found.task = &"ride"
+		found.verb = "Ride"
+		found.reason = _player.rider.problem(animal)
+		found.allowed = found.reason.is_empty()
+		found.title += "  ·  crouch to look after it"
+	else:
+		found.task = &"look_after"
+		found.verb = "Look after"
+	return found
+
+
+## Grass can be cut with a knife in the hand, where it grows high enough.
+func _find_grass() -> ActionTarget:
+	var held := _player.held_stack()
+	if held == null or held.item.tool_tag != &"knife":
+		return null
+	var view := _player.camera_rig.forward()
+	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.1
+	if view.y > -0.12 or not meadow.is_high(ahead):
+		return null
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.GRASS
+	found.point = Vector3(ahead.x, _player.world.height_at(ahead.x, ahead.z), ahead.z)
+	found.verb = "Cut"
+	found.title = "Grass  ·  feed for goats and horses"
+	return found
+
+
 func _describe_site(site: BuildSite) -> ActionTarget:
 	var found := ActionTarget.new()
 	found.kind = ActionTarget.Kind.SITE
@@ -991,6 +1204,16 @@ func _describe_station(station: Station, point: Vector3) -> ActionTarget:
 	found.title = station.title()
 	if station.state.definition.hangs_on_wall:
 		_describe_light(found, station)
+		return found
+	if station.state.definition.is_nest:
+		found.allowed = station.has_catch()
+		found.reason = "empty"
+		return found
+	if station.state.definition.is_for_animals:
+		var held := _player.held_stack()
+		if held != null and held.item.is_raw_water and station.state.room_for_raw() > 0:
+			found.verb = "Pour water into"
+			found.task = &"pour"
 		return found
 	if station.state.definition.drips_minutes > 0.0:
 		var held := _player.held_stack()

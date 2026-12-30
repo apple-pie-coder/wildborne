@@ -8,6 +8,8 @@ enum Medium { LAND, SURFACE, UNDERWATER }
 enum Temper { SHY, DEFENSIVE, HUNTER }
 ## Which mark its feet leave, in the order of the picture.
 enum Track { HOOF, PAW, HARE, NONE }
+## Lakes and ponds, or rivers.
+enum Waters { ANY, STILL, FLOWING }
 
 @export var id: StringName
 @export var display_name: String = ""
@@ -36,6 +38,13 @@ enum Track { HOOF, PAW, HARE, NONE }
 @export var track := Track.NONE
 @export var track_size_m: float = 0.08
 
+## Which of its models are male, counted as in `models`, and what both are called.
+@export var males: PackedInt32Array = []
+@export var male_name: String = ""
+@export var female_name: String = ""
+## Colours that its coat is tinted with. Every animal keeps the one it was born with.
+@export var tints: PackedColorArray = []
+
 @export_group("Senses")
 ## How far it sees a standing person in daylight, and the width of its view.
 @export var sight_m: float = 60.0
@@ -62,6 +71,8 @@ enum Track { HOOF, PAW, HARE, NONE }
 ## Per square kilometre of water, for those that live there.
 @export var density_on_water: float = 0.0
 @export var salt_water: bool = false
+## Which fresh water it lives in.
+@export var waters := Waters.ANY
 
 @export_group("Numbers")
 ## Young per animal and year when there is room for all.
@@ -76,6 +87,42 @@ enum Track { HOOF, PAW, HARE, NONE }
 @export var prey: Dictionary[StringName, float] = {}
 ## How many of each prey it would take in a year if they were everywhere.
 @export var kills_per_year: float = 0.0
+
+@export_group("Young")
+## What a young one is called. Empty when none are ever seen.
+@export var young_name: String = ""
+## Its size at birth as a share of a grown one, and the lived days until it is grown.
+@export_range(0.1, 1.0, 0.01) var born_size: float = 0.45
+@export var grows_days: float = 8.0
+## How much farther a grown one goes for whoever comes near when there are young ones.
+@export var guards_young: float = 1.0
+
+@export_group("Keeping")
+## Item id to the days that a piece of it feeds a grown animal. Without any it cannot be kept.
+@export var likes: Dictionary[StringName, float] = {}
+## How often it has to eat from the hand until it trusts somebody.
+@export var feedings: int = 4
+## Square metres of pasture that feed one.
+@export var pasture_m2: float = 40.0
+@export var products: Array[AnimalProduct] = []
+## Young at a time, and the lived days they are carried or brooded.
+@export var litter := Vector2i(1, 1)
+@export var carries_days: float = 6.0
+## Drinks it takes out of a trough in a day.
+@export var drinks_a_day: float = 3.0
+## What the young sound like, and what a male does at dawn.
+@export var young_sound: StringName = &""
+@export var dawn_sound: StringName = &""
+## Hatches its young from eggs in a nest.
+@export var broods: bool = false
+## Where a rider sits, seen from the ground between its feet: up and ahead. Zero carries nobody.
+@export var seat := Vector2.ZERO
+## The bone that the rider moves with.
+@export var seat_bone: String = ""
+## Where the left rein is tied to its halter, on the model at rest and on the bone "Head".
+@export var rein_ring := Vector3.ZERO
+## Slots of its saddlebags. Zero has none.
+@export var bag_slots: int = 0
 
 @export_group("Danger")
 @export var bite_damage: float = 0.0
@@ -113,6 +160,43 @@ func is_dangerous() -> bool:
 	return bite_damage > 0.0
 
 
+func can_be_kept() -> bool:
+	return not likes.is_empty()
+
+
+func can_be_ridden() -> bool:
+	return seat != Vector2.ZERO
+
+
+func is_male(look: int) -> bool:
+	return males.has(posmod(look, models.size()))
+
+
+## What one of them is called: "Kid", "Nanny Goat", "Goat".
+func title(look: int, is_grown: bool = true) -> String:
+	if not is_grown and not young_name.is_empty():
+		return young_name
+	var name_ := male_name if is_male(look) else female_name
+	return name_ if not name_.is_empty() else display_name
+
+
+## The colour its coat is tinted with.
+func tint(look: int) -> Color:
+	return tints[posmod(floori(float(look) / models.size()), tints.size())] if not tints.is_empty() else Color.WHITE
+
+
+## Size of a young one. `grown` is how far it has come, 0 to 1.
+func size_at(grown: float) -> float:
+	return lerpf(born_size, 1.0, clampf(grown, 0.0, 1.0)) if not young_name.is_empty() else 1.0
+
+
+func product(product_id: StringName) -> AnimalProduct:
+	for given in products:
+		if given.id == product_id:
+			return given
+	return null
+
+
 ## How awake it is at an hour, 0 to 1.
 func wakefulness(hour: float) -> float:
 	var place := fposmod(hour / 3.0 - 0.5, 8.0)
@@ -140,6 +224,12 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s has seasons that do not add up" % id)
 	if not prey.is_empty() and kills_per_year <= 0.0:
 		errors.append("%s hunts but never kills" % id)
+	if can_be_kept() and (young_name.is_empty() or feedings < 1 or pasture_m2 <= 0.0 or carries_days <= 0.0):
+		errors.append("%s can be kept, but not all is said about it" % id)
+	if can_be_ridden() and seat_bone.is_empty():
+		errors.append("%s has a seat on no bone" % id)
+	for given in products:
+		errors.append_array(given.validation_errors())
 	for given in yields:
 		if given == null or given.item == null or given.maximum < given.minimum:
 			errors.append("%s leaves something unusable" % id)

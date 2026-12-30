@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/keeping/animal_product.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/animals/hen.glb" id="m0"]
+[ext_resource type="PackedScene" path="res://assets/animals/cock.glb" id="m1"]
+[ext_resource type="Resource" path="res://data/items/raw_meat.tres" id="raw_meat"]
+[ext_resource type="Resource" path="res://data/items/feather.tres" id="feather"]
+[ext_resource type="Resource" path="res://data/items/egg.tres" id="egg"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_meat")
+minimum = 1
+maximum = 1
+chance = 1.0
+
+[sub_resource type="Resource" id="y1"]
+script = ExtResource("2")
+item = ExtResource("feather")
+minimum = 3
+maximum = 5
+chance = 1.0
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("3")
+id = &"egg"
+item = ExtResource("egg")
+amount = 1
+days = 0.75
+winter = 0.35
+females_only = true
+is_laid = true
+title = "Eggs"
+sound = &"pickup"
+
+[resource]
+script = ExtResource("1")
+id = &"fowl"
+display_name = "Heath Hen"
+models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m0"), ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0"), SubResource("y1")])
+products = Array[ExtResource("3")]([SubResource("p0")])
+length_m = 0.42
+height_m = 0.42
+radius_m = 0.13
+health = 8.0
+walk_speed = 0.45
+trot_speed = 1.2
+run_speed = 4.6
+turn_speed = 5.0
+stamina = 9.0
+clip_speeds = Dictionary[StringName, float]({&"walk": 0.45, &"run": 2.2})
+sight_m = 32.0
+view_degrees = 330.0
+hearing = 0.9
+smell_m = 0.0
+night_sight = 0.15
+call_sound = &"hen_cluck"
+alarm_sound = &"hen_alarm"
+hurt_sound = &"hen_alarm"
+activity = PackedFloat32Array(0.0, 0.5, 1.0, 1.0, 0.8, 0.9, 0.9, 0.05)
+males = PackedInt32Array(1)
+male_name = "Cock"
+female_name = "Hen"
+tints = PackedColorArray(1, 1, 1, 1, 0.7, 0.6, 0.55, 1, 1.35, 1.3, 1.25, 1)
+herd_size = Vector2i(3, 6)
+density = Dictionary[StringName, float]({&"forest": 36.0, &"grassland": 60.0, &"wetland": 18.0})
+likes_woods = 0.1
+births_per_year = 3.4
+birth_seasons = Vector4(2.4, 1.5, 0.1, 0.0)
+deaths_per_year = 0.7
+roams = 0.06
+track = 3
+butcher_work = 1.5
+young_name = "Chick"
+born_size = 0.3
+grows_days = 4.0
+likes = Dictionary[StringName, float]({&"barley_grain": 1.0, &"beans": 0.8, &"turnip_seeds": 1.0, &"wild_berries": 0.5})
+feedings = 3
+pasture_m2 = 8.0
+litter = Vector2i(2, 4)
+carries_days = 3.0
+drinks_a_day = 0.5
+young_sound = &"chick_peep"
+dawn_sound = &"cock_crow"
+broods = true

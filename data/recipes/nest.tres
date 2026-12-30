@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nest"
+group = 5
+ingredients = Dictionary[StringName, int]({&"stick": 4, &"cut_grass": 2})
+results = Dictionary[StringName, int]({&"nest": 1})
+minutes = 8.0
+order = 14

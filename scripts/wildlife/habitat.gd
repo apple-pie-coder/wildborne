@@ -23,6 +23,7 @@ static var _known_as: Array = []
 class Spot:
 	var depth: float
 	var is_salt: bool = false
+	var is_flowing: bool = false
 	var is_walkable: bool = false
 	var woods: float = 0.0
 	var biome: StringName = &""
@@ -31,6 +32,7 @@ class Spot:
 		depth = here.y - here.x
 		if depth > 0.0:
 			is_salt = sampler.is_salt_water(at.x, at.y)
+			is_flowing = not is_salt and sampler.current(at.x, at.y) != Vector2.ZERO
 			return
 		is_walkable = depth <= -0.3 and sampler.normal(at.x, at.y, 2.0).y >= 0.78
 		if is_walkable:
@@ -93,6 +95,8 @@ static func suits(kind: SpeciesDefinition, sampler: TerrainSampler, at: Vector2,
 static func feeds(kind: SpeciesDefinition, spot: Spot) -> float:
 	if kind.lives_in_water():
 		if spot.depth < (0.9 if kind.medium == SpeciesDefinition.Medium.UNDERWATER else 0.3):
+			return 0.0
+		if kind.waters != SpeciesDefinition.Waters.ANY and spot.is_flowing != (kind.waters == SpeciesDefinition.Waters.FLOWING):
 			return 0.0
 		return kind.density_on_water if spot.is_salt == kind.salt_water else 0.0
 	if not spot.is_walkable:

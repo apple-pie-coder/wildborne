@@ -212,6 +212,17 @@ def finish(rig, name, unit, clips, turn=0.):
     print("ANIMAL %s: %d triangles, %d KB, clips %s" % (name, tris, os.path.getsize(OUT+name+".glb")//1024, {n: round(bpy.data.actions[n].frame_range[1]/FPS, 2) for n in clips}))
 
 # ---------------------------------------------------------------- the animals
+def walk_deer(rig, u, ctl):
+    def leg(i):
+        def go(c, y, z, s, bend):
+            c.set(ctl[i][0], (0, y, z)); fold = math.sin(math.pi*s)**1.2 if s >= 0 else 0; c.set(ctl[i][1], turn=((38 if i % 2 else 30)*fold*bend, 0, 0))
+            side = "_L" if i < 2 else "_R"; knee = "IK-FrontlegTarget" if i % 2 else "IK-BacklegTarget"; c.set(knee+side, (0, y*.6, z*(1.6 if i % 2 else .5)))
+        return go
+    def body(c, shift, turn): c.set("IK-Hip", shift, (turn[0], turn[1], turn[2])); c.set("IK-Backbone", (shift.x*-.6, 0, shift.z*.8), (turn[0]*.6, 0, -turn[2]))
+    def head(c, nod, up): c.set("IK-Head", (0, -.05*nod*.3, up*.6+nod*.035-(.35 if nod else 0)), (nod*.5, 0, 0))
+    gait(rig, "Walk", "walk", 34, .98, u, [leg(i) for i in range(4)], body, head, lift=.10)
+    gait(rig, "Trot", "trot", 20, 1.55, u, [leg(i) for i in range(4)], body, head, lift=.17)
+
 def deer(name, path, unit):
     rig, meshes = open_blend(path); im = {i.name: i for i in bpy.data.images}; [graded_image(im[k], s, t) for k, s, t in (("body", .72, (.80, .73, .64)), ("head", .85, (.80, .76, .70)), ("doe-body", .62, (.70, .66, .54)), ("doe-head", .75, (.78, .72, .62))) if k in im]; stag = name == "stag"; mats = {}
     for o in meshes:
@@ -224,15 +235,7 @@ def deer(name, path, unit):
                 else: mats[k] = material(k, im["doe-"+k])
             o.data.materials[i] = mats[k]
     fl = "IK-Fronleg_L" if stag else "IK-Frontleg_L"; u = 3.75; ctl = [("IK-Backleg_L", "Backleg_L.002"), (fl, "Frontleg_L.002"), ("IK-Backleg_R", "Backleg_R.002"), ("IK-Frontleg_R", "Frontleg_R.002")]
-    def leg(i):
-        def go(c, y, z, s, bend):
-            c.set(ctl[i][0], (0, y, z)); fold = math.sin(math.pi*s)**1.2 if s >= 0 else 0; c.set(ctl[i][1], turn=((38 if i % 2 else 30)*fold*bend, 0, 0))
-            side = "_L" if i < 2 else "_R"; knee = "IK-FrontlegTarget" if i % 2 else "IK-BacklegTarget"; c.set(knee+side, (0, y*.6, z*(1.6 if i % 2 else .5)))
-        return go
-    def body(c, shift, turn): c.set("IK-Hip", shift, (turn[0], turn[1], turn[2])); c.set("IK-Backbone", (shift.x*-.6, 0, shift.z*.8), (turn[0]*.6, 0, -turn[2]))
-    def head(c, nod, up): c.set("IK-Head", (0, -.05*nod*.3, up*.6+nod*.035-(.35 if nod else 0)), (nod*.5, 0, 0))
-    gait(rig, "Walk", "walk", 34, .98, u, [leg(i) for i in range(4)], body, head, lift=.10)
-    gait(rig, "Trot", "trot", 20, 1.55, u, [leg(i) for i in range(4)], body, head, lift=.17)
+    walk_deer(rig, u, ctl)
     look = "LookAround.000" if stag else "LookAround.001"
     finish(rig, name, unit, {"idle": ("Idle.000" if stag else "Idle.001", None, None, .8), "graze": ("Eat.001", None, None, .8), "look": (look, None, None, .8), "walk": ("Walk", None, None, 1), "trot": ("Trot", None, None, 1), "run": ("Run", None, None, .85), "die": ("Die.001", None, None, .8)})
 
@@ -245,7 +248,18 @@ def hare():
     finish(rig, "hare", .036, {"idle": ("Sitting.000", 0, 300, .8), "graze": ("Sitting.001", 250, 550, .8), "look": ("Guarding", 0, 200, .8), "walk": ("Jump", None, None, .7), "run": ("Running", None, None, .8), "die": ("Dying.000", None, None, .8)})
 
 def boar():
-    rig, meshes = open_blend("boar_0.blend"); im = {i.name: i for i in bpy.data.images}; dark_eye(im["boar"], (.670, .725), (.780, .860)); o = meshes[0]; keep_uv(o, "UVMap"); refine(o, 2); hair_length(o, lambda p: smooth(-.95, -.25, p[:, 2])*(1-.72*smooth(1.0, 1.9, p[:, 1]))*(1-smooth(1.9, 2.6, p[:, 1]))*(.55+.45*smooth(.55, .95, p[:, 2]))); o.data.materials[0] = material("coat", im["boar"], None, .92)
+    rig, meshes = open_blend("boar_0.blend"); im = {i.name: i for i in bpy.data.images}; dark_eye(im["boar"], (.670, .725), (.780, .860)); o = meshes[0]; keep_uv(o, "UVMap"); refine(o, 2)
+    co = np.array([v.co for v in o.data.vertices]); floor = co[:, 2].min(); tall = 2.0; feet = [co[(co[:, 2] < floor+.12*tall) & (np.sign(co[:, 0]) == sx) & ((co[:, 1] > 0) == fr)].mean(0) for sx in (-1, 1) for fr in (True, False)]
+    for v in o.data.vertices:  # Ankles and cloven hooves instead of posts.
+        t = (v.co.z-floor)/tall
+        if t < .46:
+            c = min(feet, key=lambda f: (f[0]-v.co.x)**2+(f[1]-v.co.y)**2*.5)
+            if math.hypot(v.co.x-c[0], v.co.y-c[1]) < .42: k = 1-.34*float(smooth(.46, .30, t)*smooth(.045, .13, t))-.10*float(smooth(.13, .045, t)); hoof = float(smooth(.11, .03, t)); v.co.x = c[0]+(v.co.x-c[0])*k*(1-.12*hoof); v.co.y = c[1]+(v.co.y-c[1])*k*(1+.42*hoof*(v.co.y > c[1]))
+    hair_length(o, lambda p: smooth(-.95, -.25, p[:, 2])*(1-.72*smooth(1.0, 1.9, p[:, 1]))*(1-smooth(1.9, 2.6, p[:, 1]))*(.42+.30*smooth(.45, .9, p[:, 2])+.28*np.exp(-(p[:, 0]/.20)**2)*smooth(.6, .95, p[:, 2])*smooth(-1.2, .1, p[:, 1])))
+    skin = im["boar"]; size = skin.size[0]; P, N, there = texels(o, size); px = np.empty(size*size*4, np.float32); skin.pixels.foreach_get(px); px = px.reshape(size, size, 4); p, n = P[there], N[there]; x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; old = px[..., :3][there]; lum = old.mean(1); patch = noise3(p*2.1, 4)-.5; fine = noise3(p*9, 8)-.5; bristle = strands(p, np.tile([[0., -1, -.35]], (len(p), 1)), .16, .012); mix = lambda a, b, w: a*(1-w[:, None])+np.array(b)*w[:, None]; t = (z-floor)/tall
+    c = np.tile(np.array([.30, .225, .160]), (len(p), 1)); c = mix(c, [.155, .115, .085], smooth(.25, .95, z+patch*.5)*.85); c = mix(c, [.070, .055, .046], np.exp(-(x/.16)**2)*smooth(.5, .8, z)); c = mix(c, [.42, .335, .250], np.exp(-((y-.85)**2/.12+(z-.10-patch*.3)**2/.16))*.6); c = mix(c, [.46, .385, .300], smooth(1.35, 1.75, y)*smooth(.35, -.05, z)*smooth(2.55, 2.25, y)*.7); c = mix(c, [.12, .090, .070], smooth(-.35, -.85, z)*smooth(-.9, -.3, y+.0)*.35); c = mix(c, [.095, .073, .060], smooth(.52, .34, t)*.92); c = mix(c, [.045, .038, .034], smooth(.095, .06, t)); c = mix(c, [.15, .115, .10], smooth(2.42, 2.55, y)*.8)
+    # The face, tusks and eyes of the original stay, and its light and dark everywhere.
+    face = np.clip(smooth(1.75, 2.05, y)*smooth(.10, .16, lum)+smooth(.42, .55, lum), 0, 1); new = np.clip(c*(.58+.62*bristle[:, None])*(1+fine[:, None]*.3)*(.80+.9*np.clip(lum, 0, .35)[:, None]), 0, 1); px[..., :3][there] = old*face[:, None]+new*(1-face[:, None]); skin.pixels.foreach_set(px.ravel()); skin.update(); skin.pack(); o.data.materials[0] = material("coat", skin, None, .92)
     u = 2.0; ctl = ["body_L.004", "body.001_L.004", "body_R.004", "body.001_R.004"]
     def leg(i): return lambda c, y, z, s, bend: c.set(ctl[i], (0, -y, z))
     def body(c, shift, turn): c.set("Hips", (shift.x, 0, shift.z), (-turn[0], turn[1], turn[2]))
@@ -315,23 +329,44 @@ def wolf(fox=False):
     if not fox: still(rig, "Warn", 36, warn); still(rig, "Reel", 40, reel)
     def coat(p, n):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; up = n[:, 2]; k = .86 if fox else 1.; patch = noise3(p*1.6, 3)-.5; leg = 1-smooth(1.25*k, 1.85*k, z); head = smooth(-1.55, -1.95, y); muzzle = smooth(-2.15, -2.45, y)*head; tail_ = smooth(2.55, 2.85, y)*(1-leg*0); under = smooth(.15, -.55, up)*smooth(2.95, 2.3, z+patch*.4)*(1-tail_); mix = lambda a, b, w: a*(1-w[:, None])+np.array(b)*w[:, None]
-        c = np.tile(np.array([.40, .145, .040] if fox else [.215, .180, .140]), (len(p), 1))
+        c = np.tile(np.array([.40, .145, .040] if fox else [.250, .200, .145]), (len(p), 1)); fine = noise3(p*5.5, 7)-.5; front = y < 0
+        # Toes: dark lines between them and dark claws, on feet that are one piece.
+        foot = smooth(.62*k, .42*k, z); cx = np.where(front, np.median(x[front & (z < .3)]) if (front & (z < .3)).any() else .4, np.median(x[~front & (z < .3)]) if (~front & (z < .3)).any() else .4); wide = .115*k; toes = foot*sum(np.exp(-((x-cx-t*wide)/(.016*k))**2) for t in (-1, 0, 1))*smooth(-.1, .35, up-n[:, 1]*.8)
         if fox:
-            c = mix(c, [.30, .095, .026], smooth(.4, .95, up+patch*.6)*.7); c = mix(c, [.62, .56, .48], np.clip(under*1.1, 0, 1)*smooth(2.55, 2.2, z)*(1-leg*.8)); c = mix(c, [.018, .013, .011], smooth(1.05, .72, z+patch*.25)); c = mix(c, [.66, .60, .52], head*smooth(2.98, 2.80, z)*.95); c = mix(c, [.02, .015, .012], smooth(3.62, 3.85, z)*smooth(-.2, .5, n[:, 1])*head); c = mix(c, [.70, .66, .60], tail_*smooth(1.35, 1.10, z+patch*.2)); 
+            c = mix(c, [.27, .080, .022], smooth(.3, .95, up+patch*.6)*.8); c = mix(c, [.47, .20, .075], smooth(.2, -.3, up+fine*.5)*smooth(1.9, 2.4, z)*.45); white = smooth(.25, .60, np.clip(under*1.1, 0, 1)*smooth(2.5, 2.25, z+fine*.25)*(1-leg*.9)); c = mix(c, [.66, .59, .50], white); c = mix(c, [.016, .012, .010], smooth(1.12, .84, z+patch*.30+fine*.2)); c = mix(c, [.68, .61, .52], head*smooth(3.00, 2.86, z+fine*.05)*.95); c = mix(c, [.02, .015, .012], smooth(3.62, 3.85, z)*smooth(-.2, .5, n[:, 1])*head); end = np.percentile(y[tail_ > .9], 88) if (tail_ > .9).any() else 9; c = mix(c, [.09, .045, .024], tail_*smooth(end-1.5, end-.35, y+patch*.6)*.55); c = mix(c, [.74, .69, .61], tail_*smooth(end-.30, end-.05, y+fine*.3))
         else:
-            saddle = np.maximum(smooth(.15, .85, up+patch*.6)*smooth(2.6, 2.9, z), smooth(2.72, 3.12, z+patch*.55))*(1-head*.8)*(1-leg); c = mix(c, [.045, .040, .036], saddle*.75); c = mix(c, [.27, .185, .115], smooth(2.4, 1.6, z)*(1-tail_)*.55); c = mix(c, [.46, .42, .36], np.clip(under, 0, 1)*.9); c = mix(c, [.44, .39, .33], leg*.55); c = mix(c, [.50, .47, .42], head*smooth(3.12, 2.85, z)*.85); c = mix(c, [.13, .10, .078], head*smooth(3.25, 3.55, z)*.55); c = mix(c, [.03, .027, .025], tail_*smooth(1.55, 1.2, z+patch*.2)*.9)
+            back = z.max() if len(z) < 9 else np.percentile(z[(np.abs(y) < 1.2) & (x < .15)], 90) if ((np.abs(y) < 1.2) & (x < .15)).any() else 3.2
+            saddle = smooth(back-.95, back-.25, z+patch*.75+fine*.35)*smooth(-1.75, -1.35, y)*(1-tail_)*(1-leg); c = mix(c, [.375, .290, .190], smooth(back-.65, back-1.25, z+patch*.4)*(1-tail_)*.75); c = mix(c, [.048, .042, .037], saddle*.86); c = mix(c, [.40, .33, .245], np.exp(-((z-back+.62+patch*.4)/.13)**2)*smooth(-1.5, -1.1, y)*smooth(1.9, 1.4, y)*.45)
+            c = mix(c, [.62, .55, .45], np.clip(under*1.25, 0, 1)*(1-leg*.6)); c = mix(c, [.47, .365, .250], leg*.85); c = mix(c, [.10, .078, .060], leg*front*np.exp(-((x-cx)/(.09))**2)*smooth(.1, .5, -n[:, 1])*smooth(.5, .9, z)*.65)
+            ruff = smooth(-1.05, -1.45, y)*(1-head)*smooth(2.2, 2.6, z); c = mix(c, [.46, .39, .30], ruff*smooth(3.35, 2.95, z+patch*.4)*.7); c = mix(c, [.67, .61, .52], head*smooth(3.10, 2.90, z+fine*.06)*.95); c = mix(c, [.105, .080, .060], head*smooth(3.18, 3.42, z+fine*.10)*.80); c = mix(c, [.085, .066, .052], head*np.exp(-(x/.075)**2)*smooth(3.0, 3.1, z)*.8); c = mix(c, [.25, .13, .065], smooth(3.62, 3.80, z)*smooth(-.2, .4, n[:, 1])*head*.85); c = mix(c, [.055, .047, .041], tail_*smooth(.2, .9, up)*.6); c = mix(c, [.022, .019, .017], tail_*smooth(1.62, 1.25, z+patch*.2)*.95)
+        c = mix(c, [.018, .014, .012], np.clip(toes, 0, 1)*.75)
         c = mix(c, [.012, .010, .010], smooth(-2.42, -2.48, y)*smooth(2.70 if fox else 2.52, 2.78 if fox else 2.60, z)); c = mix(c, [.02, .015, .012], np.exp(-((y+2.11)**2+(z-(3.07 if fox else 3.10))**2)/.006)*smooth(.02, .08, x)*head)
-        return np.clip(c*(.52 if fox else .42), 0, 1), dict(leg=np.clip(leg, 0, 1), length=np.where(head > .5, .020, .038)[:, None][:, 0].mean())
+        return np.clip(c*(.55 if fox else .60), 0, 1), dict(leg=np.clip(leg, 0, 1), length=np.where(head > .5, .020, .038)[:, None][:, 0].mean())
     unit = .125 if fox else .232; a, b = paint(o, "fox" if fox else "wolf", 2048, coat, 1/unit); o.data.materials.append(material("coat", a, b, .9))
     hair_length(o, lambda p: smooth(-2.12, -1.75, p[:, 1])*smooth(.55, 1.7, p[:, 2])*(1-.75*smooth(3.5, 3.7, p[:, 2])*(p[:, 1] < -1.5))*(1+.3*smooth(2.5, 2.8, p[:, 1])))
     eyes(o, rig, "Head", (.150 if not fox else .118, -2.10, 3.12 if not fox else 3.08), .046, (.16, .075, .012))
     finish(rig, "fox" if fox else "wolf", unit, {n.lower(): (a_, None, None, 1) for n, a_ in dict(idle="Idle", look="Look", graze="Eat", walk="Walk", trot="Trot", run="Run", attack="Bite", howl="Howl", die="Die", **({} if fox else dict(warn="Warn", reel="Reel"))).items()})
 
-def pike():
-    rig, meshes = open_blend("esox/esoxV2-wip2.blend"); o = [m for m in meshes if m.name == "Esox-Lucios"][0]; im = {i.name: i for i in bpy.data.images}; keep_uv(o, "UVMap.001"); refine(o, 0); i = im["ESOX-V2"]; small = bpy.data.images.new("scales", 1024, 1024, alpha=True); a = np.empty(2048*2048*4, np.float32); i.pixels.foreach_get(a); a = a.reshape(1024, 2, 1024, 2, 4).mean((1, 3)); a[..., :3] = np.round(a[..., :3]*48)/48; small.pixels.foreach_set(a.astype(np.float32).ravel()); small.pack(); i = small
-    m = material("scales", i, None, .38, alpha=True)
+def pike(name="pike"):
+    """The pike, and out of it the perch (short, high, with dark bars and red fins) and the trout (sturdier, with spots)."""
+    rig, meshes = open_blend("esox/esoxV2-wip2.blend"); o = [m for m in meshes if m.name == "Esox-Lucios"][0]; im = {i.name: i for i in bpy.data.images}; keep_uv(o, "UVMap.001"); refine(o, 0); small = smaller(im["ESOX-V2"], 1024 if name == "pike" else 512, True); size = small.size[0]; a = np.empty(size*size*4, np.float32); small.pixels.foreach_get(a); a = a.reshape(size, size, 4); a[..., :3] = np.round(a[..., :3]*48)/48
+    if name != "pike":
+        co = np.array([v.co for v in o.data.vertices]); lo, hi = co.min(0), co.max(0); long = hi[1]-lo[1]; mid = np.median(co[:, 2]); P, N, there = texels(o, size); p, n = P[there], N[there]; at = (p[:, 1]-lo[1])/long; high = (p[:, 2]-mid)/(hi[2]-lo[2]); lum = a[..., :3][there].mean(1, keepdims=True); grain = .55+1.1*lum/max(float(lum.mean()), .01)*.45; up = n[:, 2]
+        mix = lambda c, tone, w: c*(1-w[:, None])+np.array(tone)*w[:, None]; fin = smooth(.30, .42, np.abs(high))
+        if name == "perch":
+            c = mix(np.tile(np.array([.40, .385, .205]), (len(p), 1)), [.135, .155, .080], smooth(.0, .22, high)); c = mix(c, [.80, .77, .62], smooth(-.02, -.22, high)); bars = sum(np.exp(-((at-t+.03*high)/.020)**2) for t in (.30, .40, .50, .60, .70, .79)); c = mix(c, [.045, .060, .035], np.clip(bars, 0, 1)*smooth(-.18, .02, high)*.8); c = mix(c, [.56, .15, .055], fin*(high < 0)*.85); c = mix(c, [.55, .19, .08], smooth(.90, .95, at)*.7)
+        else:
+            c = mix(np.tile(np.array([.52, .43, .26]), (len(p), 1)), [.20, .17, .095], smooth(.02, .22, high)); c = mix(c, [.80, .72, .50], smooth(-.02, -.20, high)); spots = smooth(.70, .76, noise3(p*np.array([62, 62, 62])/long, 3))*smooth(-.12, .02, high); c = mix(c, [.045, .035, .025], spots*.9); red = smooth(.74, .79, noise3(p*np.array([60, 60, 60])/long, 11))*np.exp(-(high/.09)**2); c = mix(c, [.62, .09, .035], red*.9); c = mix(c, [.55, .36, .17], fin*.5)
+        a[..., :3][there] = np.clip(c*grain, 0, 1); deep, short, wide = (1.62, .74, 1.25) if name == "perch" else (1.22, .92, 1.12)
+        def shape(q):
+            t = (q.y-lo[1])/long; snout = float(smooth(.24, .02, t)); y = lo[1]+long*(.12+(t-.12)*short) if t > .12 else lo[1]+long*(.12-(.12-t)*(.45 if name == "perch" else .62)*1.1); hump = 1+(deep-1)*(1-.55*float(smooth(.72, .92, t)))*(1-.35*snout); return Vector((q.x*(1+(wide-1)*(1-snout)), y, mid+(q.z-mid)*hump))
+        for v in o.data.vertices: v.co = shape(v.co)
+        M = o.matrix_world.copy(); select(rig); R = rig.matrix_world.copy(); bpy.ops.object.mode_set(mode="EDIT"); to = R.inverted() @ M; back = to.inverted()
+        for b in rig.data.edit_bones: roll = b.z_axis.copy(); b.use_connect = False; h, t = to @ shape(back @ b.head), to @ shape(back @ b.tail); b.head = h; b.tail = t if (t-h).length > .01 else h+Vector((0, .05, 0)); b.align_roll(roll)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    small.pixels.foreach_set(a.astype(np.float32).ravel()); small.update(); small.pack(); m = material("scales", small, None, .38, alpha=True)
     for k in range(len(o.data.materials)): o.data.materials[k] = m
-    finish(rig, "pike", .17, {"idle": ("Idle", None, None, .8), "walk": ("Swiming-Slow", None, None, .8), "run": ("Swiming-Fast", None, None, 1)})
+    finish(rig, name, {"pike": .17, "perch": .085, "trout": .115}[name], {"idle": ("Idle", None, None, .8), "walk": ("Swiming-Slow", None, None, .8), "run": ("Swiming-Fast", None, None, 1)})
 
 def duck():
     """A mallard drake, made of rings around a bent line, with wings of its own."""
@@ -389,5 +424,268 @@ def duck():
     still(rig, "Rest", 150, rest); still(rig, "Swim", 60, swim); still(rig, "Dabble", 90, dabble); still(rig, "Fly", 6, fly); still(rig, "Die", 20, die)
     finish(rig, "duck", 1.15, {"idle": ("Rest", None, None, 1), "graze": ("Dabble", None, None, 1), "walk": ("Swim", None, None, 1), "run": ("Fly", None, None, 1), "die": ("Die", None, None, 1)})
 
-MAKERS = dict(duck=duck, stag=lambda: deer("stag", "deer1.blend", .335), doe=lambda: deer("doe", "doe.blend", .30), hare=hare, boar=boar, wolf=wolf, fox=lambda: wolf(True), pike=pike)
+# ---------------------------------------------------------------- horse and goat, on a skeleton of their own
+LEGS = [("Back", "_L"), ("Front", "_L"), ("Back", "_R"), ("Front", "_R")]
+
+def skeleton(meshes, line, back, front, x):
+    """A walker's bones. line: joints of tail, spine, neck and head as (y, z); back and front: the five joints of a leg as (y, z); x: half the distance between hind and fore feet."""
+    data = bpy.data.armatures.new("Rig"); rig = bpy.data.objects.new("Rig", data); bpy.context.scene.collection.objects.link(rig); select(rig); bpy.ops.object.mode_set(mode="EDIT"); E = data.edit_bones
+    def bone(name, a, b, parent=None, deform=True):
+        e = E.new(name); e.head = a; e.tail = b; e.use_deform = deform; e.align_roll(Vector((1, 0, 0)))
+        if parent: e.parent = E[parent]
+        return e
+    P = {k: Vector((0, *v)) for k, v in line.items()}; bone("Main", (0, 0, 0), (0, 0, .5), deform=False)
+    bone("Bone", P["hip"], P["loin"], "Main"); bone("Bone.005", P["loin"], P["back"], "Bone"); bone("Bone.001", P["back"], P["withers"], "Bone.005")
+    bone("Neck1", P["neck"], P["neck2"], "Bone.001"); bone("Neck3", P["neck2"], P["poll"], "Neck1"); bone("Head", P["poll"], P["nose"], "Neck3")
+    bone("Tail1", P["tail"], P["tail2"], "Bone"); bone("Tail2", P["tail2"], P["tail3"], "Tail1"); bone("Tail3", P["tail3"], P["tail4"], "Tail2")
+    for part, S in LEGS:
+        j = [Vector((((x[0] if part == "Back" else x[1])*w)*(1 if S == "_L" else -1), *v)) for v, w in zip(back if part == "Back" else front, (.75, .95, 1, 1, 1))]
+        bone(part+"Leg1"+S, j[0], j[1], "Bone" if part == "Back" else "Bone.001"); bone(part+"Leg2"+S, j[1], j[2], part+"Leg1"+S); bone(part+"Leg3"+S, j[2], j[3], part+"Leg2"+S); bone(part+"Toe"+S, j[3], j[4], part+"Leg3"+S)
+    bpy.ops.object.mode_set(mode="OBJECT"); rig.animation_data_create()
+    for b in rig.pose.bones: b.rotation_mode = "QUATERNION"
+    return rig
+
+def bind(rig, o, soft):
+    """Every point follows the bones it is close to. A leg never pulls on the other one, and the head not on the chest."""
+    n = len(o.data.vertices); co = np.empty(n*3); o.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3); names = [b.name for b in rig.data.bones if b.use_deform]; W = np.zeros((n, len(names)))
+    for k, name in enumerate(names):
+        b = rig.data.bones[name]; a, z = np.array(b.head_local), np.array(b.tail_local); d = z-a; t = np.clip(((co-a)@d)/(d@d), 0, 1); gap = np.linalg.norm(co-a-t[:, None]*d, axis=1); w = 1/(gap/soft+.12)**5
+        if name[-2:] in ("_L", "_R"):
+            side = co[:, 0]*(1 if name.endswith("_L") else -1); w = w*smooth(-.05*soft, .30*soft, side)
+            if "Leg1" in name: w = w*smooth(a[2]+.55*soft, a[2]-.35*soft, co[:, 2])*(smooth(z[1]-.95*soft, z[1]-.1*soft, co[:, 1]) if "Back" in name else smooth(z[1]+1.0*soft, z[1]+.2*soft, co[:, 1]))
+            if "Leg2" in name: w = w*smooth(a[2]+.55*soft, a[2]-.1*soft, co[:, 2])
+        W[:, k] = w
+    keep = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= keep, W, 0); W /= W.sum(1)[:, None]
+    # Evened out along the surface, so that nothing creases.
+    e = np.empty(len(o.data.edges)*2, int); o.data.edges.foreach_get("vertices", e); e = e.reshape(-1, 2); many = np.bincount(e.ravel(), minlength=n)[:, None]
+    for i in range(6): s = np.zeros_like(W); np.add.at(s, e[:, 0], W[e[:, 1]]); np.add.at(s, e[:, 1], W[e[:, 0]]); W = np.where(many > 0, .5*W+.5*s/np.maximum(many, 1), W)
+    keep = np.sort(W, 1)[:, -4][:, None]; W = np.where(W >= keep, W, 0); W /= W.sum(1)[:, None]; o.vertex_groups.clear()
+    for k, name in enumerate(names):
+        g = o.vertex_groups.new(name=name)
+        for i in np.nonzero(W[:, k] > .004)[0]: g.add([int(i)], float(W[i, k]), "REPLACE")
+    o.parent = rig; m = o.modifiers.new("Rig", "ARMATURE"); m.object = rig
+
+def hold(rig, o, bone):
+    o.vertex_groups.clear(); o.vertex_groups.new(name=bone).add(range(len(o.data.vertices)), 1, "REPLACE"); o.parent = rig; m = o.modifiers.new("Rig", "ARMATURE"); m.object = rig
+
+def foot_controls(rig):
+    """As with the wolf: the foot is put somewhere, and knee and hock follow."""
+    select(rig); bpy.ops.object.mode_set(mode="EDIT"); E = rig.data.edit_bones
+    for part, S in LEGS:
+        foot, toe = E[part+"Leg3"+S], E[part+"Toe"+S]; k = E.new("C"+part+S); k.head = foot.tail; k.tail = foot.tail+Vector((0, 0, .4)); k.parent = E["Main"]; k.use_deform = False
+        f = E.new("F"+part+S); f.head = foot.head; f.tail = foot.tail; f.roll = foot.roll; f.parent = k; f.use_deform = False; q = E.new("T"+part+S); q.head = toe.head; q.tail = toe.tail; q.roll = toe.roll; q.parent = E["Main"]; q.use_deform = False
+    bpy.ops.object.mode_set(mode="POSE")
+    for part, S in LEGS:
+        c = rig.pose.bones[part+"Leg2"+S].constraints.new("IK"); c.target = rig; c.subtarget = "F"+part+S; c.chain_count = 2; c.use_stretch = False
+        for a, b in ((part+"Leg3"+S, "F"+part+S), (part+"Toe"+S, "T"+part+S)): r = rig.pose.bones[a].constraints.new("COPY_ROTATION"); r.target = rig; r.subtarget = b
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+def hoofed(rig, u, down, stiff=1.):
+    """All movements of a hoofed animal. u: height of the shoulder; down: turns of neck, upper neck and head that bring the mouth to the grass; stiff: how little it nods."""
+    tail = ["Tail1", "Tail2", "Tail3"]
+    def leg(i):
+        part, S = LEGS[i]
+        def go(c, y, z, s, bend):
+            roll = 0 if s >= 0 else 16*float(smooth(.45, 1., (y/(.5*c.stance)+1)/2)); fold = math.sin(math.pi*s)**1.1 if s >= 0 else 0; tilt = (roll if s < 0 else 16*(1-float(smooth(0, .7, s))))+(44 if part == "Front" else 10)*fold*bend
+            c.set("C"+part+S, (0, y, z+.012*tilt/16*u), (tilt, 0, 0)); c.set("T"+part+S, (0, y, z), ((46*fold*bend) if s >= 0 else roll*1.1, 0, 0))
+        return go
+    def body(c, shift, turn): c.set("Bone", shift, turn)
+    def head(c, nod, up): far = 1. if c.act.name == "Run" else 0.; c.set("Neck1", turn=(4+15*far+nod*.8*stiff, 0, 0)); c.set("Neck3", turn=(-2+nod*.4*stiff, 0, 0)); c.set("Head", turn=(-2-9*far-nod*.7*stiff, 0, 0))
+    def go(name, kind, frames, stride, **more): Clip.stance = stride*u*GAITS[kind]["duty"]; gait(rig, name, kind, frames, stride, u, [leg(i) for i in range(4)], body, head, tail, ["Bone.005", "Bone.001"], **more)
+    go("Walk", "walk", 34, 1.05, lift=.085); go("Trot", "trot", 20, 1.75, lift=.15, low=.01); go("Run", "run", 15, 3.0, lift=.20, low=.03, bend=.9)
+    flick = lambda t, k: 9*math.sin(TAU*t*4-k*.9)*max(math.sin(TAU*t), 0)
+    def idle(c, t): w = TAU*t; c.set("Bone", (.012*u*math.sin(w), 0, .004*u*math.sin(w*3)), (0, .8*math.sin(w), 0)); c.set("Neck1", turn=(5+3*math.sin(w), 0, 5*math.sin(w))); c.set("Neck3", turn=(3*math.sin(w+.6), 0, 4*math.sin(w))); c.set("Head", turn=(2*math.sin(w*2), 0, 5*math.sin(w+.5))); [c.set(b, turn=(0, 0, flick(t, k))) for k, b in enumerate(tail)]
+    def look(c, t): w = TAU*t; e = math.sin(math.pi*t)**.4; c.set("Neck1", turn=(-9*e, 0, 13*e*math.sin(w))); c.set("Neck3", turn=(-6*e, 0, 13*e*math.sin(w))); c.set("Head", turn=(8*e, 0, 15*e*math.sin(w))); [c.set(b, turn=(-3*e, 0, 2*math.sin(w))) for b in tail]
+    def eat(c, t): w = TAU*t; c.set("Bone", (0, 0, -.012*u), (1.5, 0, 0)); c.set("Bone.001", turn=(4, 0, 0)); c.set("CFront_L", (0, -.13*u, 0)); c.set("TFront_L", (0, -.13*u, 0)); c.set("Neck1", turn=(down[0]+1.5*math.sin(w*2), 0, 5*math.sin(w))); c.set("Neck3", turn=(down[1]+2*math.sin(w*4), 0, 4*math.sin(w))); c.set("Head", turn=(down[2]+5*math.sin(w*4+.8), 0, 7*math.sin(w*2))); [c.set(b, turn=(0, 0, flick(t, k))) for k, b in enumerate(tail)]
+    def die(c, t): e = float(smooth(0, .75, t)); c.set("Main", (-.62*u*e*.5, 0, -.332*u*e**2.4), (0, 86*e, 0)); [c.set(q+p+s, ((.05 if s == "_L" else -.02)*u*e, (-.12 if p == "Front" else .10)*u*e, .03*u*e), ((26 if p == "Front" else 14)*e, 0, 0)) for p, s in LEGS for q in "CT"]; c.set("Neck1", turn=(14*e, 0, 0)); c.set("Head", turn=(-8*e, 0, 0))
+    def butt(c, t): a = float(smooth(0, .34, t)*(1-smooth(.38, .52, t))); b = float(smooth(.38, .54, t)*(1-smooth(.68, 1, t))); c.set("Bone", (0, (.10*a-.12*b)*u, (.02*a-.02*b)*u), (-5*a+4*b, 0, 0)); c.set("Neck1", turn=(-16*a+30*b, 0, 0)); c.set("Neck3", turn=(-6*a+16*b, 0, 0)); c.set("Head", turn=(26*a+30*b, 0, 0)); [c.set(b_, turn=(-10*(a+b), 0, 0)) for b_ in tail]
+    still(rig, "Idle", 170, idle); still(rig, "Look", 110, look); still(rig, "Eat", 120, eat); still(rig, "Die", 30, die); still(rig, "Butt", 32, butt)
+    return {n.lower(): (a, None, None, 1) for n, a in dict(idle="Idle", look="Look", graze="Eat", walk="Walk", trot="Trot", run="Run", attack="Butt", die="Die").items()}
+
+def smaller(image, size, keep_alpha=False):
+    w, h = image.size; a = np.empty(w*h*4, np.float32); image.pixels.foreach_get(a); k = w//size; a = a.reshape(size, k, size, k, 4).mean((1, 3)); new = bpy.data.images.new(image.name.split(".")[0]+"-small", size, size, alpha=keep_alpha); new.colorspace_settings.name = image.colorspace_settings.name; new.pixels.foreach_set(a.astype(np.float32).ravel()); new.pack(); return new
+
+def gear(rig, body):
+    """What a horse wears, laid on its skin: a rope halter with reins, and a blanket with two bags. Hidden until it is put on."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    skin = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices for p in body.data.polygons]); tree = KDTree(len(body.data.vertices)); [tree.insert(v.co, i) for i, v in enumerate(body.data.vertices)]; tree.balance(); names = {g.index: g.name for g in body.vertex_groups}
+    def out(c, d, off, near=0.):
+        """From inside the body along `d` to its outermost skin, and a little further."""
+        d = Vector(d).normalized(); hit = skin.ray_cast(Vector(c)+d*6, -d)
+        if near and hit[0] and (hit[0]-Vector(c)).length > near: hit = skin.ray_cast(Vector(c), d)  # the chest is farther out than the throat
+        return hit[0]+d*off if hit[0] else Vector(c)+d*off
+    class Part:
+        def __init__(self): self.v, self.f, self.uv, self.m, self.bone = [], [], [], [], []
+        def grid(self, P, U, mat, closed=False, bone=None):
+            rows, cols = len(P), len(P[0]); o = len(self.v); self.v += [Vector(q) for row in P for q in row]; self.uv += [u for row in U for u in row]; self.bone += [bone]*(rows*cols)
+            for i in range(rows-1):
+                for j in range(cols-1): a = o+i*cols+j; self.f.append((a, a+1, a+cols+1)); self.f.append((a, a+cols+1, a+cols)); self.m += [mat, mat]
+        def line(self, path, r, mat, bone=None, sides=6):
+            path = [Vector(q) for q in path]; n = len(path); P, U = [], []; run = 0
+            for i, c in enumerate(path):
+                axis = (path[min(i+1, n-1)]-path[max(i-1, 0)]).normalized(); side = axis.cross(Vector((.3, .2, 1)) if abs(axis.z) < .8 else Vector((1, .1, 0))).normalized(); front = axis.cross(side); run += (c-path[i-1]).length if i else 0
+                P.append([c+(side*math.cos(TAU*k/sides)+front*math.sin(TAU*k/sides))*r*(1+.16*math.cos(TAU*k/sides*2-run*14)) for k in range(sides+1)]); U.append([(run*1.5, k/sides) for k in range(sides+1)])
+            self.grid(P, U, mat, bone=bone)
+        def make(self, name, mats):
+            me = bpy.data.meshes.new(name); me.from_pydata(self.v, [], self.f); layer = me.uv_layers.new(name="UVMap")
+            for l in me.loops: layer.data[l.index].uv = self.uv[l.vertex_index]
+            for i, q in enumerate(me.polygons): q.material_index = self.m[i]; q.use_smooth = True
+            o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); [me.materials.append(m) for m in mats]
+            for b in rig.data.bones: o.vertex_groups.new(name=b.name)
+            for i, v in enumerate(self.v):
+                if self.bone[i]: o.vertex_groups[self.bone[i]].add([i], 1, "REPLACE"); continue
+                w = {}
+                for co, k, d in tree.find_n(v, 4):
+                    for g in body.data.vertices[k].groups: w[names[g.group]] = w.get(names[g.group], 0)+g.weight/(d+.02)
+                top = sorted(w.items(), key=lambda x: -x[1])[:4]; total = sum(x for _, x in top)
+                for n, x in top: o.vertex_groups[n].add([i], x/total, "REPLACE")
+            o.parent = rig; m = o.modifiers.new("Rig", "ARMATURE"); m.object = rig; select(o); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT"); return o
+    def picture(name, px):
+        h, w = px.shape[:2]; i = bpy.data.images.new(name, w, h); i.pixels.foreach_set(np.dstack([np.clip(px, 0, 1), np.ones((h, w))]).astype(np.float32).ravel()); i.update(); i.pack(); return i
+    n = 256; r = np.random.default_rng(4); y, x = np.mgrid[0:n, 0:n]/n; weave = .80+.14*np.sin(x*n*np.pi/2)*np.sin(y*n*np.pi/2)+r.normal(0, .06, (n, n)); stripe = np.zeros((n, n)); [np.maximum(stripe, smooth(w_, w_*.8, np.abs(y-c)), out=stripe) for c, w_ in ((.09, .030), (.17, .012), (.83, .012), (.91, .030))]
+    cloth = (np.array((.60, .53, .43))*(1-stripe[..., None])+np.array((.30, .13, .085))*stripe[..., None])*weave[..., None]; soft = sum(np.kron(r.random((k, k)), np.ones((n//k, n//k)))*w_ for k, w_ in ((8, .3), (32, .4), (64, .3))); hide = np.array((.40, .235, .125))*(.62+.55*soft[..., None])*(1+r.normal(0, .05, (n, n, 1)))
+    cord = material("halter_rope", None, None, .95, tint=(.40, .31, .17)); felt = material("blanket", picture("blanket", cloth), None, .95); leather = material("bag_leather", picture("bag_leather", hide), None, .62); dark = material("strap", None, None, .7, tint=(.105, .055, .028))
+    # ---- the halter: one loop round the nose, one behind the ears and the jaw, joined on both sides
+    down = Vector((0, -1.25, -2.35)).normalized(); front = Vector((0, -2.35, 1.25)).normalized(); X = Vector((1, 0, 0)); poll = Vector((0, -6.45, 3.55)); h = Part(); loose = Part(); ring = lambda c, u, v, off, N=28: [out(c, u*math.cos(TAU*k/N)+v*math.sin(TAU*k/N), off, 1.4) for k in range(N+1)]
+    nose_at = poll+down*1.55+front*.10; nose = ring(nose_at, X, front, .045); h.line(nose, .052, 0, "Head"); up_ = Vector((0, .42, .91)).normalized(); neck_at = Vector((0, -6.05, 3.25)); crown = ring(neck_at, X, up_, .045); h.line(crown, .052, 0, "Head")
+    for s_, k in ((1, 0), (-1, 14)):
+        a, b = nose[k], crown[k+(2 if s_ > 0 else -2)]; mid = [a.lerp(b, t/7) for t in range(8)]; h.line([a]+[out(Vector((0, q.y, q.z)), X*s_, .045) for q in mid[1:-1]]+[b], .046, 0, "Head"); h.line([a+Vector((s_*.02, 0, .07)), a+Vector((s_*.05, 0, 0)), a+Vector((s_*.02, 0, -.07))], .085, 0, "Head")
+        # The reins lie along the neck as long as nobody holds them. A rider's are drawn by the game.
+        way = [a]+[out((0, q[0], q[1]), (s_, 0, q[2]), .05) for q in ((-5.6, 2.35, .0), (-5.0, 2.45, .1), (-4.4, 2.45, .2), (-3.8, 2.40, .35), (-3.2, 2.35, .6), (-2.75, 2.3, 1.0), (-2.45, 2.2, 2.2))]+[out((0, -2.3, 2.0), (0, 0, 1), .06)]
+        fine = [];
+        for i in range(len(way)-1):
+            p0, p1, p2, p3 = way[max(i-1, 0)], way[i], way[i+1], way[min(i+2, len(way)-1)]
+            for j in range(4): t = j/4; fine.append(.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
+        fine.append(way[-1]); loose.line(fine, .036, 0)
+    h.make("halter", [cord]); loose.make("reins", [cord])
+    # ---- a blanket, a girth and two bags behind the rider
+    g = Part(); ys = np.linspace(-1.75, 1.25, 13); ang = np.linspace(-68, 68, 19)
+    sheet = lambda off: [[out((0, y_, .95), (math.sin(math.radians(a_)), 0, math.cos(math.radians(a_))), off+.02*math.sin(y_*9+a_*.11)) for a_ in ang] for y_ in ys]; top, low = sheet(.11), sheet(.03); uv = [[(j/18*2, i/12) for j in range(19)] for i in range(13)]; g.grid(top, uv, 0)
+    rim = [(i, 0) for i in range(13)]+[(12, j) for j in range(1, 19)]+[(i, 18) for i in range(11, -1, -1)]+[(0, j) for j in range(17, -1, -1)]; g.grid([[top[i][j] for i, j in rim], [low[i][j] for i, j in rim]], [[uv[i][j] for i, j in rim]]*2, 0)
+    belt = ring(Vector((0, -1.35, .75)), X, Vector((0, 0, 1)), .05, 40); g.grid([[q+Vector((0, w_, 0)) for q in belt] for w_ in (-.10, .10)], [[(k/40*4, w_) for k in range(41)] for w_ in (0, .1)], 2); g.grid([[q+(q-Vector((0, q.y, .75))).normalized()*.03+Vector((0, w_, 0)) for q in belt] for w_ in (-.10, .10)], [[(k/40*4, w_) for k in range(41)] for w_ in (0, .1)], 2)
+    def pillow(c, size, mat, power=.42, flat=1., bone="Bone.005"):
+        P, U = [], []; N, K = 14, 24
+        for i in range(N+1):
+            a_ = -math.pi/2+math.pi*i/N; e = lambda t: math.copysign(abs(t)**power, t); P.append([Vector(c)+Vector((e(math.cos(a_))*e(math.cos(TAU*k/K))*size[0], e(math.cos(a_))*e(math.sin(TAU*k/K))*size[1], e(math.sin(a_))*size[2]*(1 if flat == 1 or a_ > 0 else flat))) for k in range(K+1)]); U.append([(k/K*2, i/N) for k in range(K+1)])
+        g.grid(P, U, mat, bone=bone)
+    for s_ in (-1, 1):
+        side = out((0, .62, .55), (s_, 0, 0), 0); c = Vector((side.x+s_*.17, .62, .42)); pillow(c, (.27, .60, .66), 1); pillow(c+Vector((s_*.012, 0, .40)), (.285, .625, .30), 1, .5)
+        for y_ in (.30, .94): g.line([c+Vector((s_*.30, y_-.62, .52)), c+Vector((s_*.33, y_-.62, .20)), c+Vector((s_*.31, y_-.62, -.12))], .045, 2, "Bone.005"); g.line([c+Vector((s_*.32, y_-.62, .06)), c+Vector((s_*.36, y_-.62, .02)), c+Vector((s_*.32, y_-.62, -.02))], .075, 2, "Bone.005")
+        for y_ in (.25, .99): a = c+Vector((-s_*.05, y_-.62, .55)); g.line([a]+[out((0, y_, .95), (math.sin(math.radians(t))*s_, 0, math.cos(math.radians(t))), .15) for t in (62, 45, 30, 15, 0)], .05, 2)
+    g.make("bags", [felt, leather, dark])
+
+def horse():
+    bpy.ops.wm.open_mainfile(filepath=SRC+"riggedHorse.blend", use_scripts=False); sc = bpy.context.scene; sc.render.fps = FPS; im = {i.name: i for i in bpy.data.images}
+    for l in bpy.context.view_layer.layer_collection.children: l.exclude = False; l.hide_viewport = False
+    keep = {n: bpy.data.objects[n] for n in ("Plane", "BezierCurve", "BezierCurve.005", "Sphere", "Sphere.002")}
+    for o in keep.values():
+        o.hide_viewport = False; o.hide_set(False); o.parent = None; [o.modifiers.remove(m) for m in list(o.modifiers)]; o.data.transform(o.matrix_world); o.matrix_world = Matrix(); o.vertex_groups.clear()
+        if o.data.uv_layers: o.data.uv_layers[0].name = "UVMap"
+        for p in o.data.polygons: p.use_smooth = True
+    for o in list(bpy.data.objects):
+        if o not in keep.values(): bpy.data.objects.remove(o)
+    body = keep["Plane"]
+    # The original stands a little beside the middle.
+    line = dict(hip=(3.1, 1.75), loin=(1.3, 1.6), back=(-.5, 1.25), withers=(-2.3, 1.55), neck=(-2.7, 1.35), neck2=(-4.7, 2.55), poll=(-6.45, 3.55), nose=(-7.7, 1.2), tail=(4.35, 1.75), tail2=(5.05, 1.0), tail3=(5.35, -.3), tail4=(5.45, -2.2))
+    rig = skeleton([body], line, [(3.25, .85), (2.35, -.35), (3.2, -2.35), (2.72, -3.95), (1.75, -4.85)], [(-3.05, .75), (-2.35, -.55), (-2.12, -2.35), (-1.78, -3.95), (-2.15, -4.85)], (1.02, 1.32)); foot_controls(rig); bind(rig, body, 1.0)
+    for n in ("Sphere", "Sphere.002"): hold(rig, keep[n], "Head")
+    near = {n: [v.co.copy() for v in keep[n].data.vertices] for n in ("BezierCurve", "BezierCurve.005")}
+    for n, points in near.items():
+        o = keep[n]; mid = sum((p.y for p in points))/len(points)
+        if mid > 2: bones = ["Tail1", "Tail2", "Tail3"]
+        else: bones = ["Bone.001", "Neck1", "Neck3", "Head"]
+        for b in bones: o.vertex_groups.new(name=b)
+        for i, p in enumerate(points):
+            w = []
+            for b in bones: q = rig.data.bones[b]; a, z = Vector(q.head_local), Vector(q.tail_local); d = z-a; t = min(max((p-a).dot(d)/d.length_squared, 0), 1); w.append(1/((p-a-d*t).length+.1)**4)
+            for b, x in zip(bones, w): o.vertex_groups[b].add([i], x/sum(w), "REPLACE")
+        o.parent = rig; m = o.modifiers.new("Rig", "ARMATURE"); m.object = rig
+    colour = smaller(im["HorseMain4k00.png"], 1024); bump = smaller(im["HorseMain4k00Norm00.p"], 1024); hair = smaller(im["Hair12Main2k.png"], 512, True)
+    pos, _, there = texels(body, 1024); px = np.empty(1024*1024*4, np.float32); colour.pixels.foreach_get(px); px = px.reshape(1024, 1024, 4); rgb = px[..., :3]; lum = rgb.mean(2, keepdims=True); grey = 1-(rgb.max(2)-rgb.min(2))/np.maximum(rgb.max(2), .01)
+    rump = there*smooth(1.2, 1.9, pos[..., 1])*smooth(-1.4, -.7, pos[..., 2])*smooth(.35, .6, grey); sound = rgb[there & (pos[..., 1] > -1.5) & (pos[..., 1] < 1.0) & (pos[..., 2] > .2)].mean(0); rgb[:] = rgb*(1-rump[..., None])+(sound*(.80+.20*lum/np.maximum(sound.mean(), .01)))*rump[..., None]; colour.pixels.foreach_set(px.ravel()); colour.update(); colour.pack()
+    body.data.materials.clear(); body.data.materials.append(material("coat", colour, bump, .8)); strands_ = material("mane", hair, None, .75, alpha=True); dark = material("eye", rough=.10, tint=(.014, .008, .005))
+    for n in ("BezierCurve", "BezierCurve.005"): keep[n].data.materials.clear(); keep[n].data.materials.append(strands_)
+    for n in ("Sphere", "Sphere.002"): keep[n].data.materials.clear(); keep[n].data.materials.append(dark); d = keep[n].modifiers.new("less", "DECIMATE"); d.ratio = .2; select(keep[n]); bpy.ops.object.modifier_move_to_index(modifier="less", index=0); bpy.ops.object.modifier_apply(modifier="less")
+    gear(rig, body); finish(rig, "horse", .19, hoofed(rig, 7.4, (52, 22, -30)))
+
+def goat():
+    """The doe on shorter legs, with a sturdier body, a shorter neck, ears to the sides, a tail that stands up, a coat of its own, horns and a beard."""
+    def shape(p, ear=0., tail_=0.):
+        q = p.copy(); low = 2.55
+        if ear > 0: s = math.copysign(1, p.x); b = Vector((s*.27, -2.74, 4.98)); d = p-b; a = math.radians(62)*s; q = q.lerp(b+Vector((d.x*math.cos(a)+d.z*math.sin(a), d.y*.9, (-d.x*math.sin(a)+d.z*math.cos(a))))*.94, ear)
+        if tail_ > 0: d = p-Vector((0, 1.72, 3.86)); q = q.lerp(Vector((d.x*.8, 1.72+abs(d.y)*.75+abs(d.z)*.22, 3.86+abs(d.z)*.42)), tail_)
+        trunk = float(smooth(1.9, 2.5, p.z)*smooth(-2.0, -1.5, p.y)*smooth(2.0, 1.5, p.y)); q.x *= 1+.17*trunk; q.z -= .13*trunk*float(smooth(3.0, 2.3, p.z)); neck = float(smooth(3.35, 4.45, p.z)*smooth(-1.35, -1.75, p.y)); head = float(smooth(-2.55, -2.95, p.y+(p.z-4.7)*.45)*smooth(4.1, 4.4, p.z)); q.x *= 1+.20*neck*(1-head)
+        if head > 0: b = Vector((0, -2.8, 4.75)); d = q-b; q = q.lerp(b+Vector((d.x*1.04, d.y*.86, d.z*1.05)), head)
+        q.y += .34*neck; q.z -= .60*neck; q.z = q.z*.80 if q.z < low else q.z-low*.20
+        return q
+    rig, meshes = open_blend("doe.blend"); im = {i.name: i for i in bpy.data.images}; base = rig.matrix_world.copy(); back = base.inverted(); meshes = [o for o in meshes if o.name != "Plane"]
+    for o in meshes:
+        keep_uv(o, "UVMap"); refine(o, 0); names = {g.index: g.name for g in o.vertex_groups}; M = o.matrix_world.copy()
+        for v in o.data.vertices:
+            p = M @ v.co; share = sum(g.weight for g in v.groups if names[g.group].startswith(("Head_L", "Head_R"))); v.co = M.inverted() @ shape(p, max(share, 0.) if p.z > 4.95 else 0., float(smooth(1.70, 1.80, p.y)*smooth(2.95, 3.05, p.z)*(abs(p.x) < .30)))
+        refine(o, 1)
+    select(rig); bpy.ops.object.mode_set(mode="EDIT")
+    joints = {b.name: (shape(base @ b.head, float(b.name.startswith("Head_"))), shape(base @ b.tail, float(b.name.startswith("Head_")))) for b in rig.data.edit_bones}
+    for b in rig.data.edit_bones: roll = b.z_axis.copy(); b.use_connect = False; b.head = back @ joints[b.name][0]; b.tail = back @ joints[b.name][1]; b.align_roll(roll)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for a in bpy.data.actions:  # The way down to the grass is shorter.
+        for fc in a.fcurves:
+            if fc.data_path.endswith("location"):
+                k = .74 if "IK-Head" in fc.data_path else .84
+                for key in fc.keyframe_points: key.co.y *= k; key.handle_left.y *= k; key.handle_right.y *= k
+    body = [o for o in meshes if o.name == "Body"][0]; colour = graded_image(im["doe-body"], .55, (.72, .66, .58)); face = graded_image(im["doe-head"], .55, (.74, .68, .60)); size = colour.size[0]
+    pos, nor, there = texels(body, size); px = np.empty(size*size*4, np.float32); colour.pixels.foreach_get(px); px = px.reshape(size, size, 4); P, N = pos[there], nor[there]; x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; patch = noise3(P*2.2, 5)-.5; leg = smooth(1.75, 1.25, z); rgb = px[..., :3][there]; lum = rgb.mean(1, keepdims=True)
+    def over(c, tone, w): return c*(1-w[:, None])+np.array(tone)*(.55+.9*lum)*w[:, None]
+    rgb = over(rgb, (.21, .165, .13), np.exp(-(x/.12)**2)*smooth(2.9, 3.2, z)*.85); rgb = over(rgb, (.20, .155, .12), leg*smooth(-.2, .5, -N[:, 1]+patch*.5)*.85); rgb = over(rgb, (.78, .70, .60), leg*smooth(0, .6, N[:, 1])*.55); rgb = over(rgb, (.80, .73, .63), smooth(-.25, -.8, N[:, 2]+patch*.3)*(1-leg)*.8); rgb = over(rgb, (.26, .20, .155), np.exp(-((z-2.02-.10*np.sin(y*3))/.15)**2)*smooth(-1.35, -1.0, y)*smooth(1.0, .6, y)*.7)
+    px[..., :3][there] = np.clip(rgb, 0, 1); colour.pixels.foreach_set(px.ravel()); colour.update(); colour.pack()
+    mats = {"body": material("coat", colour, None, .92), "head": material("face", face, None, .9), "eye": material("eye", rough=.12, tint=(.10, .055, .012))}
+    for o in meshes:
+        for i, m in enumerate(o.data.materials): o.data.materials[i] = mats[m.name.lower().split(".")[0]]
+        if o.name != "Eyes": hair_length(o, lambda p: smooth(.9, 1.8, p[:, 2])*(1-.85*smooth(-2.15, -2.45, p[:, 1])*smooth(3.0, 3.3, p[:, 2]))*(.60+.40*smooth(-.2, -1.3, p[:, 1])))
+    horn = material("horn", rough=.55, tint=(.105, .078, .055)); beard = material("beard", rough=.95, tint=(.085, .062, .045)); headbone = "Head"
+    def tube(rings, way, radius, mat, flat=1.):
+        verts, faces, N_ = [], [], 10
+        for i in range(rings+1):
+            t = i/rings; c, axis = way(t), (way(min(t+.01, 1))-way(max(t-.01, 0))).normalized(); side = Vector((1, 0, 0)); side = (side-axis*side.dot(axis)).normalized(); front = axis.cross(side); r = radius(t)
+            verts += [c+side*r*flat*math.cos(TAU*k/N_)+front*r*math.sin(TAU*k/N_) for k in range(N_)]
+        for i in range(rings): faces += [(i*N_+k, i*N_+(k+1) % N_, (i+1)*N_+(k+1) % N_, (i+1)*N_+k) for k in range(N_)]
+        me = bpy.data.meshes.new("part"); me.from_pydata([back @ v for v in verts], [], faces+[(0, k+1, k) for k in range(1, N_-1)]+[(rings*N_, rings*N_+k, rings*N_+k+1) for k in range(1, N_-1)]); me.update(); e = bpy.data.objects.new("part", me); bpy.context.scene.collection.objects.link(e); me.materials.append(mat); me.uv_layers.new(name="UVMap"); hold(rig, e, headbone); e.matrix_parent_inverse = Matrix()
+        for p in me.polygons: p.use_smooth = True
+        select(e); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
+    root = shape(Vector((0, -2.93, 5.02))); chin = shape(Vector((0, -3.30, 4.42)))
+    for s_ in (-1, 1): tube(30, lambda t, s_=s_: root+Vector((s_*(.115+.26*t), .10*t+1.02*t*t, 1.22*t-.72*t*t)), lambda t: .098*(1-t)**.62*(1+.09*math.cos(t*62))+.006, horn, .74)
+    tube(8, lambda t: chin+Vector((0, .02+.10*t, .06-.52*t)), lambda t: .085*(1-t)**.7*min(1, .5+t*3)+.006, beard, .55)
+    fl = "IK-Frontleg_L"; u = 3.75*.80; ctl = [("IK-Backleg_L", "Backleg_L.002"), (fl, "Frontleg_L.002"), ("IK-Backleg_R", "Backleg_R.002"), ("IK-Frontleg_R", "Frontleg_R.002")]; walk_deer(rig, u, ctl)
+    def butt(c, t): a = float(smooth(0, .34, t)*(1-smooth(.38, .52, t))); b = float(smooth(.38, .54, t)*(1-smooth(.68, 1, t))); c.set("IK-Hip", (0, (.25*a-.40*b), 0)); c.set("IK-Backbone", (0, (.25*a-.40*b), .10*a-.05*b)); c.set("IK-Head", (0, .45*a-.85*b, .25*a-1.05*b), (18*a+52*b, 0, 0))
+    still(rig, "Butt", 32, butt)
+    finish(rig, "goat", .262, {"idle": ("Idle.001", None, None, .8), "graze": ("Eat.001", None, None, .8), "look": ("LookAround.001", None, None, .8), "walk": ("Walk", None, None, 1), "trot": ("Trot", None, None, 1), "run": ("Run", None, None, .85), "attack": ("Butt", None, None, 1), "die": ("Die.001", None, None, .8)})
+
+def chain(name, parts):
+    """One movement after the other, as one."""
+    first = bpy.data.actions[parts[0]]; whole = first.copy(); whole.name = name; at = first.frame_range[1]
+    for n in parts[1:]:
+        a = bpy.data.actions[n]; lo, hi = a.frame_range
+        for fc in a.fcurves:
+            to = whole.fcurves.find(fc.data_path, index=fc.array_index) or whole.fcurves.new(fc.data_path, index=fc.array_index)
+            for k in fc.keyframe_points: to.keyframe_points.insert(at+1+k.co.x-lo, k.co.y)
+        at += 1+hi-lo
+    return whole
+
+def fowl(name, path, unit, clips):
+    rig, meshes = open_blend(path); im = {i.name: i for i in bpy.data.images}
+    for o in meshes:
+        if o.name == "Cylinder": bpy.data.objects.remove(o); continue
+        if o.name == "Eyes": o.data.materials.clear(); o.data.materials.append(material("eye", rough=.1, tint=(.02, .010, .004))); keep_uv(o, "UVMap"); continue
+        keep_uv(o, "UVMap"); refine(o, 1); colour = im["UV-Texture.png"] if name == "hen" else im["UV"]; coat = material("feathers", colour, im["Chicken-tex"] if name == "hen" else None, .82)
+        for i in range(len(o.data.materials)): o.data.materials[i] = coat
+    if name == "hen": chain("Peck", ["BeginPecking", "Pecking1", "Pecking2", "Pecking3", "Pecking1", "EndPecking"])
+    else: chain("Peck", ["Pecking.Begin", "Pecking.001", "Pecking.002", "Pecking.003", "Pecking.End"])
+    seen = set()  # Running is a quicker walk, from a movement of its own.
+    for n, c in list(clips.items()):
+        if c[0] in seen: twin = bpy.data.actions[c[0]].copy(); twin.name = c[0]+"~"+n; clips[n] = (twin.name, *c[1:])
+        seen.add(c[0])
+    finish(rig, name, unit, clips)
+
+MAKERS = dict(duck=duck, stag=lambda: deer("stag", "deer1.blend", .335), doe=lambda: deer("doe", "doe.blend", .30), hare=hare, boar=boar, wolf=wolf, fox=lambda: wolf(True), horse=horse, goat=goat, hen=lambda: fowl("hen", "chicken_0/chickenV2.blend", .034, {"idle": ("Idle", 1, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .55), "walk": ("Walk", None, None, 1.2), "run": ("Walk", None, None, 2.4), "die": ("Dying", None, None, 1)}), cock=lambda: fowl("cock", "rooster/rooster.blend", .043, {"idle": ("Idle2", 0, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .9), "walk": ("Walking", None, None, .7), "run": ("Walking", None, None, 1.4), "crow": ("Screaming", None, None, 1), "die": ("Dying", None, None, .6)}), pike=pike, perch=lambda: pike("perch"), trout=lambda: pike("trout"))
 for name in sys.argv[sys.argv.index("--")+1:]: MAKERS[name]()

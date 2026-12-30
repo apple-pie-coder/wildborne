@@ -300,6 +300,13 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Roasted mussels, and 3 shells | 3 mussels | At a fire | 6 | Hunger 20 |
 | 2 dried seaweed | 3 seaweed | Drying rack | 90 | Hunger 8, keeps for good |
 | 1 compost | 5 seaweed | Compost heap | 240 | |
+| 3 hay | 4 cut grass, on a drying rack | | 60 | Feed for goats and horses, also in winter |
+| Halter | 4 cords | | 12 | Without it nobody rides |
+| Trough | 2 logs, 4 sticks, 2 cords | | 35 | Feed, and 24 drinks for animals; built on the spot |
+| Nest | 4 sticks, 2 cut grass | | 8 | Hens lay and brood in it |
+| Saddlebags | 3 leather, 1 hide, 4 cords, at a workbench | | 45 | Twelve stacks on a horse |
+| Wool cap | 3 goat hair | | 30 | Keeps the head warm by 4.5 °C |
+| 2 compost | 3 dung, in a compost heap | | 120 | Feeds a garden bed |
 
 These have to be learnt first, from a page or by getting better at something (see *Skills and knowledge*):
 
@@ -355,6 +362,10 @@ copper, and a cord. A tool warns once, with 15 % of its uses left.
 | Barley porridge | Bowl of water, 4 barley | 18 | 42 | 14 | 26 | |
 | Bean stew | Bowl of water, 5 beans, 1 turnip | 24 | 62 | 18 | 30 | Health +5 |
 | Hearty stew | Bowl of water, 2 dried meat, 2 roots | 20 | 70 | 20 | 40 | Stamina +30 |
+| Egg, raw | | | 6 | | | |
+| Baked egg | 1 egg | 5 | 13 | | | |
+| Bowl of milk | From a goat | | 9 | 14 | | |
+| Cheese | 3 bowls of milk, 1 salt | 40 | 26 | | | Keeps for weeks |
 
 Eating from a bowl leaves the bowl. On a drying rack, 5 berries become 3 dried ones in 180 minutes (hunger 14, stamina
 20), 3 nettle leaves become 2 dried ones in 120, and 1 raw meat becomes 2 dried meat in 240.
@@ -366,7 +377,7 @@ The backpack has 8 quick slots and 24 more. Above 35 kg you slow down and can no
 
 ### Animals
 
-Seven kinds live on the island, each where it finds food and cover. The numbers are in `data/species/`.
+Twelve kinds live on the island, each where it finds food and cover. The numbers are in `data/species/`.
 
 | Animal | Where, and how many together | What it does about you | Gives |
 | --- | --- | --- | --- |
@@ -376,7 +387,12 @@ Seven kinds live on the island, each where it finds food and cover. The numbers 
 | Fox | Everywhere, alone | Runs; hunts hares and ducks | 1 meat, 1 hide, sometimes a bone |
 | Wolf | Forest, mountains and snow, packs of 2–4 | Hunts deer, hares and boar; when hungry, at night, also you; bites for 12 | 2–3 meat, 2 hides, 2 bones |
 | Duck | Lakes and slow rivers, 2–5 | Flies up | 1 meat, 3–5 feathers |
+| Goat | Mountains above all, also grassland, 3–6 | Runs, but not from a hand with hay | 2–4 meat, hide, bone, goat hair |
+| Wild fowl | Grassland and light forest, 3–6 | Runs and flutters | 1 meat, 3–5 feathers |
+| Horse | Grassland, 3–6 | Runs early and far | 5–7 meat, 3 hides, 2–3 bones |
 | Pike | Lakes and rivers | Bites on the rod | 2–3 fish |
+| Perch | Lakes and still water, 2–5 | Bites on the rod | 1 fish |
+| Trout | Streams and rivers, 1–3 | Bites on the rod | 1–2 fish |
 
 - **Noticing.** They see less in the dark, behind trees and when you crouch. They hear steps, louder the faster you go, and blows from
   afar. The wind carries your scent.
@@ -384,9 +400,39 @@ Seven kinds live on the island, each where it finds food and cover. The numbers 
   crouched, they are easier to read. A dead animal is cut up with a knife or another blade. Hunters eat from what is left lying, and after 36 hours it is gone.
 - **Wolves** leave a newcomer alone for one day, three days for a Wanderer, not at all for a Hardened one. By day they only dare to come near somebody badly hurt. They fear fire: a torch or a campfire keeps
   them off, and so do walls and a shut door. Sleeping in the open at night is a risk.
-- **Fishing.** Cast at the water, wait for the float to go under, then pull. Snares and fish traps work while you are away.
+- **Fishing.** Cast at the water, wait for the float to go under, then pull. What bites is what lives there: perch in lakes, trout where water flows, pike in both. Snares and fish traps work while you are away.
 - **Numbers.** Every kind is counted for each part of the island. Births, deaths, hunger, hunters and wandering move these numbers day by day,
   so a valley can be hunted empty and fills again from its neighbours.
+- **The young** are born in spring and grown by the winter. They are smaller and slower, keep to their mother, give less, and fight nobody. A grown boar with piglets charges from nearly twice as far.
+
+### Keeping animals
+
+Goats, wild fowl and horses can be won over. The numbers are in `data/species/`; one can look after 24 of them.
+
+| | Goat | Hen | Horse |
+| --- | --- | --- | --- |
+| Likes best | Hay | Barley, turnip seeds | Hay |
+| Meals until it stays | 4 | 3 | 6 |
+| Gives | Bowl of milk every 12 minutes, 2 goat hair every 96, dung | An egg every 18 minutes | 2 dung every 24 |
+| Grass one needs | 45 m² | 8 m² | 110 m² |
+| Carries or broods | 2 hours | 72 minutes | 3½ hours |
+| Grown after | 3 hours | 1½ hours | 5½ hours |
+
+Times are minutes and hours of play awake, for an animal that is well fed. In sleep and on journeys all of it goes on faster, with the clock.
+
+- **Winning one over.** Whoever crouches or stands still with food it likes in the hand is no threat. It comes, and eats out of the hand. A meal counts once every minute and a half. Hits and long
+  neglect cost trust. Nothing is won by accident: without food in the hand, a wild animal stays wild.
+- **Needs.** Food and water last a day of life, 24 minutes, and an animal takes in up to nearly one and a half days of both. It grazes by itself where grass grows, on a quarter of it in winter and on none under
+  snow, and drinks from water within 28 m. A trough within 16 m gives feed and water for all of them. Rain fills it a little.
+- **Neglect** never kills. The animal gives nothing more, loses trust, and in the end goes back to the wild and is counted there. The player is warned before.
+- **At night,** hunters take what stands in the open, about one time in seven, more where many wolves live. A closed fence, a burning fire within 14 m or the player beside it keeps them off. Where wolves are
+  switched off, nothing is ever taken.
+- **A pen** is any piece of ground up to 1,500 m² that fences, walls, shut gates, water and steep ground close off. The game finds out by itself, whenever something is built or a gate moves.
+- **Young ones** come to pairs that are well fed. Goats and horses need a male of their kind within 24 m, hens a cock and eggs in a nest, which they brood.
+- **Far away** all of this goes on in numbers, hour by hour, without bodies.
+- **Riding.** A grown horse that is well and wears a halter carries the player. It walks, trots and gallops; its breath lasts 40 seconds of gallop. It goes round trees by itself and stops before cliffs, walls and deep
+  water. Hands hold the reins, so nothing can be made, eaten or thrown. Saddlebags hold 12 stacks.
+- **Grass.** With a knife in the hand, high grass is cut in squares of 60 cm. It is high again after six days of life, about two and a half hours of play, and never in winter.
 
 ### Map
 

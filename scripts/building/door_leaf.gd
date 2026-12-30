@@ -52,6 +52,11 @@ func open_angle() -> float:
 	return ANGLE
 
 
+## Where the loop of cord is, from the hinge.
+func handle() -> Vector3:
+	return HANDLE
+
+
 ## Turns what is seen of it.
 func _pose(angle: float) -> void:
 	_leaf.rotation.y = angle
@@ -102,7 +107,7 @@ func is_moving() -> bool:
 ## Where the hand of somebody at a point takes hold.
 func handle_from(at: Vector3) -> Vector3:
 	var side := signf((_leaf.global_transform.affine_inverse() * at).z)
-	return _leaf.global_transform * (HANDLE * Vector3(1.0, 1.0, side if side != 0.0 else 1.0))
+	return _leaf.global_transform * (handle() * Vector3(1.0, 1.0, side if side != 0.0 else 1.0))
 
 
 func set_solid(solid: bool) -> void:

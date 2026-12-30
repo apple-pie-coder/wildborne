@@ -215,6 +215,12 @@ func _draw_marks() -> void:
 		var at := _pixel_of(Vector2(station.global_position.x, station.global_position.z))
 		if at.distance_to(middle) < inside:
 			_draw_station(station, at)
+	var signs: Array[Vector2] = []
+	for knows in _game.livestock.own():
+		var at := _pixel_of(Vector2(knows.at.x, knows.at.z))
+		if at.distance_to(middle) < inside and not signs.any(func(other: Vector2) -> bool: return other.distance_to(at) < 9.0):
+			signs.append(at)
+			_draw_icon(AnimalPanel.texture_of(knows), at, Color("8fbf7a"))
 	_draw_rim(middle)
 	_draw_goals(middle, inside)
 	_draw_player(middle)

@@ -11,6 +11,8 @@ const WORDS: Dictionary[StringName, String] = {
 	&"wolf_howl": "A wolf howls", &"wolf_growl": "A wolf growls", &"wolf_yelp": "A wolf yelps",
 	&"boar_grunt": "A boar grunts", &"boar_squeal": "A boar squeals", &"boar_charge": "A boar charges", &"wolf_snarl": "A wolf attacks", &"deer_alarm": "A deer barks in alarm",
 	&"fox_bark": "A fox barks", &"hare_squeal": "A hare squeals", &"duck_quack": "A duck quacks",
+	&"goat_bleat": "A goat bleats", &"kid_bleat": "A kid calls", &"hen_cluck": "Hens cluck", &"hen_alarm": "Hens are frightened", &"chick_peep": "Chicks peep",
+	&"cock_crow": "A cock crows", &"horse_neigh": "A horse neighs", &"horse_snort": "A horse snorts",
 	&"owl": "An owl calls", &"bird": "Birds sing",
 	&"thunder_near": "Thunder, very close", &"thunder_far": "Distant thunder",
 	&"fish_bite": "The float goes under", &"trap_snap": "A snare snaps shut", &"extinguish": "A fire hisses out",

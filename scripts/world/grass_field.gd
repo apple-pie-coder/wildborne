@@ -72,7 +72,8 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 	var origin := Vector3(coordinates.x * TILE, 0.0, coordinates.y * TILE)
 	var buffer := PackedFloat32Array()
 	buffer.resize(tile.multimesh.instance_count * FLOATS_PER_TUFT)
-	var built := world.cover.near(Vector2(origin.x + TILE * 0.5, origin.z + TILE * 0.5), TILE)
+	var middle := Vector2(origin.x + TILE * 0.5, origin.z + TILE * 0.5)
+	var built := world.cover.near(middle, TILE) + world.mown.near(middle, TILE)
 	var count := 0
 	var lowest := INF
 	var highest := -INF

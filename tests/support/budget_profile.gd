@@ -61,6 +61,15 @@ func _cost_of(spot: String) -> Vector3:
 			CheatCommands.new(_game).run("fire")
 			for kind: StringName in [&"deer", &"wolf"]:
 				_game.wildlife.summon(kind, _player.global_position + Vector3(12.0, 0.0, 6.0), 4)
+			# One's own animals stand at the house, of every kind and look.
+			for kind: StringName in [&"goat", &"goat", &"fowl", &"fowl", &"horse"]:
+				var species := _game.wildlife.habitat.species[_game.wildlife.habitat.index_of(kind)]
+				var place := _player.global_position + Vector3(-5.0 + _game.livestock.kept.size() * 1.6, 0.0, 7.0)
+				var knows := _game.livestock.add(species, _game.livestock.kept.size() % 2, Vector3(place.x, _game.world.height_at(place.x, place.z), place.z))
+				knows.has_halter = kind == &"horse"
+			for thing: String in ["trough", "nest"]:
+				var place := _player.global_position + Vector3(3.0 if thing == "nest" else -3.0, 0.0, 5.0)
+				_game.stations.place(load("res://data/stations/%s.tres" % thing) as StationDefinition, Vector3(place.x, _game.world.height_at(place.x, place.z), place.z), 0.4)
 		"start":
 			_player.place_at(Vector3(at.x, _game.world.height_at(at.x, at.z) + 0.05, at.z), 0.0)
 			_game.world.focus_on(_player.global_position)

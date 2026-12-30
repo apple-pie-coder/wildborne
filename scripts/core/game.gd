@@ -44,6 +44,9 @@ const START_ITEMS: Dictionary[StringName, int] = {&"worn_hatchet": 1, &"dried_me
 @export var grass: GrassField
 @export var places: PlaceField
 
+## The animals that belong to the player.
+var livestock := Livestock.new()
+
 ## What the player wrote into the journal.
 var notes: String = ""
 var is_running: bool = false
@@ -90,6 +93,10 @@ func _ready() -> void:
 	stations.setup(world, Session.recipes, buildings)
 	await wildlife.setup(world, buildings, stations)
 	wildlife.viewer = player.camera_rig.camera
+	livestock.name = "Livestock"
+	add_child(livestock)
+	livestock.setup(world, wildlife, stations, buildings, pickups)
+	world.meadow.setup(world)
 	player.wildlife = wildlife
 	missiles.world = world
 	missiles.pickups = pickups
@@ -100,6 +107,8 @@ func _ready() -> void:
 	player.actions.buildings = buildings
 	player.actions.wildlife = wildlife
 	player.actions.places = places
+	player.actions.livestock = livestock
+	player.actions.meadow = world.meadow
 	player.setup(world, Session.rules())
 	player.builder.setup(player, buildings, stations, pickups)
 	player.digger.setup(player, buildings, stations)
@@ -130,6 +139,7 @@ func _ready() -> void:
 	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position, true)
 	world.cover.changed.connect(grass.replant)
+	world.mown.changed.connect(grass.replant)
 	world.ground_changed.connect(_on_ground_changed)
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
@@ -197,6 +207,8 @@ func _process(delta: float) -> void:
 	if not traveller.is_travelling:
 		PlayerPresence.follow(player, wildlife.presence, delta)
 		wildlife.advance(delta)
+		livestock.advance(delta)
+		player.rider.sit(delta)
 	_focus_wait -= delta
 	if _focus_wait <= 0.0 and not traveller.is_travelling:
 		_focus_wait = 0.25
@@ -353,6 +365,7 @@ func _on_journey_ended(reason: String, _has_arrived: bool) -> void:
 	wildlife.presence.is_travelling = false
 	PlayerPresence.follow(player, wildlife.presence, 0.0)
 	wildlife.start_afresh()
+	livestock.gather()
 	_feel_climate()
 	_be_noticed()
 	_region = world.sampler.region_name(player.global_position.x, player.global_position.z)
@@ -549,6 +562,7 @@ func _connect_feedback() -> void:
 	player.survival.injury_changed.connect(_on_injury)
 	larder.spoiled.connect(func(item: ItemDefinition, _count: int) -> void: notified.emit("Your %s has gone bad" % item.display_name.to_lower()))
 	_connect_wildlife()
+	_connect_livestock()
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
 	player.climbed_out.connect(func(at: Vector3) -> void: Sounds.play_at(&"climb_out", at, -4.0))
@@ -565,6 +579,28 @@ func _connect_feedback() -> void:
 			Sounds.play_at(&"land", player.global_position, clampf(impact - 9.0, -8.0, 3.0))
 		if player.survival.rules.fall_damage(impact) > 0.0:
 			Sounds.play_flat(&"hurt"))
+
+
+func _connect_livestock() -> void:
+	livestock.notified.connect(func(text: String) -> void: notified.emit(text.left(1).to_upper() + text.substr(1)))
+	livestock.called.connect(func(sound: StringName, at: Vector3, volume_db: float) -> void: Sounds.play_at(sound, at, volume_db))
+	livestock.fed.connect(func(animal: KeptAnimal, counts: bool) -> void:
+		player.skills.practise(&"farming", 1.0)
+		if counts and not animal.is_own:
+			notified.emit("The %s trusts you a little more" % animal.title().to_lower()))
+	livestock.gained.connect(func(animal: KeptAnimal, is_born: bool) -> void:
+		if not is_born:
+			Sounds.play_flat(&"craft_done", -4.0)
+			notified.emit("%s trusts you now. This %s is yours" % [animal.display_name(), animal.title().to_lower()]))
+	livestock.harvested.connect(func(animal: KeptAnimal, product: AnimalProduct) -> void: Sounds.play_at(product.sound, animal.at + Vector3.UP * 0.5))
+	player.actions.grass_cut.connect(func(at: Vector3) -> void:
+		Sounds.play_at(&"shears", at, -3.0)
+		wildlife.trails.wipe(at, 1.0))
+	player.rider.mounted.connect(func(animal: Animal) -> void: Sounds.play_at(&"horse_snort", animal.global_position + Vector3.UP * 1.4, -6.0))
+	player.rider.is_blown.connect(func() -> void:
+		Sounds.play_at(&"horse_snort", player.global_position)
+		notified.emit("%s is out of breath" % player.rider.animal.kept.display_name()))
+	traveller.began.connect(func(_marker: MapMarker) -> void: player.rider.stop())
 
 
 func _connect_wildlife() -> void:

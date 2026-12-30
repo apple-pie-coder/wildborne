@@ -43,7 +43,13 @@ Set your house on tall posts above the valley, lead stairs down the hill and thr
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry, salt or smoke meat for the winter. There are 99 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 108 things to make, from a stone knife to copper tools.
+
+## Make friends
+
+![A survivor rides a wild horse along the lake](docs/pictures/promo_ride.jpg)
+
+Hold out a handful of hay, keep still, and wait. A goat that trusts you gives milk, hens fill their nest with eggs, and a horse carries you along the lake at a gallop. Build them a pen, dry hay for the winter, and shut the gate before the wolves come.
 
 ## Stand your ground
 

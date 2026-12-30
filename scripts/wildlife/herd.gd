@@ -43,6 +43,24 @@ func warn(from: Animal, danger: Vector3) -> void:
 			animal.startle(danger, 0.15 + animal.global_position.distance_to(from.global_position) * 0.03)
 
 
+func has_young() -> bool:
+	return members.any(func(animal: Animal) -> bool: return not animal.is_grown())
+
+
+## The grown one that a young one keeps to: the nearest that is no male, or else the nearest.
+func mother_of(young: Animal) -> Animal:
+	var best: Animal
+	var least := INF
+	for animal in members:
+		if animal == young or not animal.is_grown():
+			continue
+		var gap := animal.global_position.distance_to(young.global_position) + (1000.0 if kind.is_male(animal.look) else 0.0)
+		if gap < least:
+			least = gap
+			best = animal
+	return best
+
+
 func remove(animal: Animal) -> void:
 	members.erase(animal)
 
@@ -83,5 +101,5 @@ func to_data() -> Dictionary:
 		"kind": String(kind.id), "square": square, "number": number, "home": [home.x, home.y, home.z],
 		"members": members.map(func(animal: Animal) -> Dictionary:
 			var at := animal.global_position
-			return {"at": [at.x, at.y, at.z], "turn": animal.yaw(), "look": animal.look, "health": animal.health, "hunger": animal.facts.hunger}),
+			return {"at": [at.x, at.y, at.z], "turn": animal.yaw(), "look": animal.look, "health": animal.health, "hunger": animal.facts.hunger, "grown": animal.grown}),
 	}

@@ -1,5 +1,32 @@
 # Development log
 
+## 30 December 2026: living with animals, version 1.5.0
+
+**Built.** Goats, wild fowl and horses on the island, perch and trout in its waters. Winning animals over by hand, names, coming along and staying. Gates, pens that the game recognises by itself, troughs, nests, high grass that is cut and
+grows again, hay. Milk, eggs, goat hair and dung, and what is made of them. Births, broods, neglect that ends in the wild. Riding with halter, reins and saddlebags. The young of wild animals beside their mothers. New coats for wolf, fox and
+boar, feet that follow the slope. A window for each animal, signs on the maps, a chapter in the guide, a cheat, 25 new sounds.
+
+**Decided.** An animal of one's own is a record that borrows a body while the player is near. So it lives on in sleep, on journeys and far away with the same lines, and nothing hangs on whether a body is there. Neglect never
+kills. A pen is not declared but found out from the ground and what is built, so a shore or a cliff can be one side of it. See decisions 79 to 86 in ARCHITECTURE.md.
+
+**Found on the way.**
+
+- Fences held nobody but people. A fence counts as a part without height, because nothing can stand on it, and so wolves and boars walked straight through it. That was so in all versions with fences. Parts have the height now that
+  they stand in the way with.
+- The feet of animals did not follow the ground at all, although the code for it was there: a table of names, written as a typed constant, came out with empty names. A test on a slope asks for the number of legs now.
+- Young animals decided to follow their mother and went back to grazing in the same moment, because the older decision was carried out after the newer one.
+- When two kinds of fish live in a lake, only the first in the list ever bit. What bites is now drawn by numbers.
+- One loop of the halter lay round the chest of the horse and not round its throat: the skin was looked for from the outside, and the chest is farther out.
+- Pictures of animals on the map were white squares. Whoever draws a picture has to keep it, or it is gone before the drawing is done.
+- Times in the window of an animal were in hours of its life, which nobody can read from a clock. They are minutes of play now.
+- The reins passed through the neck, and before that were tied to where the head of a resting model would be.
+
+**Last test run, `tools/test.sh`:** 606 tests in 86 parts, 78,284 checks. The first full run had 8 failures: 7 lists in the tests that did not know the new things yet, and the saddlebags, which
+asked for a knife. All were put right. In the second run, on the final state, 85 parts passed (602 tests), and one, half of the raft tests, crashed inside the engine on a background thread.
+That half (4 tests) then passed 36 times out of 36, 12 of them under a debugger. It looks like the known crash in the sound mixer, which is not proven, because the log was not kept. From
+now on `tools/test.sh` keeps the whole log of a part that fails in `.cache/failed`. The Linux build passed its check with a picture, the Windows build under Wine as well. The macOS build
+was made here and has not been started on a Mac. All measured levels are within their budgets.
+
 ## 30 December 2026: building on the spot, version 1.4.0
 
 **Built.** Thirteen big things are no longer made in the hands: campfire, workbench, chest, bed, drying and smoke rack, rain barrel, sand filter, compost heap, hearth, kiln, well and raft. They are chosen in the crafting list, placed

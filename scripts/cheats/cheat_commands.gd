@@ -23,6 +23,7 @@ const COMMANDS: Array[Array] = [
 	["fire", "fire", "A burning campfire in front of you"],
 	["build", "build hut", "A finished house: hut, stone_hut or hall"],
 	["bring", "bring deer 3", "Animals in front of you"],
+	["tame", "tame", "Goats, hens and horses near you become yours"],
 	["kill", "kill", "All animals near you die"],
 	["sleep", "sleep", "Lies down and sleeps, anywhere"],
 	["set", "set hunger 40", "Sets health, hunger, thirst, stamina, warmth or rest"],
@@ -41,7 +42,7 @@ const ALIASES: Dictionary[String, String] = {
 	"all": "everything", "god": "everything", "godmode": "everything", "none": "off", "stop": "off", "reset": "off",
 	"item": "give", "get": "give", "tp": "go", "teleport": "go", "goto": "go", "cure": "heal", "repair": "mend", "skills": "skill", "unlock": "learn", "recipes": "learn",
 	"noclip": "fly", "nosleep": "notired", "nofatigue": "notired", "nofood": "nohunger", "nowater": "nothirst", "invisible": "unseen", "immortal": "nodamage",
-	"list": "cheats", "?": "help", "summon": "bring", "ripe": "grow", "house": "build",
+	"list": "cheats", "?": "help", "summon": "bring", "befriend": "tame", "ripe": "grow", "house": "build",
 }
 ## Groups of things that can be given together.
 const GROUPS: Dictionary[String, Array] = {
@@ -111,6 +112,7 @@ func run(line: String) -> String:
 		"regrow": return _regrow()
 		"animals": return _animals()
 		"bring": return _bring(rest)
+		"tame": return _tame()
 		"map": return _map()
 		"info": return _info()
 	var near := _closest(words[0], _all_words())
@@ -687,6 +689,16 @@ func _bring(words: PackedStringArray) -> String:
 	var amount := clampi(_amount(words), 1, 12)
 	_game.wildlife.summon(StringName(words[0]), ahead, amount)
 	return "%d of them stand ahead of you" % amount
+
+
+func _tame() -> String:
+	var won := 0
+	for animal: Animal in _game.wildlife.animals.duplicate():
+		var is_near := animal.global_position.distance_to(_game.player.global_position) < 60.0
+		if is_near and animal.kind.can_be_kept() and not animal.is_dead() and (animal.kept == null or not animal.kept.is_own) and _game.livestock.own().size() < Livestock.MOST:
+			_game.livestock.win(animal)
+			won += 1
+	return "%d of them are yours now" % won if won > 0 else "No goat, hen or horse is near. Try: bring goat 2"
 
 
 func _map() -> String:

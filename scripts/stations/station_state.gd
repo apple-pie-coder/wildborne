@@ -145,14 +145,31 @@ func is_scorching() -> bool:
 ## Pours raw water in, as many drinks as there is room for. Returns how many that was.
 func pour_raw(drinks_given: int) -> int:
 	var poured := clampi(drinks_given, 0, room_for_raw())
-	if poured > 0:
+	if poured > 0 and definition.is_for_animals:
+		_set_water(water + poured)
+	elif poured > 0:
 		raw_water += poured
 		changed.emit()
 	return poured
 
 
+## Animals drink a little at a time. Returns how much of it they got.
+func lap(wanted: float) -> float:
+	var had := minf(wanted, water)
+	if had > 0.0:
+		_set_water(water - had)
+	return had
+
+
+## Whether anything lies in it, put in or made there.
+func holds_something() -> bool:
+	return not output.is_empty() or (storage != null and not storage.is_empty())
+
+
 ## Drinks of raw water that still go in on top.
 func room_for_raw() -> int:
+	if definition.is_for_animals:
+		return ceili(definition.most_water - water - 0.0001)
 	return floori(definition.most_water - raw_water + 0.0001) if definition.drips_minutes > 0.0 else 0
 
 

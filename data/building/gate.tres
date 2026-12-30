@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_gate.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="5"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "gate"
+offset = Vector3(-1.09, 0, 0)
+
+[sub_resource type="Resource" id="p"]
+script = ExtResource("3")
+scene = ExtResource("5")
+mesh_name = "fence_post"
+
+[resource]
+script = ExtResource("1")
+id = &"gate"
+display_name = "Gate"
+description = "A piece of fence that opens. Shut, it keeps your animals in and wolves out."
+group = 1
+order = 15
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"stick": 6, &"cord": 2})
+layer = 1
+on_ground = true
+follows_ground = true
+carries = false
+reach = 0
+is_gate = true
+visual = SubResource("v")
+post = SubResource("p")
+solids = PackedVector3Array(0.0, 0.575, 0.0, 2.4, 1.15, 0.16)

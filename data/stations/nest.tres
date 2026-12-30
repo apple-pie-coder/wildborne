@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "nest"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "nest_eggs"
+
+[resource]
+script = ExtResource("1")
+id = &"nest"
+display_name = "Nest"
+visual = SubResource("r1")
+filled_visual = SubResource("r2")
+collider_radius = 0.28
+collider_height = 0.12
+room = 0.25
+salvage = Dictionary[StringName, int]({&"nest": 1})
+verb = "Look into"
+output_slots = 1
+is_nest = true

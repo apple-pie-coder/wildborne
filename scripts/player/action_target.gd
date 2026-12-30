@@ -2,7 +2,7 @@ class_name ActionTarget
 extends RefCounted
 ## What the player is looking at and what can be done with it.
 
-enum Kind { RESOURCE, PICKUP, WATER, STATION, DOOR, CARCASS, FIND, LEDGE, SITE }
+enum Kind { RESOURCE, PICKUP, WATER, STATION, DOOR, CARCASS, FIND, LEDGE, SITE, ANIMAL, GRASS }
 
 var kind: Kind
 var point: Vector3
@@ -22,6 +22,8 @@ var ledge: Ledge
 var building: Building
 var door: PlacedPart
 var carcass: Animal
+## A living one that knows the player, or would like to eat out of the hand. `task` says what for.
+var animal: Animal
 ## A chest to search or a page to read.
 var find: PlacedFind
 ## What a vessel in the hand becomes at this water, or null to drink.
@@ -34,5 +36,5 @@ var progress: float = 0.0
 
 
 func is_same_as(other: ActionTarget) -> bool:
-	return other != null and other.kind == kind and other.resource == resource and other.pickup == pickup and other.station == station and other.site == site and other.door == door and other.carcass == carcass and other.find == find and other.fills == fills \
+	return other != null and other.kind == kind and other.resource == resource and other.pickup == pickup and other.station == station and other.site == site and other.door == door and other.carcass == carcass and other.animal == animal and other.find == find and other.fills == fills \
 		and other.allowed == allowed and is_equal_approx(other.progress, progress) and other.verb == verb and other.task == task and other.title == title

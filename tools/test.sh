@@ -18,6 +18,8 @@ for s in "${suites[@]}"; do
   log="$logs/${s//[ \/]/_}"; code="$(cat "$log.code")"
   printf '%-36s %3ss  %s\n' "$s" "$(cat "$log.time")" "$(grep 'tests passed' "$log" || echo 'did not finish')"
   if [ "$code" != 0 ] || ! grep -q ' 0 failures' "$log" || grep -q 'SCRIPT ERROR\|Parse Error' "$log"; then
+    # The whole log stays, because a crash inside the engine may not come back when it is asked to.
+    mkdir -p .cache/failed; cp "$log" .cache/failed/
     failed=1; said="$(grep -E 'FAIL|SCRIPT ERROR|Parse Error|at: .*res://' "$log" | head -20)"; [ -n "$said" ] || said="$(tail -5 "$log")"; echo "$said"
     # On GitHub also as a message that can be read without signing in.
     [ -z "$GITHUB_ACTIONS" ] || echo "::error title=$s (exit $code after $(cat "$log.time") s)::$(echo "$said" | cut -c1-300 | head -8 | sed ':a;N;$!ba;s/\n/%0A/g')"

@@ -62,3 +62,5 @@ roams = 0.05
 track = 2
 track_size_m = 0.16
 butcher_work = 1.5
+young_name = "Leveret"
+born_size = 0.4

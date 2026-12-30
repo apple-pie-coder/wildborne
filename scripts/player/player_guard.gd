@@ -161,7 +161,7 @@ func dodge(wish: Vector3) -> bool:
 
 func _can_guard() -> bool:
 	return not _player.survival.is_dead and not _player.is_asleep and _player.mode == PlayerMovement.Mode.GROUND and _player.ledge == null \
-		and not _player.actions.is_busy() and not _player.weapons.is_busy() and not _player.sailor.is_steering() and not _player.angler.is_casting()
+		and not _player.actions.is_busy() and not _player.weapons.is_busy() and not _player.sailor.is_steering() and not _player.rider.is_riding() and not _player.angler.is_casting()
 
 
 func _wanted_yaw() -> float:

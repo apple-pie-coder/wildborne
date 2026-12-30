@@ -296,6 +296,12 @@ func _listen() -> void:
 	_player.sailor.put_paddle_away.connect(func(raft: Raft) -> void:
 		if _game.stations.tie_up(raft):
 			note(&"moored"))
+	actions.grass_cut.connect(func(_at: Vector3) -> void: note(&"cut_grass"))
+	_game.livestock.gained.connect(func(_animal: KeptAnimal, is_born: bool) -> void:
+		if not is_born:
+			note(&"won_over"))
+	_game.livestock.harvested.connect(func(_animal: KeptAnimal, _product: AnimalProduct) -> void: note(&"harvested"))
+	_player.rider.mounted.connect(func(_animal: Animal) -> void: note(&"rode"))
 	_player.angler.caught.connect(func(_kind: SpeciesDefinition) -> void: note(&"fished"))
 	_game.wildlife.died.connect(func(_animal: Animal, by_person: bool) -> void:
 		if by_person:
@@ -334,6 +340,8 @@ func _look_closely() -> void:
 			note(&"in_cave")
 	if _player.is_crouching and not _deeds.has(&"read_tracks") and _game.wildlife.trails.near(_player.global_position, 9.0) > 0:
 		note(&"read_tracks")
+	if not _deeds.has(&"fenced") and _game.livestock.own().any(_game.livestock.is_safe):
+		note(&"fenced")
 	if not _deeds.has(&"named") and _game.stations.all().any(func(station: Station) -> bool: return not station.state.label.is_empty()):
 		note(&"named")
 	if not _deeds.has(&"lit") and is_true("lit"):
@@ -397,6 +405,8 @@ func _seek() -> void:
 				_seek_station(StringName(what.trim_prefix("station:")))
 			elif what.begins_with("place:"):
 				_seek_place(what.trim_prefix("place:").split(","))
+			elif what.begins_with("animal:"):
+				_seek_animal(what.trim_prefix("animal:").split(","))
 			elif what.begins_with("find:"):
 				_seek_find(PlaceFind.Kind.PAGE if what == "find:page" else PlaceFind.Kind.CONTAINER)
 			elif what == "resource":
@@ -480,6 +490,30 @@ func _seek_place(kinds: PackedStringArray) -> void:
 			nearest = gap
 			target = place.frame.origin + Vector3.UP
 			target_name = place.definition.display_name
+
+
+## The nearest one that can be seen, or else the nearest land where many of them live.
+func _seek_animal(kinds: PackedStringArray) -> void:
+	var at := _player.global_position
+	var nearest := INF
+	for animal in _game.wildlife.animals:
+		var gap := animal.global_position.distance_to(at)
+		if kinds.has(String(animal.kind.id)) and not animal.is_dead() and (animal.kept == null or not animal.kept.is_own) and gap < minf(nearest, 90.0):
+			nearest = gap
+			target = animal.global_position + Vector3.UP
+			target_name = animal.kind.display_name
+	if target != null:
+		return
+	var habitat := _game.wildlife.habitat
+	for kind in kinds:
+		var index := habitat.index_of(StringName(kind))
+		for square in _game.wildlife.population.numbers[index].size():
+			var corner := habitat.corner_of(square) + Vector2.ONE * Habitat.SQUARE * 0.5
+			var gap := corner.distance_to(Vector2(at.x, at.z)) + 1.0
+			if gap > Habitat.SQUARE * 0.35 and _game.wildlife.population.numbers[index][square] > 4.0 and gap < nearest:
+				nearest = gap
+				target = Vector3(corner.x, _game.world.height_at(corner.x, corner.y) + 1.0, corner.y)
+				target_name = "%s country" % habitat.species[index].display_name
 
 
 func _seek_find(kind: PlaceFind.Kind) -> void:

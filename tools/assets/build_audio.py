@@ -156,3 +156,21 @@ save("wolf_snarl", voice([(0, 92), (.25, 150), (.6, 118), (1, 80)], .62, [(330, 
 for i in range(3): n = sec(.55); save(f"guard_hit_{i+1}", knock(n, 150+i*28)*1.1+thud_like(n, i)*1.0+.35*band(noise(n), 500, 2600)*env(n, .002, .05)+np.roll(.3*creak(n, 90, 140)*np.hanning(n), sec(.08)), .72)
 n = sec(.7); save("guard_turn", knock(n, 410)*1.2+.6*knock(n, 655, .05)+thud_like(n, 1)*.5+np.roll(band(noise(n), 900, 5200)*np.hanning(n)**4*.4, -sec(.12)), .66)
 n = sec(.45); t = np.arange(n)/SR; save("dodge", band(noise(n), 500, 3800)*np.exp(-((t-.09)/.06)**2)*.8+np.roll(thud_like(n, 2)*.7+.4*grains(n, 24, 500, 3000, .010, .0, .2, 1.4), sec(.24)), .42)
+# ---- added in version 1.5: goats, hens, a cock at dawn, horses, and what is done with them
+def bleat(f, seconds, i): n = sec(seconds); t = np.arange(n)/SR; x = voice([(0, f*.92), (.18, f*1.06), (.7, f), (1, f*.8)], seconds, [(720, 220, 1.), (1500, 330, .75), (2700, 480, .35)], .05, .22); m = min(n, len(x)); return x[:m]*(1-.62*(.5+.5*np.sin(2*np.pi*(8.6+i*.7)*t[:m]))*np.clip(t[:m]/.12, 0, 1))
+for i in range(3): save(f"goat_bleat_{i+1}", room(bleat([330, 292, 372][i], [.85, 1.1, .62][i], i), .7, .14), .6)
+save("kid_bleat", room(bleat(610, .48, 1), .6, .12), .45)
+def cluck(f, d=.085): return voice([(0, f*.8), (.35, f*1.25), (1, f*.7)], d, [(900, 300, 1.), (1900, 420, .7), (3100, 600, .25)], .04, .3, [(0, 0), (.12, 1), (.5, .5), (1, 0)])
+for i in range(3): save(f"hen_cluck_{i+1}", after(*[(rng.uniform(.10, .30)*(k > 0), cluck(330+i*35+rng.uniform(-30, 40))*rng.uniform(.55, 1)) for k in range(4+i)], (.12, voice([(0, 380), (.3, 520+i*30), (1, 430)], .30, [(950, 300, 1.), (2000, 450, .6)], .04, .25)*.8)), .42)
+save("hen_alarm", after(*[(.05*(k > 0), voice([(0, 520), (.25, 900+20*k), (1, 610)], .13+.01*k, [(1250, 420, 1.), (2500, 600, .7), (3900, 700, .3)], .06, .3)) for k in range(7)]), .6)
+save("chick_peep", after(*[(.09*(k > 0), bird([(4300+90*k, 3500, .075, .0)])[:sec(.08)]) for k in range(5)]), .28)
+save("cock_crow", room(after((0, voice([(0, 430), (1, 560)], .17, [(1000, 330, 1.), (2200, 520, .7)], .04, .2)), (.05, voice([(0, 620), (1, 700)], .16, [(1150, 360, 1.), (2400, 560, .7)], .04, .2)), (.05, voice([(0, 640), (.12, 860), (.5, 830), (1, 470)], 1.15, [(1250, 420, 1.), (2550, 620, .7), (3900, 700, .25)], .05, .22, [(0, 0), (.05, 1), (.7, .85), (1, 0)]))), 1.8, .35), .62)
+for i in range(2):
+    n = sec(1.75+.2*i); t = np.linspace(0, 1, n); f = np.interp(t, [0, .10, .35, .75, 1], [620, 980+i*90, 860, 560, 300])*(1+.10*np.sin(2*np.pi*np.cumsum(np.interp(t, [0, 1], [11.5, 7.]))/SR)); p = np.cumsum(f)/SR; buzz = 2*(p % 1)-1+.30*noise(n)
+    save(f"horse_neigh_{i+1}", room(sum(band(buzz, c-w, c+w)*g for c, w, g in [(980, 380, 1.), (1900, 520, .8), (3200, 700, .35)])*np.interp(t, [0, .06, .55, 1], [0, 1, .75, 0])*(1-.35*(.5+.5*np.sin(2*np.pi*19*t))), 1.6, .3), .68)
+    n = sec(.85); t = np.arange(n)/SR; save(f"horse_snort_{i+1}", band(noise(n), 180, 2100)*np.exp(-((t-.20)/.13)**2)*(.35+.65*np.clip(np.sin(2*np.pi*(27+4*i)*t), 0, 1))*1.4+.25*band(noise(n), 1800, 5200)*np.exp(-((t-.14)/.08)**2), .5)
+for i in range(4): n = sec(.34); save(f"hoof_{i+1}", thud_like(n, i)*1.25+tone(112+i*13, n, .035)*.6+.5*grains(n, 22, 400, 3000, .010, .02, .4, 1.5)+.35*band(noise(n), 300, 1400)*env(n, .002, .03), .6)
+for i in range(2):
+    n = sec(1.5); t = np.arange(n)/SR; jet = lambda at, f: band(noise(n), f, f*3.4)*np.where((t > at) & (t < at+.30), np.sin(np.pi*np.clip((t-at)/.30, 0, 1))**.6, 0)*slow(n, .01, .5, 1); save(f"milking_{i+1}", jet(.05, 900+i*80)+.9*jet(.72, 760+i*70)+.12*drops(n, 12, 500, 1300, 1.2), .4)
+    n = sec(1.2); t = np.arange(n)/SR; save(f"shears_{i+1}", sum(band(noise(n), 1700, 7200)*np.exp(-((t-at)/.055)**2) for at in (.14, .42+.03*i, .72, .98))*slow(n, .012, .4, 1), .34)
+    n = sec(.9); save(f"munch_{i+1}", sum(np.roll(grains(n, 26, 600, 4200, .009, .0, .13, 1.2)+.4*band(noise(n), 200, 900)*env(n, .02, .05), sec(at)) for at in (.02, .30, .57+.03*i)), .4)

@@ -53,6 +53,28 @@ static func hut(to: Building, material: String = "", with_door: bool = true) -> 
 	return problems
 
 
+## A fence all around, with a gate in the middle of the near side. `height_at` gives the ground.
+static func pen(to: Building, width: int, depth: int, height_at: Callable) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var steps: Array[Vector4i] = []
+	for x in width:
+		steps.append_array([Vector4i(x, 0, 0, 0), Vector4i(x, 0, depth, 0)])
+	for z in depth:
+		steps.append_array([Vector4i(0, 0, z, 1), Vector4i(width, 0, z, 1)])
+	for at in steps:
+		var is_gate := at == Vector4i(floori(width * 0.5), 0, depth, 0)
+		var placed := PlacedPart.new(part(&"gate" if is_gate else &"fence"), at)
+		for i in 2:
+			var corner := to.frame * BuildingGrid.corner(BuildingGrid.ends(at)[i])
+			placed.ends[i] = float(height_at.call(corner.x, corner.z)) - corner.y
+		var problem := to.problem_with(placed)
+		if problem.is_empty():
+			to.put(placed)
+		else:
+			problems.append("%s: %s" % [at, problem])
+	return problems
+
+
 ## A long house with an upper floor, for measuring.
 static func hall(to: Building, wanted: int) -> void:
 	var width := 5

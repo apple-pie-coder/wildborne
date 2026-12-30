@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trough"
+group = 5
+ingredients = Dictionary[StringName, int]({&"log": 2, &"stick": 4, &"cord": 2})
+results = Dictionary[StringName, int]({&"trough": 1})
+minutes = 35.0
+order = 13
+station = &"workbench"

@@ -137,15 +137,21 @@ func test_what_lies_in_the_hand_says_how_it_is_used() -> void:
 	equal(ItemFacts.how_to_use(Session.catalogue.find(&"stick"), false), "", "a stick needs no words")
 
 
+func _own(id: StringName) -> KeptAnimal:
+	var habitat := game.wildlife.habitat
+	return game.livestock.add(habitat.species[habitat.index_of(id)], 0, player.global_position + Vector3(2.0, 0.0, 2.0))
+
+
 func test_every_screen_opens_alone() -> void:
 	var ui := game.get_node("GameUI") as GameUI
 	var chest := _set_up("chest")
-	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.DIFFICULTY, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.JOURNAL, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
+	ui._tended = _own(&"goat")
+	for wanted: GameUI.Screen in [GameUI.Screen.SETTINGS, GameUI.Screen.DIFFICULTY, GameUI.Screen.SLOTS, GameUI.Screen.INVENTORY, GameUI.Screen.CONSOLE, GameUI.Screen.BUILDING, GameUI.Screen.STORAGE, GameUI.Screen.RESTING, GameUI.Screen.CRAFTING, GameUI.Screen.MAP, GameUI.Screen.CONTROLS, GameUI.Screen.GUIDE, GameUI.Screen.JOURNAL, GameUI.Screen.ANIMAL, GameUI.Screen.PAUSE, GameUI.Screen.NONE]:
 		ui._station = null if wanted == GameUI.Screen.CRAFTING else chest
 		ui.open(wanted)
 		await tree.process_frame
 		var shown := 0
-		for panel: Control in [ui._settings, ui._difficulty, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide, ui._journal]:
+		for panel: Control in [ui._settings, ui._difficulty, ui._slots, ui._inventory, ui._console, ui._pause, ui._building, ui._storage, ui._rest, ui._crafting, ui._map, ui._controls, ui._guide, ui._journal, ui._animal]:
 			shown += int(panel.is_visible_in_tree())
 		equal(shown, 0 if wanted == GameUI.Screen.NONE else 1, "panels shown for screen %d" % wanted)
 
@@ -192,6 +198,13 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 	var snare := _set_up("snare")
 	for i in 20:
 		game.atlas.markers.add(Vector2(i * 30.0, 0.0), "A place with a rather long name")
+	var trough := _set_up("trough")
+	var owned: Array[KeptAnimal] = [_own(&"goat"), _own(&"horse"), _own(&"fowl")]
+	for knows in owned:
+		knows.food = 0.0
+		knows.given_name = "Wwwwwwwwwwwwwwww".left(KeptAnimal.LONGEST_NAME)
+	owned[1].has_halter = true
+	owned[1].bags = Inventory.new(owned[1].kind.bag_slots)
 	# A journal with something in every tab.
 	for place: Place in game.world.places.places.slice(0, 50):
 		game.places.discoveries.find_place(place)
@@ -223,6 +236,17 @@ func test_every_screen_fits_the_window_at_every_interface_size() -> void:
 					continue
 				var taken := panel.get_global_rect()
 				check(whole.encloses(taken), "screen %d at %s, size %.1f: %s inside %s" % [wanted, size, factor, taken, whole])
+			for knows in owned:
+				ui._tended = knows
+				ui.open(GameUI.Screen.ANIMAL)
+				for i in 2:
+					await tree.process_frame
+				check(ui._root.get_global_rect().encloses(ui._animal.get_global_rect()), "%s at %s, size %.1f: %s inside %s" % [knows.kind.id, size, factor, ui._animal.get_global_rect(), ui._root.get_global_rect()])
+			ui._station = trough
+			ui.open(GameUI.Screen.STORAGE)
+			for i in 2:
+				await tree.process_frame
+			check(ui._root.get_global_rect().encloses((ui._storage.get_child(0) as Control).get_global_rect()), "a trough at %s, size %.1f" % [size, factor])
 			ui.open(GameUI.Screen.JOURNAL)
 			for tab: JournalPanel.Tab in JournalPanel.TITLES:
 				ui._journal.show_tab(tab)

@@ -29,6 +29,11 @@ const FIRE_KEEPS_AWAY := 9.0
 const PERSON_RADIUS := 0.28
 ## Share of its height that still lies in the way of the living.
 const FALLEN_HEIGHT := 0.45
+## The young of the year: from which part of it on there are some, by when they are grown, and
+## how many of a herd, leaving out the first.
+const YOUNG_FROM := 0.04
+const GROWN_BY := 0.74
+const YOUNG_SHARE := 0.42
 
 var world: GameWorld
 var buildings: BuildingField
@@ -38,6 +43,8 @@ var habitat: Habitat
 var population: Population
 var footing: Footing
 var presence := Presence.new()
+## Looks after those that know the player.
+var livestock: Livestock
 ## What the player sees through. Without it everything counts as seen.
 var viewer: Camera3D
 var animals: Array[Animal] = []
@@ -107,7 +114,7 @@ func advance(delta: float) -> void:
 		_send_away()
 		_bring_near()
 		_is_fresh = false
-	footing.person = Vector3.ZERO if presence.is_dead or presence.is_travelling else Vector3(presence.at.x, presence.at.z, PERSON_RADIUS)
+	footing.person = Vector3.ZERO if presence.is_dead or presence.is_travelling or presence.is_riding else Vector3(presence.at.x, presence.at.z, PERSON_RADIUS)
 	for herd in herds:
 		_guide(herd, delta)
 	for list: Array[Animal] in [animals.duplicate(), carcasses]:
@@ -237,7 +244,7 @@ func butcher(carcass: Animal, effort: float) -> Dictionary[ItemDefinition, int]:
 		return given
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([world.sampler.world_seed, String(carcass.kind.id), roundi(carcass.died_at * 10.0)])
-	for part in roll_yields(carcass.kind, random, 1.0 - carcass.eaten):
+	for part in roll_yields(carcass.kind, random, 1.0 - carcass.eaten, carcass.size()):
 		given[part[0]] = given.get(part[0], 0) + part[1]
 	for id in carcass.arrows:
 		var item := Session.catalogue.find(id)
@@ -246,11 +253,12 @@ func butcher(carcass: Animal, effort: float) -> Dictionary[ItemDefinition, int]:
 	return given
 
 
-## [item, amount] pairs. `left` is the share of the meat that nobody ate yet.
-static func roll_yields(kind: SpeciesDefinition, random: RandomNumberGenerator, left: float = 1.0) -> Array[Array]:
+## [item, amount] pairs. `left` is the share of the meat that nobody ate yet, and `size` that of
+## a young one beside a grown one.
+static func roll_yields(kind: SpeciesDefinition, random: RandomNumberGenerator, left: float = 1.0, size: float = 1.0) -> Array[Array]:
 	var found: Array[Array] = []
 	for part in kind.yields:
-		var amount := random.randi_range(part.minimum, part.maximum)
+		var amount := roundi(random.randi_range(part.minimum, part.maximum) * size)
 		if part.item.is_consumable():
 			amount = roundi(amount * left)
 		if random.randf() < part.chance and amount > 0:
@@ -269,6 +277,55 @@ func summon(id: StringName, at: Vector3, size: int = 1) -> Herd:
 	return _show(index, habitat.square_at(at.x, at.z), -1 - (_random.randi() & 0xffff), size, at) if index >= 0 else null
 
 
+# Those that know the player.
+
+
+## It leaves its wild herd for one that is looked after.
+func hand_over(animal: Animal, to: Herd) -> void:
+	population.take_one(animal.herd.index, animal.herd.square)
+	var before := animal.herd
+	before.remove(animal)
+	if before.members.is_empty():
+		herds.erase(before)
+	animal.herd = to
+	to.members.append(animal)
+
+
+## It is wild again, and alone for now.
+func let_loose(animal: Animal) -> void:
+	var square := habitat.square_at(animal.global_position.x, animal.global_position.z)
+	population.add_one(animal.herd.index, square)
+	var kind := animal.herd.index
+	animal.herd.remove(animal)
+	var herd := _new_herd(kind, square, -1 - (_random.randi() & 0xffff), animal.global_position)
+	animal.herd = herd
+	herd.members.append(animal)
+	animal.show_gear(false, false)
+
+
+func new_body(herd: Herd, look: int, at: Vector3, yaw: float) -> Animal:
+	return _give_body(herd, look, at, yaw)
+
+
+func remove_body(animal: Animal) -> void:
+	animal.herd.remove(animal)
+	animals.erase(animal)
+	animal.queue_free()
+
+
+func is_good_place(kind: SpeciesDefinition, at: Vector3) -> bool:
+	return _is_good_place(kind, at) and world.sampler.is_inside(at.x, at.z)
+
+
+## Whether the player has a place in view, however far away.
+func is_seen(at: Vector3) -> bool:
+	return viewer != null and viewer.is_position_in_frustum(at + Vector3.UP * 0.5)
+
+
+func _wild_bodies() -> int:
+	return animals.reduce(func(sum: int, animal: Animal) -> int: return sum + (1 if animal.kept == null else 0), 0)
+
+
 # What an animal asks and tells.
 
 
@@ -278,7 +335,8 @@ func call_out(animal: Animal, sound: StringName, volume_db: float) -> void:
 
 
 func on_death(animal: Animal, by_person: bool) -> void:
-	population.take_one(animal.herd.index, animal.herd.square, not by_person)
+	if animal.kept == null:
+		population.take_one(animal.herd.index, animal.herd.square, not by_person)
 	animals.erase(animal)
 	carcasses.append(animal)
 	animal.died_at = world.clock.lived_minutes()
@@ -412,7 +470,8 @@ func _load_herd(entry: Variant) -> void:
 	var herd := _new_herd(index, Saved.whole(entry, "square", 0, 0, habitat.side * habitat.side - 1), Saved.whole(entry, "number"), home)
 	for member: Dictionary in members:
 		var animal := _give_body(herd, Saved.whole(member, "look", 0, 0), place_in(member["at"]), Saved.number(member, "turn"))
-		animal.health = Saved.number(member, "health", herd.kind.health, 1.0, herd.kind.health)
+		animal.grow_to(Saved.number(member, "grown", 1.0, 0.0, 1.0))
+		animal.health = Saved.number(member, "health", animal.full_health(), 1.0, animal.full_health())
 		animal.facts.hunger = Saved.number(member, "hunger", animal.facts.hunger, 0.0, 1.0)
 
 
@@ -430,6 +489,7 @@ func _load_carcass(entry: Variant) -> void:
 	animal.herd = herd
 	add_child(animal)
 	animal.setup(self, herd.kind, Saved.whole(entry, "look", 0, 0), at, Saved.number(entry, "turn"), 1)
+	animal.grow_to(Saved.number(entry, "grown", 1.0, 0.0, 1.0))
 	animal.lie_dead(Saved.number(entry, "died", world.clock.lived_minutes()))
 	animal.work_done = Saved.number(entry, "work", 0.0, 0.0)
 	animal.eaten = Saved.number(entry, "eaten", 0.0, 0.0, 1.0)
@@ -487,7 +547,7 @@ func _bring_near() -> void:
 				var home: Variant = _home_in(plan, index, square, number)
 				if not home is Vector3 or not _may_appear(kind, home, within):
 					continue
-				if animals.size() + plan.sizes[number] > MOST_BODIES:
+				if _wild_bodies() + plan.sizes[number] > MOST_BODIES:
 					return
 				_show(index, square, number, plan.sizes[number], home)
 	_turn += 1
@@ -570,10 +630,35 @@ func _show(index: int, square: int, number: int, size: int, home: Vector3) -> He
 			if _is_good_place(kind, beside):
 				at = beside
 				break
-		_give_body(herd, i, at, _random.randf() * TAU)
+		var born := _young_in(kind, square, number, i) if number >= 0 else 1.0
+		# A fawn never has antlers.
+		_give_body(herd, _look_of(kind, square, number, i, born < 1.0), at, _random.randf() * TAU).grow_to(born)
 	if number >= 0 and kind.track != SpeciesDefinition.Track.NONE:
 		_lay_old_trail(herd)
 	return herd
+
+
+## How far one of a herd has grown up. The young are born in spring and grown by the winter. The
+## first of every herd is always grown, and the same one is always the same age.
+func _young_in(kind: SpeciesDefinition, square: int, number: int, member: int) -> float:
+	if kind.young_name.is_empty() or member == 0:
+		return 1.0
+	var luck := float(posmod(hash([world.sampler.world_seed, String(kind.id), square, number, member]), 1000)) / 1000.0
+	var born := YOUNG_FROM + luck * 0.12
+	var year := world.clock.year()
+	if luck > YOUNG_SHARE or year < born:
+		return 1.0
+	return clampf((year - born) / (GROWN_BY - born), 0.0, 1.0)
+
+
+## Members take the models in turn. Colours are dealt out once and for all.
+func _look_of(kind: SpeciesDefinition, square: int, number: int, member: int, is_young: bool) -> int:
+	var many := kind.models.size()
+	var model := member % many
+	if is_young:
+		while kind.is_male(model) and model + 1 < many * 2:
+			model += 1
+	return model % many + many * (posmod(hash([square, number, member, "coat"]), kind.tints.size()) if kind.tints.size() > 1 else 0)
 
 
 func _new_herd(index: int, square: int, number: int, home: Vector3) -> Herd:

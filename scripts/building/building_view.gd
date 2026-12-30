@@ -72,7 +72,7 @@ func leaf_of(door: PlacedPart) -> DoorLeaf:
 
 ## Shows a new part being put together. It is solid from the start.
 func assemble(placed: PlacedPart) -> void:
-	if DisplayServer.get_name() == "headless" or placed.part.visual == null or placed.part.layer == BuildingPart.Layer.DOOR:
+	if DisplayServer.get_name() == "headless" or placed.part.visual == null or placed.part.swings():
 		return
 	_rising[placed] = []
 	for place in placed.models():
@@ -124,7 +124,7 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 		var part := placed.part
 		if part.layer == BuildingPart.Layer.DOOR:
 			continue
-		if not _rising.has(placed):
+		if not _rising.has(placed) and not part.is_gate:
 			for place in placed.models():
 				_want(wanted, placed.visual(), place)
 			if part.end != null:
@@ -242,7 +242,7 @@ func _match_solids() -> void:
 	var standing: Dictionary[PlacedPart, bool] = {}
 	for placed in building.parts():
 		standing[placed] = true
-		if not _owners.has(placed) and placed.part.layer != BuildingPart.Layer.DOOR:
+		if not _owners.has(placed) and not placed.part.swings():
 			var ids := PackedInt32Array()
 			# Each box has its own place, so each gets its own owner.
 			for shape: Array in PartShapes.at_place(placed):
@@ -280,14 +280,19 @@ func _match_solids() -> void:
 func _match_doors() -> void:
 	var standing: Dictionary[PlacedPart, bool] = {}
 	for placed in building.parts():
-		if placed.part.layer != BuildingPart.Layer.DOOR:
+		if not placed.part.swings():
 			continue
 		standing[placed] = true
 		if _doors.has(placed):
 			_doors[placed].refresh()
 			continue
-		var leaf := ShutterLeaves.new() if placed.part.is_shutter else DoorLeaf.new()
-		leaf.transform = placed.transform() * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, ShutterLeaves.BEFORE_WALL + ShutterLeaves.depth_of(building, placed.at)) if placed.part.is_shutter else HINGE)
+		var leaf := _new_leaf(placed.part)
+		var hinge := HINGE
+		if placed.part.is_shutter:
+			hinge = Vector3(0.0, 0.0, ShutterLeaves.BEFORE_WALL + ShutterLeaves.depth_of(building, placed.at))
+		elif placed.part.is_gate:
+			hinge = placed.part.visual.offset
+		leaf.transform = placed.transform() * Transform3D(Basis.IDENTITY, hinge)
 		leaf.setup(placed, SEEN_TO * 0.6)
 		add_child(leaf)
 		leaf.set_solid(is_solid())
@@ -296,6 +301,12 @@ func _match_doors() -> void:
 		if not standing.has(placed):
 			_doors[placed].queue_free()
 			_doors.erase(placed)
+
+
+static func _new_leaf(part: BuildingPart) -> DoorLeaf:
+	if part.is_gate:
+		return GateLeaf.new()
+	return ShutterLeaves.new() if part.is_shutter else DoorLeaf.new()
 
 
 static func new_body() -> StaticBody3D:

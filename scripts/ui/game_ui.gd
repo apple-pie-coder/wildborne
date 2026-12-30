@@ -2,10 +2,10 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL, DIFFICULTY }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL, DIFFICULTY, ANIMAL }
 
 ## Open while the world goes on. Opening another one of them closes the first.
-const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL]
+const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.ANIMAL]
 
 const MOUSE_SPEED := 0.0024
 
@@ -26,9 +26,12 @@ var _trap := TrapPanel.new()
 var _map := MapPanel.new()
 var _garden := GardenPanel.new()
 var _water := WaterPanel.new()
+var _animal := AnimalPanel.new()
 var _sleep := SleepShade.new()
 ## The one that is being used, or null while crafting by hand.
 var _station: Station
+## The one that is looked after, or whose bags are open.
+var _tended: KeptAnimal
 var _pause := PanelContainer.new()
 var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
@@ -67,7 +70,7 @@ func _ready() -> void:
 	_root.add_child(_crafting)
 	for panel: Control in [_building, _storage, _map]:
 		_root.add_child(panel)
-	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water, _journal]:
+	for panel: Control in [_crafting, _building, _storage, _rest, _trap, _map, _garden, _water, _journal, _animal]:
 		panel.visible = false
 	_map.closed.connect(func() -> void: open(Screen.NONE))
 	_building.closed.connect(func() -> void: open(Screen.NONE))
@@ -76,6 +79,10 @@ func _ready() -> void:
 	_trap.closed.connect(func() -> void: open(Screen.NONE))
 	_garden.closed.connect(func() -> void: open(Screen.NONE))
 	_water.closed.connect(func() -> void: open(Screen.NONE))
+	_animal.closed.connect(func() -> void: open(Screen.NONE))
+	_animal.bags_wanted.connect(func(shown: KeptAnimal) -> void:
+		open(Screen.STORAGE)
+		_storage.open_bags(shown))
 	_journal.closed.connect(func() -> void: open(Screen.NONE))
 	_journal.map_wanted.connect(func(place: Place) -> void:
 		open(Screen.MAP)
@@ -86,7 +93,7 @@ func _ready() -> void:
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _difficulty, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal]:
+	for panel: Control in [_pause, _settings, _difficulty, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal, _animal]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
@@ -141,6 +148,7 @@ func open(wanted: Screen) -> void:
 	_trap.visible = false
 	_garden.visible = false
 	_water.visible = false
+	_animal.visible = false
 	_journal.visible = false
 	_map.close()
 	_slots.visible = false
@@ -158,7 +166,10 @@ func open(wanted: Screen) -> void:
 		Screen.BUILDING:
 			_building.open(_hud.uses_gamepad())
 		Screen.STORAGE:
-			_storage.open(_station)
+			if _station != null:
+				_storage.open(_station)
+		Screen.ANIMAL:
+			_animal.open(_tended)
 		Screen.RESTING:
 			_rest.open(_station)
 		Screen.TRAP:
@@ -252,7 +263,7 @@ func use_station(station: Station) -> void:
 		open(Screen.TRAP)
 	elif station.state.garden != null:
 		open(Screen.GARDEN)
-	elif station.state.definition.most_water > 0:
+	elif station.state.definition.most_water > 0 and not station.state.definition.is_for_animals:
 		open(Screen.WATER)
 	elif station.state.storage != null:
 		Sounds.play_at(&"chest_open", station.global_position)
@@ -384,7 +395,7 @@ func _go_back() -> void:
 			game.player.sites.cancel()
 		Screen.NONE:
 			open(Screen.PAUSE)
-		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.PAUSE, Screen.CONSOLE:
+		Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.ANIMAL, Screen.PAUSE, Screen.CONSOLE:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.NONE)
 		Screen.CONTROLS, Screen.GUIDE:
@@ -410,6 +421,11 @@ func _on_ready_to_play() -> void:
 	_map.setup(game)
 	_garden.setup(game)
 	_water.setup(game)
+	_animal.setup(game)
+	game.player.actions.animal_opened.connect(func(shown: KeptAnimal) -> void:
+		_tended = shown
+		_station = null
+		open(Screen.ANIMAL))
 	_journal.setup(game)
 	game.places.page_read.connect(func(page: JournalPage, about: Place) -> void:
 		open(Screen.JOURNAL)

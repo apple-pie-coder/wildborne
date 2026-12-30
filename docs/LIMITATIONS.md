@@ -1,4 +1,4 @@
-# Known limitations of version 1.4.0
+# Known limitations of version 1.5.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.3.0 passed the same check on GitHub's Macs, with an Apple and with an Intel chip; 1.4.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.4.0 passed the same check on GitHub's Macs with an Intel chip, and 1.3.0 also with an Apple chip; 1.5.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -28,7 +28,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - There are no waves that lift or drive a raft, and wind does not move it. It only rocks a little.
 - Weather is the same for the whole island at a time. Rivers, lakes and barrels do not freeze. Fields and houses are not damaged by storms, and lightning strikes nothing.
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
-- Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
+- Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, goat, wild fowl, horse, duck, pike, perch and trout.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
 - A spade levels the ground, and that is all it does: no pits, tunnels, ditches or walls of earth. The ground goes at most 3 m up or down from how it once was, in steps of a metre along the
   land, so every edge is a bank and never upright.
@@ -47,14 +47,14 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Wolves come for people, nearly always at night. A boar charges only when somebody comes too close or hurts it. Nothing else attacks.
 - Falls, bites and blows are all that wounds. There are no human enemies.
 - Swimming is on the surface only. There is no diving.
-- There is no climbing, except up stairs and out of the water. Ledges up to 45 cm are stepped onto, higher ones need a jump.
+- There is no climbing, except up stairs, out of the water and onto a horse. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
 - Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
 
 ## Fighting
 
 - One can block, step aside, thrust, throw and shoot. There are no combinations, no aimed parts of the body and no fighting from the raft or while swimming.
-- An axe, a pickaxe or a mallet can block, but only spears and bows strike at animals.
+- An axe, a pickaxe or a mallet can block, but only spears and bows strike at animals. Nobody fights or shoots from a horse.
 - Armour keeps off at most 45 % of a bite and does not wear out. Only the shield does.
 - Wolves take turns, one after another. Two never bite at the same moment.
 - The buttons for blocking have not been tried with a real controller, nor with thumbs on a real phone.
@@ -87,7 +87,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Salt comes only from the sea. Smoked and salted food keeps for a month and three weeks, then it spoils like the rest; only what is dried keeps for good.
 - Food burns only on a fire that is open to look at: campfire and hearth. Nothing dries out too much or smokes too long.
 - Three weapons: spear, bow and whatever blade is in the hand.
-- Small things are made in the hands, thirteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps and lights for walls are made in the hands and set up from there.
+- Small things are made in the hands, fourteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps and lights for walls are made in the hands and set up from there.
 - While something is built on the spot, what was being made in the hands waits.
 - Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and clothes, torches and arrows cannot be mended.
 - Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
@@ -104,7 +104,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - All that a big thing takes has to be in the backpack before the work begins. Parts cannot be brought one by one, as they can to a house.
 - A big thing cannot be moved. It has to be taken apart and built again, which takes the whole time once more. Clay that was fired and wood that burnt do not come back.
 - Whoever builds has three movements for it: with a hammer, with an axe and with bare hands. The hands do not touch every single piece.
-- Twenty-two parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
+- Twenty-three parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
 - Each building has its own grid. A bridge joins two of them, but no wall or roof reaches from one to the other, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground, a platform on posts 6 m, and in water about up to the hip. Over deeper drops only a bridge leads.
 - A bridge is one straight piece of at most 9.6 m that rises at most half as much as it is long. It has no posts in the middle, needs a floor at its beginning, and nothing can stand on it.
@@ -124,20 +124,30 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Animals
 
-- Young animals are not seen. They are born as numbers and appear full-grown.
-- There is no taming, keeping or riding.
+- Goats, hens and horses can be won over, nothing else. There are no dogs, cows, sheep or pigs, and a grown animal cannot be bought or traded.
+- One can look after 24 animals. All horses look like one breed, in five colours, and no animal has marks of its own.
+- An animal has two orders, *come along* and *stay here*. It does not guard, hunt, fetch or pull anything, and there are no carts and no leads.
+- Animals that are kept never fall ill or grow old, and a wound heals by itself.
+- A pen is closed or it is not. No wild animal digs under a fence or breaks it, however weak it looks, and none of one's own ever breaks out.
+- Pens larger than about 1,500 m² count as open land.
+- Birth, hatching, milking and shearing have no scene of their own. The hands make one movement, and the young one stands there.
+- Far away, one's animals live on as numbers and stand where they were left. A hunter that takes one is not seen.
+- Horses do not jump, swim or go up stairs, and nobody rides through a door. There is no saddle, and one can neither eat nor work while riding.
+- High grass is cut with a knife only, and it is short all at once in squares of 60 cm. On the map and from afar cut grass cannot be told from the rest.
+- The young of wild animals appear in spring and are grown by the winter, all of them. In summer a herd is seen with young ones that were not born before the player's eyes. Nobody sees young wolves, foxes or ducks.
 - Animals far from the player are numbers for each part of the island, not bodies. One that runs out of sight may
   be another one the next time.
 - Births follow lived time, so they are not in step with the season one sees.
-- Animals tilt with the ground, but their feet do not reach for it. Models are simpler than the survivor, and the wolf, fox and boar have a plain coat close up.
-- There is only one kind of fish.
+- Feet reach for the ground by at most a third of the length of a leg. On steeper ground some still stand a little above it or in it.
+- Coats are pictures and a fringe of fur at the edge, not single hairs. Models are simpler than the survivor.
+- Perch, trout and pike are caught in the same way, and the rod does not tell them apart before they are ashore.
 - Arrows and spears fly through leaves and bushes.
 - A trap catches at most one animal at a time and only when nobody is near.
 
 ## Map
 
 - One map, always with north at the top. It cannot be drawn on, apart from markers, or shared as a file.
-- Paths, resources and animals do not appear on it by themselves. Places do, once they are found or a page tells of them.
+- Paths, resources and wild animals do not appear on it by themselves. One's own animals do, and places do, once they are found or a page tells of them.
 - The first time a world is opened, the drawing is measured in the background, which takes some seconds. Until then the sheet is blank.
 - A journey leads only over known land and never across a lake or the sea. Its route is worked out in steps of 32 m, so it can cut a small bay or miss a narrow ford.
 - On a journey nothing is seen of the country, and only wolves can interrupt it, not a boar.
@@ -208,5 +218,6 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
   found.
 - Once, the physics engine warned that it had run out of job slots during a test. It has not come back.
 - When a test runs a hundred times faster than a game on an overloaded computer, the engine can crash in its sound mixer: it keeps a changed volume for two frames only, which
-  is 30 ms in a game but less than one in such a test. Seen three times in about two hours of such tests, never at the speed of a game.
+  is 30 ms in a game but less than one in such a test. Seen three times in about two hours of such tests, never at the speed of a game. One part of the last
+  test run of 1.5.0 crashed on a background thread too, most likely for the same reason. It did not happen again in 36 repeats, so that is not proven.
 - One player, offline. Multiplayer, accounts, purchases, ads and online services are not planned.

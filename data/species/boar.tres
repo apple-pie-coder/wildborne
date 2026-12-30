@@ -85,3 +85,6 @@ charge_distance_m = 6.5
 track = 0
 track_size_m = 0.075
 butcher_work = 5.0
+young_name = "Piglet"
+born_size = 0.3
+guards_young = 1.8

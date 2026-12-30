@@ -70,6 +70,18 @@ const CHIMNEY_PIECE := 0.6
 ## Lived minutes until a drink of raw water has dripped through and is clean. Zero cleans none.
 @export var drips_minutes: float = 0.0
 
+## Not round: so much longer one way, and lying so far from the middle. For troughs.
+@export var water_stretch: float = 1.0
+@export var water_aside: float = 0.0
+
+@export_group("Animals")
+## Feed and water in it are for them. Any water may be poured in, and nobody drinks it.
+@export var is_for_animals: bool = false
+## Hens lay into it.
+@export var is_nest: bool = false
+## Shown as long as something lies in it.
+@export var filled_visual: VisualSource
+
 @export_group("Trap")
 ## Species ids that get caught in it while nobody is near.
 @export var catches: Array[StringName] = []

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/keeping.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/wool_cap.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "wool_cap"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "wool_cap"
+offset = Vector3(0, 0.082, 0.01)
+
+[resource]
+script = ExtResource("1")
+id = &"wool_cap"
+display_name = "Woollen Cap"
+description = "Knitted from goat hair, down over the ears. Nothing keeps a head warmer."
+category = 5
+icon = ExtResource("4")
+visual = SubResource("r1")
+weight_kg = 0.2
+max_stack = 1
+wear_slot = 1
+insulation_c = 4.5
+rain_cover = 0.05
+worn_visual = SubResource("r2")

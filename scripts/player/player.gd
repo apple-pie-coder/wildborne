@@ -40,6 +40,7 @@ const FEET_TURN_SPEED := 4.2
 
 var input := PlayerInput.new()
 var sailor := PlayerSailor.new()
+var rider := PlayerRider.new()
 var digger := PlayerDigger.new()
 var sites := PlayerSites.new()
 var guard := PlayerGuard.new()
@@ -96,6 +97,9 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	sailor.setup(self)
 	sailor.took_paddle.connect(func(_raft: Raft) -> void: _refresh_held_item())
 	sailor.put_paddle_away.connect(func(_raft: Raft) -> void: _refresh_held_item())
+	rider.setup(self)
+	rider.mounted.connect(func(_animal: Animal) -> void: _refresh_held_item())
+	rider.dismounted.connect(func(_animal: Animal) -> void: _refresh_held_item())
 	actions.setup(self)
 	guard.setup(self)
 	camera_rig.setup(self)
@@ -109,6 +113,7 @@ func take_rules(rules: SurvivalRules) -> void:
 
 func place_at(at: Vector3, yaw: float) -> void:
 	sailor.stop()
+	rider.stop(false)
 	sites.leave()
 	ledge = null
 	global_position = at
@@ -148,13 +153,13 @@ func burden_kg() -> float:
 
 
 func can_work() -> bool:
-	return not sites.is_working() and not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and ledge == null and not sailor.is_steering() and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
+	return not sites.is_working() and not survival.is_dead and mode == PlayerMovement.Mode.GROUND and not actions.is_busy() and not is_asleep and ledge == null and not sailor.is_steering() and not rider.is_riding() and weapons.step == PlayerWeapons.Step.READY and not angler.is_casting()
 
 
 ## A light burns down while it is held, faster in the rain. Returns what has just gone out, or null.
 func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 	var stack := held_stack()
-	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING or sailor.is_steering() or Session.cheats.is_on(&"nowear"):
+	if stack == null or stack.item.light_range <= 0.0 or mode == PlayerMovement.Mode.SWIMMING or sailor.is_steering() or rider.is_riding() or Session.cheats.is_on(&"nowear"):
 		return null
 	var light := stack.item
 	_light_used += minutes * (1.0 if light.sheds_rain else 1.0 + rain)
@@ -170,6 +175,7 @@ func burn_light(minutes: float, rain: float = 0.0) -> ItemDefinition:
 ## Lies down to sleep, right here or on a bed.
 func lie_down(bed: Station = null) -> void:
 	sailor.stop()
+	rider.stop()
 	sites.leave()
 	is_asleep = true
 	is_crouching = false
@@ -215,7 +221,7 @@ func _physics_process(delta: float) -> void:
 		input.clear()
 		guard.drop()
 		sites.leave()
-	elif sailor.is_steering() or ledge != null:
+	elif sailor.is_steering() or rider.is_riding() or ledge != null:
 		sites.leave()
 		actions.tick(delta)
 	else:
@@ -229,6 +235,7 @@ func _physics_process(delta: float) -> void:
 		angler.tick(delta)
 	if can_fly and not survival.is_dead:
 		sailor.stop()
+		rider.stop()
 		ledge = null
 		_fly(delta)
 		return
@@ -237,6 +244,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if sailor.is_steering():
 		_sail(delta)
+		return
+	if rider.is_riding():
+		_ride(delta)
 		return
 	var depth := maxf(world.water_level_around(global_position) - global_position.y, 0.0)
 	_update_mode(depth)
@@ -371,6 +381,21 @@ func _sail(delta: float) -> void:
 	survival.advance_stamina(delta, exertion)
 	survival.soak(0.0)
 	animator.show_movement(self)
+
+
+## The horse does the walking. See `PlayerRider.sit` for where that leaves the body.
+func _ride(delta: float) -> void:
+	mode = PlayerMovement.Mode.GROUND
+	is_crouching = false
+	_apply_height(STAND_HEIGHT)
+	rider.advance(delta)
+	_jump_was_held = input.jump
+	survival.advance_stamina(delta, exertion)
+	survival.soak(0.0)
+	animator.show_movement(self)
+	if input.crouch_pressed:
+		input.crouch_pressed = false
+		rider.stop()
 
 
 ## Begins to pull oneself up. Returns whether there is anything to get onto.
@@ -619,12 +644,13 @@ func _use_skills() -> void:
 func _refresh_held_item() -> void:
 	var stack := held_stack()
 	var item := stack.item if stack != null else null
-	# Both hands belong to the paddle, whatever else was in them.
-	animator.show_held_item(Session.catalogue.find(PlayerSailor.TOOL) if sailor.is_steering() else item)
+	# Both hands belong to the paddle or the reins, whatever else was in them.
+	animator.show_held_item(Session.catalogue.find(PlayerSailor.TOOL) if sailor.is_steering() else (null if rider.is_riding() else item))
 
 
 func _on_died(cause: String) -> void:
 	sailor.stop()
+	rider.stop()
 	sites.leave()
 	ledge = null
 	actions.cancel()
