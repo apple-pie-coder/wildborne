@@ -42,6 +42,10 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `ResourcePlacer` | Which resource stands where, purely from the seed. Ids are `kind:cell x:cell z` |
 | `WorldChanges` | Only what the player changed: harvested, half-chopped, regrowth times |
 | `ResourceChunk` | Draws a chunk's resources in batches, gives them colliders near the player |
+| `TreeSteps` | Which of its models each tree needs from where the eyes are |
+| `Clouds`, `CloudShadow` | Where clouds are, for sky, sun and land; their shadows |
+| `WaterLights` | Tells the water which flames to mirror |
+| `Daylight`, `RoomLight`, `WallFilling` | Light in rooms: worked out, shown, and kept out of the joints of walls |
 | `GrassField` | A fixed pool of grass tiles that follows the player |
 | `SurvivalState`, `SurvivalRules` | The body as numbers, and the numbers that govern it |
 | `Inventory` | All item movement. `exchange` is all or nothing |
@@ -153,7 +157,8 @@ four corners of a cell then name its shape in `RoofForm`, 14 of them apart from 
 Shelter is found by walking the grid from the player's cell until walls close it in. Chests, benches, racks and beds
 are ordinary stations: a chest is a station with storage, a bed one with comfort.
 
-Indoors the picture is brightened and the light from the sky reduced (`DayNight.indoors`), as eyes would do.
+Indoors the picture is brightened and the light from the sky reduced (`DayNight.indoors`), as eyes would do. `Daylight` works out how much of the sky each spot of a storey sees through windows, doors
+and gaps, and how far that creeps around corners; `RoomLight` lays it over the picture of the house, fades it when a door opens, and adds the glow of fires.
 
 ## Animals
 
@@ -311,6 +316,15 @@ add a test with an old save.
 | 92 | Diving is a part of swimming with its own script, not another way of moving | Saves, animals and tools that know swimming need no change | |
 | 93 | Ships and the camp on the island are chosen after all other places, and kinds of places carry the version of saves that knows them first (`since`) | Older worlds get them without losing a place they have, and nothing appears where somebody has built | |
 | 94 | A net is a trap that holds more than one catch | Saving, warning, hauling and the hours far away were there already | |
+| 95 | Trees have up to three models, and the shader decides for each tree and each grain of the picture which one shows | Nothing pops, and no tree has to be drawn see-through. `TreeSteps` only leaves out what cannot be seen anyway | The sums stand twice, in `tree_steps.gd` and `step.gdshaderinc`; a test compares them |
+| 96 | Twigs are models with single needles, drawn by a script, and the simpler models are photographs of the same boughs | Near and far look the same, because one is made from the other | Rebuilding takes a while, and only firs have it |
+| 97 | Rock is laid on from the nearest of eight directions, by world place, in patches that are turned and shifted | No slope stretches it, and no pattern repeats on a high wall | Two readings of the picture where directions meet |
+| 98 | `Clouds` reads the same noise as the sky | The cloud one sees before the sun is the one whose shadow one stands in | The noise is kept a second time, 256 KB |
+| 99 | Shadows of clouds and light in rooms are sheets that multiply the finished picture by what its depth says | They work with every material and in both ways of drawing, and cost one pass each | Glass and flames get the light of what is behind them. Phones can only darken (`multiplied.gdshaderinc`) |
+| 100 | Under a cloud, the sun itself shows two thirds of the shade and the sheet the rest | A weak sun softens shadows close by, and sunny land far off need not be brightened much | |
+| 101 | Water does not mirror the scene, but reckons a glint for the moon and up to eight flames from its own waves | No second drawing of the world | Shores and houses are not mirrored |
+| 102 | Light in a room is spread over a grid from every opening, on another thread, and only when something changed | Opening a door costs nothing while it swings, and the light follows within half a second | Furniture throws no shade in it |
+| 103 | Walls get a sheet of dark wood inside and a box that only throws shadows | Planks are single models that touch, and daylight shone through every joint | Two more draw calls for each house |
 
 ## Adding things
 

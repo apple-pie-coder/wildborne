@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // each texture is enough. Left out where real chunks are loaded.
 
 #include "res://shaders/weather.gdshaderinc"
+#include "res://shaders/rock.gdshaderinc"
 
 uniform sampler2D grass_colour : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest_colour : source_color, filter_linear_mipmap, repeat_enable;
@@ -40,7 +41,14 @@ void fragment() {
 	grass = mix(grass, grass * vec3(1.35, 1.12, 0.72), smoothstep(0.50, 0.80, broad.r) * 0.6);
 	grass = mix(grass, vec3(dot(grass, vec3(0.45))) * vec3(1.55, 1.22, 0.62), max(detail.y * 0.75, season_look.w * 0.62));
 	vec3 forest = texture(forest_colour, p * 0.09).rgb * mix(0.78, 1.12, broad.b);
-	vec3 rock = mix(texture(rock_colour, p * 0.03).rgb, texture(rock_colour, world_position.xy * 0.03 + world_position.zz * 0.02).rgb, 0.5) * mix(0.8, 1.15, patches);
+	vec3 facing = normalize(world_normal);
+	RockSide side = rock_side(facing);
+	vec3 dx = dFdx(world_position);
+	vec3 dy = dFdy(world_position);
+	vec3 rock = mix(textureGrad(rock_colour, rock_place(world_position, side.along_a) * 0.05, rock_place(dx, side.along_a) * 0.05, rock_place(dy, side.along_a) * 0.05).rgb, textureGrad(rock_colour, rock_place(world_position, side.along_b) * 0.05, rock_place(dx, side.along_b) * 0.05, rock_place(dy, side.along_b) * 0.05).rgb, side.second) * mix(0.8, 1.15, patches);
+	float ledge = rock_ledges(variation, world_position);
+	float steep = rock_ledges_here(variation, world_position, facing.y);
+	rock *= mix(1.0, mix(0.52, 1.22, smoothstep(0.36, 0.58, ledge)), steep);
 	float w_rock = smoothstep(0.86, 0.72, world_normal.y + (patches - 0.5) * 0.10);
 	// From afar a wood is a dark carpet of crowns, not its floor.
 	vec3 crowns = vec3(0.036, 0.058, 0.026) * mix(0.8, 1.3, patches);
@@ -51,6 +59,8 @@ void fragment() {
 	colour *= mix(1.0, 0.68, lying.y);
 	float snow = max(smoothstep(0.35, 0.65, cover.g + (patches - 0.5) * 0.35), smoothstep(0.03, 0.20, lying.x + (patches - 0.5) * 0.08)) * smoothstep(0.62, 0.82, world_normal.y + (patches - 0.5) * 0.12);
 	ALBEDO = mix(colour, SNOW_COLOUR * mix(0.90, 1.05, broad.b), snow);
+	float lift = (ledge - rock_ledges(variation, world_position + vec3(0.0, 1.5, 0.0))) * 6.0 * steep * w_rock * (1.0 - snow);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(facing + vec3(0.0, lift, 0.0)), 0.0)).xyz);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.25;
 }

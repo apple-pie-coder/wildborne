@@ -40,6 +40,7 @@ var _air_light := Vector3.ONE * 0.6
 ## How far the wind has carried the clouds.
 var _drift := Vector2.ZERO
 var _calm := SkyState.new()
+var _cloud_shadow := CloudShadow.new()
 
 ## Sun height (-1 to 1) to colours. Keys must stay in ascending order.
 var _zenith := _gradient([-0.30, Color(0.032, 0.052, 0.125), -0.08, Color(0.035, 0.055, 0.13), 0.04, Color(0.12, 0.20, 0.38), 0.25, Color(0.10, 0.24, 0.52), 1.0, Color(0.07, 0.21, 0.52)])
@@ -49,6 +50,8 @@ var _sunlight := _gradient([-0.05, Color(1.0, 0.36, 0.14), 0.06, Color(1.0, 0.52
 
 func _ready() -> void:
 	_sky = world_environment.environment.sky.sky_material as ShaderMaterial
+	Clouds.prepare(_sky.get_shader_parameter(&"cloud_noise") as NoiseTexture2D)
+	add_child(_cloud_shadow)
 
 
 ## 1 at full daylight, 0 at night.
@@ -75,6 +78,12 @@ func show_sky(clock: WorldClock, sky: SkyState) -> void:
 	show_time(NOON if is_always_day else clock.sun_hour(), Calendar.around(Calendar.NOON_HEIGHTS, clock.year()), sky)
 
 
+## The place that the sky is seen from. Who walks towards a cloud gets nearer to it.
+func _seen_from() -> Vector2:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return Vector2(camera.global_position.x, camera.global_position.z) if camera != null else Vector2.ZERO
+
+
 ## `noon` is how high the sun climbs today.
 func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void:
 	if sky == null:
@@ -93,10 +102,16 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	_aim(sun, towards_sun)
 	_aim(moon, towards_moon)
 	var up := smoothstep(-0.03, 0.10, height)
-	sun.light_energy = 2.9 * up * lerpf(1.0, 0.05, closed)
+	var cover := lerpf(0.12, 1.0, sky.cloud)
+	var eye := _seen_from()
+	var drift := _drift * 0.001
+	# One cloud before the sun. A closed cover is reckoned with as a whole.
+	var shaded := Clouds.thickness(Clouds.before_the_sun(eye, towards_sun, drift), cover) * (1.0 - closed)
+	sun.light_energy = 2.9 * up * lerpf(1.0, 0.05, closed) * lerpf(1.0, Clouds.THROUGH, shaded * CloudShadow.left_to_the_sun())
 	sun.light_color = _sunlight.sample(height)
 	sun.visible = up > 0.001
-	moon.light_energy = 0.45 * (1.0 - day) * (1.0 - 0.75 * closed) + flash * 2.5
+	var veiled := Clouds.thickness(Clouds.before_the_sun(eye, towards_moon, drift), cover) * (1.0 - closed)
+	moon.light_energy = 0.45 * (1.0 - day) * (1.0 - 0.75 * closed) * (1.0 - 0.6 * veiled) + flash * 2.5
 	moon.visible = day < 0.95 or flash > 0.0
 	var zenith := _zenith.sample(height)
 	var horizon := _horizon.sample(height)
@@ -113,9 +128,9 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	_sky.set_shader_parameter("sun_colour", sun.light_color)
 	_sky.set_shader_parameter("glow", lerpf(1.6, 0.5, smoothstep(0.0, 0.4, height)) * smoothstep(-0.2, 0.0, height) * (1.0 - closed))
 	_sky.set_shader_parameter("night", 1.0 - day)
-	_sky.set_shader_parameter("cloud_cover", lerpf(0.12, 1.0, sky.cloud))
+	_sky.set_shader_parameter("cloud_cover", cover)
 	_sky.set_shader_parameter("overcast", closed)
-	_sky.set_shader_parameter("cloud_drift", _drift * 0.001)
+	_sky.set_shader_parameter("cloud_drift", drift + eye * Clouds.PER_METRE)
 	_sky.set_shader_parameter("cloud_light", horizon.lerp(Color(1.0, 0.99, 0.97), 0.72 * day * (1.0 - closed * 0.85)))
 	_sky.set_shader_parameter("cloud_shadow", horizon.lerp(zenith, 0.45) * lerpf(0.7, 0.92, day))
 	var air := horizon.lerp(zenith, 0.2).srgb_to_linear() * lerpf(0.35, 1.25, day)
@@ -123,6 +138,7 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	if DisplayServer.get_name() != "headless":
 		var sheen := horizon.srgb_to_linear() * (1.0 - day) * 0.8
 		RenderingServer.global_shader_parameter_set(&"night_sheen", Vector3(sheen.r, sheen.g, sheen.b) * open_sky)
+		RenderingServer.global_shader_parameter_set(&"moon_now", Vector4(towards_moon.x, towards_moon.y, towards_moon.z, (1.0 - day) * (1.0 - closed) * (1.0 - veiled) * open_sky))
 		RenderingServer.global_shader_parameter_set(&"sky_reach", maxf(open_sky, DEEPEST))
 	var environment := world_environment.environment
 	# A low sun leaves the ground to the sky, which has to carry more of the light then.
@@ -142,6 +158,8 @@ func show_time(hour: float, noon: float = HIGHEST, sky: SkyState = null) -> void
 	environment.fog_density = lerpf(0.0011, 0.0045, mist) + 0.0006 * (1.0 - day) + 0.032 * pow(sky.fog, 1.5) + thickness
 	environment.fog_sky_affect = lerpf(0.12, 0.92, clampf(sky.fog * 1.3 + thickness * 60.0, 0.0, 1.0))
 	environment.fog_height_density = 0.10 * mist
+	RoomLight.outside = day
+	_cloud_shadow.show_clouds(_sky.get_shader_parameter(&"cloud_noise") as Texture2D, cover, Clouds.before_the_sun(Vector2.ZERO, towards_sun, drift), up * (1.0 - closed) * open_sky, shaded, environment.fog_density)
 
 
 func _aim(light: DirectionalLight3D, towards: Vector3) -> void:

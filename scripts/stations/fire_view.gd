@@ -110,6 +110,15 @@ func _ready() -> void:
 	_update_sound()
 
 
+## How strongly it shines from afar, about 1 for a campfire.
+func shine() -> float:
+	return _light.light_energy / LIGHT_ENERGY * clampf(_size, 0.25, 1.2) if _light.visible else 0.0
+
+
+func flame_at() -> Vector3:
+	return _light.global_position
+
+
 ## Lets the smoke rise from somewhere else, such as the top of a chimney.
 func smoke_from(at: Vector3) -> void:
 	_smoke.position = at

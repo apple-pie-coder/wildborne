@@ -231,6 +231,15 @@ func room_at(at: Vector3) -> Shelter:
 	return Shelter.cave() if world.is_underground(at) else Shelter.new()
 
 
+## Whether a fire burns behind walls and a roof, where nobody outside sees it.
+func hides_light_at(at: Vector3) -> bool:
+	for building in near(at, 0.5):
+		var room := Shelter.measure(building, building.frame.affine_inverse() * at)
+		if room.cover > 0.5 and room.closed > 0.7:
+			return true
+	return world.is_underground(at)
+
+
 ## Whether two points are in the same room.
 func share_room(room: Shelter, at: Vector3) -> bool:
 	if room.cells.is_empty() or room != _room:

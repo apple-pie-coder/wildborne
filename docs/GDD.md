@@ -125,6 +125,8 @@ the same whatever the player does. A season lasts 5, 10 or 20 days, chosen with 
 Winter is about 18 degrees colder than summer, night about 10 colder than day. Snow lies, melts and whitens roofs and furniture; leaves colour, fall and return.
 Rain soaks whoever stands in it, puts out fires in the open, waters gardens and washes tracks away. In snow, tracks last longer.
 
+**Clouds** cover the sun one by one. Their shadows wander over the land, and it gets darker where one stands. At night the moon lays a path over the water, and fires on the shore stand in it upside down.
+
 ### Farming
 
 A stone hoe digs a bed of 2.4 m. The ground has a fertility, best in wetland and grassland. Beds dry out and are watered by rain or from a bowl. Crops need
@@ -169,6 +171,11 @@ away ten and insulate badly. A fire adds 30 °C within five metres. Moving warms
 
 A roof and walls add up to 7 °C more, measured from the parts around the player. A fire in the same room warms all of it
 by up to 13 °C, more the better the room is closed.
+
+### Light in a house
+
+A room is as bright as its windows and doors make it: light beside them, dim in the far corners, dark with the shutters closed. An open door brightens the whole room. At night a fire or a lamp lights
+what is around it. Eyes get used to the dark, so it is never quite black. This is a matter of looks; no rule asks for the light of the sky indoors.
 
 ### A house at night
 

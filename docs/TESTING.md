@@ -70,6 +70,10 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_on_the_ice` | Walking on ice, cracks, breaking in and climbing out, loads, holes for water and fish, frozen rafts, animals, below the ice, saving |
 | `integration/test_nets` | Nets in the lake and the sea with several fish, where they can hang, ice over them, saving; the still, and the sea in a bucket |
 | `integration/test_outer_island` | Chests and a letter at the bottom of the sea, the camp on the outer island, a save made by 1.5.0 with a raft where an island is now |
+| `unit/test_tree_steps`, `integration/test_trees_from_afar` | Close, near and far models of trees: every grain of the picture belongs to exactly one, none is missing on a walk, felled trees are gone in all of them, the end of the forest |
+| `unit/test_clouds` | Sky, shadows and sun agree about where clouds are; how much shade a cover gives, soft edges |
+| `unit/test_daylight`, `integration/test_room_light` | Light in rooms by numbers: windows, doors, shutters, walls, storeys, open shelters; in the running game a room follows its door, the sun weakens under a cloud, fires on the water |
+| `unit/test_water_lights` | Which flames the water mirrors |
 | `unit/test_sea` | Islands off the coast, where the fish of the sea live, the strength of ice, recipes, save version 15 |
 | `integration/test_caves` | Walks to every spot of every cave and out again |
 | `integration/test_exploring` | Finding, searching, reading, learning, climbing a tower, breaking copper, animals beside walls, the guide, notes, version 7 saves |
@@ -101,6 +105,7 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
   river, coast or height. `quality_0` to `quality_3` in front of a scene photographs it at that level, 0 being the lowest. Do not run it beside the tests: both become too slow.
 - `SHOT=keep_shot tools/photos.sh SCENE` photographs animals of one's own. Scenes: yard, ride, slope, window, map, store, meadow.
 - `SHOT=sea_shot tools/photos.sh SCENE` photographs what milestone 15 brought. Scenes: under_sea, under_lake, sunken_ship, castaway, sea_fish, ice, net_and_still, outer_island, touch_dive.
+- `SHOT=look_shot tools/photos.sh SCENE` photographs what milestone 16 brought. Scenes: fir, step, rock, clouds, night, room, hall.
 - `SHOT=place_shot tools/photos.sh SCENE` photographs places. Scenes: den, den_torch, hall, fork, mine, painted, tour_a, tour_b, journal, journal_full, unknown, clay, heights, docs.
 - `tests/support/place_studio.tscn` shows models of places on bare ground, `cave_studio.tscn` caves from inside.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.

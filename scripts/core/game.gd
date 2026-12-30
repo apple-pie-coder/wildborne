@@ -70,6 +70,7 @@ var _bed: Station
 var music := Music.new()
 var ice_field := IceField.new()
 var under_water := UnderWater.new()
+var water_lights := WaterLights.new()
 ## How much of the player's room has a roof.
 var _roofed: float = 0.0
 var _region: String = ""
@@ -119,6 +120,9 @@ func _ready() -> void:
 	under_water.name = "UnderWater"
 	add_child(under_water)
 	under_water.setup(world, player, day_night)
+	water_lights.name = "WaterLights"
+	water_lights.is_shut_in = buildings.hides_light_at
+	add_child(water_lights)
 	player.builder.setup(player, buildings, stations, pickups)
 	player.digger.setup(player, buildings, stations)
 	player.sites.setup(player, stations)

@@ -41,6 +41,16 @@ func _hang(seen_to: float) -> void:
 	_leaf.mesh = placed.part.visual.get_matt_mesh()
 	_leaf.visibility_range_end = seen_to
 	add_child(_leaf)
+	if not placed.part.is_gate:
+		# Dark wood behind the slits between its planks and in the gap to the frame.
+		var core := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(1.0, 2.03, 0.012)
+		core.mesh = box
+		core.position = Vector3(0.5, 1.017, 0.0)
+		core.material_override = WallFilling.dark_wood()
+		core.visibility_range_end = seen_to * 0.5
+		_leaf.add_child(core)
 	if placed.part.bar != null:
 		_bar = MeshInstance3D.new()
 		_bar.mesh = placed.part.bar.get_matt_mesh()

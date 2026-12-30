@@ -1,4 +1,21 @@
-# Wildborne 1.6.0
+# Wildborne 1.7.0
+
+**The forest up close.** Firs have twigs with real needles now, and hold up when you stand right beneath them. Trees no longer jump when you come nearer: one by one, their near and far shapes melt into each other.
+
+**Shadows of clouds.** They wander over the valley, and it gets darker when one covers the sun above you.
+
+**Night on the water.** The moon lays a path over the lake, the stars glimmer in it, and your fire on the shore stands in the water, broken by the waves. So do torches and lanterns.
+
+**Light in your house.** A room is bright beside its window and dim in the corners. Open the door and the light falls in; close the shutters and it is dark. A fire warms the walls with its glow. No more daylight between the planks, and no more boughs that reach
+through the wall.
+
+**Mountains.** Steep rock is no longer stretched. It shows its cracks and layers, from near and from afar.
+
+**On phones** clouds had hard, stepped edges. They are soft now.
+
+Nothing in the rules has changed, and every saved game goes on as it was.
+
+## New since 1.5.0
 
 **Go under water.** Swim out, press C and dive, in lakes, rivers and the sea. You see the light play on the ground, kelp swaying and fish passing by. A ring shows your breath: it lasts for most of a
 minute, and you hear when it runs low.
@@ -182,9 +199,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.6.0-windows.zip` |
-| macOS | `Wildborne-1.6.0-macos.zip` |
-| Linux | `Wildborne-1.6.0-linux.tar.gz` |
+| Windows | `Wildborne-1.7.0-windows.zip` |
+| macOS | `Wildborne-1.7.0-macos.zip` |
+| Linux | `Wildborne-1.7.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

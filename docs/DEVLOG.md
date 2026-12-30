@@ -1,5 +1,28 @@
 # Development log
 
+## 30 December 2026: the look, version 1.7.0
+
+**Built.** Firs with twigs and single needles, in three models that melt into each other. Rock that no slope stretches. Shadows of clouds that agree with the sky, and a sun that weakens under one. Moon, stars, fires and torches on the
+water at night. Light in rooms that comes from their windows and doors, and glows from their fires. Walls that let no daylight through their joints.
+
+**Decided.** Whatever two sides have to agree on is worked out from the same numbers: near firs are photographs of the close ones, the sun asks the noise that the sky is drawn with, and tests compare the sums in scripts and shaders. Shadows
+of clouds and light in rooms are sheets over the finished picture, so no material had to learn about them. See decisions 95 to 103 in ARCHITECTURE.md.
+
+**Found on the way.**
+
+- On phones, sheets that multiply the picture came out half as bright as meant, because that way of drawing halves every colour before it writes it. For the same reason clouds had hard, stepped edges there in every version so far: their transparency had
+  only four steps. Both only showed in pictures taken the phone way.
+- Walls and floors let daylight through every joint, and boughs of trees beside a house reached into its rooms. Both were there from the start, and stood out only once rooms were dark.
+- Beside a hearth the wall stayed blue at dusk. The glow of a fire now warms what it lights.
+- An open shelter of two walls came out lighter than the land around it. A test found that.
+- Light in a room waited behind the land that was being loaded, so a door could open seconds before it got brighter. It goes first now.
+- Alders vanished close up for a while: the shader expected a close model that only firs have.
+- 1.6.0 did not get through the tests on GitHub, and was not published. A test asked that the left rein be left of the middle of the horse, and a horse that stands looks around. It compares the two reins now.
+
+**Last test run, `tools/test.sh`:** 666 tests in 96 parts, 88,188 checks. One test failed in the full run, because the release notes still named the files of 1.6.0. That was corrected, and its part of the suite, 272 tests, repeated without a failure. After that the colour of the
+glow of fires in rooms was changed once more, which only pictures can check. The Linux build passed its check with a picture, the Windows build under Wine with and without a screen. The macOS build was made here and has not been started on a Mac. The
+Android build was not made here; GitHub makes and tries it. All levels are within their budgets, after the one for Medium was raised from 470 to 500 MB (see PERFORMANCE.md).
+
 ## 30 December 2026: water, version 1.6.0
 
 **Built.** Diving with breath, sight under water and hands that work there. Kelp, oysters and pondweed, three sunken ships, a letter in a bottle. Two or three islands off the coast, the largest with a hill, copper and the camp of a

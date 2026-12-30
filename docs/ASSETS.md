@@ -8,11 +8,10 @@ to be paid for, and nothing was taken from another game.
 ## Poly Haven, CC0 1.0
 
 Downloaded at 1K resolution through Poly Haven's public API. `tools/assets/manifest.json` lists the address, size
-and checksum of all 124 files. `tools/assets/build_nature.py`, `build_crafted.py` and `build_building.py` turn them into the game's own models.
+and checksum of all 116 files. `tools/assets/build_nature.py`, `build_crafted.py` and `build_building.py` turn them into the game's own models.
 
 | Source | Kind | Used for |
 | --- | --- | --- |
-| [fir_sapling](https://polyhaven.com/a/fir_sapling) | Model | Needles and twigs of the firs |
 | [island_tree_02](https://polyhaven.com/a/island_tree_02) | Model | Leaves of the alders |
 | [fern_02](https://polyhaven.com/a/fern_02) | Model | Ferns |
 | [shrub_03](https://polyhaven.com/a/shrub_03) | Model | Berry bushes, scrub |
@@ -120,6 +119,7 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Tracks and blood on the ground | Drawn by `build_hunt.py`, `shaders/trail.gdshader` |
 | The map | Measured from the land by `scripts/map/map_survey.gd`, drawn by `shaders/map.gdshader` |
 | Reeds | Drawn by `tools/assets/build_nature.py` |
+| Twigs, needles and boughs of the firs | Drawn needle by needle by `tools/assets/fir.py`, which also photographs its own boughs for the simpler models |
 | Shapes of trees, plants, boulders and items | `tools/assets/build_nature.py`, dressed with the sources above |
 | Terrain, water, sky, foliage, flame and smoke shaders | `shaders/` |
 | Game icon, interface symbols, signs of the markers, symbols on the buttons for fingers | SVG files in the project root and `assets/ui/` |

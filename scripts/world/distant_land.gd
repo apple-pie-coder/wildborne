@@ -20,6 +20,7 @@ var forest_radius: float = 900.0:
 		forest_radius = value
 		if _forest != null:
 			_forest.radius = value
+		_end_forest()
 
 var _sampler: TerrainSampler
 var _trees: Array[ResourceDefinition] = []
@@ -147,7 +148,15 @@ func _far_mesh(source: VisualSource) -> Mesh:
 			distant.set_shader_parameter(&"distant", true)
 			mesh.surface_set_material(i, distant)
 	_far_meshes[original] = mesh
+	_end_forest()
 	return mesh
+
+
+## The last trees fade out one by one, before the tiles they stand on end.
+func _end_forest() -> void:
+	for mesh: Mesh in _far_meshes.values():
+		for i in mesh.get_surface_count():
+			(mesh.surface_get_material(i) as ShaderMaterial).set_shader_parameter(&"ends_at", forest_radius)
 
 
 func _drop(from: Dictionary[Vector2i, Node3D], tile: Vector2i) -> void:

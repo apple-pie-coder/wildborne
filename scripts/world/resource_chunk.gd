@@ -20,6 +20,10 @@ var season := Calendar.Season.SPRING:
 var _batches: Dictionary[String, ResourceBatch] = {}
 var _near: Dictionary[String, MultiMeshInstance3D] = {}
 var _far: Dictionary[String, MultiMeshInstance3D] = {}
+## Only in chunks right around the eyes.
+var _close: Dictionary[String, MultiMeshInstance3D] = {}
+## Where the eyes were, inside this chunk, when the models were last chosen.
+var _seen_from := Vector2.INF
 var _remains: Dictionary[StringName, MeshInstance3D] = {}
 var _depleted: Dictionary[StringName, bool] = {}
 ## Depleted or built over.
@@ -90,10 +94,7 @@ func reshape(ground: TerrainChunk) -> void:
 		if resource.shape_owner >= 0:
 			_body.shape_owner_set_transform(resource.shape_owner, _collider_place(resource))
 	for key in touched:
-		if _near.has(key):
-			_near[key].multimesh.buffer = _batches[key].near
-		if _far.has(key):
-			_far[key].multimesh.buffer = _batches[key].far
+		_refill(key)
 
 
 func _show(resource: PlacedResource) -> void:
@@ -107,10 +108,7 @@ func _show(resource: PlacedResource) -> void:
 		ResourceBatch.hide(batch.near, resource, variant.near, global_position, hidden)
 		if variant.far != null:
 			ResourceBatch.hide(batch.far, resource, variant.far, global_position, hidden)
-		if _near.has(key):
-			_near[key].multimesh.buffer = batch.near
-		if _far.has(key):
-			_far[key].multimesh.buffer = batch.far
+		_refill(key)
 		if hidden:
 			_hidden[resource.id] = true
 		else:
@@ -128,6 +126,77 @@ func _show(resource: PlacedResource) -> void:
 		_remains.erase(resource.id)
 	if _body != null:
 		_update_collider(resource)
+
+
+## Chooses the models of the trees anew when the eyes have moved.
+func look_from(eye: Vector3) -> void:
+	var here := Vector2(eye.x - global_position.x, eye.z - global_position.z)
+	if _seen_from.is_finite() and here.distance_to(_seen_from) < TreeSteps.SLACK * 0.75:
+		return
+	_seen_from = here
+	for key in _far:
+		_refill(key)
+
+
+## Chooses again even where nobody moved, because the quality is another one.
+func forget_view() -> void:
+	_seen_from = Vector2.INF
+
+
+## How many trees of each model are drawn: close, near, far.
+func shown() -> Vector3i:
+	var count := Vector3i.ZERO
+	for key in _far:
+		count += Vector3i(_drawn(_close.get(key)), _drawn(_near[key]), _drawn(_far[key]))
+	return count
+
+
+func _drawn(trees: MultiMeshInstance3D) -> int:
+	return trees.multimesh.instance_count if trees != null and trees.visible and trees.multimesh != null else 0
+
+
+func _refill(key: String) -> void:
+	if not _near.has(key):
+		return
+	var batch := _batches[key]
+	if not _far.has(key):
+		_near[key].multimesh.buffer = batch.near
+		return
+	var reach := batch.definition.near_distance
+	_fill(_near[key], batch.near, TreeSteps.Level.NEAR, reach)
+	_fill(_far[key], batch.far, TreeSteps.Level.FAR, reach)
+	var close := batch.definition.variants[batch.variant].close
+	if close == null:
+		return
+	var is_close := TreeSteps.close_reach > 0.0 and TreeSteps.span(_seen_from, _square()).x < TreeSteps.close_reach + TreeSteps.SLACK
+	if is_close and not _close.has(key):
+		_close[key] = MultiMeshInstance3D.new()
+		_close[key].multimesh = ResourceBatch.empty(Weathered.of(close.get_mesh(), true))
+		_close[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_close[key])
+	if _close.has(key):
+		_fill(_close[key], batch.near, TreeSteps.Level.CLOSE, reach)
+
+
+func _fill(trees: MultiMeshInstance3D, rows: PackedFloat32Array, level: TreeSteps.Level, reach: float) -> void:
+	var span := TreeSteps.span(_seen_from, _square()) if _seen_from.is_finite() else Vector2(INF, INF)
+	var chosen := rows
+	if level == TreeSteps.Level.CLOSE:
+		chosen = TreeSteps.pick(rows, ResourceBatch.STRIDE, _seen_from, level, reach)
+		# The rows are those of the near model.
+		for at in range(14, chosen.size(), ResourceBatch.STRIDE):
+			chosen[at] = level
+	elif not TreeSteps.needs(level, span.x, reach) and not TreeSteps.needs(level, span.y, reach):
+		chosen = PackedFloat32Array()
+	elif not (TreeSteps.needs(level, span.x, reach) and TreeSteps.needs(level, span.y, reach)):
+		chosen = TreeSteps.pick(rows, ResourceBatch.STRIDE, _seen_from, level, reach)
+	ResourceBatch.fill(trees.multimesh, chosen)
+	trees.visible = not chosen.is_empty()
+
+
+## The ground of this chunk, and a little more, because crowns reach over its edge.
+func _square() -> Rect2:
+	return Rect2(Vector2.ZERO, Vector2.ONE * TerrainChunk.SIZE)
 
 
 func is_solid() -> bool:
@@ -158,21 +227,23 @@ func _draw_batches(keys: Array) -> void:
 		var batch := _batches[key]
 		var definition := batch.definition
 		var variant := definition.variants[batch.variant]
-		_near[key] = ResourceBatch.instance(batch.near, _outdoors(definition, variant.near.get_mesh()))
-		_near[key].visibility_range_end = definition.near_distance
+		var is_tree := variant.far != null
+		_near[key] = ResourceBatch.instance(batch.near, _outdoors(definition, variant.near.get_mesh(), is_tree))
+		if not is_tree:
+			_near[key].visibility_range_end = definition.near_distance
 		_near[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if definition.casts_shadow \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_near[key])
-		if variant.far != null:
-			_far[key] = ResourceBatch.instance(batch.far, Weathered.of(variant.far.get_mesh()))
-			_far[key].visibility_range_begin = definition.near_distance
+		if is_tree:
+			_far[key] = ResourceBatch.instance(batch.far, Weathered.of(variant.far.get_mesh(), true))
 			_far[key].visibility_range_end = definition.far_distance
 			add_child(_far[key])
+			_refill(key)
 
 
 ## Rain and snow do not reach what grows under water.
-static func _outdoors(definition: ResourceDefinition, mesh: Mesh) -> Mesh:
-	return mesh if definition.is_under_water() else Weathered.of(mesh)
+static func _outdoors(definition: ResourceDefinition, mesh: Mesh, dissolves: bool = false) -> Mesh:
+	return mesh if definition.is_under_water() else Weathered.of(mesh, dissolves)
 
 
 func _update_collider(resource: PlacedResource) -> void:

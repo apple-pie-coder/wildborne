@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_always;
 
 #include "res://shaders/weather.gdshaderinc"
+#include "res://shaders/stars.gdshaderinc"
 
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -22,6 +23,12 @@ global uniform float wind_strength;
 global uniform vec3 near_ground;
 // The dark sky mirrored in the water. Too faint for the reflection of the sky itself.
 global uniform vec3 night_sheen;
+// Towards the moon, and how bright it is: 0 by day and behind clouds.
+global uniform vec4 moon_now;
+// Fires, torches and lanterns: where they are with their strength, and their colours below.
+// Made by scripts/world/water_lights.gd.
+global uniform sampler2D lights_now : filter_nearest, repeat_disable;
+const int LIGHTS = 8;
 
 varying vec3 world_position;
 varying vec2 stream;
@@ -69,6 +76,38 @@ float cracks(vec2 at, float wide) {
 		}
 	}
 	return 1.0 - smoothstep(0.0, wide, second - first);
+}
+
+// How many of the ripples too small to be seen are tilted so that they mirror a light into the eye.
+// `lean` is the slope of the waves that can be seen, `rough` how much the others stray from it.
+float glint(vec3 to_light, vec3 to_eye, vec2 lean, float rough) {
+	vec3 half_way = normalize(to_light + to_eye);
+	vec2 off = half_way.xz / max(half_way.y, 0.03) - lean;
+	return exp(-dot(off, off) / (2.0 * rough * rough)) / (rough * rough) * (0.02 + 0.98 * pow(1.0 - clamp(dot(half_way, to_eye), 0.0, 1.0), 5.0));
+}
+
+// The moon, the stars and the fires on the water.
+vec3 lights_on_water(vec3 at, vec3 to_eye, vec2 lean, float rough) {
+	vec3 sum = vec3(0.0);
+	if (moon_now.w > 0.0) {
+		sum += vec3(0.80, 0.87, 1.0) * moon_now.w * min(glint(moon_now.xyz, to_eye, lean, rough + 0.006) * 0.0030, 3.0);
+		vec3 mirrored = reflect(-to_eye, normalize(vec3(lean.x, 1.0, lean.y)));
+		sum += vec3(0.85, 0.90, 1.0) * star_field(vec3(mirrored.x, abs(mirrored.y), mirrored.z)) * moon_now.w * smoothstep(0.05, 0.02, rough) * 0.35;
+	}
+	for (int i = 0; i < LIGHTS; i++) {
+		vec4 light = texelFetch(lights_now, ivec2(i, 0), 0);
+		if (light.w <= 0.0) {
+			break;
+		}
+		vec3 way = light.xyz - at;
+		float far = length(way);
+		if (way.y > 0.0) {
+			// Up close a flame is large and blurs its own image.
+			float wide = sqrt(rough * rough + 0.03 / (far * far));
+			sum += texelFetch(lights_now, ivec2(i, 1), 0).rgb * light.w * min(glint(way / far, to_eye, lean, wide) * 0.11 / (1.0 + far * far * 0.02), 4.0);
+		}
+	}
+	return sum;
 }
 
 void fragment() {
@@ -133,6 +172,8 @@ void fragment() {
 	EMISSION = below * mix(vec3(0.62, 0.80, 0.76), vec3(1.0), see_through) * see_through * (1.0 - fresnel);
 	float grazing = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
 	EMISSION += night_sheen * (0.15 + 0.85 * grazing) * (0.7 + (n.x + n.y - 1.0) * 1.6) * smoothstep(0.0, 0.6, thickness);
+	vec2 lean = (n.xy * 2.0 - 1.0) * mix(0.55, 0.16, distant) * clamp(wind_strength, 0.35, 1.8);
+	EMISSION += lights_on_water(world_position, normalize(CAMERA_POSITION_WORLD - world_position), lean, mix(0.018, 0.19, smoothstep(3.0, 55.0, length(VERTEX))) * clamp(wind_strength, 0.6, 1.8)) * smoothstep(0.0, 0.3, thickness);
 	// A thin moving line where the water meets the shore.
 	float lap = 0.10 + 0.05 * sin(TIME * 1.1 + (n.x + n.y) * 9.0 + p.x * 0.4);
 	float foam = smoothstep(lap, 0.0, thickness) * smoothstep(0.42, 0.62, c.x + n.y * 0.25);

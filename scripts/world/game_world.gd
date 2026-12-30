@@ -56,6 +56,8 @@ var _shaper: LandShaper
 var _shapes := ColliderShapes.new()
 ## Resources that belong to places instead of growing wild. Places draw them.
 var _extras: Array[PlacedResource] = []
+## How far the close models of trees reached when they were last chosen.
+var _close_reach: float = -1.0
 var _attention := Vector3.ZERO
 var _is_built: bool = false
 var _sea: MeshInstance3D
@@ -89,6 +91,21 @@ func _process(_delta: float) -> void:
 	if _shows_distance():
 		distant.advance(PLAYING_BUDGET_USEC)
 		_tell_shaders()
+	look_around()
+
+
+## Trees show the model that fits how far they are from the eyes.
+func look_around() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var eye := camera.global_position if camera != null else _attention
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.global_shader_parameter_set(&"viewer", Vector4(eye.x, eye.y, eye.z, TreeSteps.close_reach))
+	var is_other_quality := _close_reach != TreeSteps.close_reach
+	_close_reach = TreeSteps.close_reach
+	for chunk: ResourceChunk in _chunks.values():
+		if is_other_quality:
+			chunk.forget_view()
+		chunk.look_from(eye)
 
 
 func _exit_tree() -> void:

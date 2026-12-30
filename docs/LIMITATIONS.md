@@ -1,4 +1,4 @@
-# Known limitations of version 1.6.0
+# Known limitations of version 1.7.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.5.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip. 1.6.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.5.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip. 1.6.0 and 1.7.0 have not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -165,13 +165,16 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Garden beds and what is taken down appear and vanish without an animation. The hand does not touch the handle of a door in every position.
 - The survivor lies down on top of a bed, not under a blanket. On a slope the body lies level.
 - Bowls are eaten from without a spoon or a visible change of what is inside.
-- Close up, fir branches look stylised. Trees change to their simpler model without a blend.
+- Only firs have twigs with single needles close up. Leafy trees and bushes keep their pictures of leaves.
+- How far twigs are seen depends on the quality: 7 m on Low, 24 m on Ultra.
 - Rivers narrower than about 16 m cannot be seen from afar. They appear when the land around them loads.
-- Steep rock stretches its surface picture a little.
+- Rock is a picture on a smooth slope. It has no real ledges to stand on or to climb.
 - One walks through ferns, reeds, berry bushes and low shrubs. Trees, trunks, boulders, clay and everything built are solid.
 - The tip of an axe can show a few centimetres through a thin wall when one stands right against it.
-- Clouds drift but cast no shadows. At night, water has only a faint, even sheen and mirrors no stars, moon or fires.
-- Light in a room is an estimate. In software drawing, thin lines of daylight show at some wall joints.
+- Shadows of clouds are left out on Low; the sun only gets weaker there when a cloud covers it. A phone cannot show land that is brighter than the shade one stands in, so it darkens the shade instead.
+- Water mirrors sky, clouds, sun, moon, stars and up to eight fires, but not the shore, trees or houses.
+- Light in a room is worked out for each storey from its windows, doors and gaps, in steps of 80 cm. It does not know furniture, does not take up colour from the walls, and does not come down through stairs. Caves and the old cottages keep the simpler light they had.
+- Boughs beside a house reach through its walls. They are left out while one is inside; from outside, through an open door, one can still see them.
 
 ## Sound
 

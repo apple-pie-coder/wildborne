@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert_wrap, specular_s
 // Leaves, needles and grass. COLOR.r is how far it sways, .g its phase, .b shading.
 
 #include "res://shaders/weather.gdshaderinc"
+#include "res://shaders/step.gdshaderinc"
 
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color = vec3(1.0);
@@ -15,6 +16,8 @@ uniform float hue_variation = 0.12;
 uniform float fade_distance = 0.0;
 // Only drawn beyond the loaded chunks.
 uniform bool distant = false;
+// How far away the last trees stand. Zero does not end them.
+uniform float ends_at = 0.0;
 // Leaves that turn in autumn, into this colour, and then fall.
 uniform float turns = 0.0;
 uniform vec3 autumn_tint : source_color = vec3(0.86, 0.52, 0.12);
@@ -25,6 +28,10 @@ uniform float lies_down = 0.0;
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform vec3 near_ground;
+// The house that the eyes are in: middle x and z, and the direction of its x axis. Then half its
+// width and depth, floor and top. Less than nothing if they are outdoors.
+global uniform vec4 house_place;
+global uniform vec4 house_size;
 
 varying float shade;
 varying vec3 instance_tint;
@@ -32,6 +39,9 @@ varying float fade;
 varying vec2 weather;
 varying float wetness;
 varying float turned;
+varying flat vec2 share;
+// How far a leaf is outside that house.
+varying vec3 past_walls;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -41,6 +51,8 @@ void vertex() {
 	vec3 push = vec3(wind_direction.x, 0.0, wind_direction.y) * gust * sway * COLOR.r * wind_strength;
 	push += vec3(leaf, leaf * 0.6, -leaf) * flutter * min(COLOR.r * 2.0, 1.0) * wind_strength;
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(push, 0.0)).xyz;
+	vec2 off = world.xz + push.xz - house_place.xy;
+	past_walls = vec3(abs(vec2(dot(off, house_place.zw), dot(off, vec2(-house_place.w, house_place.z)))) - house_size.xy, max(house_size.z - world.y, world.y - house_size.w));
 	shade = COLOR.b;
 	weather = INSTANCE_CUSTOM.xy;
 	float a = fract(sin(dot(root.xz, vec2(12.9898, 78.233))) * 43758.5453);
@@ -57,6 +69,13 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 	VERTEX.y *= 1.0 - max(season_look.w * lies_down, fade_distance > 0.0 ? 0.85 * smoothstep(0.05, 0.9, lying.x) : 0.0);
+	share = step_share(root, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, IN_SHADOW_PASS);
+	if (ends_at > 0.0) {
+		share.y *= 1.0 - smoothstep(ends_at * 0.9, ends_at, distance(root.xz, viewer.xz));
+	}
+	if (share.x >= share.y) {
+		VERTEX = vec3(0.0);
+	}
 	fade = 1.0;
 	if (distant && distance(root.xz, near_ground.xy) < near_ground.z) {
 		VERTEX = vec3(0.0, -1000.0, 0.0);
@@ -75,7 +94,9 @@ void fragment() {
 	float alpha = c.a * (1.0 + level * 0.13) * step(0.02, fade);
 	// Dissolves right in front of the lens, so branches never fill the screen.
 	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	alpha *= step(grain, smoothstep(0.35, 1.5, -VERTEX.z));
+	alpha *= step(grain, smoothstep(0.35, 1.5, -VERTEX.z)) * float(grain >= share.x && grain < share.y);
+	// Boughs do not reach through walls into the room.
+	alpha *= step(0.0, max(past_walls.x, max(past_walls.y, past_walls.z)));
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	vec3 leaf = c.rgb * tint * instance_tint * mix(0.42, 1.0, shade);

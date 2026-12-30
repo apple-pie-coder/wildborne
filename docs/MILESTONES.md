@@ -19,7 +19,7 @@
 | 13 | Building on the spot: big things grow where they will stand instead of in the hands, version 1.4.0 | Done, 30 December 2026 |
 | 14 | Living with animals: taming, pens, feeding, young ones, goats, fowl, wild horses and riding, more fish, finer coats, feet that follow the slope, version 1.5.0 | Done, 30 December 2026 |
 | 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island, version 1.6.0 | Done, 30 December 2026 |
-| 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms | Planned |
+| 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms, version 1.7.0 | Done on 30 December 2026 |
 | 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm | Planned |
 | 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon | Planned |
 | 19 | Health: broken bones, burns, colds, poisonous plants, and their cures | Planned |
@@ -281,6 +281,19 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
 | [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
 | [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |
+
+## Milestone 16: the look, version 1.7.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Fir boughs have a stem and twigs with needles, and hold up from an arm's length | Pictures |
+| [x] Trees change their model one by one and dissolve into it, and the end of the forest does not jump | `unit/test_tree_steps`, `integration/test_trees_from_afar`, pictures |
+| [x] Steep rock is not stretched, does not repeat visibly, and looks like rock from near and far | Pictures |
+| [x] Clouds cast shadows that move with them; when one covers the sun in the sky, one stands in its shadow | `unit/test_clouds`, `integration/test_room_light`, pictures |
+| [x] Water mirrors the moon, stars, fires and torches at night, broken by the waves | `unit/test_water_lights`, `integration/test_room_light`, pictures |
+| [x] A room gets its light through its windows and doors: bright beside them, dark far away, and dark when all is shut | `unit/test_daylight`, `integration/test_room_light`, pictures |
+| [x] It works in the way of drawing for phones too, and every quality level stays within its budget | `budget_profile`, pictures |
+| [x] Nothing in the rules changes, and saves of version 1.6.0 open | The whole suite; the form of a save is the same as in 1.6.0 |
 
 ## Milestone 15: water, version 1.6.0
 

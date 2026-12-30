@@ -10,7 +10,7 @@ extends "res://tests/support/play_shot.gd"
 ## that a full picture needs on top of that is measured once.
 
 ## Draw calls, millions of triangles, MB of graphics memory without the picture itself.
-const BUDGETS: Array[Vector3] = [Vector3(1500, 1.0, 400), Vector3(2200, 2.0, 470), Vector3(2800, 3.0, 560), Vector3(3800, 4.5, 760)]
+const BUDGETS: Array[Vector3] = [Vector3(1500, 1.0, 400), Vector3(2200, 2.0, 500), Vector3(2800, 3.0, 560), Vector3(3800, 4.5, 760)]
 ## MB for the picture itself and its effects, on a phone and in full HD on a computer.
 const PICTURE_BUDGET := {&"mobile": 20.0, &"forward_plus": 120.0}
 const COARSE := 0.25

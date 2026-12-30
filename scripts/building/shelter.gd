@@ -52,7 +52,7 @@ static func measure(building: Building, point: Vector3) -> Shelter:
 	var kept := 0.0
 	while not open.is_empty():
 		var cell: Vector3i = open.pop_back()
-		var roof_height := _roof_above(building, cell)
+		var roof_height := roof_above(building, cell)
 		roofed += int(roof_height >= 0)
 		for way in 4:
 			var beyond := BuildingGrid.ahead(cell, way)
@@ -101,7 +101,7 @@ static func _open_gable(building: Building, cell: Vector3i, way: int, roof_heigh
 
 
 ## Steps up to what covers a cell, or -1 under the open sky.
-static func _roof_above(building: Building, cell: Vector3i) -> int:
+static func roof_above(building: Building, cell: Vector3i) -> int:
 	for up in range(1, HIGHEST_ROOF):
 		var above := cell + Vector3i(0, up, 0)
 		var roof := building.roof_at(above)

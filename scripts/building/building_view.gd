@@ -12,8 +12,11 @@ const HINGE := Vector3(-0.5, 0.0, 0.0)
 
 var building: Building
 
+var room_light := RoomLight.new()
+
 var _batches: Dictionary[VisualSource, MultiMeshInstance3D] = {}
 var _drawn: Dictionary[VisualSource, Array] = {}
+var _filling := WallFilling.new()
 var _doors: Dictionary[PlacedPart, DoorLeaf] = {}
 var _body: StaticBody3D
 var _owners: Dictionary[PlacedPart, PackedInt32Array] = {}
@@ -30,6 +33,9 @@ func setup(p_building: Building) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	transform = building.frame
 	building.changed.connect(refresh)
+	room_light.setup(building)
+	add_child(room_light)
+	add_child(_filling)
 	refresh()
 
 
@@ -110,6 +116,7 @@ func refresh() -> void:
 			if _drawn.get(source) != wanted[source]:
 				_draw(source, wanted[source], roofing.has(source))
 				_drawn[source] = wanted[source]
+		_filling.fill(building, _rising)
 	_match_doors()
 	if _body != null:
 		_match_solids()

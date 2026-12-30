@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(__file__))
 from glb import Builder, Gltf, normals
+import fir
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")); SRC = R+"/.cache/src/"; OUT = R+"/assets/"
 unit = lambda v: v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def tex(path, size=1024, mode="RGB"): return Image.open(SRC+path).convert(mode).resize((size, size), Image.LANCZOS)
@@ -71,20 +72,6 @@ class Mesh:
             for q in (-.5, .5): P.append(m+side*width*q); U.append([uv[0]+(uv[2]-uv[0])*(q+.5), uv[3]+(uv[1]-uv[3])*f]); C.append([sway[0]+(sway[1]-sway[0])*f, phase, inner+(1-inner)*min(f*1.5, 1), 1])
         P = np.array(P); t = [(2*i, 2*i+1, 2*i+2) if k == 0 else (2*i+1, 2*i+3, 2*i+2) for i in range(seg) for k in (0, 1)]; return s.add(P, nfun(P), np.array(U), np.array(t), np.array(C))
 
-def fir(rng, H, detail):
-    wood, leaf = Mesh(), Mesh(); bend = rng.normal(0, .012, 2); r0 = .0135*H+.03; N = 12 if detail else 5; hs = np.linspace(0, 1, N)**1.15*H; ctr = lambda y: np.array([bend[0]*y*y/6, y, bend[1]*y*y/6]); ph = rng.random(9)*6
-    wood.tube([ctr(y)-[0, .35 if i == 0 else 0, 0] for i, y in enumerate(hs)], lambda i, a: r0*(1-hs[i]/H*.97)*(1+(.55*np.exp(-hs[i]*2.2)*(1+.35*np.sin(a*5+ph[0]))))+.004, 12 if detail else 6, (2, 2.2), sway=(hs/H)**2*.5)
-    y = H*.15; w = 0; step = .40 if detail else .85
-    while y < H-.25:
-        f = (y-H*.10)/(H*.9); L = (H*.175+.35)*(1-f)**.80*min(1, .55+f*3)+.22; k = (7 if detail else 5); a0 = rng.random()*7
-        for j in range(k):
-            a = a0+j*2*np.pi/k+rng.normal(0, .18); pit = np.radians(-14+48*f+rng.normal(0, 6)); d = np.array([np.cos(a)*np.cos(pit), np.sin(pit), np.sin(a)*np.cos(pit)]); sd = np.array([-np.sin(a), 0, np.cos(a)]); l = L*rng.uniform(.82, 1.12); b0 = ctr(y+rng.uniform(-.12, .12)); pick = rng.integers(2); uv = (.5*pick+.01, .01, .5*pick+.49, .99); c0 = ctr(y-L*.35)
-            nf = lambda P, c0=c0: unit(unit(P-c0)*.8+np.array([0, .75, 0])); tw = rng.normal(0, .25); s1 = sd*np.cos(tw)+np.cross(sd, d)*np.sin(tw)
-            leaf.card(b0, d, s1, l, l*(.74 if detail else 1.0), uv, .16*(1-f)+.03, nf, (.0+f*f*.5, .35+f*f*.5), rng.random(), 2 if detail else 1)
-            if detail: leaf.card(b0, d, np.cross(d, s1), l*.92, l*.42, uv, .16*(1-f)+.03, nf, (.0+f*f*.5, .35+f*f*.5), rng.random(), 2)
-        y += step*(1.12-.55*f)*rng.uniform(.85, 1.15); w += 1
-    top = ctr(H-.75); [leaf.card(top, np.array([0, 1., 0]), np.array([np.cos(q), 0, np.sin(q)]), 1.0, .5, (.01, .01, .49, .99), 0, lambda P: unit(P-ctr(H-2)), (.5, .6), .3, 1) for q in (0, 1.57)]
-    return wood, leaf
 def broadleaf(rng, H, detail):
     wood, leaf = Mesh(), Mesh(); tips = []; r0 = H*.021+.03
     def grow(p, d, l, r, lev, sw):
@@ -130,11 +117,12 @@ def linen_end():
 def end_grain(rng):
     a = np.arctan2(*(np.mgrid[0:256, 0:256]-127.5)); d = np.hypot(*(np.mgrid[0:256, 0:256]-127.5))/128; ring = .5+.5*np.sin((d+.02*np.sin(a*3)+.012*np.sin(a*7))*85); w = (.62+.16*ring-.18*d+rng.normal(0, .025, d.shape))[..., None]*np.array([1.02, .80, .56]); w[d > .92] *= .42; return Image.fromarray((w*255).clip(0, 255).astype(np.uint8))
 
+def fir_parts():
+    """The same boughs for the pictures and for the trees."""
+    return fir.models_and_sheets(np.random.default_rng(5), lambda sheet: sheet)
+
 def foliage_fir(rng):
-    cards = []
-    for nm in names("fir_sapling")[:2]:
-        P = np.concatenate([p[2] for p in Gltf(SRC+"fir_sapling/fir_sapling.gltf").parts() if p[0] == nm]); cards.append(bake("fir_sapling", lambda n: n == nm, (P.min(0), P.max(0)), (512, 1024), 6000000, rng))
-    save_card("fir", contrast(tone(beside(*cards), (.90, 1.0, .74), .80, 1.0)))
+    _, twigs, boughs = fir_parts(); save_card("fir_twig", twigs); save_card("fir", boughs)
 
 def foliage_broadleaf(rng):
     """Two leafy twigs, laid out leaf by leaf from the scanned leaves of island_tree_02."""
@@ -186,9 +174,12 @@ def trees(rng):
     # ---- trees
     grain = end_grain(rng)
     b = Builder(); fb = b.material("fir_bark", graded(tex("pine_bark/diffuse.jpg"), (.92, .86, .82), .55, .85), tex("pine_bark/nor_gl.jpg"), .95); lb = b.material("broadleaf_bark", graded(tex("bark_brown_02/diffuse.jpg"), (.95, .92, .86), .7, .95), tex("bark_brown_02/nor_gl.jpg"), .95); fl = b.material("fir_foliage", double=True); ll = b.material("broadleaf_foliage", double=True); gr = b.material("end_grain", grain, rough=.9)
-    for kind, fn, bark, lf, hs in (("fir", fir, fb, fl, (17., 13., 9.)), ("broadleaf", broadleaf, lb, ll, (11.5, 9.5))):
+    models = fir_parts()[0]; needles = lambda r, H, level: fir.tree(Mesh, r, H, level, models); leaves = lambda r, H, level: broadleaf(r, H, level == 1)
+    for kind, fn, bark, lf, hs in (("fir", needles, fb, fl, (17., 13., 9.)), ("broadleaf", leaves, lb, ll, (11.5, 9.5))):
         for i, H in enumerate(hs):
-            for lod in (0, 1): wood, leaf = fn(np.random.default_rng(77+i*13+len(kind)), H, lod == 0); b.mesh(f"{kind}_{'abc'[i]}_{'near' if lod == 0 else 'far'}", [prim(b, wood, bark), prim(b, leaf, lf, True)]); print(kind, i, lod, sum(map(len, wood.t)), sum(map(len, leaf.t)))
+            for level, name in enumerate(("close", "near", "far")):
+                if level == 0 and kind != "fir": continue
+                wood, leaf = fn(np.random.default_rng(77+i*13+len(kind)), H, level); b.mesh(f"{kind}_{'abc'[i]}_{name}", [prim(b, wood, bark), prim(b, leaf, lf, True)]); print(kind, i, name, sum(map(len, wood.t)), sum(map(len, leaf.t)))
         r = hs[0]*.0135+.05; st = Mesh(); e = np.random.default_rng(3).random(9)*6; f = lambda i, a_: r*(1.55, 1.12, 1.0)[i]*(1+.05*np.sin(a_*5+e[0])*(3-i)*.6); st.tube([[0, -.3, 0], [0, .12, 0], [0, .42, 0]], f, 14, (2, 2.2)); top = Mesh().disc(np.array([0, .42, 0]), [0, 1, 0], r*.99, 14); b.mesh(kind+"_stump", [prim(b, st, bark), prim(b, top, gr)])
     # Dead trees: the same branches, bleached and bare.
     grey = b.material("dead_bark", graded(tex("bark_brown_02/diffuse.jpg"), (1.0, .97, .92), .22, 1.35), tex("bark_brown_02/nor_gl.jpg"), .95)

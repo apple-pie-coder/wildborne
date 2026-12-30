@@ -28,8 +28,11 @@ func test_riding_out_and_getting_off() -> void:
 	var frame := Basis(Vector3.UP, horse.body.yaw()).inverse()
 	for i in 2:
 		var reach: Vector3 = frame * (rings[i] - horse.body.global_position)
-		check(reach.z < -0.9 and reach.y > 0.8 and signf(reach.x) == (-1.0 if i == 0 else 1.0), "rein %d is tied to the head, %s" % [i, reach])
+		check(reach.z < -0.9 and reach.y > 0.8, "rein %d is tied to the head, %s" % [i, reach])
 		check(player.animator.fists()[i].distance_to(rings[i]) < 1.7, "and ends in a hand")
+	# A horse that stands looks around, so neither has to be on its own side of the back.
+	var apart: Vector3 = frame * (rings[1] - rings[0])
+	check(apart.x > 0.05, "one left and one right of its mouth, %s" % apart)
 	check(not player.can_work() and not player.actions.use_slot(0), "both hands hold the reins")
 	var from := player.global_position
 	player.input.move = Vector2(0.0, -1.0)

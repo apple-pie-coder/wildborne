@@ -3,12 +3,19 @@
 [ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/nature/trees.glb" id="2"]
 [ext_resource type="Material" path="res://materials/fir_foliage.tres" id="3"]
+[ext_resource type="Material" path="res://materials/fir_twigs.tres" id="3b"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="5"]
 [ext_resource type="Resource" path="res://data/items/log.tres" id="6"]
 [ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="7"]
 [ext_resource type="Resource" path="res://data/items/stick.tres" id="8"]
 [ext_resource type="Resource" path="res://data/items/resin.tres" id="9"]
+
+[sub_resource type="Resource" id="c1"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "fir_a_close"
+surface_materials = Array[Material]([null, ExtResource("3b")])
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("4")
@@ -28,6 +35,12 @@ scene = ExtResource("2")
 mesh_name = "fir_stump"
 scale = 1.0
 
+[sub_resource type="Resource" id="c4"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "fir_b_close"
+surface_materials = Array[Material]([null, ExtResource("3b")])
+
 [sub_resource type="Resource" id="r4"]
 script = ExtResource("4")
 scene = ExtResource("2")
@@ -45,6 +58,12 @@ script = ExtResource("4")
 scene = ExtResource("2")
 mesh_name = "fir_stump"
 scale = 0.78
+
+[sub_resource type="Resource" id="c7"]
+script = ExtResource("4")
+scene = ExtResource("2")
+mesh_name = "fir_c_close"
+surface_materials = Array[Material]([null, ExtResource("3b")])
 
 [sub_resource type="Resource" id="r7"]
 script = ExtResource("4")
@@ -67,18 +86,21 @@ scale = 0.56
 [sub_resource type="Resource" id="r10"]
 script = ExtResource("5")
 near = SubResource("r1")
+close = SubResource("c1")
 far = SubResource("r2")
 depleted = SubResource("r3")
 
 [sub_resource type="Resource" id="r11"]
 script = ExtResource("5")
 near = SubResource("r4")
+close = SubResource("c4")
 far = SubResource("r5")
 depleted = SubResource("r6")
 
 [sub_resource type="Resource" id="r12"]
 script = ExtResource("5")
 near = SubResource("r7")
+close = SubResource("c7")
 far = SubResource("r8")
 depleted = SubResource("r9")
 

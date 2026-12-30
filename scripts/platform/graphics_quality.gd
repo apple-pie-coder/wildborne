@@ -8,7 +8,7 @@ enum Splits { TWO, FOUR }
 ## The parts and what belongs to each, by level: low, medium, high, ultra.
 const PARTS: Dictionary[StringName, Array] = {
 	&"plants": [
-		{"grass": 0.35, "grass_tiles": 2}, {"grass": 0.65, "grass_tiles": 3}, {"grass": 1.0, "grass_tiles": 4}, {"grass": 1.5, "grass_tiles": 4},
+		{"grass": 0.35, "grass_tiles": 2, "twigs": 7.0}, {"grass": 0.65, "grass_tiles": 3, "twigs": 11.0}, {"grass": 1.0, "grass_tiles": 4, "twigs": 16.0}, {"grass": 1.5, "grass_tiles": 4, "twigs": 24.0},
 	],
 	&"view": [
 		{"view": 160.0, "forest": 500.0, "detail": 4.0}, {"view": 224.0, "forest": 800.0, "detail": 2.0},
@@ -20,8 +20,8 @@ const PARTS: Dictionary[StringName, Array] = {
 		{"reach": 0.0, "atlas": 256, "splits": Splits.TWO, "fires": false, "fire_atlas": 0},
 	],
 	&"picture_effects": [
-		{"ssao": false, "glow": false, "fur": 0}, {"ssao": false, "glow": true, "fur": 5},
-		{"ssao": true, "glow": true, "fur": 10}, {"ssao": true, "glow": true, "fur": 14},
+		{"ssao": false, "glow": false, "fur": 0, "cloud_shadows": false}, {"ssao": false, "glow": true, "fur": 5, "cloud_shadows": true},
+		{"ssao": true, "glow": true, "fur": 10, "cloud_shadows": true}, {"ssao": true, "glow": true, "fur": 14, "cloud_shadows": true},
 	],
 }
 ## The last level of the shadows is none at all.
@@ -45,6 +45,8 @@ static func apply(world: GameWorld) -> void:
 	var choice := chosen()
 	(world.get_node("GrassField") as GrassField).configure(choice["grass"], choice["grass_tiles"])
 	AnimalView.fur_layers = choice["fur"]
+	CloudShadow.is_drawn = choice["cloud_shadows"]
+	TreeSteps.close_reach = choice["twigs"]
 	world.view_distance = choice["view"]
 	world.distant.forest_radius = choice["forest"]
 	world.get_viewport().mesh_lod_threshold = choice["detail"]

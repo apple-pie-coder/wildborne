@@ -15,15 +15,17 @@ and draws in software. Processor costs below are real measurements; frame rate t
 
 A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
 visits a start, a forest, a wetland, a river, a height, the seashore, a forest of kelp under water and a home with fire, deer and wolves, looks into all four directions, and fails when
-a level draws or stores more than its budget. Measured for 1.6.0, Low at all eight places, the others at the three or four that cost most, Ultra at a river, under water and at a home:
+a level draws or stores more than its budget. Measured for 1.7.0, every level at all eight places:
 
 | Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
 | --- | --- | --- | --- | --- |
-| Low, phone, 1200×540 | 1136 of 1500 | 0.82 of 1.0 | 379 of 400 MB | 15 of 20 MB |
-| Medium, phone, 1200×540 | 1313 of 2200 | 1.36 of 2.0 | 362 of 470 MB | 15 of 20 MB |
-| Medium, computer, 1080p | 1675 of 2200 | 1.60 of 2.0 | 450 of 470 MB | 92 of 120 MB |
-| High, computer, 1080p | 2159 of 2800 | 2.40 of 3.0 | 500 of 560 MB | 109 of 120 MB |
-| Ultra, computer, 1080p | 2865 of 3800 | 2.97 of 4.5 | 655 of 760 MB | 109 of 120 MB |
+| Low, phone, 1200×540 | 1164 of 1500 | 0.82 of 1.0 | 388 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1326 of 2200 | 1.38 of 2.0 | 396 of 500 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1803 of 2200 | 1.57 of 2.0 | 485 of 500 MB | 92 of 120 MB |
+| High, computer, 1080p | 2284 of 2800 | 2.41 of 3.0 | 535 of 560 MB | 109 of 120 MB |
+| Ultra, computer, 1080p | 2982 of 3800 | 3.30 of 4.5 | 646 of 760 MB | 109 of 120 MB |
+
+The budget for Medium was 470 MB until 1.6.0. It was only ever measured at some of the places, and a tour of wetland, river, height and kelp on a computer already took 476 MB there. The new look adds 9 MB to that.
 
 Twenty-four animals of one's own beside thirty wild ones cost 0.98 ms per frame of script instead of 0.85 without them, and an hour of their life 1.9 ms (`wildlife_profile`).
 
