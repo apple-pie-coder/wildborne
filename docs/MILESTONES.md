@@ -18,7 +18,7 @@
 | 12 | Fighting: blocking, stepping aside, charging boars, packs that take turns, shield and armour, version 1.3.0 | Done, 30 December 2026 |
 | 13 | Building on the spot: big things grow where they will stand instead of in the hands, version 1.4.0 | Done, 30 December 2026 |
 | 14 | Living with animals: taming, pens, feeding, young ones, goats, fowl, wild horses and riding, more fish, finer coats, feet that follow the slope, version 1.5.0 | Done, 30 December 2026 |
-| 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island | Planned |
+| 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island, version 1.6.0 | Done, 30 December 2026 |
 | 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms | Planned |
 | 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm | Planned |
 | 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon | Planned |
@@ -281,6 +281,22 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
 | [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
 | [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |
+
+## Milestone 15: water, version 1.6.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] One can dive in lakes, rivers and the sea, sees under water, and has to come up for air | `integration/test_diving`, pictures |
+| [x] There is something to dive for: oysters, kelp, sunken cargo, and whatever was lost overboard | `integration/test_diving`, `integration/test_outer_island`, pictures |
+| [x] Mackerel, cod and flounder live in the sea and are caught with a rod from a beach, a jetty or a raft | `unit/test_sea`, `integration/test_nets`, pictures |
+| [x] A net set in lakes, rivers or the sea catches several fish while nobody is near | `integration/test_nets`, pictures |
+| [x] A still turns sea water into drinking water and salt | `integration/test_nets`, pictures |
+| [x] Lakes and slow rivers freeze in a cold winter, carry who is light enough, crack, break, and can be opened for water and fish | `unit/test_sea`, `integration/test_on_the_ice`, pictures |
+| [x] Animals, rafts, nets and rods know about the ice | `integration/test_on_the_ice`, `integration/test_nets` |
+| [x] Another island lies off the coast, can be seen from there, and is worth the way | `unit/test_sea`, `integration/test_outer_island`, pictures |
+| [x] Worlds of older versions have all of it, and nothing on their island moves | `unit/test_places`, `unit/test_sea`, `unit/test_world_generation` |
+| [x] The guide, the map, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |
+| [x] Saves of version 1.5.0 open | `integration/test_outer_island`, with a save made by 1.5.0 |
 
 ## Milestone 14: living with animals, version 1.5.0
 

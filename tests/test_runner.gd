@@ -20,7 +20,11 @@ func _ready() -> void:
 	var failed: PackedStringArray = []
 	for suite in suites:
 		var folder := "res://tests/%s" % suite
-		for file in ResourceLoader.list_directory(folder):
+		var files := ResourceLoader.list_directory(folder)
+		# A whole name means this one file, and not those whose names only begin like it.
+		if filter + ".gd" in files:
+			files = PackedStringArray([filter + ".gd"])
+		for file in files:
 			if not (file.begins_with("test_") and file.ends_with(".gd") and (filter.is_empty() or (filter in file if not filter.begins_with("!") else not Array(filter.substr(1).split(",")).any(func(name: String) -> bool: return name in file)))):
 				continue
 			var script := load(folder.path_join(file)) as GDScript

@@ -4,7 +4,7 @@ extends TestCase
 ## something that is seen go through the middle of that body.
 
 ## Leaves and branches give way, as they do outside.
-const GIVES_WAY: Array[String] = ["alder", "berry_bush", "fern", "fir", "nettles", "reeds", "shrub", "dead_tree", "fallen_branch", "loose_stone", "mussel_bed", "seaweed"]
+const GIVES_WAY: Array[String] = ["alder", "berry_bush", "fern", "fir", "nettles", "reeds", "shrub", "dead_tree", "fallen_branch", "loose_stone", "mussel_bed", "seaweed", "kelp", "pondweed"]
 ## Flat things that one walks over, and stairs, which one walks up.
 const WALKED_ON: Array[String] = ["stairs", "garden_bed", "bedroll", "reed_mat", "cold_fire"]
 const SEEN := 1 << 20

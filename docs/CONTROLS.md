@@ -20,6 +20,10 @@ already taken swaps places, so nothing is ever left without one.
 | Step aside while blocking; without a direction, back | Space | A |
 | Fishing rod: cast, and pull when the float goes under | Left mouse button | Right trigger |
 | Climb out of the water, or aboard a raft | E, or Space while swimming | X, or A while swimming |
+| Dive, and go deeper | C or Ctrl while swimming, hold it | B |
+| Come up again | Hold Space | A |
+| Swim faster under water | Shift | Press the left stick |
+| Cut a hole in the ice, with an axe or a pickaxe | Hold E, looking down at it | Hold X |
 | Take the paddle, and put it away again | E | X |
 | Raft: ahead, back, turn; faster | WASD; Shift | Left stick; press it |
 | Feed an animal from the hand, milk, shear, look after it | E | X |
@@ -116,7 +120,7 @@ On a phone or tablet the controls lie on the screen as soon as you touch it. The
 | Look around | Slide your right thumb over the free part of the picture |
 | Gather, chop, drink, open, tend | Hold the big **hand** |
 | Use what you hold; aim and let go with bow and spear | **Use**, which shows a picture of the thing. Keep it down and slide to aim |
-| Jump, crouch | The two buttons beside it |
+| Jump, crouch; while swimming: up, dive | The two buttons beside it |
 | Block; step aside | Hold the **shield**, which shows when you wear one or danger is near. It stays up for a moment after you let go, so the same thumb can tap *Jump* to step aside or *Use* to strike |
 | Quick slots | Tap the bar at the bottom |
 | Backpack, crafting, map, menu | Upper right corner |
@@ -165,7 +169,7 @@ These last until you switch them off, each with its name alone, or with `on` and
 | --- | --- |
 | `nodamage` | Nothing hurts or kills you |
 | `nohunger`, `nothirst`, `nocold`, `notired` | You need no food, no water, no warmth, no sleep |
-| `stamina` | Sprinting, swimming and work cost no strength |
+| `stamina` | Sprinting, swimming, diving and work cost no strength and no breath |
 | `noillness` | No wounds and no bad stomach |
 | `peace`, `unseen` | No animal attacks you; animals do not notice you |
 | `freecraft` | Make anything, anywhere, from nothing, known or not |

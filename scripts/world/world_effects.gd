@@ -11,15 +11,19 @@ const FALL_SECONDS := 1.75
 
 const RING_SECONDS := 1.5
 const FOAM := Color(0.86, 0.93, 0.95)
+const SOIL := Color(0.105, 0.075, 0.048)
+const SPLINTERS := Color(0.68, 0.80, 0.86)
 
 var _drops := GPUParticles3D.new()
 var _soil := GPUParticles3D.new()
+var _ice := GPUParticles3D.new()
 var _ring_mesh: ArrayMesh
 
 
 func _ready() -> void:
 	_make_drops()
 	_make_soil()
+	_make_ice()
 	_ring_mesh = _ring()
 
 
@@ -56,8 +60,39 @@ func show_splash(at: Vector3) -> void:
 
 ## Crumbs that fly off a spade.
 func show_soil(at: Vector3) -> void:
+	(_soil.draw_pass_1.surface_get_material(0) as StandardMaterial3D).albedo_color = SOIL
 	_soil.global_position = at + Vector3.UP * 0.12
 	_soil.restart()
+
+
+## Splinters of ice under a pickaxe.
+func show_ice(at: Vector3) -> void:
+	_ice.global_position = at + Vector3.UP * 0.05
+	_ice.restart()
+
+
+func _make_ice() -> void:
+	var way := _soil.process_material.duplicate() as ParticleProcessMaterial
+	way.scale_min = 0.25
+	way.scale_max = 1.3
+	var chip := PrismMesh.new()
+	chip.size = Vector3(0.030, 0.034, 0.012)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = SPLINTERS
+	look.roughness = 0.25
+	# Whoever breaks in has them right before the eyes.
+	look.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	look.distance_fade_min_distance = 0.35
+	look.distance_fade_max_distance = 0.9
+	chip.material = look
+	_ice.process_material = way
+	_ice.draw_pass_1 = chip
+	_ice.amount = 40
+	_ice.lifetime = _soil.lifetime
+	_ice.one_shot = true
+	_ice.explosiveness = 0.92
+	_ice.emitting = false
+	add_child(_ice)
 
 
 func _make_soil() -> void:
@@ -76,7 +111,7 @@ func _make_soil() -> void:
 	var crumb := BoxMesh.new()
 	crumb.size = Vector3(0.035, 0.028, 0.032)
 	var look := StandardMaterial3D.new()
-	look.albedo_color = Color(0.105, 0.075, 0.048)
+	look.albedo_color = SOIL
 	look.roughness = 1.0
 	crumb.material = look
 	_soil.process_material = way
@@ -108,6 +143,10 @@ func _make_drops() -> void:
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	look.render_priority = 1
+	look.albedo_texture = _round_drop()
+	look.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	look.distance_fade_min_distance = 0.4
+	look.distance_fade_max_distance = 1.1
 	drop.material = look
 	_drops.process_material = way
 	_drops.draw_pass_1 = drop
@@ -118,6 +157,22 @@ func _make_drops() -> void:
 	_drops.emitting = false
 	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_drops)
+
+
+static func _round_drop() -> GradientTexture2D:
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_offset(0, 0.45)
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	fade.set_offset(1, 0.95)
+	var picture := GradientTexture2D.new()
+	picture.gradient = fade
+	picture.width = 32
+	picture.height = 32
+	picture.fill = GradientTexture2D.FILL_RADIAL
+	picture.fill_from = Vector2(0.5, 0.5)
+	picture.fill_to = Vector2(1.0, 0.5)
+	return picture
 
 
 ## A flat ring of one metre that fades to both sides.

@@ -17,9 +17,10 @@ const WORDS: Dictionary[StringName, String] = {
 	&"thunder_near": "Thunder, very close", &"thunder_far": "Distant thunder",
 	&"fish_bite": "The float goes under", &"trap_snap": "A snare snaps shut", &"extinguish": "A fire hisses out",
 	&"collapse": "Something collapses", &"tree_fall": "A tree falls", &"tool_break": "Your tool breaks",
+	&"ice_crack": "The ice cracks", &"ice_break": "The ice breaks", &"gasp": "You gasp for air",
 	&"splash": "A splash", &"craft_done": "Something is finished", &"hurt": "You are hurt",
 }
-const DANGERS: Array[StringName] = [&"wolf_howl", &"wolf_growl", &"boar_grunt", &"boar_squeal", &"boar_charge", &"wolf_snarl", &"thunder_near", &"hurt"]
+const DANGERS: Array[StringName] = [&"wolf_howl", &"wolf_growl", &"boar_grunt", &"boar_squeal", &"boar_charge", &"wolf_snarl", &"thunder_near", &"hurt", &"ice_crack", &"ice_break"]
 
 ## Rows by text, with the seconds they still have.
 var _rows: Dictionary[String, Dictionary] = {}

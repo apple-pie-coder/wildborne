@@ -17,7 +17,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"], "tuning": facts.get("tuning", {}), "cheats": facts.get("cheats", {}),
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "earth": world.earth.to_data(), "pickups": pickups.to_data(),
 			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
-			"livestock": wildlife.livestock.to_data() if wildlife.livestock != null else [], "meadow": world.meadow.to_data(),
+			"livestock": wildlife.livestock.to_data() if wildlife.livestock != null else [], "meadow": world.meadow.to_data(), "ice": world.ice.to_data(),
 		},
 		"player": {
 			"at": [at.x, at.y, at.z], "facing": player.facing(),
@@ -42,6 +42,13 @@ static func make_room(data: Dictionary, world: GameWorld) -> void:
 			spots.append(Vector2(position_in(data).x, position_in(data).z))
 		places.merge(Discoveries.make_room(spots, world.places))
 		world_data["places"] = places
+	elif places.has("known"):
+		var spots := Discoveries.built_spots(world_data)
+		if position_in(data) is Vector3:
+			spots.append(Vector2(position_in(data).x, position_in(data).z))
+		var closed: Array = places["closed"] if places["closed"] is Array else []
+		closed.append_array(Discoveries.make_room(spots, world.places, Saved.whole(places, "known"))["closed"])
+		places["closed"] = closed
 	world.places.close(places["closed"] if places["closed"] is Array else [])
 	world.kept_free = Discoveries.spots_in(places.get("free"))
 
@@ -53,6 +60,7 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	world.clock.total_minutes = Saved.number(world_data, "minutes", WorldClock.FIRST_MORNING, 0.0, WorldClock.LATEST)
 	world.clock.ahead_minutes = Saved.number(world_data, "ahead", 0.0, 0.0, WorldClock.LATEST)
 	world.weather.load_data(world_data.get("weather"))
+	world.ice.load_data(world_data.get("ice"))
 	world.show_season()
 	world.changes.load_data(Saved.table(world_data, "changes"))
 	world.apply_changes()
@@ -79,6 +87,7 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	player.knowledge.load_data(body.get("learned"), places.discoveries.read)
 	var at: Variant = position_in(data)
 	if at is Vector3:
+		at = _aboard(at, world_data, stations)
 		player.place_at(Vector3(at.x, at.y if world.is_underground(at) else maxf(at.y, world.height_at(at.x, at.z)), at.z), Saved.number(body, "facing"))
 	else:
 		problems.append("the player's position was missing")
@@ -96,6 +105,22 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	player.select_slot(Saved.whole(body, "held_slot"))
 	player.input.crouch_pressed = Saved.flag(body, "crouching")
 	return problems
+
+
+## Whoever stood on a raft that had to be moved stands on it again.
+static func _aboard(at: Vector3, world_data: Dictionary, stations: StationField) -> Vector3:
+	var saved: Variant = world_data.get("stations")
+	for entry: Variant in saved if saved is Array else []:
+		var was: Variant = Saved.point(entry.get("at")) if entry is Dictionary else null
+		if was == null or Vector2(was.x - at.x, was.z - at.z).length() > Raft.SIZE.y * 0.6 or absf(was.y - at.y) > 1.0:
+			continue
+		var nearest: Raft = null
+		for raft in stations.rafts():
+			if raft.state.definition.id == Saved.name(entry, "kind") and (nearest == null or raft.global_position.distance_to(was) < nearest.global_position.distance_to(was)):
+				nearest = raft
+		if nearest != null and nearest.global_position.distance_to(was) > 1.0:
+			return at + nearest.global_position - (was as Vector3)
+	return at
 
 
 ## Where the player stands in saved data, or null.

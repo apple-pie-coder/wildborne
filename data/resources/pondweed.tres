@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Material" path="res://materials/pondweed.tres" id="m"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "pondweed_a"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="k0"]
+script = ExtResource("4")
+near = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "pondweed_b"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="k1"]
+script = ExtResource("4")
+near = SubResource("v1")
+
+[resource]
+script = ExtResource("1")
+id = &"pondweed"
+display_name = "Pondweed"
+variants = Array[ExtResource("4")]([SubResource("k0"), SubResource("k1")])
+placement_order = 28
+cell_size = 3.5
+min_height = -3.6
+max_above_water = -1.0
+only_in_fresh_water = true
+min_flatness = 0.7
+min_scale = 0.75
+max_scale = 1.3
+footprint = 0.2
+near_distance = 45.0
+casts_shadow = false

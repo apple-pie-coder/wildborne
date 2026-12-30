@@ -22,6 +22,10 @@ signal searched(placed: PlacedFind, is_empty: bool)
 ## Somebody wants to know how an animal is.
 signal animal_opened(animal: KeptAnimal)
 signal grass_cut(at: Vector3)
+## A blow into the ice. Once it is through there is water.
+## Something was taken out of a trap or a net.
+signal trap_emptied(trap: Station)
+signal ice_hit(at: Vector3, is_through: bool)
 signal carcass_cut(carcass: Animal, is_done: bool)
 signal mended(item: ItemDefinition)
 ## A light on a wall was lit, put out, or given something to burn.
@@ -34,6 +38,14 @@ const QUENCHED := 92.0
 ## Who looks down this far from a raft means the water beside it.
 const LOOKS_DOWN := -0.5
 const REACH := 2.5
+## How far somebody in the water reaches, in any direction.
+const REACH_IN_WATER := 2.1
+## Tools that get through ice, metres of it that one blow takes, and the hole they leave.
+const ICE_TOOLS: Array[StringName] = [&"pickaxe", &"axe"]
+const ICE_A_BLOW: Dictionary[StringName, float] = {&"pickaxe": 0.075, &"axe": 0.045}
+const ICE_HOLE := 0.5
+## Metres of ice for each block that is worth taking.
+const ICE_A_BLOCK := 0.05
 ## Room that a door needs to swing past somebody, and the length of an arm to its handle.
 const DOOR_SWEEP := 1.2
 const DOOR_ARM := 0.72
@@ -81,6 +93,9 @@ var _placing: StationDefinition
 var _placing_at: StationSpot
 ## Something else that happens when the animation lands, for example building.
 var _effect := Callable()
+## Where a hole is being cut, and how much of the ice is gone there.
+var _ice_at := Vector2.INF
+var _ice_done: float = 0.0
 
 
 func setup(player: Player) -> void:
@@ -101,7 +116,7 @@ func has_more_work() -> bool:
 
 
 static func _is_long_work(on: ActionTarget) -> bool:
-	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER, ActionTarget.Kind.GRASS]
+	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER, ActionTarget.Kind.GRASS, ActionTarget.Kind.ICE]
 
 
 func cancel() -> void:
@@ -123,7 +138,7 @@ func tick(delta: float) -> void:
 	if _player.ledge != null:
 		return
 	var can_start := not is_busy() and _player.mode == PlayerMovement.Mode.GROUND
-	if (can_start or (target != null and (target.ledge != null or target.task == &"board") and not is_busy())) and _player.input.interact_held and target != null:
+	if (can_start or (target != null and _player.mode == PlayerMovement.Mode.SWIMMING and not is_busy())) and _player.input.interact_held and target != null:
 		start(target)
 	elif can_start and _player.input.use_held and not _player.sailor.is_steering() and not _player.rider.is_riding():
 		_use_held_item(not _use_was_held)
@@ -133,8 +148,10 @@ func tick(delta: float) -> void:
 
 ## Plays an animation and calls `effect` when it lands.
 func perform(clip: StringName, effect: Callable) -> bool:
-	if is_busy() or _player.mode != PlayerMovement.Mode.GROUND:
+	if is_busy() or _player.mode == PlayerMovement.Mode.AIR:
 		return false
+	if _player.mode == PlayerMovement.Mode.SWIMMING:
+		clip = &"reach_under" if _player.diver.is_under else &"reach_in_water"
 	_current = null
 	_using = null
 	_placing = null
@@ -180,6 +197,8 @@ func start(on: ActionTarget) -> bool:
 		if not _player.survival.spend_stamina(1.5):
 			return false
 		return perform(&"gather", _cut_grass.bind(on.point))
+	if on.kind == ActionTarget.Kind.ICE:
+		return _cut_ice(on)
 	_effect = Callable()
 	_using = null
 	_placing = null
@@ -203,10 +222,61 @@ func start(on: ActionTarget) -> bool:
 		ActionTarget.Kind.CARCASS:
 			_current_slot = take_in_hand(ButcherRules.check(on.carcass.kind, _player.inventory, _player.held_slot)["slot"])
 	_player.face_towards(on.point)
-	if clip in PlayerAnimator.TWO_HANDED:
+	if _player.mode == PlayerMovement.Mode.SWIMMING:
+		clip = &"reach_under" if _player.diver.is_under else &"reach_in_water"
+	elif clip in PlayerAnimator.TWO_HANDED:
 		_player.make_room(on.point)
 	_player.animator.play_action(clip)
 	return true
+
+
+## One blow. The hole comes with the last one.
+func _cut_ice(on: ActionTarget) -> bool:
+	var slot := _ice_slot()
+	if slot == Inventory.NO_SLOT or not _player.survival.spend_stamina(4.0 * _player.equipment.effort_share()):
+		notified.emit("You need to catch your breath")
+		return false
+	slot = take_in_hand(slot)
+	var tool := _player.inventory.stack_at(slot).item
+	var at := on.point
+	_player.face_towards(at)
+	return perform(_blow(tool), func() -> void: _hit_ice(at, slot))
+
+
+func _hit_ice(at: Vector3, slot: int) -> void:
+	var stack := _player.inventory.stack_at(slot)
+	if stack == null or not ICE_A_BLOW.has(stack.item.tool_tag):
+		return
+	var spot := Vector2(at.x, at.z)
+	var ice := _player.world.ice
+	var thick := ice.thickness_at(at.x, at.z)
+	if _ice_at.distance_to(spot) > 0.6:
+		_ice_at = spot
+		_ice_done = 0.0
+	_ice_done += ICE_A_BLOW[stack.item.tool_tag]
+	var tool := stack.item
+	if _player.inventory.wear_tool(slot, 1):
+		tool_broke.emit(tool)
+		notified.emit("Your %s broke" % tool.display_name.to_lower())
+	var is_through := _ice_done >= thick or CraftingQueue.is_instant
+	ice_hit.emit(at, is_through)
+	if is_through:
+		_ice_at = Vector2.INF
+		ice.open(spot, ICE_HOLE)
+		give(Session.catalogue.find(&"ice"), clampi(roundi(thick / ICE_A_BLOCK), 1, 5))
+
+
+## The best tool for ice: what is in the hand, or the first pickaxe or axe.
+func _ice_slot() -> int:
+	var held := _player.held_stack()
+	if held != null and held.item.tool_tag in ICE_TOOLS:
+		return _player.held_slot
+	for tag in ICE_TOOLS:
+		for slot in _player.inventory.size():
+			var stack := _player.inventory.stack_at(slot)
+			if stack != null and stack.item.tool_tag == tag:
+				return slot
+	return Inventory.NO_SLOT
 
 
 ## Feeding, milking, putting on what it wears, riding, or just having a look at it.
@@ -423,7 +493,10 @@ func drop_slot(slot: int, amount: int = -1) -> void:
 	var stack := _player.inventory.take(slot, amount)
 	if stack != null:
 		var ahead := _player.global_position + Basis(Vector3.UP, _player.facing()) * Vector3(0.0, 0.0, -0.9)
-		pickups.drop(stack, _overboard(ahead), _player.facing())
+		var lying := pickups.drop(stack, _overboard(ahead), _player.facing())
+		var down := _player.world.water_level_around(lying.global_position) - lying.global_position.y
+		if stack.item.sinks and down > 1.4:
+			notified.emit("It sinks to the bottom, %.0f m down" % maxf(down, 2.0))
 
 
 ## What falls onto a raft would stay behind when it moves on, so it goes into the water beside it.
@@ -815,6 +888,7 @@ func _empty_trap(trap: Station) -> void:
 		collected.emit(item, taken[item])
 	if not taken.is_empty():
 		picked_up.emit()
+		trap_emptied.emit(trap)
 	if trap.has_catch():
 		notified.emit("Your pack is full")
 
@@ -922,7 +996,7 @@ func _find_target() -> ActionTarget:
 	if _player.rider.is_riding():
 		return _describe_mount(_player.rider.animal)
 	if _player.mode == PlayerMovement.Mode.SWIMMING:
-		return _find_way_out()
+		return _find_in_water()
 	if _player.mode != PlayerMovement.Mode.GROUND:
 		return null
 	var best: ActionTarget
@@ -931,12 +1005,7 @@ func _find_target() -> ActionTarget:
 		var score := _score(pickup.global_position)
 		if score < best_score:
 			best_score = score
-			best = ActionTarget.new()
-			best.kind = ActionTarget.Kind.PICKUP
-			best.pickup = pickup
-			best.point = pickup.global_position
-			best.verb = "Take"
-			best.title = pickup.stack.item.display_name + (" ×%d" % pickup.stack.count if pickup.stack.count > 1 else "")
+			best = _describe_pickup(pickup)
 	for carcass in wildlife.carcasses_near(_player.global_position, REACH):
 		var point := carcass.global_position + Vector3.UP * carcass.kind.height_m * 0.25
 		var score := _score(point)
@@ -954,6 +1023,12 @@ func _find_target() -> ActionTarget:
 		var point := station.focus_point()
 		if station is Raft and (station as Raft).carries(_player.global_position) and not _is_meant(point):
 			continue
+		if station.state.definition.needs_water:
+			if stations.is_iced_over(station):
+				continue
+			if station.state.definition.spans_water:
+				# It is long: any part of it will do.
+				point = station.nearest_to(_player.global_position)
 		var score := _score(point)
 		if score < best_score:
 			best_score = score
@@ -997,12 +1072,7 @@ func _find_target() -> ActionTarget:
 		var score := _score(placed.focus_point())
 		if score < best_score:
 			best_score = score
-			best = ActionTarget.new()
-			best.kind = ActionTarget.Kind.FIND
-			best.find = placed
-			best.point = placed.focus_point()
-			best.verb = "Read" if placed.find.kind == PlaceFind.Kind.PAGE else "Search"
-			best.title = placed.find.title
+			best = _describe_find(placed)
 	for resource in _player.world.harvestable_near(_player.global_position, REACH):
 		var score := _score(resource.focus_point())
 		if score < best_score:
@@ -1018,6 +1088,70 @@ func _find_target() -> ActionTarget:
 	if best == null and raft == null:
 		best = _find_grass()
 	return best if best != null or raft == null else _describe_raft(raft, raft.to_global(Raft.PLACE + Vector3.UP * 0.4))
+
+
+## What a swimmer or a diver gets hold of: things that float, grow or lie there, nets and
+## traps, and otherwise a way out.
+func _find_in_water() -> ActionTarget:
+	var middle := _player.global_position + Vector3.UP * (0.25 if _player.diver.is_under else _player.movement.float_depth - 0.2)
+	var best: ActionTarget
+	var best_score := INF
+	for pickup in pickups.near(middle, REACH_IN_WATER):
+		var score := _score_in_water(middle, pickup.global_position)
+		if score < best_score:
+			best_score = score
+			best = _describe_pickup(pickup)
+	for station in stations.near(middle, REACH_IN_WATER + 1.5):
+		if not station.state.definition.needs_water or stations.is_iced_over(station):
+			continue
+		var point := station.nearest_to(middle)
+		var score := _score_in_water(middle, point)
+		if score < best_score:
+			best_score = score
+			best = _describe_station(station, point)
+	if _player.diver.is_under:
+		for placed in places.finds_near(middle, REACH_IN_WATER):
+			var score := _score_in_water(middle, placed.focus_point())
+			if score < best_score:
+				best_score = score
+				best = _describe_find(placed)
+		for resource in _player.world.harvestable_near(middle, REACH_IN_WATER):
+			var score := _score_in_water(middle, resource.focus_point())
+			if score < best_score:
+				best_score = score
+				best = _describe(resource)
+		return best
+	return best if best != null else _find_way_out()
+
+
+## Lower is better, INF when it is out of reach or behind the view.
+func _score_in_water(middle: Vector3, point: Vector3) -> float:
+	var gap := middle.distance_to(point)
+	if gap > REACH_IN_WATER + 0.4:
+		return INF
+	var from_eye := (point - _player.camera_rig.camera.global_position).normalized()
+	var aim := from_eye.dot(_player.camera_rig.forward())
+	return INF if aim < 0.2 and gap > 0.9 else gap + (1.0 - aim) * AIM_WEIGHT * 3.0
+
+
+func _describe_pickup(pickup: ItemPickup) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.PICKUP
+	found.pickup = pickup
+	found.point = pickup.global_position
+	found.verb = "Take"
+	found.title = pickup.stack.item.display_name + (" ×%d" % pickup.stack.count if pickup.stack.count > 1 else "")
+	return found
+
+
+func _describe_find(placed: PlacedFind) -> ActionTarget:
+	var found := ActionTarget.new()
+	found.kind = ActionTarget.Kind.FIND
+	found.find = placed
+	found.point = placed.focus_point()
+	found.verb = "Read" if placed.find.kind == PlaceFind.Kind.PAGE else "Search"
+	found.title = placed.find.title
+	return found
 
 
 ## A raft or a ledge that somebody in the water gets out at.
@@ -1053,7 +1187,7 @@ func _describe_raft(raft: Raft, point: Vector3) -> ActionTarget:
 	elif raft.carries(_player.global_position):
 		found.task = &"paddle"
 		found.verb = "Paddle"
-		found.reason = _player.sailor.problem()
+		found.reason = "it is frozen in" if Raft.is_iced_in(_player.world, raft.global_position) else _player.sailor.problem()
 		found.allowed = found.reason.is_empty()
 	else:
 		found.task = &"board"
@@ -1287,6 +1421,23 @@ func _offer_filling(found: ActionTarget, clean: bool) -> String:
 	return "  ·  hold your %s to fill it" % vessel.display_name.to_lower()
 
 
+func _describe_ice(found: ActionTarget, at: Vector3) -> ActionTarget:
+	var thick := _player.world.ice.thickness_at(at.x, at.z)
+	found.kind = ActionTarget.Kind.ICE
+	found.point = at
+	found.verb = "Cut a hole"
+	var weight := Ice.PERSON_KG + _player.burden_kg()
+	found.title = "Ice, %d cm  ·  %s" % [maxi(roundi(thick * 100.0), 1), "it carries you" if thick >= Ice.needed(weight) * 1.4 else ("it barely carries you" if thick >= Ice.needed(weight) else "too thin to walk on")]
+	for station in stations.near(at, 3.0):
+		if station.state.definition.needs_water and station.outline_gap(at) < ICE_HOLE + 0.5:
+			found.title = "Ice over your %s, %d cm" % [station.state.definition.display_name.to_lower(), maxi(roundi(thick * 100.0), 1)]
+	found.allowed = _ice_slot() != Inventory.NO_SLOT
+	found.reason = "you need a pickaxe or an axe"
+	if _ice_at.distance_to(Vector2(at.x, at.z)) < 0.6:
+		found.progress = clampf(_ice_done / maxf(thick, 0.001), 0.0, 1.0)
+	return found
+
+
 func _find_water() -> ActionTarget:
 	var view := _player.camera_rig.forward()
 	var ahead := _player.global_position + Vector3(view.x, 0.0, view.z).normalized() * 1.0
@@ -1297,6 +1448,13 @@ func _find_water() -> ActionTarget:
 	if buildings.part_below(Vector3(ahead.x, _player.global_position.y + 0.3, ahead.z)) != null or stations.raft_under(Vector3(ahead.x, _player.global_position.y, ahead.z)) != null:
 		return null
 	var found := ActionTarget.new()
+	var ice := _player.world.ice
+	if ice.is_about() and not _player.world.is_underground(ahead):
+		var hole := ice.hole_at(ahead.x, ahead.z, 0.75)
+		if hole != null:
+			ahead = Vector3(hole.at.x, ahead.y, hole.at.y)
+		elif ice.thickness_at(ahead.x, ahead.z) >= Ice.SKIN * 0.5:
+			return _describe_ice(found, Vector3(ahead.x, level + Ice.TOP, ahead.z))
 	found.kind = ActionTarget.Kind.WATER
 	found.point = Vector3(ahead.x, level, ahead.z)
 	var is_flowing := _player.world.sampler.current(ahead.x, ahead.z) != Vector2.ZERO

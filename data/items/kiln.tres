@@ -22,4 +22,5 @@ description = "A small dome of clay on a ring of stones. Hot enough to fire pots
 category = 7
 max_stack = 1
 weight_kg = 14.0
+sinks = true
 places = ExtResource("5")

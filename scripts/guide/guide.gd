@@ -15,6 +15,8 @@ const WATER_SEEK_M := 160.0
 ## The nearest land where a plant grows is looked for this far out, some spots at a time.
 const LAND_SEEK_M := 2400.0
 const LAND_STEP_M := 50.0
+## The sea is further away and wider: it is looked for in steps this many times as long.
+const SEA_STEPS := 2.0
 const SPOTS_AT_ONCE := 160
 const WALKED_M := 5.0
 const TURNED := 0.8
@@ -282,7 +284,19 @@ func _listen() -> void:
 	_game.buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: note(&"took_down"))
 	_game.stations.packed_up.connect(func(_kind: StationDefinition) -> void: note(&"took_down"))
 	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
-	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
+	_game.places.place_found.connect(func(place: Place) -> void:
+		note(&"found_place")
+		note(StringName("found:" + place.definition.id)))
+	_player.diver.dived.connect(func(_at: Vector3) -> void: note(&"dived"))
+	actions.resource_finished.connect(func(_resource: PlacedResource) -> void:
+		if _player.diver.is_under:
+			note(&"dived_up_something"))
+	actions.trap_emptied.connect(func(trap: Station) -> void:
+		if trap.state.definition.spans_water:
+			note(&"hauled_net"))
+	actions.ice_hit.connect(func(_at: Vector3, is_through: bool) -> void:
+		if is_through:
+			note(&"cut_ice"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
 	_player.guard.raised.connect(func() -> void: note(&"raised_guard"))
 	_player.guard.dodged.connect(func(_way: Vector3) -> void: note(&"dodged"))
@@ -460,22 +474,24 @@ func _seek_land(kind: StringName) -> bool:
 		_lands[kind] = null
 		_land_ring = 0
 	var left := SPOTS_AT_ONCE
-	while left > 0 and _land_ring * LAND_STEP_M < LAND_SEEK_M:
+	var stride := LAND_STEP_M * (SEA_STEPS if plant.only_in_the_sea else 1.0)
+	var furthest := LAND_SEEK_M * (SEA_STEPS if plant.only_in_the_sea else 1.0)
+	while left > 0 and _land_ring * stride < furthest:
 		_land_ring += 1
 		var spots := ceili(TAU * _land_ring)
 		left -= spots
 		for i in spots:
-			var at := here + Vector2.from_angle(i * TAU / spots) * _land_ring * LAND_STEP_M
+			var at := here + Vector2.from_angle(i * TAU / spots) * _land_ring * stride
 			if not sampler.is_inside(at.x, at.y):
 				continue
 			var land := sampler.sample(at.x, at.y)
-			if land.x < land.y - depth or land.x - land.z > lowland or (plant.only_in_the_sea and not sampler.is_salt_water(at.x, at.y)):
+			if land.x < land.y - depth or land.x - land.z > lowland or (plant.only_in_the_sea and not sampler.is_salt_water(at.x, at.y)) or (plant.only_in_fresh_water and sampler.is_salt_water(at.x, at.y)):
 				continue
 			var biome := sampler.biome_at(at.x, at.y)
 			if biome != null and biome.resource_chances.get(kind, 0.0) >= 0.3:
 				_lands[kind] = Vector3(at.x, land.x, at.y)
 				return _seek_land(kind)
-	if _land_ring * LAND_STEP_M >= LAND_SEEK_M:
+	if _land_ring * stride >= furthest:
 		_land_ring = 0
 	return false
 

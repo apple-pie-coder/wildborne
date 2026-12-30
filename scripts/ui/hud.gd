@@ -57,6 +57,7 @@ var notices := NoticeCard.new()
 var captions := CaptionList.new()
 var _dot := CentreDot.new()
 var _danger := DangerMarks.new()
+var _breath: NeedGauge
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
 ## A screen is open. The thumbs are free then, and the needs stand where they do for everybody.
@@ -247,6 +248,8 @@ func _process(_delta: float) -> void:
 	_needs[&"thirst"].set_value(body.thirst / 100.0)
 	_needs[&"warmth"].set_value(body.warmth / 100.0)
 	_needs[&"rest"].set_value(body.rest / 100.0)
+	_breath.set_value(_player.diver.breath)
+	_breath.visible = _player.diver.is_under or _player.diver.breath < 0.98
 	_ailments.show_body(body)
 	_show_work()
 	_show_pain(body)
@@ -301,6 +304,10 @@ func _build() -> void:
 	for need: Array in [[&"health", WildTheme.DANGER.lightened(0.1), "Health"], [&"hunger", WildTheme.EMBER, "Hunger"], [&"thirst", WildTheme.WATER, "Thirst"], [&"warmth", Color("dcb25a"), "Warmth"], [&"rest", Color("b3a5d6"), "Rest"]]:
 		_needs[need[0]] = NeedGauge.new(load("res://assets/ui/%s.svg" % need[0]), need[1], need[2])
 		needs.add_child(_needs[need[0]])
+	# Only there while it counts.
+	_breath = NeedGauge.new(preload("res://assets/ui/breath.svg"), Color("9fd8e6"), "Breath")
+	_breath.visible = false
+	needs.add_child(_breath)
 	_bottom.add_theme_constant_override("separation", 8)
 	_bottom.alignment = BoxContainer.ALIGNMENT_END
 	_pin(_bottom, Control.PRESET_CENTER_BOTTOM, Vector2(0, -26), Control.PRESET_CENTER_BOTTOM, Vector2(0, -14))

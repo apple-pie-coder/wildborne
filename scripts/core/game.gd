@@ -68,6 +68,8 @@ var _said_tired: bool = false
 ## What the player sleeps on, or nothing.
 var _bed: Station
 var music := Music.new()
+var ice_field := IceField.new()
+var under_water := UnderWater.new()
 ## How much of the player's room has a roof.
 var _roofed: float = 0.0
 var _region: String = ""
@@ -110,6 +112,13 @@ func _ready() -> void:
 	player.actions.livestock = livestock
 	player.actions.meadow = world.meadow
 	player.setup(world, Session.rules())
+	ice_field.name = "IceField"
+	add_child(ice_field)
+	ice_field.setup(world, player)
+	player.ice_field = ice_field
+	under_water.name = "UnderWater"
+	add_child(under_water)
+	under_water.setup(world, player, day_night)
 	player.builder.setup(player, buildings, stations, pickups)
 	player.digger.setup(player, buildings, stations)
 	player.sites.setup(player, stations)
@@ -193,7 +202,10 @@ func _process(delta: float) -> void:
 	var eye := player.camera_rig.camera.global_position
 	var cave := world.places.cave_at(eye)
 	day_night.sky_reach = move_toward(day_night.sky_reach, cave.daylight(eye) if cave != null else 1.0, delta * 1.2)
+	weather_view.is_under_water = under_water.is_lens_under
 	weather_view.show_weather(player.camera_rig.global_position, delta)
+	under_water.look(delta)
+	ambience.is_under_water = player.diver.is_under
 	ambience.roofed = _roofed
 	ambience.depth = 1.0 - day_night.sky_reach
 	ambience.danger = wildlife.danger_at(player.global_position)
@@ -322,6 +334,7 @@ func _set_the_stage(at: Vector3) -> void:
 	world.focus_on(at)
 	buildings.focus_on(at)
 	places.focus_on(at)
+	ice_field.rebuild(at)
 
 
 ## Marks the place where the player stands.
@@ -565,6 +578,33 @@ func _connect_feedback() -> void:
 	_connect_livestock()
 	player.animator.footstep.connect(_on_footstep)
 	player.entered_water.connect(func() -> void: Sounds.play_at(&"splash", player.global_position))
+	player.diver.dived.connect(func(at: Vector3) -> void:
+		Sounds.play_at(&"dive", at)
+		effects.show_splash(at + Vector3.UP * PlayerDiver.FLOATS_AT))
+	player.diver.surfaced.connect(func(at: Vector3, is_gasping: bool) -> void:
+		Sounds.play_at(&"gasp" if is_gasping else &"surface", at)
+		effects.show_splash(Vector3(at.x, world.water_level_around(at), at.z)))
+	player.diver.runs_low.connect(func() -> void:
+		notified.emit("You are running out of air. Press %s to go up" % InputActions.prompt(&"jump", false)))
+	ice_field.cracked.connect(func(at: Vector3, strain: float) -> void:
+		Sounds.play_at(&"ice_crack", at, lerpf(-8.0, 2.0, strain))
+		if strain > 0.05:
+			notified.emit("The ice is cracking under you. Get off it"))
+	world.clock.hour_passed.connect(func(_day: int, _hour: int) -> void: pickups.settle_on_water())
+	ice_field.broke.connect(func(at: Vector3) -> void:
+		Sounds.play_at(&"ice_break", at)
+		effects.show_splash(at)
+		notified.emit("The ice breaks. Climb out at the edge, and get warm"))
+	player.actions.ice_hit.connect(func(at: Vector3, is_through: bool) -> void:
+		Sounds.play_at(&"ice_hit", at)
+		effects.show_ice(at)
+		if is_through:
+			Sounds.play_at(&"ice_break", at, -9.0)
+			effects.show_splash(at))
+	player.actions.trap_emptied.connect(func(trap: Station) -> void:
+		if trap.state.definition.spans_water:
+			Sounds.play_at(&"net_haul", trap.global_position)
+			effects.show_splash(trap.global_position))
 	player.climbed_out.connect(func(at: Vector3) -> void: Sounds.play_at(&"climb_out", at, -4.0))
 	player.sailor.dipped.connect(func(at: Vector3) -> void:
 		Sounds.play_at(&"paddle", at, -5.0)
@@ -605,6 +645,7 @@ func _connect_livestock() -> void:
 
 func _connect_wildlife() -> void:
 	var noise := func(reach: float) -> void: PlayerPresence.make_noise(wildlife.presence, reach)
+	player.actions.ice_hit.connect(func(_at: Vector3, _is_through: bool) -> void: noise.call(45.0))
 	player.actions.resource_hit.connect(func(resource: PlacedResource) -> void: noise.call(16.0 if resource.definition.required_tool == &"" else 55.0))
 	player.actions.resource_finished.connect(func(resource: PlacedResource) -> void:
 		if resource.definition.falls_over:
@@ -691,5 +732,7 @@ func _on_footstep() -> void:
 		surface = &"step_stone"
 	elif base == null and not wading and player.snow_depth > 0.10:
 		surface = &"step_snow"
+	elif ice_field.under_feet > 0.0:
+		surface = &"step_stone"
 	var loudness := -13.0 if player.is_crouching else (-3.0 if player.exertion == SurvivalState.Exertion.SPRINTING else -7.0)
 	Sounds.play_at(surface, at, loudness)

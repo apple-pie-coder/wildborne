@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"castaway_1"
+title = "The Other Fire"
+text = "Day 31. There is smoke on the big island. Not a burning wood, a thin straight line, at the same time every evening. A tower as well, unless I am seeing things.
+
+So I light mine at the same time. Every evening, as high as I can stack it. I think of somebody sitting over there and saying: there was a light. And of everybody else telling them there was not.
+
+There is no water on this rock. I cook the sea and drink the steam. It takes all day, and it leaves me more salt than I will need in this life.
+
+Elias Marsh"
+order = 37
+found_in = Array[StringName]([&"castaway"])

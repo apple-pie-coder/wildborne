@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="SpeciesDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/wildlife/species_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/animals/flounder.glb" id="m0"]
+[ext_resource type="Resource" path="res://data/items/raw_fish.tres" id="raw_fish"]
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("2")
+item = ExtResource("raw_fish")
+minimum = 1
+maximum = 2
+chance = 1.0
+
+[resource]
+script = ExtResource("1")
+id = &"flounder"
+display_name = "Flounder"
+models = Array[PackedScene]([ExtResource("m0")])
+yields = Array[ExtResource("2")]([SubResource("y0")])
+medium = 2
+length_m = 0.38
+height_m = 0.04
+radius_m = 0.1
+health = 7.0
+walk_speed = 0.25
+trot_speed = 0.7
+run_speed = 2.8
+turn_speed = 2.4
+stamina = 7.0
+clip_speeds = Dictionary[StringName, float]({})
+sight_m = 8.0
+view_degrees = 310.0
+hearing = 0.45
+smell_m = 0.0
+night_sight = 0.4
+activity = PackedFloat32Array(0.8, 0.8, 0.9, 0.6, 0.5, 0.6, 1.0, 1.0)
+herd_size = Vector2i(1, 2)
+density_on_water = 420.0
+salt_water = true
+hugs_ground = true
+depths = Vector2(0.9, 9)
+births_per_year = 2.4
+birth_seasons = Vector4(1.6, 2.0, 0.4, 0.0)
+deaths_per_year = 0.6
+roams = 0.06
+track = 3
+butcher_work = 0.0

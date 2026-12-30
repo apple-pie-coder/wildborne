@@ -33,7 +33,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-	ROUGHNESS = 0.4;
-	SPECULAR = 0.35;
+	ROUGHNESS = 0.62;
+	SPECULAR = 0.10;
 	BACKLIGHT = c.rgb * 0.5 * shade;
 }

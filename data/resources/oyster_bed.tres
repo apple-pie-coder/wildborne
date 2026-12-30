@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/oysters.tres" id="i0"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "oyster_bed_a"
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "oyster_bed_a_bare"
+
+[sub_resource type="Resource" id="k0"]
+script = ExtResource("4")
+near = SubResource("v0")
+depleted = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "oyster_bed_b"
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "oyster_bed_b_bare"
+
+[sub_resource type="Resource" id="k1"]
+script = ExtResource("4")
+near = SubResource("v2")
+depleted = SubResource("v3")
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("5")
+item = ExtResource("i0")
+minimum = 3
+maximum = 5
+
+[resource]
+script = ExtResource("1")
+id = &"oyster_bed"
+display_name = "Oyster Bed"
+variants = Array[ExtResource("4")]([SubResource("k0"), SubResource("k1")])
+yields = Array[ExtResource("5")]([SubResource("y0")])
+action_name = "Loosen oysters"
+required_tool = &"knife"
+animation = &"pick"
+work = 2.0
+stamina_cost = 1.0
+regrow_days = 5.0
+sound = &"clay"
+placement_order = 27
+cell_size = 9.0
+min_height = -7.5
+max_above_water = -2.0
+only_in_the_sea = true
+min_flatness = 0.6
+min_scale = 0.85
+max_scale = 1.25
+footprint = 0.7
+follows_slope = true
+near_distance = 55.0
+focus_height = 0.25
+casts_shadow = false

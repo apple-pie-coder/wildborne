@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "still"
+
+[resource]
+script = ExtResource("1")
+id = &"still"
+display_name = "Water Still"
+visual = SubResource("r1")
+collider_radius = 0.5
+collider_height = 0.92
+solids = PackedVector3Array(0.835, 0.24, 0, 0.36, 0.48, 0.36)
+room = 0.8
+is_built_in_place = true
+salvage = Dictionary[StringName, int]({&"stone": 12, &"clay_pot": 1, &"clay": 2})
+verb = "Use"
+burns = true
+warmth_c = 14.0
+warmth_radius = 3.0
+fire_scale = 0.42
+flame_at = Vector3(0, 0.03, 0)
+sheds_rain = true

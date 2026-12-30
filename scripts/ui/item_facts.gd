@@ -68,6 +68,8 @@ static func how_to_use(item: ItemDefinition, gamepad: bool) -> String:
 		return "Go aboard a raft and press %s" % InputActions.prompt(&"interact", gamepad)
 	if item.places != null and item.places.floats:
 		return "%s at the edge of the water: launch it" % use
+	if item.places != null and item.places.spans_water:
+		return "%s at deep water: hang it out. From the shore, a jetty or a raft" % use
 	if item.places != null:
 		return ("%s: hang it on the wall you look at" if item.places.hangs_on_wall else ("%s: set it up. Near a wall it moves against it" if item.places.backs_to_wall else "%s: set it up")) % use
 	if item.is_clothing():

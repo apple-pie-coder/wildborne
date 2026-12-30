@@ -1,0 +1,112 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/castaway.svg" id="7"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="8"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "hide"
+at = Vector3(0, 0, -1.9)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "cold_fire"
+at = Vector3(0.5, 0, 1.9)
+turn = 0.4
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "seat_log"
+at = Vector3(-1.3, 0, 2.5)
+turn = 1.0
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "wood_stack"
+at = Vector3(3.0, 0, -0.6)
+turn = 1.3
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("2")
+model = "wood_stack"
+at = Vector3(3.3, 0, 1.6)
+turn = 1.8
+scale = 0.85
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(-2.8, 0, -0.4)
+turn = 0.9
+
+[sub_resource type="Resource" id="v_chest"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v_chest_open"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="v_page"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "page"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"copper": 6, &"cord": 6, &"dried_meat": 4})
+picks = 3
+chances = Dictionary[StringName, float]({&"copper_axe": 1.5, &"copper_pickaxe": 1.5, &"lantern": 2, &"leather_boots": 1, &"hide": 3, &"fishing_net": 2, &"arrow": 2, &"splint": 1.5})
+amounts = Dictionary[StringName, Vector2i]({&"copper_axe": Vector2i(1, 1), &"copper_pickaxe": Vector2i(1, 1), &"lantern": Vector2i(1, 1), &"leather_boots": Vector2i(1, 1), &"hide": Vector2i(3, 5), &"fishing_net": Vector2i(1, 1), &"arrow": Vector2i(8, 14), &"splint": Vector2i(1, 2)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+at = Vector3(-2.7, 0, 1.2)
+turn = 1.2
+closed = SubResource("v_chest")
+opened = SubResource("v_chest_open")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(-1.35, 0.33, 2.5)
+turn = 0.6
+closed = SubResource("v_page")
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("3")
+kind = 1
+title = "Written Page"
+at = Vector3(-0.4, 0.0, -0.35)
+turn = 2.1
+closed = SubResource("v_page")
+
+[resource]
+script = ExtResource("1")
+id = &"castaway"
+display_name = "Castaway's Camp"
+where = "at the camp on the outer island"
+description = "A shelter of driftwood, and wood stacked for a fire far bigger than anyone needs to keep warm. Somebody wanted to be seen."
+map_sign = ExtResource("7")
+siting = 5
+count = 1
+order = 41
+radius = 5.0
+max_fall = 1.3
+clearing = 4.6
+since = 15
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1"), SubResource("f2")])

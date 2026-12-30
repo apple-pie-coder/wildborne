@@ -13,6 +13,8 @@ const PACE_BLEND := 0.28
 ## Share of the lean that physics would ask for in a turn, and the most there is.
 const LEAN := 0.4
 const MOST_LEAN := 0.15
+## The body rises this far to lie flat on the water.
+const SWIM_LIFT := 0.42
 ## Speed each clip was recorded at, printed by tools/assets/build_character.py.
 ## Playback follows the real speed, so feet stay put.
 const CLIP_SPEEDS: Dictionary[StringName, float] = {
@@ -22,7 +24,7 @@ const CLIP_SPEEDS: Dictionary[StringName, float] = {
 const STEP_MOMENTS: PackedFloat32Array = [0.09, 0.58]
 ## When a one-off action takes effect.
 const HIT_MOMENTS: Dictionary[StringName, float] = {
-	&"chop": 0.53, &"mine": 0.57, &"dig": 0.33, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
+	&"reach_under": 0.45, &"reach_in_water": 0.47, &"chop": 0.53, &"mine": 0.57, &"dig": 0.33, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
 }
 ## Faster than this, a jump is a leap from one leg.
 const LEAPS_FROM := 3.2
@@ -240,7 +242,14 @@ func reach_for(what: Node3D) -> void:
 	_door_seconds = DoorLeaf.REACH_SECONDS + (HOLDS_HANDLE if door == null or door.placed.is_open else DoorLeaf.SHUT_SECONDS)
 
 
+## The body stays where it is seen while the point it is measured from moves.
+func shift_model(up: float) -> void:
+	model.position.y += up
+
+
 func show_movement(body: Player) -> void:
+	# Diving turns the whole body up and down around its middle.
+	rotation.x = body.diver.pitch
 	_gaze.wanted = body.camera_rig.is_own_view() and _one_shot == &"" and not _dead and not _is_lying
 	_gaze.yaw = angle_difference(rotation.y, body.camera_rig.yaw)
 	_gaze.pitch = body.camera_rig.pitch
@@ -263,7 +272,7 @@ func show_movement(body: Player) -> void:
 	var clip := &"idle"
 	match body.mode:
 		PlayerMovement.Mode.SWIMMING:
-			clip = &"swim" if speed > 0.5 else &"swim_idle"
+			clip = &"swim" if speed > 0.5 or body.diver.is_under else &"swim_idle"
 		PlayerMovement.Mode.AIR:
 			clip = &"fall"
 		_:
@@ -283,10 +292,13 @@ func show_movement(body: Player) -> void:
 		clip = &"idle"
 	_switch(clip)
 	_player.speed_scale = clampf(speed / CLIP_SPEEDS[clip], 0.5, 1.6) if CLIP_SPEEDS.has(clip) else 1.0
+	if body.diver.is_under:
+		# Slow strokes keep somebody in place who only looks around.
+		_player.speed_scale = clampf(body.velocity.length() / CLIP_SPEEDS[&"swim"], 0.38, 1.4)
 	if is_backing and speed > 0.25:
 		_player.speed_scale *= -1.0
 	# The body rises to lie flat on the water while swimming.
-	var lift := 0.42 if clip == &"swim" else 0.0
+	var lift := SWIM_LIFT - (PlayerDiver.ORIGIN_SHIFT if body.diver.is_under else 0.0) if clip == &"swim" else 0.0
 	model.position.y = lerpf(model.position.y, lift, 0.12)
 	if _held_model != null:
 		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and body.ledge == null and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))

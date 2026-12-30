@@ -4,7 +4,7 @@
 global uniform sampler2D climate_map : filter_linear, repeat_disable;
 // Corner of the map, one divided by its size, and how much a metre upwards cools.
 global uniform vec4 climate_frame;
-// Red is snow, green is wet, from the coldest places on the left to the warmest.
+// Red is snow, green is wet, blue is metres of ice on a lake, from the coldest places on the left to the warmest.
 global uniform sampler2D ground_weather : filter_linear, repeat_disable;
 // Leaves turned, leaves fallen, fresh green, grass asleep.
 global uniform vec4 season_look;
@@ -15,6 +15,12 @@ global uniform vec4 weather_now;
 vec2 weather_on(vec3 world) {
 	float warmth = textureLod(climate_map, (world.xz - climate_frame.xy) * climate_frame.z, 0.0).r - max(world.y - 12.0, 0.0) * climate_frame.w;
 	return textureLod(ground_weather, vec2(clamp(warmth, 0.0, 1.0) * (31.0 / 32.0) + 0.5 / 32.0, 0.5), 0.0).rg;
+}
+
+// Metres of ice on standing water at a place. See scripts/world/ice.gd for what takes away from it.
+float ice_on(vec3 world) {
+	float warmth = textureLod(climate_map, (world.xz - climate_frame.xy) * climate_frame.z, 0.0).r - max(world.y - 12.0, 0.0) * climate_frame.w;
+	return textureLod(ground_weather, vec2(clamp(warmth, 0.0, 1.0) * (31.0 / 32.0) + 0.5 / 32.0, 0.5), 0.0).b;
 }
 
 const vec3 SNOW_COLOUR = vec3(0.70, 0.74, 0.80);

@@ -25,6 +25,10 @@ const SWAY_AT_WORK := 0.8
 const EYE_RADIUS := 0.09
 const OWN_NEAR := 0.05
 const USUAL_NEAR := 0.08
+## Over the belly of a diver, and how far below the surface the lens stays then.
+const DIVER_CLEAR := 1.15
+const DIVING_HEIGHT := 0.55
+const UNDER_LENS := 0.22
 
 @export var camera: Camera3D
 @export var distance: float = 3.6
@@ -70,6 +74,11 @@ func look(motion: Vector2) -> void:
 	pitch = clampf(pitch - motion.y * sensitivity * (-1.0 if invert_y else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
 
 
+## The height goes with the point it is measured from, see Player.shift_origin.
+func shift_height(up: float) -> void:
+	_height += up
+
+
 func forward() -> Vector3:
 	return -(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).z
 
@@ -90,6 +99,8 @@ func _process(delta: float) -> void:
 func _follow(delta: float) -> void:
 	var swimming := _player.mode == PlayerMovement.Mode.SWIMMING
 	var wanted_height := 1.5 if swimming else (1.08 if _player.is_crouching else 1.55)
+	if _player.diver.is_under:
+		wanted_height = DIVING_HEIGHT
 	_height = lerpf(_height, wanted_height, 1.0 - exp(-9.0 * delta))
 	_aim = lerpf(_aim, 1.0 if _player.weapons.is_aiming() else 0.0, 1.0 - exp(-8.0 * delta))
 	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
@@ -104,7 +115,13 @@ func _follow(delta: float) -> void:
 	# Pull in at once, ease back out.
 	_reach = minf(wanted, _reach) if wanted < _reach else lerpf(_reach, wanted, 1.0 - exp(-5.0 * delta))
 	var at := side + turn.z * _reach
-	at.y = maxf(at.y, maxf(_player.world.ground_under(at) + 0.25, _player.world.water_level_around(at) + 0.18))
+	var level := _player.world.water_level_around(at)
+	at.y = maxf(at.y, _player.world.ground_under(at) + 0.25)
+	# Never half in the water: the lens is either above it or well below.
+	if not _player.diver.is_under:
+		at.y = maxf(at.y, level + 0.18)
+	elif at.y > level - UNDER_LENS:
+		at.y = level - UNDER_LENS
 	_is_home = _has_house_around()
 	_inside = move_toward(_inside, 1.0 if _is_home else 0.0, delta / (GOES_IN if _is_home else GOES_OUT))
 	var eyes := _own_eyes(delta)
@@ -117,6 +134,11 @@ func _follow(delta: float) -> void:
 	# On its way the view passes through the head.
 	_player.animator.leave_out_head(_inside > 0.93)
 	_player.animator.visible = _inside > 0.93 or at.distance_to(eyes) > 0.62
+	if _player.diver.is_under:
+		# Lying flat, a diver is long: from below, the legs would fill the view.
+		var ahead := Vector3(-sin(_player.facing()), 0.0, -cos(_player.facing()))
+		var body := _player.global_position + Vector3.UP * 0.2
+		_player.animator.visible = at.distance_to(Geometry3D.get_closest_point_to_segment(at, body - ahead * 1.0, body + ahead * 0.8)) > DIVER_CLEAR
 
 
 ## Walls and a roof all around, and nothing that is better seen from outside.

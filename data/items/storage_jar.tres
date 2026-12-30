@@ -21,4 +21,5 @@ description = "Fired clay with a lid. Food inside keeps almost three times as lo
 category = 7
 max_stack = 1
 weight_kg = 5.0
+sinks = true
 places = ExtResource("5")

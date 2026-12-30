@@ -35,6 +35,7 @@ var mown := GroundCover.new()
 var meadow := Meadow.new()
 ## There once the world was built.
 var weather: Weather
+var ice: Ice
 ## Where the places of this island are. There once the world was built.
 var places: PlacePlan
 ## Spots where nothing new may lie, because something was built there in an older version.
@@ -126,6 +127,7 @@ func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Var
 		before_land.call(self)
 	_shaper = LandShaper.new(self)
 	weather = Weather.new(clock, sampler)
+	ice = Ice.new(self)
 	_season = clock.season()
 	build_progressed.emit(0.1)
 	_tiles = TileStreamer.new(TerrainChunk.SIZE, _detail_radius(), _compute_chunk, _add_chunk, _remove_chunk, _has_chunk)
@@ -322,6 +324,15 @@ func water_level_at(x: float, z: float) -> float:
 
 func water_depth(x: float, z: float) -> float:
 	return maxf(water_level_at(x, z) - height_at(x, z), 0.0)
+
+
+## The ground, or the ice where it carries this weight.
+func footing_at(x: float, z: float, kilograms: float) -> float:
+	var ground := height_at(x, z)
+	if not ice.is_about():
+		return ground
+	var level := water_level_at(x, z)
+	return level + Ice.TOP if ground < level and ice.carries(x, z, kilograms) else ground
 
 
 ## The ground or the water above it, whichever is higher.

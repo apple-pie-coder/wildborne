@@ -20,3 +20,4 @@ description = "Small red bars, poured in sand. Soft for a metal, but it keeps an
 category = 0
 max_stack = 20
 weight_kg = 0.5
+sinks = true

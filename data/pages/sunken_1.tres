@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunken_1"
+title = "Letter in a Bottle"
+text = "To whoever fishes this out.
+
+We are taking water and I have a quarter of an hour, so here is what matters. There is a second island. It lies off the coast, with one steep hill on it, and at dusk there was a fire burning at its foot. The mate says a volcano. Volcanoes do not put more wood on.
+
+If you are ashore, and if you have anything that floats: somebody is over there.
+
+E. Marsh, brig Sabine"
+order = 35
+found_in = Array[StringName]([&"sunken_ship"])
+leads_to = &"castaway"

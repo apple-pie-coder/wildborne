@@ -16,6 +16,10 @@ const OVER_ROOF := 0.8
 ## Caves stay this much above any water around.
 const DRY := 0.8
 const LOOK_UP := 64.0
+## How deep a ship lies: under every raft, and in reach of one breath.
+const SUNK := Vector2(6.4, 8.8)
+## Spots tried for one that lies at the bottom of the sea or on another island.
+const TRIES := 1400
 
 class Spot:
 	extends RefCounted
@@ -53,7 +57,13 @@ func _init(sampler: TerrainSampler, p_definitions: Array[PlaceDefinition]) -> vo
 	_ways = WayFinder.new(sampler)
 	var spots := _find_spots()
 	for definition in definitions:
-		_spread(definition, spots)
+		match definition.siting:
+			PlaceDefinition.Siting.SEA_BED:
+				_sink(definition)
+			PlaceDefinition.Siting.ISLET:
+				_strand(definition)
+			_:
+				_spread(definition, spots)
 	_ways = null
 	for place in places:
 		_remember(place)
@@ -171,6 +181,74 @@ func _spread(definition: PlaceDefinition, spots: Array[Spot]) -> void:
 		if own.size() >= definition.count:
 			break
 		_try(definition, spot, own, random)
+
+
+## Down in the sea around the island. Nobody has to walk there.
+func _sink(definition: PlaceDefinition) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([_seed, definition.id])
+	var start := Vector2(_sampler.spawn_point.x, _sampler.spawn_point.z)
+	var own: Array[Vector2] = []
+	for i in TRIES:
+		if own.size() >= definition.count:
+			return
+		# From far out towards the shore, until the ground is as deep as it should be. The first
+		# one lies off the coast that is closest to where a new game starts.
+		var way := Vector2.from_angle(random.randf() * TAU)
+		if own.is_empty() and i < 200:
+			way = start.normalized().rotated((random.randf() - 0.5) * (0.3 + i * 0.015))
+		var out := _sampler.half_size * 1.3
+		var at := Vector2.INF
+		while out > 600.0:
+			out -= 12.0
+			var there := way * out
+			if maxf(absf(there.x), absf(there.y)) > _sampler.half_size - 160.0:
+				continue
+			var here := _sampler.sample(there.x, there.y)
+			if here.y - here.x < SUNK.x:
+				break
+			if here.y - here.x < SUNK.y:
+				at = there
+				break
+		if at == Vector2.INF or not _has_room(definition, at, own):
+			continue
+		var frame: Variant = _on_sea_bed(definition, at, random)
+		if frame is Transform3D:
+			places.append(Place.new(StringName("%s:%d" % [definition.id, own.size()]), definition, frame))
+			own.append(at)
+
+
+func _on_sea_bed(definition: PlaceDefinition, at: Vector2, random: RandomNumberGenerator) -> Variant:
+	var middle := _sampler.sample(at.x, at.y)
+	if not _sampler.is_salt_water(at.x, at.y):
+		return null
+	for i in 12:
+		var out := Vector2.from_angle(i * TAU / 6.0 + (0.5 if i >= 6 else 0.0)) * definition.radius * (1.0 if i < 6 else 0.55)
+		var here := _sampler.sample(at.x + out.x, at.y + out.y)
+		if absf(here.x - middle.x) > definition.max_fall or here.y - here.x < SUNK.x - 0.7:
+			return null
+	return Transform3D(Basis(Vector3.UP, random.randf() * TAU), Vector3(at.x, middle.x, at.y))
+
+
+## On the largest island off the coast, low enough to be found from its beach.
+func _strand(definition: PlaceDefinition) -> void:
+	var islets := (_sampler as IslandSampler).plan.islets
+	if islets.is_empty():
+		return
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([_seed, definition.id])
+	var own: Array[Vector2] = []
+	for i in TRIES:
+		if own.size() >= definition.count:
+			return
+		var at := Vector2(islets[0].x, islets[0].y) + Vector2.from_angle(random.randf() * TAU) * sqrt(random.randf()) * islets[0].z
+		var here := _sampler.sample(at.x, at.y)
+		if here.x - here.y < 1.6 or here.x - here.y > 14.0 or not _has_room(definition, at, own):
+			continue
+		var frame: Variant = _on_level(definition, at, random)
+		if frame is Transform3D:
+			places.append(Place.new(StringName("%s:%d" % [definition.id, own.size()]), definition, frame))
+			own.append(at)
 
 
 func _may_suit(spot: Spot, definition: PlaceDefinition) -> bool:

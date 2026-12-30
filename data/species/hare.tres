@@ -52,6 +52,7 @@ smell_m = 25.0
 night_sight = 0.8
 hurt_sound = &"hare_squeal"
 activity = PackedFloat32Array(0.8, 1.0, 1.0, 0.5, 0.3, 0.4, 0.9, 1.0)
+lives_on_islets = true
 herd_size = Vector2i(1, 2)
 density = Dictionary[StringName, float]({&"forest": 80.0, &"grassland": 170.0, &"wetland": 60.0, &"mountains": 45.0, &"snow": 26.0})
 likes_woods = -0.35

@@ -60,11 +60,11 @@ func test_each_lies_where_it_belongs() -> void:
 			check(count[kind] >= 12, "%d %s along the shores of %d" % [count[kind], kind, world_seed])
 
 
-## Whoever stands in the water must be able to reach it.
+## Whoever stands in the water must be able to reach it, except what only divers find.
 func test_nothing_grows_out_of_reach() -> void:
 	var movement := PlayerMovement.new()
 	for definition in GameWorld.load_definitions():
-		if definition.is_under_water():
+		if definition.is_under_water() and definition.max_above_water > -1.0:
 			check(-definition.min_height < movement.swim_depth + 0.3, "%s is in reach of somebody who stands" % definition.id)
 
 
@@ -101,4 +101,4 @@ func test_older_saves_keep_the_shore_free_of_what_was_built() -> void:
 	equal(old["world"]["places"]["free"], [[1.0, 2.0]], "the old save is untouched")
 	for nonsense: Variant in [{}, {"world": 3}, {"world": {"places": []}}, {"world": {"places": {"closed": [], "free": "x"}, "stations": 7}}]:
 		check(not migrator.migrate(nonsense, 10).has("error"), "damaged data does no harm")
-	equal(SaveMigrator.CURRENT_VERSION, 14, "this version")
+	equal(SaveMigrator.CURRENT_VERSION, 15, "this version")

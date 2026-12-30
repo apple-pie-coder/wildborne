@@ -57,6 +57,8 @@ All values run from 0 to 100. The numbers are in `data/rules/`, one file per dif
 | Through a sand filter | 20 | 0 | Always safe, without a fire |
 | A bucket of river or lake water | 18 | 9 | Eight drinks, or eight times water for a bed |
 | Sea | | | Cannot be drunk; a clay pot of it boils down to 3 salt |
+| Through a still | 20 | 0 | Always safe: sea water in, clean water and salt out |
+| Ice, melted in a bowl or a pot | 26, 20 | 0 | Always safe |
 
 - *Taint* leaves the body at 1.5 per lived hour. From 35 the stomach turns, from 60 one is ill for 8 hours: thirst runs 1.7 times and
   hunger 1.2 times as fast, wounds do not heal, and stamina is limited to 65. It weakens but never kills by itself. Nettle tea shortens it by 4 hours.
@@ -447,7 +449,7 @@ and your own buildings.
 
 ### Places
 
-About 105 places lie on an island, at least 150 m apart, and never where one starts. The seed decides where; the way there on foot is checked for each.
+About 110 places lie on an island and around it, at least 150 m apart, and never where one starts. The seed decides where; the way there on foot is checked for each.
 
 | Place | How many | What it is good for |
 | --- | --- | --- |
@@ -496,6 +498,43 @@ The shore is a third way to begin, beside the forest and the hunt. Driftwood sav
 - **The raft** swims in 24 cm of water. Paddled it makes 2.6 m a second, 3.9 with all one's strength, and turns like something heavy: it needs a second to gather way and a few to lose it. A shore turns it
   aside. Rivers carry it along while somebody paddles. It never drifts off alone, because a raft that is gone after a night would be a punishment for sleeping.
 - **Climbing out** works at anything flat up to 85 cm above the water. Nobody can be trapped beside a jetty they fell from.
+
+### Under water
+
+Whoever swims can dive, in lakes, rivers and the sea. It is meant to feel like holding one's breath: calm at first, then a decision when to turn back.
+
+- **Breath** lasts 50 seconds while swimming, 70 while keeping still, 26 with all one's strength. A ring shows it, a sentence warns with 28 % left, and without any air one drowns within seconds. It comes back
+  in 3.5 seconds at the surface. Whoever comes up late gasps.
+- **Moving.** 1.45 m a second where one looks, 2.2 in a hurry, 1.25 straight up or down. The body rises slowly by itself. A load slows one down as on land.
+- **Seeing.** Sight ends sooner in lakes, which are green and murky, than in the blue sea. The deeper, the darker. The sun draws moving lines on the ground, and at night there is next to nothing to see.
+- **Working.** Everything on the ground can be gathered, searched and picked up as on land. Nobody strikes, throws, builds or makes fire down there. Heavy things that fall into water sink, light ones float.
+- **What is there.** Kelp in 3.6 to 7 m of the sea, oysters in 2 to 7.5 m, which take a knife, and pondweed in lakes, which is only to look at. Three ships at 6.4 to 8.8 m, each with two chests and a letter.
+
+### Ice
+
+Lakes, ponds and slow rivers freeze when it stays cold, first at the shore. The ice grows with every cold hour and thaws with every warm one, and it is the same whether somebody is there or not.
+
+| Ice | |
+| --- | --- |
+| from 2.2 cm | It can be stood on for a moment |
+| 4 cm | Carries a person with little on them |
+| 8 cm | Carries four times that, such as a horse with its rider |
+
+- **It warns.** Below 1.4 times what the load needs it cracks, with lines that run out from the feet. Below the need it gives way after some seconds. Whoever moves on in time is safe.
+- **A hole** takes some blows with an axe or a pickaxe and gives blocks of ice, which melt to clean water. One drinks, fills, fishes and hauls nets through it, and climbs out of the water at its edge. It closes after seven hours.
+- **Under the ice** one can dive on, but only a hole leads up. That is dangerous on purpose.
+- Water that is quicker than about a metre a second never freezes, and neither does the sea. Rafts and nets are held fast. Animals step onto ice only where it carries their weight.
+
+### Nets and the sea
+
+- **A net** hangs in 1 to 9 m of still or slow water, from a shore, a jetty or a raft. It holds up to 6 fish of whatever lives there and catches 2.4 times as well as a basket trap, but only while nobody is close. Two nets keep 5 m apart.
+- **Mackerel, cod and flounder** live in the sea only. A rod reaches them from a beach, a jetty or a raft.
+- **The still** needs a fire below it. A pot of sea water becomes a pot of clean water and 3 salt in 30 minutes of its time, a bucket gives 6 salt in 55. It also warms a little.
+
+### The outer islands
+
+Two or three islands lie 350 m or more off the coast. The largest is about 0.6 km² with a hill of 80 to 115 m, which can be seen from the main island and points the way. It has copper, seabirds, hens, goats and hares, no hunters and
+no fresh water, so one comes with a full waterskin or a still. A castaway lived there. What he wrote explains two things that people on the main island wondered about.
 
 ### Signs of the wild
 

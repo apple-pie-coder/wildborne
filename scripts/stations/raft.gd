@@ -60,7 +60,14 @@ static func problem_at(p_world: GameWorld, at: Transform3D) -> String:
 		return "Not inside a cave"
 	if not _has_water(p_world, at):
 		return "It needs deeper water, about up to the knee"
+	if is_iced_in(p_world, at.origin):
+		return "The water is frozen"
 	return ""
+
+
+## Ice all around holds it fast.
+static func is_iced_in(p_world: GameWorld, at: Vector3) -> bool:
+	return p_world.ice.thickness_at(at.x, at.z) >= Ice.SKIN
 
 
 ## Whether there is enough water under all of it.
@@ -86,6 +93,8 @@ func fits(at: Transform3D) -> bool:
 ## Moves it over the water and turns it, as far as there is room. A shore makes it slip along.
 ## Returns how much of the way it got, 0 to 1.
 func glide(by: Vector3, turn: float) -> float:
+	if is_iced_in(world, global_position):
+		return 0.0
 	var turned := global_transform
 	turned.basis = Basis(Vector3.UP, rotation.y + turn)
 	if not is_zero_approx(turn) and not fits(turned):

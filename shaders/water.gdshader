@@ -13,6 +13,8 @@ uniform float clarity = 2.4;
 uniform bool flows = false;
 // Only drawn beyond the loaded chunks.
 uniform bool distant_only = false;
+// Lakes and rivers do in winter, the sea does not.
+uniform bool freezes = false;
 
 // How far the wind has pushed the waves so far.
 global uniform vec2 wind_travel;
@@ -23,10 +25,18 @@ global uniform vec3 night_sheen;
 
 varying vec3 world_position;
 varying vec2 stream;
+// Metres of ice, and snow on it.
+varying vec2 frost;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	stream = flows ? (COLOR.rg - 0.5) * 6.0 : vec2(0.0);
+	frost = vec2(0.0);
+	if (freezes) {
+		// The same sums as in scripts/world/ice.gd.
+		float still = 1.0 - smoothstep(0.3, 1.15, length(stream));
+		frost = vec2(ice_on(world_position) * mix(1.2, 0.85, COLOR.b) * still, weather_on(world_position).x);
+	}
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -36,10 +46,42 @@ float scene_distance(vec2 uv, mat4 inverse_projection) {
 	return -view.z / view.w;
 }
 
+vec2 dice(vec2 cell) {
+	return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Lines that run along the borders of irregular cells.
+float cracks(vec2 at, float wide) {
+	vec2 cell = floor(at);
+	vec2 inside = fract(at);
+	float first = 8.0;
+	float second = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 step_ = vec2(float(x), float(y));
+			float far = length(step_ + dice(cell + step_) - inside);
+			if (far < first) {
+				second = first;
+				first = far;
+			} else if (far < second) {
+				second = far;
+			}
+		}
+	}
+	return 1.0 - smoothstep(0.0, wide, second - first);
+}
+
 void fragment() {
 	vec2 p = world_position.xz;
 	if (distant_only && distance(p, near_ground.xy) < near_ground.z) {
 		discard;
+	}
+	bool from_below = !FRONT_FACING;
+	float cover = 0.0;
+	if (frost.x > 0.0005) {
+		// Grows together from patches.
+		float patchy = texture(ripples, p * 0.021).x * 0.6 + texture(ripples, p * 0.13).y * 0.4;
+		cover = smoothstep(0.0, 0.12, frost.x / 0.018 - patchy * 1.1 - 0.05);
 	}
 	vec2 drift = wind_travel;
 	vec3 a = texture(ripples, p * 0.055 + drift * 0.012).xyz;
@@ -71,6 +113,18 @@ void fragment() {
 		behind = scene_distance(bent, INV_PROJECTION_MATRIX);
 	}
 	float thickness = max(behind - surface, 0.0);
+	if (from_below) {
+		// The sky shows only straight above, further out the surface is a mirror.
+		float up = clamp(dot(normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz), vec3(0.0, 1.0, 0.0)) + (n.x + n.y - 1.0) * 0.55, 0.0, 1.0);
+		vec3 sky = textureLod(screen, SCREEN_UV + (n.xy - 0.5) * 0.12, 1.5).rgb;
+		vec3 light = textureLod(screen, vec2(0.5), 7.0).rgb;
+		ALBEDO = vec3(0.0);
+		EMISSION = mix(light * vec3(0.10, 0.24, 0.25) + deep * 0.3, sky * vec3(0.80, 0.95, 0.95), smoothstep(0.52, 0.80, up));
+		EMISSION = mix(EMISSION, light * vec3(0.36, 0.52, 0.54) * (0.7 + 0.5 * n.x) * exp(-frost.x * 5.0), cover);
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+		ALPHA = 1.0;
+	} else {
 	float see_through = exp(-thickness * clarity * 0.42);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	vec3 below = textureLod(screen, bent, thickness * 0.4).rgb;
@@ -86,4 +140,25 @@ void fragment() {
 	ROUGHNESS = mix(0.06, 0.24, distant);
 	SPECULAR = 0.5;
 	ALPHA = smoothstep(0.0, 0.05, thickness);
+	if (cover > 0.0) {
+		float far = 1.0 - smoothstep(25.0, 90.0, length(VERTEX));
+		float cloudy = texture(ripples, p * 0.045 + 0.3).x * 0.65 + texture(ripples, p * 0.31).y * 0.35;
+		float lines = max(cracks(p * 0.23 + (n.xy - 0.5) * 0.35, 0.022), cracks(p * 0.71 + 5.0, 0.035) * 0.45) * far * smoothstep(0.02, 0.05, frost.x);
+		// Clear and dark while it is thin, white from the air in it later on.
+		float white = clamp(smoothstep(0.02, 0.22, frost.x) * 0.55 + smoothstep(0.42, 0.75, cloudy) * 0.30, 0.0, 1.0);
+		vec3 ice = mix(mix(body * 0.9, vec3(0.10, 0.20, 0.23), 0.5), vec3(0.50, 0.62, 0.68), white);
+		ice = mix(ice, vec3(0.78, 0.86, 0.90), lines * 0.75);
+		// The wind sweeps parts of it bare, in long tongues, and lays small drifts on the rest.
+		float swept = texture(ripples, p * vec2(0.0062, 0.017) + 0.61).x * 0.6 + texture(ripples, p * vec2(0.021, 0.055)).y * 0.4;
+		float drifts = texture(ripples, p * vec2(0.09, 0.21) + 0.17).x;
+		float snowed = smoothstep(0.10, 0.45, frost.y + (cloudy - 0.5) * 0.55 - smoothstep(0.50, 0.62, swept) * 0.9) * min(frost.x * 30.0, 1.0);
+		ice = mix(ice, SNOW_COLOUR * mix(0.90, 1.06, smoothstep(0.30, 0.70, drifts)), snowed);
+		ALBEDO = mix(ALBEDO, ice, cover);
+		EMISSION *= 1.0 - cover * mix(0.72, 1.0, max(white, snowed));
+		ROUGHNESS = mix(ROUGHNESS, mix(0.16 + white * 0.22, 0.92, snowed), cover);
+		// Ice lies still: only a trace of the waves is left in it.
+		NORMAL_MAP = mix(n, vec3(0.5, 0.5, 1.0) + vec3(cloudy - 0.5, drifts - 0.5, 0.0) * mix(0.10, 0.38, snowed), cover);
+		ALPHA = mix(ALPHA, 1.0, cover * smoothstep(0.0, 0.012, thickness));
+	}
+	}
 }

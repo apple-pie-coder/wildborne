@@ -20,3 +20,4 @@ noise = SubResource("noise")
 shader = ExtResource("s")
 shader_parameter/ripples = SubResource("tex")
 shader_parameter/distant_only = true
+shader_parameter/freezes = true

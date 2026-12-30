@@ -19,4 +19,5 @@ category = 0
 icon = ExtResource("4")
 max_stack = 20
 weight_kg = 0.12
+sinks = true
 visual = SubResource("v1")

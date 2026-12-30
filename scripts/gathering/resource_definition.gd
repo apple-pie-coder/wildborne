@@ -40,6 +40,7 @@ const LATE := 20
 @export var max_above_water: float = 1000.0
 ## Not in lakes and rivers.
 @export var only_in_the_sea: bool = false
+@export var only_in_fresh_water: bool = false
 ## Only for the first generator.
 @export var max_height: float = 60.0
 @export_range(0.0, 1.0, 0.01) var min_flatness: float = 0.8

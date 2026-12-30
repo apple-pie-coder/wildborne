@@ -23,6 +23,8 @@ const STEP_BACK_SPEED := 1.5
 ## How fast one is shoved aside by an animal.
 const SHOVED_SPEED := 2.5
 const FLY_SPEED := 9.0
+## Share of the grip that is left on bare ice.
+const ICE_GRIP := 0.22
 ## Above the ground, in metres.
 const FLY_HEIGHT := 120.0
 ## Seen through their own eyes: how far head and shoulders turn before the feet come along.
@@ -40,6 +42,7 @@ const FEET_TURN_SPEED := 4.2
 
 var input := PlayerInput.new()
 var sailor := PlayerSailor.new()
+var diver := PlayerDiver.new()
 var rider := PlayerRider.new()
 var digger := PlayerDigger.new()
 var sites := PlayerSites.new()
@@ -63,6 +66,8 @@ var is_crouching: bool = false
 var is_asleep: bool = false
 ## Fresh snow around the legs, 0 to 1.
 var snow_depth: float = 0.0
+## The ice around, with what of it is under the feet. Null in tests without a game.
+var ice_field: IceField
 ## The feet step round on the spot, after the shoulders.
 var is_turning_feet: bool = false
 var exertion := SurvivalState.Exertion.RESTING
@@ -94,6 +99,7 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	_use_skills()
 	inventory.changed.connect(_refresh_held_item)
 	equipment.changed.connect(func() -> void: animator.show_worn(equipment))
+	diver.setup(self)
 	sailor.setup(self)
 	sailor.took_paddle.connect(func(_raft: Raft) -> void: _refresh_held_item())
 	sailor.put_paddle_away.connect(func(_raft: Raft) -> void: _refresh_held_item())
@@ -112,6 +118,7 @@ func take_rules(rules: SurvivalRules) -> void:
 
 
 func place_at(at: Vector3, yaw: float) -> void:
+	diver.stop()
 	sailor.stop()
 	rider.stop(false)
 	sites.leave()
@@ -133,6 +140,24 @@ func face_towards(target: Vector3) -> void:
 	var away := target - global_position
 	if Vector2(away.x, away.z).length() > 0.1:
 		_facing = atan2(-away.x, -away.z)
+
+
+## Turns the body bit by bit.
+func turn_to(yaw: float, pace: float, delta: float) -> void:
+	_facing = lerp_angle(_facing, yaw, 1.0 - exp(-pace * delta))
+
+
+## Moves the point that counts as the body's place up or down within it. Nothing is seen of that.
+func shift_origin(up: float) -> void:
+	global_position.y += up
+	animator.shift_model(-up)
+	camera_rig.shift_height(-up)
+	reset_physics_interpolation()
+
+
+## Below the surface the body takes the room of somebody who lies.
+func lie_flat(flat: bool) -> void:
+	_apply_height(PlayerDiver.BODY_HEIGHT if flat else STAND_HEIGHT)
 
 
 ## Turns the body at once, with what it stands on.
@@ -234,6 +259,7 @@ func _physics_process(delta: float) -> void:
 		weapons.tick(delta)
 		angler.tick(delta)
 	if can_fly and not survival.is_dead:
+		diver.stop()
 		sailor.stop()
 		rider.stop()
 		ledge = null
@@ -248,8 +274,12 @@ func _physics_process(delta: float) -> void:
 	if rider.is_riding():
 		_ride(delta)
 		return
+	if diver.is_under:
+		_dive(delta)
+		return
 	var depth := maxf(world.water_level_around(global_position) - global_position.y, 0.0)
 	_update_mode(depth)
+	diver.breathe(delta)
 	match mode:
 		PlayerMovement.Mode.SWIMMING:
 			_swim(delta)
@@ -282,6 +312,9 @@ func _move_on_land(delta: float, depth: float) -> void:
 	var pace := movement.air_acceleration
 	if is_on_floor():
 		pace = movement.acceleration if speed > flat.length() else movement.braking
+		if ice_field != null and ice_field.under_feet > 0.0:
+			# Snow on it helps the feet.
+			pace *= lerpf(ICE_GRIP, 1.0, smoothstep(0.1, 0.6, snow_depth))
 	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
 	if _step_back > 0.0 and is_on_floor():
 		flat = _back_way * minf(_back_speed, _step_back / delta)
@@ -368,6 +401,20 @@ func step_aside(way: Vector3, length: float, speed: float = STEP_BACK_SPEED) -> 
 
 func is_stepping() -> bool:
 	return _step_back > 0.0
+
+
+func _dive(delta: float) -> void:
+	mode = PlayerMovement.Mode.SWIMMING
+	is_crouching = false
+	input.crouch_pressed = false
+	diver.advance(delta)
+	move_and_slide()
+	diver.look_for_air()
+	_jump_was_held = input.jump
+	survival.advance_stamina(delta, exertion)
+	survival.soak(1.0)
+	animator.rotation.y = lerp_angle(animator.rotation.y, _facing, 1.0 - exp(-8.0 * delta))
+	animator.show_movement(self)
 
 
 ## Paddling: the raft moves, and the body goes along.
@@ -535,6 +582,9 @@ func _swim(delta: float) -> void:
 	if wish.length() > 0.1:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-5.0 * delta))
 	exertion = SurvivalState.Exertion.SWIMMING
+	if input.crouch_pressed:
+		input.crouch_pressed = false
+		diver.dive()
 	if input.jump and not _jump_was_held:
 		climb(Ledge.ahead_of(self))
 	_jump_was_held = input.jump
@@ -649,6 +699,7 @@ func _refresh_held_item() -> void:
 
 
 func _on_died(cause: String) -> void:
+	diver.stop()
 	sailor.stop()
 	rider.stop()
 	sites.leave()

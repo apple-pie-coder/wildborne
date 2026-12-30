@@ -348,25 +348,34 @@ def wolf(fox=False):
     finish(rig, "fox" if fox else "wolf", unit, {n.lower(): (a_, None, None, 1) for n, a_ in dict(idle="Idle", look="Look", graze="Eat", walk="Walk", trot="Trot", run="Run", attack="Bite", howl="Howl", die="Die", **({} if fox else dict(warn="Warn", reel="Reel"))).items()})
 
 def pike(name="pike"):
-    """The pike, and out of it the perch (short, high, with dark bars and red fins) and the trout (sturdier, with spots)."""
+    """The pike, and out of it five others: the perch (short, high, with dark bars and red fins), the trout (sturdier, with
+    spots), and from the sea the mackerel (a slim torpedo), the cod (a big head and belly) and the flounder (lies on its side)."""
     rig, meshes = open_blend("esox/esoxV2-wip2.blend"); o = [m for m in meshes if m.name == "Esox-Lucios"][0]; im = {i.name: i for i in bpy.data.images}; keep_uv(o, "UVMap.001"); refine(o, 0); small = smaller(im["ESOX-V2"], 1024 if name == "pike" else 512, True); size = small.size[0]; a = np.empty(size*size*4, np.float32); small.pixels.foreach_get(a); a = a.reshape(size, size, 4); a[..., :3] = np.round(a[..., :3]*48)/48
     if name != "pike":
         co = np.array([v.co for v in o.data.vertices]); lo, hi = co.min(0), co.max(0); long = hi[1]-lo[1]; mid = np.median(co[:, 2]); P, N, there = texels(o, size); p, n = P[there], N[there]; at = (p[:, 1]-lo[1])/long; high = (p[:, 2]-mid)/(hi[2]-lo[2]); lum = a[..., :3][there].mean(1, keepdims=True); grain = .55+1.1*lum/max(float(lum.mean()), .01)*.45; up = n[:, 2]
         mix = lambda c, tone, w: c*(1-w[:, None])+np.array(tone)*w[:, None]; fin = smooth(.30, .42, np.abs(high))
         if name == "perch":
             c = mix(np.tile(np.array([.40, .385, .205]), (len(p), 1)), [.135, .155, .080], smooth(.0, .22, high)); c = mix(c, [.80, .77, .62], smooth(-.02, -.22, high)); bars = sum(np.exp(-((at-t+.03*high)/.020)**2) for t in (.30, .40, .50, .60, .70, .79)); c = mix(c, [.045, .060, .035], np.clip(bars, 0, 1)*smooth(-.18, .02, high)*.8); c = mix(c, [.56, .15, .055], fin*(high < 0)*.85); c = mix(c, [.55, .19, .08], smooth(.90, .95, at)*.7)
+        elif name == "mackerel":
+            c = mix(np.tile(np.array([.50, .60, .58]), (len(p), 1)), [.045, .185, .175], smooth(.02, .15, high)); c = mix(c, [.86, .87, .84], smooth(-.01, -.14, high)); wave = np.sin(at*150+4*np.sin(high*24+at*9)); c = mix(c, [.012, .035, .045], smooth(.15, .55, wave)*smooth(.05, .14, high)*smooth(.16, .22, at)); c = mix(c, [.20, .26, .26], fin*.7)
+        elif name == "cod":
+            c = mix(np.tile(np.array([.46, .40, .25]), (len(p), 1)), [.215, .185, .105], smooth(.0, .22, high)); c = mix(c, [.83, .80, .71], smooth(-.05, -.22, high)); spots = smooth(.52, .66, noise3(p*np.array([44, 44, 44])/long, 5))*smooth(-.14, .02, high); c = mix(c, [.150, .110, .055], spots*.75); c = mix(c, [.80, .76, .62], np.exp(-((high-.05-.07*np.exp(-((at-.36)/.10)**2))/.012)**2)*smooth(.20, .26, at)*.85); c = mix(c, [.27, .22, .13], fin*.7)
+        elif name == "flounder":
+            over = smooth(.12, -.12, n[:, 0]); mottle = noise3(p*np.array([30, 30, 30])/long, 7); c = mix(np.tile(np.array([.27, .225, .135]), (len(p), 1)), [.120, .100, .062], smooth(.45, .70, mottle)); c = mix(c, [.60, .235, .055], smooth(.80, .83, noise3(p*np.array([40, 40, 40])/long, 13))*.8); c = mix(c, [.80, .77, .70], 1-over); grain = .75+.5*grain
         else:
             c = mix(np.tile(np.array([.52, .43, .26]), (len(p), 1)), [.20, .17, .095], smooth(.02, .22, high)); c = mix(c, [.80, .72, .50], smooth(-.02, -.20, high)); spots = smooth(.70, .76, noise3(p*np.array([62, 62, 62])/long, 3))*smooth(-.12, .02, high); c = mix(c, [.045, .035, .025], spots*.9); red = smooth(.74, .79, noise3(p*np.array([60, 60, 60])/long, 11))*np.exp(-(high/.09)**2); c = mix(c, [.62, .09, .035], red*.9); c = mix(c, [.55, .36, .17], fin*.5)
-        a[..., :3][there] = np.clip(c*grain, 0, 1); deep, short, wide = (1.62, .74, 1.25) if name == "perch" else (1.22, .92, 1.12)
+        a[..., :3][there] = np.clip(c*grain, 0, 1); deep, short, wide = {"perch": (1.62, .74, 1.25), "trout": (1.22, .92, 1.12), "mackerel": (1.18, .96, 1.22), "cod": (1.62, .80, 1.62), "flounder": (3.3, .62, .30)}[name]; blunt = {"perch": .45, "mackerel": .40, "cod": .46, "flounder": .22}.get(name, .62)
         def shape(q):
-            t = (q.y-lo[1])/long; snout = float(smooth(.24, .02, t)); y = lo[1]+long*(.12+(t-.12)*short) if t > .12 else lo[1]+long*(.12-(.12-t)*(.45 if name == "perch" else .62)*1.1); hump = 1+(deep-1)*(1-.55*float(smooth(.72, .92, t)))*(1-.35*snout); return Vector((q.x*(1+(wide-1)*(1-snout)), y, mid+(q.z-mid)*hump))
+            t = (q.y-lo[1])/long; snout = float(smooth(.24, .02, t)); y = lo[1]+long*(.12+(t-.12)*short) if t > .12 else lo[1]+long*(.12-(.12-t)*blunt*1.1); hump = 1+(deep-1)*(1-.55*float(smooth(.72, .92, t)))*(1-.35*snout); x, z = q.x*(1+(wide-1)*(1-snout)), (q.z-mid)*hump
+            if name == "flounder": z = math.copysign(long*.20*(1-math.exp(-abs((q.z-mid)*hump)/(long*.17))), z); x, z = z, -x
+            return Vector((x, y, mid+z))
         for v in o.data.vertices: v.co = shape(v.co)
         M = o.matrix_world.copy(); select(rig); R = rig.matrix_world.copy(); bpy.ops.object.mode_set(mode="EDIT"); to = R.inverted() @ M; back = to.inverted()
-        for b in rig.data.edit_bones: roll = b.z_axis.copy(); b.use_connect = False; h, t = to @ shape(back @ b.head), to @ shape(back @ b.tail); b.head = h; b.tail = t if (t-h).length > .01 else h+Vector((0, .05, 0)); b.align_roll(roll)
+        for b in rig.data.edit_bones: roll = b.z_axis.copy(); roll = Vector((roll.z, roll.y, -roll.x)) if name == "flounder" else roll; b.use_connect = False; h, t = to @ shape(back @ b.head), to @ shape(back @ b.tail); b.head = h; b.tail = t if (t-h).length > .01 else h+Vector((0, .05, 0)); b.align_roll(roll)
         bpy.ops.object.mode_set(mode="OBJECT")
     small.pixels.foreach_set(a.astype(np.float32).ravel()); small.update(); small.pack(); m = material("scales", small, None, .38, alpha=True)
     for k in range(len(o.data.materials)): o.data.materials[k] = m
-    finish(rig, name, {"pike": .17, "perch": .085, "trout": .115}[name], {"idle": ("Idle", None, None, .8), "walk": ("Swiming-Slow", None, None, .8), "run": ("Swiming-Fast", None, None, 1)})
+    finish(rig, name, {"pike": .17, "perch": .085, "trout": .115, "mackerel": .084, "cod": .185, "flounder": .135}[name], {"idle": ("Idle", None, None, .8), "walk": ("Swiming-Slow", None, None, .8), "run": ("Swiming-Fast", None, None, 1)})
 
 def duck():
     """A mallard drake, made of rings around a bent line, with wings of its own."""
@@ -687,5 +696,5 @@ def fowl(name, path, unit, clips):
         seen.add(c[0])
     finish(rig, name, unit, clips)
 
-MAKERS = dict(duck=duck, stag=lambda: deer("stag", "deer1.blend", .335), doe=lambda: deer("doe", "doe.blend", .30), hare=hare, boar=boar, wolf=wolf, fox=lambda: wolf(True), horse=horse, goat=goat, hen=lambda: fowl("hen", "chicken_0/chickenV2.blend", .034, {"idle": ("Idle", 1, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .55), "walk": ("Walk", None, None, 1.2), "run": ("Walk", None, None, 2.4), "die": ("Dying", None, None, 1)}), cock=lambda: fowl("cock", "rooster/rooster.blend", .043, {"idle": ("Idle2", 0, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .9), "walk": ("Walking", None, None, .7), "run": ("Walking", None, None, 1.4), "crow": ("Screaming", None, None, 1), "die": ("Dying", None, None, .6)}), pike=pike, perch=lambda: pike("perch"), trout=lambda: pike("trout"))
+MAKERS = dict(duck=duck, stag=lambda: deer("stag", "deer1.blend", .335), doe=lambda: deer("doe", "doe.blend", .30), hare=hare, boar=boar, wolf=wolf, fox=lambda: wolf(True), horse=horse, goat=goat, hen=lambda: fowl("hen", "chicken_0/chickenV2.blend", .034, {"idle": ("Idle", 1, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .55), "walk": ("Walk", None, None, 1.2), "run": ("Walk", None, None, 2.4), "die": ("Dying", None, None, 1)}), cock=lambda: fowl("cock", "rooster/rooster.blend", .043, {"idle": ("Idle2", 0, 300, 1), "look": ("Idle1", None, None, .6), "graze": ("Peck", None, None, .9), "walk": ("Walking", None, None, .7), "run": ("Walking", None, None, 1.4), "crow": ("Screaming", None, None, 1), "die": ("Dying", None, None, .6)}), pike=pike, perch=lambda: pike("perch"), trout=lambda: pike("trout"), mackerel=lambda: pike("mackerel"), cod=lambda: pike("cod"), flounder=lambda: pike("flounder"))
 for name in sys.argv[sys.argv.index("--")+1:]: MAKERS[name]()

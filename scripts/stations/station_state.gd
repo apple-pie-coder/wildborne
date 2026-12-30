@@ -161,6 +161,15 @@ func lap(wanted: float) -> float:
 	return had
 
 
+## How many pieces of a catch lie in it.
+func catch_size() -> int:
+	var count := 0
+	for slot in output.size():
+		var stack := output.stack_at(slot)
+		count += stack.count if stack != null and stack.item.food_kinds != 0 else int(stack != null)
+	return count
+
+
 ## Whether anything lies in it, put in or made there.
 func holds_something() -> bool:
 	return not output.is_empty() or (storage != null and not storage.is_empty())

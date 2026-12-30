@@ -37,12 +37,12 @@ func _process(delta: float) -> void:
 		_spot = null
 		mesh = wanted.visual.get_mesh()
 	_wait -= delta
-	var follows := wanted.hangs_on_wall or wanted.backs_to_wall or wanted.floats
+	var follows := wanted.hangs_on_wall or wanted.backs_to_wall or wanted.floats or wanted.spans_water
 	var turned := player.sites.turned() if player.sites.is_choosing() else 0.0
 	if player.sites.is_choosing():
 		_spot = player.sites.spot
 	elif _wait <= 0.0 or _spot == null:
-		_wait = WALL_INTERVAL if follows and not wanted.floats else CHECK_INTERVAL
+		_wait = WALL_INTERVAL if follows and not wanted.floats and not wanted.spans_water else CHECK_INTERVAL
 		_spot = player.actions.spot_for(wanted)
 	var at := _spot.at if follows else player.actions.placement_spot(wanted, turned)
 	var turn := _spot.turn if follows else player.actions.facing_for_placing() + turned

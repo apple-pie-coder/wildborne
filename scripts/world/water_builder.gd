@@ -35,7 +35,7 @@ static func compute(samples: PackedVector3Array, side: int, step: float, origin:
 				vertices.append(Vector3(at.x, own if own > TerrainSampler.SEA_LEVEL + 0.01 else level, at.y))
 				normals.append(Vector3.UP)
 				var flow := sampler.current(origin.x + at.x, origin.y + at.y) if flows else Vector2.ZERO
-				colours.append(Color(0.5 + flow.x / 6.0, 0.5 + flow.y / 6.0, 0.0))
+				colours.append(Color(0.5 + flow.x / 6.0, 0.5 + flow.y / 6.0, clampf((vertices[-1].y - samples[corner].x) / Ice.DEEP, 0.0, 1.0)))
 			indices.append_array([made[corners[0]], made[corners[1]], made[corners[2]], made[corners[1]], made[corners[3]], made[corners[2]]])
 	if vertices.is_empty():
 		return []

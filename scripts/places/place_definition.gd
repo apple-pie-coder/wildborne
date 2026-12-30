@@ -2,7 +2,8 @@ class_name PlaceDefinition
 extends Resource
 ## One kind of place that can be found: where it may lie and what is there.
 
-enum Siting { LEVEL, HILLSIDE, COAST, SUMMIT }
+## SEA_BED lies under water where a diver gets to, ISLET on the largest island off the coast.
+enum Siting { LEVEL, HILLSIDE, COAST, SUMMIT, SEA_BED, ISLET }
 
 const FOLDER := "res://data/places"
 
@@ -30,6 +31,8 @@ const FOLDER := "res://data/places"
 @export var spacing: float = 500.0
 ## One of them always lies about this far from where a new game starts.
 @export var first_within := Vector2.ZERO
+## Saves have this kind of place from this version on. Whatever was built before keeps its room.
+@export var since: int = 0
 
 @export_group("What")
 @export var cave: CaveShape

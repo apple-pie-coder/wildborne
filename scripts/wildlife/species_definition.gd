@@ -73,6 +73,12 @@ enum Waters { ANY, STILL, FLOWING }
 @export var salt_water: bool = false
 ## Which fresh water it lives in.
 @export var waters := Waters.ANY
+## Metres of water it lives in, from and to.
+@export var depths := Vector2(0.9, 1000.0)
+## Swims, flies or was brought to the islands off the coast. Nothing else gets there.
+@export var lives_on_islets: bool = false
+## Swims right over the ground, as flat fish do.
+@export var hugs_ground: bool = false
 
 @export_group("Numbers")
 ## Young per animal and year when there is room for all.
@@ -150,6 +156,11 @@ enum Waters { ANY, STILL, FLOWING }
 @export var yields: Array[HarvestYield] = []
 ## Effort to cut it up. Zero is picked up whole.
 @export var butcher_work: float = 3.0
+
+
+## About, from its size: for the ice.
+func weight_kg() -> float:
+	return 260.0 * length_m * height_m * radius_m
 
 
 func lives_in_water() -> bool:

@@ -317,3 +317,41 @@ func _follow_making_without_tick() -> void:
 		else:
 			_have(lack["item"], lack["missing"])
 	await _make(guide.recipe_for(step["make"]).id)
+
+
+## Every step of the chapter about the sea is ticked off by doing it, and the pins lead there.
+func test_the_guide_leads_under_water() -> void:
+	for i in GuideBook.CHAPTERS.size():
+		if GuideBook.CHAPTERS[i]["id"] == &"deep":
+			guide.follow(i)
+	equal(_step(), &"dive", "it begins with diving")
+	check(await wait_until(func() -> bool: return guide.target != null, 4.0), "and shows the water")
+	player.diver.dived.emit(player.global_position)
+	check(await _is_at(&"oysters"), "then to the bottom")
+	check(await wait_until(func() -> bool: return guide.target != null, 40.0), "it finds a bed of oysters")
+	if guide.target != null:
+		var at := guide.target as Vector3
+		var here := game.world.sampler.sample(at.x, at.z)
+		check(game.world.sampler.is_salt_water(at.x, at.z) and here.y > here.x + 1.0, "in the sea, %.1f m deep" % (here.y - here.x))
+	player.actions.collected.emit(Session.catalogue.find(&"oysters"), 2)
+	check(await _is_at(&"net"), "then a net")
+	guide.note(&"placed:fishing_net")
+	check(await _is_at(&"haul"), "which is hauled in")
+	var net := game.stations.place(load("res://data/stations/fishing_net.tres"), player.global_position + Vector3(4.0, 0.0, 0.0), 0.0)
+	net.state.output.add(Session.catalogue.find(&"raw_fish"), 2)
+	player.actions._empty_trap(net)
+	check(await _is_at(&"still"), "then the still")
+	guide.note(&"placed:still")
+	check(await _is_at(&"ship"), "then a ship")
+	check(await wait_until(func() -> bool: return guide.target != null, 4.0), "that it knows")
+	guide.note(&"found:sunken_ship")
+	check(await _is_at(&"outer"), "and the outer island")
+	check(await wait_until(func() -> bool: return guide.target is Vector3 and game.world.sampler.islet_at((guide.target as Vector3).x, (guide.target as Vector3).z) == 0, 4.0), "with its camp")
+	guide.note(&"found:castaway")
+	check(await _is_at(&"ice"), "and ice at last")
+	player.actions.ice_hit.emit(player.global_position, true)
+	check(await wait_until(func() -> bool: return guide.finished.has(&"ice"), 3.0), "all done")
+
+
+func _is_at(step: StringName) -> bool:
+	return await wait_until(func() -> bool: return _step() == step, 4.0)

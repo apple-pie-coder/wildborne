@@ -65,6 +65,7 @@ males = PackedInt32Array(1)
 male_name = "Cock"
 female_name = "Hen"
 tints = PackedColorArray(1, 1, 1, 1, 0.7, 0.6, 0.55, 1, 1.35, 1.3, 1.25, 1)
+lives_on_islets = true
 herd_size = Vector2i(3, 6)
 density = Dictionary[StringName, float]({&"forest": 36.0, &"grassland": 60.0, &"wetland": 18.0})
 likes_woods = 0.1

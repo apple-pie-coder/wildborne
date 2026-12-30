@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="ResourceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/gathering/resource_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/nature/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/gathering/resource_variant.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/gathering/harvest_yield.gd" id="5"]
+[ext_resource type="Resource" path="res://data/items/seaweed.tres" id="i0"]
+[ext_resource type="Material" path="res://materials/kelp.tres" id="m"]
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "kelp_a"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "kelp_cut"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="k0"]
+script = ExtResource("4")
+near = SubResource("v0")
+depleted = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "kelp_b"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "kelp_cut"
+surface_materials = Array[Material]([ExtResource("m")])
+
+[sub_resource type="Resource" id="k1"]
+script = ExtResource("4")
+near = SubResource("v2")
+depleted = SubResource("v3")
+
+[sub_resource type="Resource" id="y0"]
+script = ExtResource("5")
+item = ExtResource("i0")
+minimum = 5
+maximum = 8
+
+[resource]
+script = ExtResource("1")
+id = &"kelp"
+display_name = "Kelp"
+variants = Array[ExtResource("4")]([SubResource("k0"), SubResource("k1")])
+yields = Array[ExtResource("5")]([SubResource("y0")])
+action_name = "Cut kelp"
+animation = &"pick"
+work = 1.0
+stamina_cost = 1.0
+regrow_days = 3.0
+placement_order = 26
+cell_size = 4.5
+min_height = -7.0
+max_above_water = -3.6
+only_in_the_sea = true
+min_flatness = 0.6
+min_scale = 0.8
+max_scale = 1.15
+footprint = 0.4
+near_distance = 55.0
+focus_height = 0.9
+casts_shadow = false

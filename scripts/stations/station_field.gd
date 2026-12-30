@@ -38,6 +38,11 @@ const HEARTH_ROOM := 0.45
 const CHIMNEY_CLEAR := 0.75
 ## How far out from the shore a raft is launched.
 const LAUNCH_REACH := Vector2(1.7, 7.0)
+## How far a net is put out, the depth it hangs in, and the current it stands.
+const NET_REACH := Vector2(1.8, 4.8)
+const NET_DEPTH := Vector2(1.0, 9.0)
+const NET_CURRENT := 1.3
+const NETS_APART := 5.0
 
 var world: GameWorld
 var buildings: BuildingField
@@ -220,6 +225,8 @@ func spot_for(definition: StationDefinition, body: Vector3, eye: Vector3, view: 
 		return _spot_on_wall(definition, body, eye, view)
 	if definition.floats:
 		return _spot_on_water(definition, body, view, turned)
+	if definition.spans_water:
+		return _spot_for_net(definition, body, view, turned)
 	var spot := StationSpot.new(ahead, facing)
 	if definition.backs_to_wall:
 		_move_to_wall(definition, spot, body)
@@ -293,6 +300,59 @@ func _spot_on_water(definition: StationDefinition, body: Vector3, view: Vector3,
 	return worst
 
 
+## Water ahead that is deep enough for it to hang in, across the view.
+func _spot_for_net(definition: StationDefinition, body: Vector3, view: Vector3, turned: float) -> StationSpot:
+	var way := (view * Vector3(1, 0, 1)).normalized()
+	var facing := atan2(-way.x, -way.z) + turned
+	var worst := StationSpot.new(body + way * 2.4, facing, "Look at deep water, from its edge, a jetty or a raft")
+	worst.at.y = world.surface_height_at(worst.at.x, worst.at.z)
+	var out := NET_REACH.x
+	while out <= NET_REACH.y:
+		var at := body + way * out
+		out += 0.3
+		at.y = world.water_level_at(at.x, at.z)
+		if at.y <= world.height_at(at.x, at.z) or absf(at.y - body.y) > 2.6:
+			continue
+		var problem := problem_at(definition, at, facing)
+		if problem.is_empty():
+			return StationSpot.new(at, facing)
+		worst = StationSpot.new(at, facing, problem)
+	return worst
+
+
+## Why a net cannot hang here, from one end to the other.
+func _net_problem(definition: StationDefinition, at: Vector3, turn: float) -> String:
+	if world.is_underground(at):
+		return "Nothing swims in here"
+	var along := Basis(Vector3.UP, turn).x * definition.collider_box.x * 0.5
+	for share: float in [-1.0, 0.0, 1.0]:
+		var end := at + along * share
+		var depth := world.water_level_at(end.x, end.z) - world.height_at(end.x, end.z)
+		if depth < NET_DEPTH.x * (1.0 if share == 0.0 else 0.7):
+			return "The water is too shallow for a net"
+		if depth > NET_DEPTH.y:
+			return "The water is too deep for a net"
+	if world.sampler.current(at.x, at.z).length() > NET_CURRENT:
+		return "The current would tear it away"
+	if world.ice.is_about() and world.ice.thickness_of(at.x, at.z, at.y) >= Ice.SKIN * 0.5:
+		var hole := world.ice.hole_at(at.x, at.z, 0.9)
+		return "" if hole != null else "The ice is in the way. Cut a hole first"
+	for thing in things():
+		if thing.definition.spans_water and thing.global_position.distance_to(at) < NETS_APART:
+			return "There is a net already"
+	return "Something stands in the way" if _is_blocked(definition, at, turn) else ""
+
+
+## Whether ice has closed over something that lies in the water. A hole at any part of it will do.
+func is_iced_over(station: Station) -> bool:
+	if not station.definition.needs_water or not world.ice.is_about():
+		return false
+	var at := station.global_position
+	if world.ice.thickness_of(at.x, at.z, world.water_level_at(at.x, at.z)) < Ice.SKIN * 0.5:
+		return false
+	return not world.ice.holes.any(func(hole: Ice.Hole) -> bool: return station.outline_gap(Vector3(hole.at.x, at.y, hole.at.y)) < hole.radius + 0.5)
+
+
 static func spot_side(out: Vector3) -> Vector3:
 	return out.cross(Vector3.UP).normalized()
 
@@ -326,6 +386,8 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 	if definition.floats:
 		var shallow := Raft.problem_at(world, Transform3D(Basis(Vector3.UP, turn), at))
 		return shallow if not shallow.is_empty() or not _is_blocked(definition, at, turn) else "There is not enough room"
+	if definition.spans_water:
+		return _net_problem(definition, at, turn)
 	var base := buildings.part_below(at)
 	var depth := world.water_level_around(at) - at.y
 	var is_deep := world.is_underground(at)
@@ -347,7 +409,7 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		if definition.burns and not definition.guards_floor and (not base.part.on_ground or base.part.over_water or base.part.on_posts):
 			return "A fire would burn through this floor"
 	elif depth > -DRY:
-		return "The ground is too wet"
+		return "Nothing keeps standing on ice" if world.ice.thickness_at(at.x, at.z) > Ice.SKIN else "The ground is too wet"
 	elif not is_deep and world.normal_at(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"
 	elif definition.grows and not Digging.problem_at(world, at).is_empty():
@@ -561,8 +623,27 @@ func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 			var state := StationState.new(definition, book)
 			for stack in state.load_data(entry, catalogue):
 				loose.append({"stack": stack, "at": at})
-			_add(state, at, Saved.number(entry, "turn")).settle()
+			var turn := Saved.number(entry, "turn")
+			if definition.floats:
+				at = _afloat(at, turn)
+			_add(state, at, turn).settle()
 	return loose
+
+
+## The nearest water that carries a raft. Islands came up where only sea was in older games.
+func _afloat(at: Vector3, turn: float) -> Vector3:
+	var facing := Basis(Vector3.UP, turn)
+	if Raft._has_water(world, Transform3D(facing, at)):
+		return at
+	for i in 4000:
+		var out := Vector2.from_angle(i * 2.4) * sqrt(i) * 14.0
+		var there := Vector3(at.x + out.x, 0.0, at.z + out.y)
+		if not world.sampler.is_inside(there.x, there.z):
+			continue
+		there.y = world.water_level_at(there.x, there.z)
+		if Raft._has_water(world, Transform3D(facing, there)):
+			return there
+	return at
 
 
 ## Returns what was paid for something that nobody can build any more.
@@ -608,7 +689,7 @@ func _add(state: StationState, at: Vector3, turn: float) -> Station:
 	elif station is Raft:
 		(station as Raft).world = world
 		tie_up(station as Raft)
-	elif not state.definition.hangs_on_wall:
+	elif not state.definition.hangs_on_wall and not state.definition.spans_water:
 		# Nor through a tub or a fire.
 		_bare_ground(station, Vector2i((state.definition.footprint() * 0.5 / BARE_SQUARE).ceil()))
 	state.food_at_risk.connect(func() -> void: food_at_risk.emit(station))

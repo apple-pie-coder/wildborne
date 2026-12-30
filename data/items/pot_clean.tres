@@ -21,6 +21,7 @@ category = 1
 max_stack = 1
 max_durability = 4
 weight_kg = 2.6
+sinks = true
 restores_thirst = 20.0
 leaves_behind = &"clay_pot"
 fills_clean_into = &"pot_clean"

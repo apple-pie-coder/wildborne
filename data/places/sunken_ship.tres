@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="PlaceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/place_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/places/place_piece.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/places/place_find.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/places/loot_table.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/places/places.glb" id="6"]
+[ext_resource type="Texture2D" path="res://assets/ui/places/sunken_ship.svg" id="7"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="8"]
+
+[sub_resource type="Resource" id="p0"]
+script = ExtResource("2")
+model = "wreck"
+at = Vector3(0, -0.25, 0)
+turn = 0
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(-4.2, 0, 4.4)
+turn = 0.7
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("2")
+model = "old_barrel"
+at = Vector3(5.2, 0, -2.6)
+turn = 2.2
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("2")
+model = "fallen_beams"
+at = Vector3(1.0, 0, -4.4)
+turn = 0.9
+scale = 0.9
+
+[sub_resource type="Resource" id="v_chest"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest"
+
+[sub_resource type="Resource" id="v_chest_open"]
+script = ExtResource("5")
+scene = ExtResource("6")
+mesh_name = "sea_chest_open"
+
+[sub_resource type="Resource" id="v_bottle"]
+script = ExtResource("5")
+scene = ExtResource("8")
+mesh_name = "bottle"
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"cord": 10, &"copper": 3})
+picks = 3
+chances = Dictionary[StringName, float]({&"hide": 2, &"leather": 3, &"salt": 3, &"copper": 3, &"tallow": 2, &"lantern": 1.5, &"fishing_net": 1.5, &"copper_spear": 0.6})
+amounts = Dictionary[StringName, Vector2i]({&"hide": Vector2i(2, 4), &"leather": Vector2i(2, 4), &"salt": Vector2i(6, 12), &"copper": Vector2i(2, 4), &"tallow": Vector2i(3, 5), &"lantern": Vector2i(1, 1), &"fishing_net": Vector2i(1, 1), &"copper_spear": Vector2i(1, 1)})
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("4")
+always = Dictionary[StringName, int]({&"copper": 5})
+picks = 2
+chances = Dictionary[StringName, float]({&"copper_axe": 2, &"copper_pickaxe": 2, &"copper_knife": 2, &"lantern": 2, &"leather": 2})
+amounts = Dictionary[StringName, Vector2i]({&"copper_axe": Vector2i(1, 1), &"copper_pickaxe": Vector2i(1, 1), &"copper_knife": Vector2i(1, 1), &"lantern": Vector2i(1, 1), &"leather": Vector2i(3, 5)})
+
+[sub_resource type="Resource" id="f0"]
+script = ExtResource("3")
+kind = 0
+title = "Sea Chest"
+at = Vector3(1.6, 0, 5.6)
+turn = 2.6
+closed = SubResource("v_chest")
+opened = SubResource("v_chest_open")
+loot = SubResource("l0")
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3")
+kind = 0
+title = "Captain's Chest"
+at = Vector3(-2.4, 0, -3.4)
+turn = 0.4
+closed = SubResource("v_chest")
+opened = SubResource("v_chest_open")
+loot = SubResource("l1")
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("3")
+kind = 1
+title = "Sealed Bottle"
+at = Vector3(-4.9, 0.0, 1.6)
+turn = 0.3
+closed = SubResource("v_bottle")
+
+[resource]
+script = ExtResource("1")
+id = &"sunken_ship"
+display_name = "Sunken Ship"
+where = "at a sunken ship"
+description = "Something dark lies on the ground of the sea, too straight for a rock. Ribs, planks, and a hold that nobody has emptied."
+map_sign = ExtResource("7")
+siting = 4
+count = 3
+order = 40
+radius = 7.0
+max_fall = 1.9
+clearing = 6.0
+spacing = 900.0
+since = 15
+pieces = Array[ExtResource("2")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3")])
+finds = Array[ExtResource("3")]([SubResource("f0"), SubResource("f1"), SubResource("f2")])

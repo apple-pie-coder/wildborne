@@ -24,6 +24,8 @@ class Spot:
 	var depth: float
 	var is_salt: bool = false
 	var is_flowing: bool = false
+	## On an island off the coast, where nothing got to on foot.
+	var is_apart: bool = false
 	var is_walkable: bool = false
 	var woods: float = 0.0
 	var biome: StringName = &""
@@ -34,6 +36,7 @@ class Spot:
 			is_salt = sampler.is_salt_water(at.x, at.y)
 			is_flowing = not is_salt and sampler.current(at.x, at.y) != Vector2.ZERO
 			return
+		is_apart = sampler.islet_at(at.x, at.y) >= 0
 		is_walkable = depth <= -0.3 and sampler.normal(at.x, at.y, 2.0).y >= 0.78
 		if is_walkable:
 			woods = sampler.cover(at.x, at.y, here.x).r
@@ -94,12 +97,12 @@ static func suits(kind: SpeciesDefinition, sampler: TerrainSampler, at: Vector2,
 
 static func feeds(kind: SpeciesDefinition, spot: Spot) -> float:
 	if kind.lives_in_water():
-		if spot.depth < (0.9 if kind.medium == SpeciesDefinition.Medium.UNDERWATER else 0.3):
+		if spot.depth < (kind.depths.x if kind.medium == SpeciesDefinition.Medium.UNDERWATER else 0.3) or spot.depth > kind.depths.y:
 			return 0.0
 		if kind.waters != SpeciesDefinition.Waters.ANY and spot.is_flowing != (kind.waters == SpeciesDefinition.Waters.FLOWING):
 			return 0.0
 		return kind.density_on_water if spot.is_salt == kind.salt_water else 0.0
-	if not spot.is_walkable:
+	if not spot.is_walkable or (spot.is_apart and not kind.lives_on_islets):
 		return 0.0
 	var most: float = kind.density.get(spot.biome, 0.0)
 	return most * lerpf(1.0, spot.woods if kind.likes_woods > 0.0 else 1.0 - spot.woods, absf(kind.likes_woods))

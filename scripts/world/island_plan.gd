@@ -20,6 +20,12 @@ const START_CLIMATE := Color(0.56, 0.52, 0.0, 1.0)
 const NO_LAKE := -1
 const SEA := TerrainSampler.SEA_LEVEL
 
+## Islands off the coast: how far the shallows around the big one and the small ones reach, and
+## how much deep sea stays between them and any other shallows. The beaches lie further apart.
+const ISLET_REACHES: PackedFloat32Array = [640.0, 260.0, 210.0]
+const DEEP_BETWEEN := 90.0
+const ISLET_EDGE := 96.0
+
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(1, -1),
 ]
@@ -43,6 +49,8 @@ var _lowest_levels: PackedFloat32Array = []
 ## 1 for every node on land.
 var is_dry: PackedByteArray = []
 var start_lake: Vector2
+## Islands off the coast, the big one first: x and z of the middle, and how far it reaches.
+var islets: PackedVector3Array = []
 var segments: PackedFloat32Array = []
 ## Square to the river segments that matter inside it.
 var rivers_near: Dictionary[Vector2i, PackedInt32Array] = {}
@@ -72,6 +80,7 @@ func _init(world_seed: int, setup_noise: Callable) -> void:
 	_flood()
 	_plan_lakes()
 	_plan_rivers()
+	_raise_islets(setup_noise)
 	is_dry.resize(_ground.size())
 	for i in _ground.size():
 		is_dry[i] = 1 if _ground[i] > SEA + 0.4 else 0
@@ -105,6 +114,14 @@ func raw_height(x: float, z: float, weather: Color, marsh: float) -> float:
 
 func climate_at(x: float, z: float) -> Color:
 	return _between(climate, x, z)
+
+
+## The island off the coast that a point belongs to, its shallows included, or -1. 0 is the big one.
+func islet_at(x: float, z: float) -> int:
+	for i in islets.size():
+		if Vector2(x - islets[i].x, z - islets[i].y).length_squared() < islets[i].z * islets[i].z:
+			return i
+	return -1
 
 
 ## The warmth of every node, for shaders.
@@ -355,6 +372,70 @@ func _plan_rivers() -> void:
 			continue
 		for source in upstream[i]:
 			_add_curve((_bend(source) + here) * 0.5, here, end, (levels[source] + levels[i]) * 0.5, levels[i], end_level, _half_width(rain[source]), width)
+
+
+## Puts islands into the open sea, long after everything on the main one is settled. Nothing
+## there moves by it, so worlds that are older than these islands have them as well.
+func _raise_islets(setup_noise: Callable) -> void:
+	var coast := FastNoiseLite.new()
+	setup_noise.call(coast, 25, 0.0042, 3)
+	var shallows := PackedVector2Array()
+	for i in climate.size():
+		# Only the rim matters: nodes with open sea beside them.
+		if climate[i].a > 0.0 and (climate[mini(i + 1, climate.size() - 1)].a <= 0.0 or climate[maxi(i - 1, 0)].a <= 0.0 or climate[mini(i + SIDE, climate.size() - 1)].a <= 0.0 or climate[maxi(i - SIDE, 0)].a <= 0.0):
+			shallows.append(node_position(i))
+	for reach in ISLET_REACHES:
+		var middle: Variant = _open_sea(shallows, reach)
+		if not middle is Vector2:
+			continue
+		var is_big := reach == ISLET_REACHES[0]
+		islets.append(Vector3(middle.x, middle.y, reach))
+		var nodes := ceili(reach / STEP)
+		var centre := nearest_node(middle)
+		for dz in range(-nodes, nodes + 1):
+			for dx in range(-nodes, nodes + 1):
+				var i := centre + dz * SIDE + dx
+				var at := node_position(i)
+				var out := at.distance_to(middle) / reach
+				if out >= 1.0:
+					continue
+				var land := 1.0 - smoothstep(0.52, 0.97, out + coast.get_noise_2dv(at) * (0.34 if is_big else 0.22) * smoothstep(0.0, 0.5, out))
+				land *= 1.0 - smoothstep(0.9, 1.0, out)
+				climate[i].a = land
+				climate[i].g = minf(climate[i].g, 0.6)
+				# A hill in the middle of the big one, to be seen from the other side.
+				climate[i].b = 0.36 * smoothstep(0.5, 0.05, out) if is_big else 0.05 * land
+				wetness[i] = Color(0.0, 0.0, 0.0, 1.0)
+				_ground[i] = maxf(raw_height(at.x, at.y, climate[i], 0.0), SEA)
+		for i in 24:
+			shallows.append(middle + Vector2.from_angle(i * TAU / 24.0) * reach)
+
+
+## The middle of a stretch of open sea wide enough for an island, as near to the start as there
+## is one, or null.
+func _open_sea(shallows: PackedVector2Array, reach: float) -> Variant:
+	var limit := HALF - ISLET_EDGE - reach
+	var kept := (reach + DEEP_BETWEEN) * (reach + DEEP_BETWEEN)
+	var best: Variant = null
+	var nearest := INF
+	for i in climate.size():
+		if climate[i].a > 0.0 or i % 2 == 1:
+			continue
+		var at := node_position(i)
+		if absf(at.x) > limit or absf(at.y) > limit:
+			continue
+		var gap := at.distance_squared_to(start_lake)
+		if gap >= nearest:
+			continue
+		var is_open := true
+		for rim in shallows:
+			if rim.distance_squared_to(at) < kept:
+				is_open = false
+				break
+		if is_open:
+			nearest = gap
+			best = at
+	return best
 
 
 ## Rivers do not follow the grid, so each node is moved a little.

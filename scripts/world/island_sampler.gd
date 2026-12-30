@@ -8,6 +8,8 @@ const BIOME_FOLDER := "res://data/biomes"
 ## Warmth lost per metre of height.
 const COOLING := 0.0021
 const BANK := 0.35
+## Chance of copper in the hill of the big island off the coast.
+const ISLET_COPPER := 0.13
 
 var plan: IslandPlan
 var biomes: Array[BiomeDefinition] = []
@@ -156,6 +158,8 @@ func resource_chance(definition: ResourceDefinition, x: float, z: float, ground:
 		if weights[i] > 0.01:
 			chance += weights[i] * biomes[i].resource_chances.get(definition.id, 0.0) \
 				* (lerpf(1.0, _woodiness(x, z) * 1.35, biomes[i].clumping) if definition.grows_in_woods else 1.0)
+	if definition.id == &"copper_vein" and ground > 14.0 and islet_at(x, z) == 0:
+		chance = maxf(chance, ISLET_COPPER)
 	return minf(chance, 1.0)
 
 
@@ -173,6 +177,10 @@ func highest_chance(definition: ResourceDefinition) -> float:
 ## The sea is salt. Marsh pools share its level but are filled by rain and rivers.
 func is_salt_water(x: float, z: float) -> bool:
 	return sample(x, z).y <= SEA_LEVEL + 0.01 and (plan.wetness_at(x, z).r < 0.35 or plan.climate_at(x, z).a < 0.5)
+
+
+func islet_at(x: float, z: float) -> int:
+	return plan.islet_at(x, z)
 
 
 func lake_level(x: float, z: float) -> float:

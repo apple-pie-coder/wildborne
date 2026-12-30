@@ -20,3 +20,4 @@ description = "Heavy rock with green crusts. A kiln that burns charcoal gets the
 category = 0
 max_stack = 20
 weight_kg = 0.9
+sinks = true

@@ -15,6 +15,9 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export_range(1, 999) var max_stack: int = 1
 @export_range(0.0, 200.0, 0.01, "suffix:kg") var weight_kg: float = 0.1
 
+## Stone, clay and metal go to the bottom of the water. Everything else floats.
+@export var sinks: bool = false
+
 @export_group("Tool")
 ## What the tool can do, for example "axe". Empty for things that are not tools.
 @export var tool_tag: StringName = &""
@@ -93,7 +96,7 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var fills_into: StringName = &""
 ## The same at a well or a rain barrel, where the water is clean.
 @export var fills_clean_into: StringName = &""
-## And at the sea. Only for vessels that may stand in a fire, where the salt stays.
+## And at the sea, for a fire or a still, where the salt stays.
 @export var fills_salt_into: StringName = &""
 ## Holds water that a filter can clean, as many drinks as it has uses.
 @export var is_raw_water: bool = false

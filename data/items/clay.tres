@@ -20,3 +20,4 @@ description = "Wet and heavy. It keeps the shape you give it, and a hot fire mak
 category = 0
 max_stack = 20
 weight_kg = 0.6
+sinks = true

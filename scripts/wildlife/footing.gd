@@ -105,7 +105,9 @@ func can_stand(around: Around, spot: Vector2, from_height: float, reach: float, 
 		return world.water_level_at(spot.x, spot.y) - ground > needed
 	if around.has_water and ground < around.water_level + 1.0:
 		var depth := world.water_level_at(spot.x, spot.y) - ground
-		if depth > kind.height_m * (0.62 if may_wade else 0.22):
+		if depth > 0.0 and world.ice.carries(spot.x, spot.y, kind.weight_kg()):
+			ground = around.water_level + Ice.TOP
+		elif depth > kind.height_m * (0.62 if may_wade else 0.22):
 			return false
 	return absf(ground - from_height) < reach * 0.95 + 0.25
 

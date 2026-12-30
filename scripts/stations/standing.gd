@@ -55,7 +55,7 @@ func _make_solid() -> void:
 	collision_layer = GameLayers.SCENERY
 	collision_mask = 0
 	# What hangs on a wall is in nobody's way.
-	if not definition.hangs_on_wall:
+	if not definition.hangs_on_wall and not definition.spans_water:
 		var shape := CollisionShape3D.new()
 		shape.shape = definition.make_shape()
 		shape.position.y = definition.solid_height() * 0.5

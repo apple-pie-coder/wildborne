@@ -14,7 +14,7 @@ const BUDGETS: Array[Vector3] = [Vector3(1500, 1.0, 400), Vector3(2200, 2.0, 470
 ## MB for the picture itself and its effects, on a phone and in full HD on a computer.
 const PICTURE_BUDGET := {&"mobile": 20.0, &"forward_plus": 120.0}
 const COARSE := 0.25
-const SPOTS: PackedStringArray = ["start", "forest", "wetland", "river", "height", "coast", "home"]
+const SPOTS: PackedStringArray = ["start", "forest", "wetland", "river", "height", "coast", "kelp", "home"]
 
 ## What the buffers of a full picture need beyond those of a coarse one. Below 0 until known.
 var _picture_mb: float = -1.0
@@ -79,6 +79,26 @@ func _cost_of(spot: String) -> Vector3:
 				beach.y += 3.0
 			_player.place_at(Vector3(beach.x, island.height(beach.x, beach.y - 6.0) + 0.1, beach.y - 6.0), PI)
 			_game.world.focus_on(_player.global_position)
+		"kelp":
+			# Under water, in the first forest of kelp off the beach.
+			var placer := ResourcePlacer.new(island, GameWorld.load_definitions())
+			var out := Vector2(at.x, at.z)
+			var many := 0
+			while many < 12:
+				out.y += 20.0
+				many = 0
+				if island.is_salt_water(out.x, out.y) and island.height(out.x, out.y) < -4.0:
+					for one in placer.place(Rect2(out.x - 16.0, out.y - 16.0, 32.0, 32.0)):
+						many += int(one.definition.id == &"kelp")
+			_player.place_at(Vector3(out.x, -0.9, out.y), 0.0)
+			_game.world.focus_on(_player.global_position)
+			while not _game.world.is_settled():
+				await get_tree().process_frame
+			for i in 40:
+				await get_tree().physics_frame
+			if not _player.diver.dive():
+				print("BUDGET no dive at %s" % out)
+			_player.global_position.y = island.height(out.x, out.y) + 1.4
 		_:
 			await _place(spot)
 	while not _game.world.is_settled():

@@ -21,6 +21,9 @@ const FALLEN: PackedFloat32Array = [0.75, 0.05, 0.0, 0.0, 0.0, 0.35, 1.0, 1.0]
 const FRESH: PackedFloat32Array = [0.4, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]
 const ASLEEP: PackedFloat32Array = [0.45, 0.0, 0.0, 0.0, 0.1, 0.35, 0.8, 1.0]
 
+## Nothing falls before the eyes of a diver.
+var is_under_water: bool = false
+
 var _world: GameWorld
 var _buildings: BuildingField
 var _day_night: DayNight
@@ -97,7 +100,7 @@ func show_weather(at: Vector3, delta: float) -> void:
 
 
 func _show_fall(fall: MeshInstance3D, amount: float, travel: Vector3, velocity: Vector3) -> void:
-	fall.visible = amount > 0.004
+	fall.visible = amount > 0.004 and not is_under_water
 	if not fall.visible:
 		return
 	var camera := get_viewport().get_camera_3d()
@@ -122,9 +125,9 @@ static func _share(values: PackedFloat32Array, year: float) -> float:
 
 
 func _picture_of(ground: GroundWeather) -> Image:
-	var picture := Image.create_empty(GroundWeather.BANDS, 1, false, Image.FORMAT_RGF)
+	var picture := Image.create_empty(GroundWeather.BANDS, 1, false, Image.FORMAT_RGBAH)
 	for band in GroundWeather.BANDS:
-		picture.set_pixel(band, 0, Color(ground.snow[band], ground.wet[band], 0.0))
+		picture.set_pixel(band, 0, Color(ground.snow[band], ground.wet[band], ground.ice[band]))
 	return picture
 
 

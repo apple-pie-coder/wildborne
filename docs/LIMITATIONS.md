@@ -1,4 +1,4 @@
-# Known limitations of version 1.5.0
+# Known limitations of version 1.6.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.4.0 passed the same check on GitHub's Macs with an Intel chip, and 1.3.0 also with an Apple chip; 1.5.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.5.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip. 1.6.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -16,19 +16,22 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## World
 
-- One island per world, about 7 km across, with five kinds of country and about 105 places of 14 kinds. Places of one kind look alike, apart from
+- One island per world, about 7 km across, with five kinds of country and about 110 places of 16 kinds. Places of one kind look alike, apart from
   how they stand and what lies in them.
 - The ground is a height map, so the land itself has no overhangs or arches. Caves are models set into hillsides: four kinds and the mine, about 14 to 35 m
   deep, always dry enough to walk. They cannot be dug further, and nothing can be built inside.
-- Nobody lives on the island. What happened there is told on 21 pages, and the story has no end to reach and no reward.
+- Nobody lives on the island. What happened there is told on 25 pages, and the story has no end to reach and no reward.
 - Chests and sacks are emptied once and never fill again. Copper veins do not grow back.
 - Mines, caves, camps and the other places never change, burn or fall down, and no animal lives in a cave.
 - The old valley of version 0.1.0 has no places.
-- The sea holds seaweed, but no fish; those live in lakes and rivers. A raft goes along the coast, but there is no other island to reach.
+- Two or three small islands lie off the coast. Only the largest has a camp, and none of them has fresh water. There is no land beyond them.
+- Three ships lie at the bottom of the sea, all of one kind. Their chests are emptied once, like all others.
 - There are no waves that lift or drive a raft, and wind does not move it. It only rocks a little.
-- Weather is the same for the whole island at a time. Rivers, lakes and barrels do not freeze. Fields and houses are not damaged by storms, and lightning strikes nothing.
+- Weather is the same for the whole island at a time. Fields and houses are not damaged by storms, and lightning strikes nothing.
+- Only lakes, ponds and slow rivers freeze. The sea and quick water never do, and neither do barrels, troughs, wells and what is carried in the pack.
+- Ice is one sheet that breaks only under the player. Animals step only on ice that carries them, and nothing can be set up or lit on it, except a jetty, whose posts go through. A hole closes again after seven hours.
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
-- Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, goat, wild fowl, horse, duck, pike, perch and trout.
+- Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, goat, wild fowl, horse, duck, pike, perch, trout, mackerel, cod and flounder.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
 - A spade levels the ground, and that is all it does: no pits, tunnels, ditches or walls of earth. The ground goes at most 3 m up or down from how it once was, in steps of a metre along the
   land, so every edge is a bank and never upright.
@@ -40,13 +43,13 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 - Three injuries: open wound, infection, sprained ankle. There are no broken bones or burns with a cure of their own, and no place on the body is shown.
 - One illness, of the stomach. There are no colds and no poisonous plants.
-- Water comes in two kinds, clean and not. Sea water gives only salt; nothing makes it drinkable.
+- Water comes in two kinds, clean and not. Sea water becomes clean in a still only, not on a campfire.
 - Reeds grow only in wetland, often half a kilometre or more from the start. Baskets, mats, capes and thatch have to wait for that walk.
 - Nobody can sleep while very hungry, thirsty or cold.
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
 - Wolves come for people, nearly always at night. A boar charges only when somebody comes too close or hurts it. Nothing else attacks.
 - Falls, bites and blows are all that wounds. There are no human enemies.
-- Swimming is on the surface only. There is no diving.
+- A breath lasts about 50 seconds for everybody, less for whoever hurries. It cannot be trained, and there is nothing to breathe through. Under water one gathers and searches, but does not strike, throw or build.
 - There is no climbing, except up stairs, out of the water and onto a horse. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
 - Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
@@ -73,21 +76,21 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - A raft carries the player and a chest. Nothing can be set up on its deck, no fire, lamp or bed, and animals do not come aboard.
 - Whoever paddles has both hands full: a torch neither burns nor lights the way meanwhile, and nothing can be made, eaten or thrown.
 - A raft needs water about up to the knee under all of it, so it does not go up narrow or shallow rivers. Current pushes it only while somebody paddles; at anchor it lies still in any river.
-- What is dropped from a raft falls into the water beside it and stays there.
+- What is dropped from a raft falls into the water beside it. Heavy things sink to the bottom, light ones float on the spot; no current carries them away.
 - Swimmers cannot push or tow a raft.
 - A jetty stands in up to about 4.5 m of water. There are no steps down to the water, and the posts are the same in lakes, rivers and the sea.
 - Climbing out has one movement for every edge up to 85 cm above the water. Steep banks and boulders that lean over cannot be climbed.
-- Mussels and seaweed grow only as deep as somebody can stand. Under water nothing else can be reached.
-- A bucket is not for sea water. Salt still takes a clay pot.
+- A net catches only while nobody is within 22 m, does not wear out and is never torn. It hangs in water between 1 and 9 m deep and not in a strong current.
+- Salt takes a clay pot over a fire, or a pot or a bucket in a still. A bucket cannot be boiled over a campfire.
 
 ## Items, crafting and cooking
 
 - Food stopped halfway through cooking comes back as fresh as new.
 - Stacks that are put together share one freshness, the average of both.
-- Salt comes only from the sea. Smoked and salted food keeps for a month and three weeks, then it spoils like the rest; only what is dried keeps for good.
+- Salt comes only from the sea and from chests. Smoked and salted food keeps for a month and three weeks, then it spoils like the rest; only what is dried keeps for good.
 - Food burns only on a fire that is open to look at: campfire and hearth. Nothing dries out too much or smokes too long.
 - Three weapons: spear, bow and whatever blade is in the hand.
-- Small things are made in the hands, fourteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps and lights for walls are made in the hands and set up from there.
+- Small things are made in the hands, fifteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps, nets and lights for walls are made in the hands and set up from there.
 - While something is built on the spot, what was being made in the hands waits.
 - Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and clothes, torches and arrows cannot be mended.
 - Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
@@ -118,7 +121,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a campfire on a timber floor does no harm. Its smoke passes through the roof; only a hearth has a chimney. A room never fills with smoke.
 - A hearth stands with its back to a wall of a house. Its chimney goes straight up, also through a floor above.
-- Seven kinds of workplace: campfire, hearth, workbench, drying rack, smoke rack, compost heap and kiln.
+- Eight kinds of workplace: campfire, hearth, workbench, drying rack, smoke rack, compost heap, kiln and still.
 - A chest or bench has to be emptied and a fire put out before it can be packed up. Chests and baskets have names of up to 24 letters, but nothing searches through all of them.
 - A garden bed that is given up gives nothing back.
 
@@ -140,16 +143,16 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Births follow lived time, so they are not in step with the season one sees.
 - Feet reach for the ground by at most a third of the length of a leg. On steeper ground some still stand a little above it or in it.
 - Coats are pictures and a fringe of fur at the edge, not single hairs. Models are simpler than the survivor.
-- Perch, trout and pike are caught in the same way, and the rod does not tell them apart before they are ashore.
+- All fish are caught in the same way, and the rod does not tell them apart before they are ashore. Whatever kind it was, it becomes the same raw fish.
 - Arrows and spears fly through leaves and bushes.
-- A trap catches at most one animal at a time and only when nobody is near.
+- A trap catches at most one animal at a time, a net several, and both only when nobody is near.
 
 ## Map
 
 - One map, always with north at the top. It cannot be drawn on, apart from markers, or shared as a file.
 - Paths, resources and wild animals do not appear on it by themselves. One's own animals do, and places do, once they are found or a page tells of them.
 - The first time a world is opened, the drawing is measured in the background, which takes some seconds. Until then the sheet is blank.
-- A journey leads only over known land and never across a lake or the sea. Its route is worked out in steps of 32 m, so it can cut a small bay or miss a narrow ford.
+- A journey leads only over known land and never across a lake or the sea, not even a frozen one. Its route is worked out in steps of 32 m, so it can cut a small bay or miss a narrow ford.
 - On a journey nothing is seen of the country, and only wolves can interrupt it, not a boar.
 - Old saves know only the land around the player and around their buildings.
 - In games begun before 0.8.0, a place that would stand in or beside something built is left out for good, and so are clay and copper there.

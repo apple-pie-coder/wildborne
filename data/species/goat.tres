@@ -103,6 +103,7 @@ males = PackedInt32Array(1)
 male_name = "Billy Goat"
 female_name = "Nanny Goat"
 tints = PackedColorArray(1, 1, 1, 1, 0.62, 0.46, 0.34, 1, 1.25, 1.2, 1.12, 1, 0.42, 0.38, 0.36, 1)
+lives_on_islets = true
 herd_size = Vector2i(3, 6)
 density = Dictionary[StringName, float]({&"mountains": 46.0, &"grassland": 26.0, &"forest": 8.0})
 likes_woods = -0.4

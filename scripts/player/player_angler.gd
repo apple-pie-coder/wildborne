@@ -168,7 +168,7 @@ func _process(_delta: float) -> void:
 func _cast() -> void:
 	var spot: Variant = _spot_ahead()
 	if not spot is Vector3:
-		notified.emit("There is no deep water within reach")
+		notified.emit("The ice is in the way. Cut a hole first" if spot is bool else "There is no deep water within reach")
 		return
 	float_at = spot
 	_slot = _player.held_slot
@@ -179,8 +179,12 @@ func _cast() -> void:
 	_progress = 0.0
 
 
-## The best water in the direction of the view.
+## The best water in the direction of the view. False where ice covers it.
 func _spot_ahead() -> Variant:
+	var is_frozen := false
+	var hole := _hole_ahead()
+	if hole != null:
+		return Vector3(hole.at.x, _player.world.water_level_at(hole.at.x, hole.at.y), hole.at.y)
 	var view := _player.camera_rig.forward()
 	var way := Vector3(view.x, 0.0, view.z).normalized()
 	var far := FARTHEST
@@ -188,8 +192,21 @@ func _spot_ahead() -> Variant:
 		var at := _player.global_position + way * far
 		var level := _player.world.water_level_at(at.x, at.z)
 		if _player.world.water_depth(at.x, at.z) >= DEEP_ENOUGH and absf(level - _player.global_position.y) < 2.5:
-			return Vector3(at.x, level, at.z)
+			if _player.world.ice.is_open(at.x, at.z):
+				return Vector3(at.x, level, at.z)
+			is_frozen = true
 		far -= 0.5
+	return false if is_frozen else null
+
+
+## A hole in the ice that one looks towards, close enough for a line.
+func _hole_ahead() -> Ice.Hole:
+	var view := _player.camera_rig.forward()
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for hole in _player.world.ice.holes:
+		var way := hole.at - here
+		if way.length() < NEAREST + 2.0 and (way.length() < 0.6 or absf(way.angle_to(Vector2(view.x, view.z))) < 0.7) and _player.world.water_depth(hole.at.x, hole.at.y) >= DEEP_ENOUGH:
+			return hole
 	return null
 
 
@@ -208,7 +225,7 @@ func _fish_at(at: Vector3) -> int:
 		if Habitat.suits(kind, _wildlife.world.sampler, Vector2(at.x, at.z), here) > 0.0:
 			fits[i] = many
 		# Too shallow right here, but fish pass by from the deep water beside it.
-		elif not _wildlife.world.sampler.is_salt_water(at.x, at.z):
+		elif _wildlife.world.sampler.is_salt_water(at.x, at.z) == kind.salt_water:
 			passes[i] = many
 	var found := fits if not fits.is_empty() else passes
 	var dice: float = _random.randf() * found.values().reduce(func(sum: float, many: float) -> float: return sum + many, 0.0)

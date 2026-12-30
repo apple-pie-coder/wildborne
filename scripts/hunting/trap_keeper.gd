@@ -34,9 +34,18 @@ func show_catches() -> void:
 func outlook(station: Station) -> Array:
 	var at := station.global_position
 	var a_day := 0.0
+	var comes: PackedStringArray = []
 	for id in station.state.definition.catches:
+		var before := a_day
 		for hour in 24:
-			a_day += chance(id, at, hour)
+			a_day += chance(id, at, hour) * station.state.definition.catches_better
+		if a_day > before:
+			comes.append(_wildlife.habitat.species[_wildlife.habitat.index_of(id)].display_name.to_lower())
+	if station.state.definition.catches.size() > 1:
+		if comes.is_empty():
+			return ["No fish comes here. Hang it out somewhere else.", false]
+		var who := (", ".join(comes.slice(0, -1)) + " and " + comes[-1] if comes.size() > 1 else comes[0])
+		return ["%s place. What swims here: %s." % ["A poor" if a_day < 0.7 else ("A fair" if a_day < 2.0 else "A good"), who], a_day >= 0.7]
 	var kind := _wildlife.habitat.species[maxi(_wildlife.habitat.index_of(station.state.definition.catches[0]), 0)]
 	var name_ := kind.display_name.to_lower()
 	if a_day <= 0.0:
@@ -72,7 +81,7 @@ func _show_catch(station: Station) -> void:
 func _on_hour(day: int, hour: int, clock_hour: int) -> void:
 	for station in _stations.all():
 		var catches := station.state.definition.catches
-		if catches.is_empty() or not station.state.output.is_empty():
+		if catches.is_empty() or station.state.catch_size() >= station.state.definition.most_catch:
 			continue
 		var at := station.global_position
 		if at.distance_to(_wildlife.presence.at) < STAY_AWAY and not _wildlife.presence.is_asleep:
@@ -80,7 +89,7 @@ func _on_hour(day: int, hour: int, clock_hour: int) -> void:
 		var random := RandomNumberGenerator.new()
 		random.seed = hash([_wildlife.world.sampler.world_seed, day, hour, roundi(at.x * 4.0), roundi(at.z * 4.0)])
 		for id in catches:
-			if random.randf() < chance(id, at, clock_hour):
+			if random.randf() < chance(id, at, clock_hour) * station.state.definition.catches_better:
 				_catch(station, id, random)
 				break
 

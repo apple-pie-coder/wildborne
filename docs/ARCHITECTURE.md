@@ -303,6 +303,14 @@ add a test with an old save.
 | 84 | Reins are drawn between the halter and the hands in every frame | They have to meet two bodies that move on their own | |
 | 85 | The young are worked out from seed, season and place in the herd, not saved | A herd that goes out of sight comes back with the same ones | All are born and grown at about the same time |
 | 86 | Which fish bites is drawn among all kinds that live there, by their numbers | A lake full of perch gives perch, and a pike stays something special | |
+| 87 | The outer islands are raised after everything on the main island is settled | No tree, place or river of a world that is played already moves | They lie only where open sea is left |
+| 88 | Thickness of ice is a number for each warmth of the land, kept with the snow, and what takes away from it (current, depth) is worked out where one asks | The whole island freezes and thaws without storing a map, in sleep and on journeys too | Ice is as thick as its place says, never different by chance |
+| 89 | Only the ice around the player is solid, as a flat grid that is rebuilt while walking | Physics for a whole lake would cost much for nothing | Whatever else walks on ice asks for its height instead |
+| 90 | Sums about ice stand twice, in `ice.gd` and in the water shader, and a comment in each names the other | What one sees has to be what carries | Both must be changed together |
+| 91 | Under water is a veil over the whole picture that reads the depth of what is behind it | It works on every quality level, also on phones, and costs one full-screen pass only while diving | Things that are see-through get the fog of what is behind them |
+| 92 | Diving is a part of swimming with its own script, not another way of moving | Saves, animals and tools that know swimming need no change | |
+| 93 | Ships and the camp on the island are chosen after all other places, and kinds of places carry the version of saves that knows them first (`since`) | Older worlds get them without losing a place they have, and nothing appears where somebody has built | |
+| 94 | A net is a trap that holds more than one catch | Saving, warning, hauling and the hours far away were there already | |
 
 ## Adding things
 

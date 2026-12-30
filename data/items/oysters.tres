@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/oysters.png" id="4"]
+[ext_resource type="Resource" path="res://data/items/spoiled_food.tres" id="5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "oysters"
+
+[resource]
+script = ExtResource("1")
+id = &"oysters"
+display_name = "Oysters"
+description = "They grow on rocks under the sea, and a knife gets them off. Raw they turn the stomach."
+category = 1
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 20
+weight_kg = 0.2
+restores_hunger = 6.0
+harms_health = 1.0
+taints = 14.0
+use_sound = &"eat"
+food_kinds = 1
+keeps_days = 2.0
+spoils_into = ExtResource("5")

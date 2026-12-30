@@ -20,6 +20,7 @@ description = "A cast head on a tough handle. Trees fall in half the time, and i
 category = 3
 max_stack = 1
 weight_kg = 1.5
+sinks = true
 tool_tag = &"axe"
 tool_power = 2.0
 max_durability = 260

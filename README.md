@@ -43,7 +43,7 @@ Set your house on tall posts above the valley, lead stairs down the hill and thr
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry, salt or smoke meat for the winter. There are 108 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 115 things to make, from a stone knife to copper tools.
 
 ## Make friends
 
@@ -62,6 +62,15 @@ A boar scrapes the ground before it charges. Raise your shield, or step aside an
 ![A raft on the lake in the evening](docs/pictures/promo_raft.jpg)
 
 Collect driftwood, mussels and seaweed along the shore. Build a jetty, tie logs into a raft and paddle across the lake with a chest on board.
+
+## Hold your breath
+
+| | |
+| --- | --- |
+| ![Diving to a sunken ship](docs/pictures/promo_dive.jpg) | ![A hole cut into the ice of the frozen lake](docs/pictures/promo_ice.jpg) |
+
+Dive for oysters among the kelp, and down to ships whose chests nobody has opened. Hang out a net and find it full in the morning. In winter the lake freezes: cross it on foot, cut a hole and fish through it,
+and listen when it starts to crack. And that hill on the horizon, across the water? You can go there.
 
 ## An island with a past
 

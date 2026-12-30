@@ -84,13 +84,14 @@ func load_data(data: Variant) -> void:
 
 ## For games from before there were places: which of them would stand in the way of something
 ## that was built. `spots` are houses and stations.
-static func make_room(spots: PackedVector2Array, plan: PlacePlan) -> Dictionary:
+## Only kinds that saves know from a later version than `known` on.
+static func make_room(spots: PackedVector2Array, plan: PlacePlan, known: int = 0) -> Dictionary:
 	var in_the_way := {}
 	var kept: Array = []
 	for spot in spots:
 		kept.append([spot.x, spot.y])
 		# Houses are wide, and nobody wants a ruin right at the door.
-		for place in plan.near(spot, BUILT_ROOM):
+		for place in plan.near(spot, BUILT_ROOM).filter(func(there: Place) -> bool: return known == 0 or there.definition.since > known):
 			in_the_way[String(place.id)] = true
 	return {"closed": in_the_way.keys(), "free": kept}
 

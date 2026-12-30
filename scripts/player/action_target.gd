@@ -2,7 +2,7 @@ class_name ActionTarget
 extends RefCounted
 ## What the player is looking at and what can be done with it.
 
-enum Kind { RESOURCE, PICKUP, WATER, STATION, DOOR, CARCASS, FIND, LEDGE, SITE, ANIMAL, GRASS }
+enum Kind { RESOURCE, PICKUP, WATER, STATION, DOOR, CARCASS, FIND, LEDGE, SITE, ANIMAL, GRASS, ICE }
 
 var kind: Kind
 var point: Vector3

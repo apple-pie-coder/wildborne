@@ -51,6 +51,26 @@ func test_closed_places_stay_away() -> void:
 	check(plan.cave_at(den.frame * Vector3(0.0, 1.0, -6.0)) == null, "and so is the cave")
 
 
+## What was found and built before there were ships in the sea stays as it was.
+func test_new_kinds_move_no_old_ones() -> void:
+	var land := IslandSampler.new(1234)
+	var all := PlacePlan.load_definitions()
+	var old := all.filter(func(definition: PlaceDefinition) -> bool: return definition.since == 0)
+	check(old.size() == all.size() - 2, "two kinds are new")
+	var before: Array[PlaceDefinition] = []
+	before.assign(old)
+	var was := PlacePlan.new(land, before)
+	var now := PlacePlan.new(land, all)
+	for i in was.places.size():
+		if was.places[i].id != now.places[i].id or was.places[i].frame != now.places[i].frame:
+			check(false, "%s is where it was" % was.places[i].id)
+	var ship: Place = now.places.filter(func(place: Place) -> bool: return place.definition.id == &"sunken_ship")[0]
+	var camp: Place = now.places.filter(func(place: Place) -> bool: return place.definition.id == &"camp")[0]
+	var spots := PackedVector2Array([ship.at() + Vector2(4.0, 0.0), camp.at()])
+	equal(Discoveries.make_room(spots, now, 14)["closed"], [String(ship.id)], "in a save from before only what is new makes room")
+	equal((Discoveries.make_room(spots, now)["closed"] as Array).size(), 2, "in one from long before both do")
+
+
 ## Every place in one seed: enough of them, apart from each other, on dry land, and a way there.
 func _check_island(world_seed: int) -> PlacePlan:
 	var land := IslandSampler.new(world_seed)
@@ -65,6 +85,16 @@ func _check_island(world_seed: int) -> PlacePlan:
 		check(plan.near(place.at(), PlacePlan.APART - 1.0).size() == 1, name + " has room around it")
 		var before := place.frame * Vector3(0.0, 0.0, 5.0) if place.definition.cave != null else place.frame.origin
 		var here := land.sample(before.x, before.z)
+		match place.definition.siting:
+			PlaceDefinition.Siting.SEA_BED:
+				check(land.is_salt_water(before.x, before.z), name + " is in the sea")
+				check(here.y - here.x >= PlacePlan.SUNK.x and here.y - here.x <= PlacePlan.SUNK.y, "%s lies %.1f m deep" % [name, here.y - here.x])
+				continue
+			PlaceDefinition.Siting.ISLET:
+				equal(land.islet_at(before.x, before.z), 0, name + " is on the largest island off the coast")
+				check(here.x > here.y + 1.0, name + " is on dry land")
+				continue
+		check(land.islet_at(before.x, before.z) < 0, name + " is on the main island")
 		check(here.x > here.y - 0.2, name + " is on dry land")
 		check(_find_way(land, _cell(Vector2(before.x, before.z)), start, connected), name + " can be walked to")
 	for definition in plan.definitions:

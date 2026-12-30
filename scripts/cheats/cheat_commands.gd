@@ -13,6 +13,7 @@ const COMMANDS: Array[Array] = [
 	["find", "find fir", "Takes you to the nearest plant, stone or kind of country"],
 	["time", "time 18:30", "Goes on to that hour"],
 	["weather", "weather clear", "Holds that weather until \"weather off\""],
+	["ice", "ice 20", "Freezes lakes this many centimetres thick, or \"ice 0\""],
 	["season", "season winter", "Goes on to that season"],
 	["learn", "learn everything", "Teaches you a recipe, or all of them"],
 	["skill", "skill hunting 10", "Sets a skill, or \"skill everything 10\""],
@@ -57,7 +58,7 @@ const WEATHERS: Dictionary[String, Array] = {
 }
 const NEEDS: PackedStringArray = ["health", "hunger", "thirst", "stamina", "warmth", "rest"]
 ## Words that say nothing without another one.
-const NEED_MORE: PackedStringArray = ["give", "spawn", "go", "find", "time", "weather", "season", "learn", "skill", "build", "bring", "set", "hurt", "day_length", "speed", "jump"]
+const NEED_MORE: PackedStringArray = ["give", "spawn", "go", "find", "time", "weather", "ice", "season", "learn", "skill", "build", "bring", "set", "hurt", "day_length", "speed", "jump"]
 const HOURS: Dictionary[String, String] = {"morning": "8", "noon": "12", "evening": "18:30", "night": "23"}
 const HOUSES: PackedStringArray = ["hut", "stone_hut", "hall"]
 const KILL_REACH := 80.0
@@ -91,6 +92,7 @@ func run(line: String) -> String:
 		"time": return _time(rest)
 		"weather": return _weather(rest)
 		"season": return _season(rest)
+		"ice": return _ice(rest)
 		"day_length": return _day_length(rest)
 		"give": return _give(rest)
 		"spawn": return _spawn(rest)
@@ -578,6 +580,19 @@ func _go(words: PackedStringArray) -> String:
 		return "%s. %s" % [best.definition.display_name, _move_to(best.at() + Vector2(ahead.x, ahead.z))]
 	var near := _closest(wanted, _values("go"))
 	return "Did you mean \"go %s\"?" % near if not near.is_empty() else "Use: go home, go lake, go start, go cave, go mine, a marker of yours, or X Z"
+
+
+## Weather goes on from there: it thaws or grows as the days are.
+func _ice(words: PackedStringArray) -> String:
+	if words.size() != 1 or not words[0].is_valid_float():
+		return "Use: ice 20, in centimetres"
+	var metres := clampf(words[0].to_float(), 0.0, 60.0) * 0.01
+	var ground := _game.world.weather.ground
+	for i in ground.ice.size():
+		ground.ice[i] = metres
+	_game.world.ice.holes.clear()
+	_game.ice_field.rebuild(_game.player.global_position)
+	return "Lakes and slow rivers are open" if metres <= 0.0 else "Lakes and slow rivers are frozen, up to %d cm" % roundi(metres * 100.0)
 
 
 ## Onto the first floor or foundation of the nearest house.

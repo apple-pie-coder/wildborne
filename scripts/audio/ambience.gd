@@ -37,6 +37,10 @@ var _inside: float = 0.0
 var _next_call: float = 4.0
 var _look_wait: float = 0.0
 var _were_quiet: bool = false
+## The ears are below the surface.
+var is_under_water: bool = false
+
+var _under: AudioStreamPlayer
 var _forest: float = 0.0
 var _water_near: float = 0.0
 
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_rain_on_roof = _loop(&"rain_roof_loop", &"Ambience")
 	_storm = _loop(&"storm_loop")
 	_room = _loop(&"room_loop", &"Ambience")
+	_under = _loop(&"underwater_loop", &"Ambience")
 
 
 func _process(delta: float) -> void:
@@ -80,8 +85,10 @@ func _process(delta: float) -> void:
 	_fade(_water, _water_near * rock, delta)
 	_fade(_crickets, 0.30 * rock * calm * (1.0 - day) * (1.0 - minf(rain * 4.0, 1.0)) * smoothstep(3.0, 10.0, world.weather.air_c(at)) * lerpf(1.0, 0.5, forest), delta)
 	_inside = move_toward(_inside, indoors, delta * 1.6)
-	Sounds.set_space(depth, _inside)
+	# Water shuts the world out like a wall.
+	Sounds.set_space(depth, 1.0 if is_under_water else _inside, is_under_water)
 	_fade(_room, 0.5 * _inside, delta)
+	_fade(_under, 0.75 * float(is_under_water), delta)
 	_next_creak -= delta * (0.35 + 2.2 * sky.wind * sky.wind)
 	if _next_creak <= 0.0:
 		# The beams work in the wind.

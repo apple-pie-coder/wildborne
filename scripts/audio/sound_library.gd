@@ -13,6 +13,8 @@ const BUSES: Dictionary[StringName, StringName] = {&"Music": &"Master", &"Ambien
 ## What a wall lets through of the outside, in hertz.
 const BEHIND_WALLS := 620.0
 const OPEN_AIR := 20000.0
+## What is left of any sound for ears under water.
+const UNDER_WATER := 900.0
 
 var _streams: Dictionary[StringName, Array] = {}
 var _pool_3d: Array[AudioStreamPlayer3D] = []
@@ -21,6 +23,7 @@ var _next_3d: int = 0
 var _next_flat: int = 0
 var _echo := AudioEffectReverb.new()
 var _walls := AudioEffectLowPassFilter.new()
+var _water := AudioEffectLowPassFilter.new()
 
 
 func _ready() -> void:
@@ -32,6 +35,8 @@ func _ready() -> void:
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, BUSES[bus])
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Effects"), _echo)
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Outside"), _walls)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Effects"), _water)
+	_water.cutoff_hz = UNDER_WATER
 	set_space(0.0, 0.0)
 	for file in ResourceLoader.list_directory(FOLDER):
 		if not file.ends_with(".wav"):
@@ -59,13 +64,14 @@ func _ready() -> void:
 
 ## How the surroundings sound, both from 0 to 1. Rock throws everything back for long. A
 ## closed room answers short and dry, and keeps the high tones of the outside out.
-func set_space(rock: float, room: float) -> void:
+func set_space(rock: float, room: float, is_under_water: bool = false) -> void:
 	var is_rock := rock >= room
 	_echo.room_size = 0.72 if is_rock else 0.2
 	_echo.damping = 0.45 if is_rock else 0.8
 	_echo.wet = 0.34 * rock if is_rock else 0.15 * room
 	_walls.cutoff_hz = OPEN_AIR * pow(BEHIND_WALLS / OPEN_AIR, room)
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(&"Effects"), 0, maxf(rock, room) > 0.03)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(&"Effects"), 1, is_under_water)
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(&"Outside"), 0, room > 0.03)
 
 

@@ -20,6 +20,7 @@ description = "Tallow behind thin scraped hide. Brighter than a torch, burns for
 category = 3
 max_stack = 1
 weight_kg = 0.7
+sinks = true
 tool_tag = &"torch"
 tool_power = 2.0
 max_durability = 960

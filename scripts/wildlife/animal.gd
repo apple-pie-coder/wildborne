@@ -803,11 +803,16 @@ func _carry(delta: float, distance: float) -> void:
 
 ## The same as a function of x and z, for its feet.
 func _floor_at(x: float, z: float) -> float:
-	return field.world.height_at(x, z) if around.walls.is_empty() else field.buildings.ground_at(Vector3(x, global_position.y + 0.3, z))
+	return _open_ground_at(x, z) if around.walls.is_empty() else field.buildings.ground_at(Vector3(x, global_position.y + 0.3, z))
 
 
 func _ground_at(at: Vector3) -> float:
-	return field.world.height_at(at.x, at.z) if around.walls.is_empty() else field.buildings.ground_at(at + Vector3.UP * 0.3)
+	return _open_ground_at(at.x, at.z) if around.walls.is_empty() else field.buildings.ground_at(at + Vector3.UP * 0.3)
+
+
+## In winter that may be ice.
+func _open_ground_at(x: float, z: float) -> float:
+	return field.world.footing_at(x, z, kind.weight_kg()) if around.has_water else field.world.height_at(x, z)
 
 
 ## Water dwellers may not leave the water, whatever else happens.
@@ -823,15 +828,21 @@ func _settle_height(at: Vector3, delta: float, distance: float) -> void:
 			_height = ground if absf(ground - _height) > 1.5 else lerpf(_height, ground, 1.0 - exp(-16.0 * delta))
 			if distance < 45.0:
 				var step := ahead() * kind.length_m * 0.3
-				var slope := atan2(world.height_at(at.x + step.x, at.z + step.z) - world.height_at(at.x - step.x, at.z - step.z), kind.length_m * 0.6)
+				var slope := atan2(_open_ground_at(at.x + step.x, at.z + step.z) - _open_ground_at(at.x - step.x, at.z - step.z), kind.length_m * 0.6)
 				_pitch = lerpf(_pitch, clampf(slope, -0.6, 0.6), 1.0 - exp(-8.0 * delta))
 		SpeciesDefinition.Medium.SURFACE:
 			_height = lerpf(_height, around.water_level - 0.05, 1.0 - exp(-5.0 * delta))
 			_pitch = 0.0
 		SpeciesDefinition.Medium.UNDERWATER:
 			var floor_ := world.height_at(at.x, at.z)
-			var depth := clampf(0.35 + 0.35 * sin(facts.spent * 0.3 + float(look)), 0.2, 0.75)
-			_height = lerpf(_height, lerpf(around.water_level - 0.25, floor_ + 0.12, depth), 1.0 - exp(-0.8 * delta))
+			if kind.hugs_ground:
+				_height = lerpf(_height, minf(floor_ + 0.07, around.water_level - 0.2), 1.0 - exp(-6.0 * delta))
+				if distance < 30.0:
+					var step := ahead() * kind.length_m * 0.5
+					_pitch = lerpf(_pitch, clampf(atan2(world.height_at(at.x + step.x, at.z + step.z) - floor_, kind.length_m * 0.5), -0.7, 0.7), 1.0 - exp(-5.0 * delta))
+			else:
+				var depth := clampf(0.35 + 0.35 * sin(facts.spent * 0.3 + float(look)), 0.2, 0.75)
+				_height = lerpf(_height, lerpf(around.water_level - 0.25, floor_ + 0.12, depth), 1.0 - exp(-0.8 * delta))
 	global_position = Vector3(at.x, _height, at.z)
 	rotation = Vector3(_pitch, _yaw, 0.0)
 

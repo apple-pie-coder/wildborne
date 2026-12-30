@@ -214,6 +214,8 @@ func _show_water() -> void:
 
 func _show_filling() -> void:
 	_filling.visible = state.holds_something()
+	if definition.partly_filled_visual != null:
+		_filling.mesh = (definition.filled_visual if state.catch_size() * 2 > definition.most_catch else definition.partly_filled_visual).get_matt_mesh()
 
 
 func _show_load() -> void:

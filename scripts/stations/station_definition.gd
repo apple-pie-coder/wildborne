@@ -81,11 +81,19 @@ const CHIMNEY_PIECE := 0.6
 @export var is_nest: bool = false
 ## Shown as long as something lies in it.
 @export var filled_visual: VisualSource
+## The same while it is less than half full.
+@export var partly_filled_visual: VisualSource
 
 @export_group("Trap")
 ## Species ids that get caught in it while nobody is near.
 @export var catches: Array[StringName] = []
 @export var needs_water: bool = false
+## Fish it holds. It goes on catching until then.
+@export_range(1, 20) var most_catch: int = 1
+## How much more often something gets into it than into a snare.
+@export_range(0.5, 5.0, 0.1) var catches_better: float = 1.0
+## Floats across deeper water and hangs down into it, see StationField.
+@export var spans_water: bool = false
 ## Where the caught animal lies, seen from the middle. Zero shows nothing.
 @export var catch_offset := Vector3.ZERO
 
@@ -210,6 +218,8 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s hangs on a wall and does not say what it burns" % id)
 	if (chimney == null) != (chimney_top == null) or (chimney != null and chimney_box == Vector3.ZERO):
 		errors.append("%s has half a chimney" % id)
+	if spans_water and collider_box == Vector3.ZERO:
+		errors.append("%s spans water and does not say how much" % id)
 	if solids.size() % 2 != 0:
 		errors.append("%s has half a box" % id)
 	return errors

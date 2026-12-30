@@ -20,6 +20,7 @@ description = "Two cast points. Bites into rock where stone only chips."
 category = 3
 max_stack = 1
 weight_kg = 1.8
+sinks = true
 tool_tag = &"pickaxe"
 tool_power = 1.7
 max_durability = 230

@@ -9,7 +9,7 @@ signal stomach_changed(feeling: Stomach)
 ## Something was hurt, has turned bad, or was looked after.
 signal injury_changed(injury: Injury)
 
-enum Exertion { RESTING, WALKING, RUNNING, SPRINTING, SWIMMING, SLEEPING }
+enum Exertion { RESTING, WALKING, RUNNING, SPRINTING, SWIMMING, SLEEPING, DIVING }
 enum Stomach { WELL, UNEASY, ILL }
 ## How well the food of the last days goes together.
 enum Diet { POOR, FAIR, RICH }
@@ -95,6 +95,10 @@ func thirst_cost(hours: float, exertion: Exertion) -> float:
 ## Stamina runs on real time because it follows the player's movements.
 func advance_stamina(seconds: float, exertion: Exertion) -> void:
 	if is_dead or seconds <= 0.0:
+		return
+	if exertion == Exertion.DIVING:
+		# Without air nothing comes back, and the breath counts by itself.
+		_recovery_wait = rules.stamina_recovery_delay
 		return
 	var cost := 0.0
 	match exertion:
@@ -387,7 +391,7 @@ func _need_factor(exertion: Exertion) -> float:
 	match exertion:
 		Exertion.WALKING:
 			return rules.walking_need_factor
-		Exertion.RUNNING, Exertion.SWIMMING:
+		Exertion.RUNNING, Exertion.SWIMMING, Exertion.DIVING:
 			return rules.running_need_factor
 		Exertion.SPRINTING:
 			return rules.sprinting_need_factor

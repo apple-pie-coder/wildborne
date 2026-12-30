@@ -1,5 +1,32 @@
 # Development log
 
+## 30 December 2026: water, version 1.6.0
+
+**Built.** Diving with breath, sight under water and hands that work there. Kelp, oysters and pondweed, three sunken ships, a letter in a bottle. Two or three islands off the coast, the largest with a hill, copper and the camp of a
+castaway, and four pages that tell of him. Ice on lakes and slow rivers that grows, carries, cracks, breaks and can be cut open. Nets for lakes, rivers and the sea, mackerel, cod and flounder, a still. A chapter in the guide,
+a ring for the breath, two signs on the buttons for fingers, a cheat for ice, 13 new sounds.
+
+**Decided.** Everything new is laid over the land after all that was there, so no tree and no place in a running world moves. Ice is not a map but a number that follows from the weather and the place, so it is right in sleep and on
+journeys as well. Under water is one veil over the picture and works on phones too. See decisions 87 to 94 in ARCHITECTURE.md.
+
+**Found on the way.**
+
+- Animals near a diver made the game stumble: the list of how loud each effort is did not know diving. The first test under water found it.
+- In older saves a raft can lie where an island is now, with the player on it. It is moved to the nearest deep water when such a save is opened, and whoever stood on it stands on it again. A save made by the real 1.5.0 checks that.
+- The guide looked for the sea in the same small steps as for a bush and needed over a minute to find a bed of oysters. It takes longer steps for the sea.
+- When the ice broke, its cracks stayed on the open water, pieces of it looked like plastic, and drops before the eyes were squares. All three only showed in pictures.
+- Snow fell before the eyes of divers.
+- What was dropped into the water floated, axes and stones as well. Heavy things sink now and can be dived for; on ice both lie on top until it melts.
+- One could not set up a fire on ice because "the ground is too wet". The game says the real reason now.
+- `test_building` also ran every test of `test_building_sites`, since the runner looked for the name anywhere. That made the slowest part of the suite twice as long as it had to be. A whole name now means one file.
+- The Android check of 1.5.0 failed on GitHub because the game was gone from the emulated phone before it had said a word, and the message showed lines of other programs instead of a reason. The check now asks Android why
+  the game ended, opens it again if the phone closed it for a reason of its own before it began, and still fails for a crash, a hang or a lack of memory.
+
+**Last test run, `tools/test.sh`:** 633 tests in 94 parts, 81,598 checks, no failures. The full run before it had failures in 5 parts. In
+three, lists in the tests and two pages of the castaway did not agree with the new things yet; one passed its time limit, because it ran two files; and one measured an answer as too slow while four parts ran at once. The first four
+were put right; the last was not changed, and passed alone and in the final run. The Linux build passed its check with a
+picture, the Windows build under Wine as well, with and without a screen. The macOS build was made here and has not been started on a Mac. The Android build was not made here; GitHub makes and tries it. All measured levels are within their budgets.
+
 ## 30 December 2026: living with animals, version 1.5.0
 
 **Built.** Goats, wild fowl and horses on the island, perch and trout in its waters. Winning animals over by hand, names, coming along and staying. Gates, pens that the game recognises by itself, troughs, nests, high grass that is cut and

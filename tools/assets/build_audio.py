@@ -174,3 +174,20 @@ for i in range(2):
     n = sec(1.5); t = np.arange(n)/SR; jet = lambda at, f: band(noise(n), f, f*3.4)*np.where((t > at) & (t < at+.30), np.sin(np.pi*np.clip((t-at)/.30, 0, 1))**.6, 0)*slow(n, .01, .5, 1); save(f"milking_{i+1}", jet(.05, 900+i*80)+.9*jet(.72, 760+i*70)+.12*drops(n, 12, 500, 1300, 1.2), .4)
     n = sec(1.2); t = np.arange(n)/SR; save(f"shears_{i+1}", sum(band(noise(n), 1700, 7200)*np.exp(-((t-at)/.055)**2) for at in (.14, .42+.03*i, .72, .98))*slow(n, .012, .4, 1), .34)
     n = sec(.9); save(f"munch_{i+1}", sum(np.roll(grains(n, 26, 600, 4200, .009, .0, .13, 1.2)+.4*band(noise(n), 200, 900)*env(n, .02, .05), sec(at)) for at in (.02, .30, .57+.03*i)), .4)
+# ---- added in version 1.6: under water, and ice
+def bubbles(n, count, till, lo=260, hi=900):
+    x = np.zeros(n)
+    for _ in range(count):
+        m = sec(rng.uniform(.035, .10)); t = np.arange(m)/SR; f = rng.uniform(lo, hi); at = int(rng.random()*till*SR)
+        if at+m < n: x[at:at+m] += np.sin(2*np.pi*(f*t+f*3.2*t*t))*np.hanning(m)*rng.uniform(.2, 1)
+    return x
+n = sec(13); save("underwater_loop", band(noise(n), 38, 170)*slow(n, 2.7, .45, 1)*1.2+.16*band(noise(n), 240, 620)*slow(n, 1.3, 0, 1)**2+.05*bubbles(n, 26, 12.6, 200, 520), .5)
+n = sec(1.3); t = np.arange(n)/SR; save("dive", band(noise(n), 260, 2600)*np.exp(-((t-.10)/.07)**2)+band(noise(n), 60, 420)*np.exp(-((t-.30)/.16)**2)*1.3+np.roll(bubbles(n, 34, .7)*.55, sec(.24)), .62)
+n = sec(1.1); t = np.arange(n)/SR; save("surface", band(noise(n), 420, 4200)*np.exp(-((t-.08)/.06)**2)+np.roll(drops(n, 26, 600, 2300, .5), sec(.12))*.3, .5)
+n = sec(1.7); t = np.arange(n)/SR; breath = lambda at, w, lo, hi: band(noise(n), lo, hi)*np.exp(-((t-at)/w)**2); save("gasp", breath(.24, .13, 700, 3600)*1.2+.5*breath(.62, .13, 380, 2100)+.75*breath(1.0, .12, 640, 3300)+.35*breath(1.36, .13, 360, 1900)+.35*band(noise(n), 420, 4200)*np.exp(-((t-.05)/.04)**2), .5)
+for i in range(3): n = sec(.95); save(f"bubbles_{i+1}", bubbles(n, 11+4*i, .6, 230, 760), .36)
+for i in range(3):   # a crack runs away through the sheet: high tones arrive before the low ones
+    n = sec(1.25); t = np.arange(n)/SR; f = 210+2500*np.exp(-t/(.035+.012*i)); run = np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t/.17); save(f"ice_crack_{i+1}", room(run*.8+band(noise(n), 900, 6200)*env(n, .001, .03)*.9+.35*grains(n, 20, 1400, 7000, .005, .01, .45, 1.8), .9, .22), .62)
+n = sec(1.9); t = np.arange(n)/SR; save("ice_break", band(noise(n), 700, 6500)*env(n, .001, .06)*1.4+grains(n, 110, 900, 6800, .009, .0, .42, 1.7)+np.roll(band(noise(n), 180, 2400)*np.exp(-((t-.12)/.11)**2)*1.5, sec(.16))+.6*thud_like(n, 1)+np.roll(drops(n, 30, 500, 2100, .7), sec(.55))*.25, .8)
+for i in range(3): n = sec(.6); save(f"ice_hit_{i+1}", tone(1180+150*i, n, .035)*.8+tone(2870+230*i, n, .018)*.5+band(noise(n), 1500, 7500)*env(n, .001, .022)*1.3+thud_like(n, i)*.55+.6*grains(n, 34, 1800, 8200, .005, .03, .5, 1.5), .62)
+n = sec(1.6); t = np.arange(n)/SR; save("net_haul", band(noise(n), 300, 2600)*np.exp(-((t-.34)/.20)**2)*.9+np.roll(drops(n, 46, 480, 2100, .9), sec(.35))*.42+.4*creak(n, 90, 130)*np.hanning(n)+.45*band(noise(n), 120, 700)*np.exp(-((t-.9)/.2)**2), .55)

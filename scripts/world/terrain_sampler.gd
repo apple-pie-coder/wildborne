@@ -65,6 +65,11 @@ func is_salt_water(_x: float, _z: float) -> bool:
 	return false
 
 
+## Which island off the coast this is, its shallows included; 0 is the big one, -1 none.
+func islet_at(_x: float, _z: float) -> int:
+	return -1
+
+
 ## Water level where a lake stands, the level of the sea elsewhere.
 func lake_level(_x: float, _z: float) -> float:
 	return SEA_LEVEL

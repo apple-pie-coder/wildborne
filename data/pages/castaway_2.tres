@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"castaway_2"
+title = "A Sail"
+text = "Day 58. A sail in the south, and this time I am not seeing things. They saw my fire. It took fifty-eight days, but they saw it.
+
+I have told the captain about the smoke on the big island. He says the wind is wrong and the reef is worse. I told him that people who light a fire at the same hour every evening are waiting for somebody. He looked at me for a while. Then he wrote it into his log, with the bearing, and I watched him do it.
+
+So a ship will come for you. I do not know when. Keep the fire going.
+
+The green stains halfway up my hill are copper. I have left what I cannot carry.
+
+Elias Marsh"
+order = 38
+found_in = Array[StringName]([&"castaway"])

@@ -10,7 +10,7 @@ func drop(stack: ItemStack, at: Vector3, turn: float = 0.0) -> ItemPickup:
 	var pickup := ItemPickup.new()
 	add_child(pickup)
 	pickup.setup(stack)
-	pickup.global_position = _resting_place(at)
+	pickup.global_position = _resting_place(at, stack.item.sinks)
 	pickup.rotation.y = turn
 	return pickup
 
@@ -37,11 +37,22 @@ func settle_around(at: Vector3, reach: float, lift: float = 0.0) -> void:
 	for pickup in near(at, reach):
 		if pickup.is_stuck:
 			pickup.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-		pickup.global_position = _resting_place(pickup.global_position + Vector3.UP * lift)
+		pickup.global_position = _resting_place(pickup.global_position + Vector3.UP * lift, pickup.stack.item.sinks)
 
 
-func _resting_place(at: Vector3) -> Vector3:
-	return Vector3(at.x, maxf(buildings.ground_at(at), world.water_level_around(at) - 0.02), at.z)
+## Ice melts, and what lay on it lies in the water then.
+func settle_on_water() -> void:
+	for pickup in all():
+		var at := pickup.global_position
+		if not pickup.is_stuck and world.water_depth_around(at) > 0.0:
+			pickup.global_position = _resting_place(at, pickup.stack.item.sinks)
+
+
+func _resting_place(at: Vector3, sinks: bool) -> Vector3:
+	var bottom := buildings.ground_at(at)
+	if not world.ice.is_open(at.x, at.z):
+		return Vector3(at.x, maxf(bottom, world.water_level_around(at) + Ice.TOP), at.z)
+	return Vector3(at.x, bottom if sinks else maxf(bottom, world.water_level_around(at) - 0.02), at.z)
 
 
 func near(at: Vector3, reach: float) -> Array[ItemPickup]:

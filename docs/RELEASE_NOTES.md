@@ -1,4 +1,26 @@
-# Wildborne 1.5.0
+# Wildborne 1.6.0
+
+**Go under water.** Swim out, press C and dive, in lakes, rivers and the sea. You see the light play on the ground, kelp swaying and fish passing by. A ring shows your breath: it lasts for most of a
+minute, and you hear when it runs low.
+
+**Something to dive for.** Oysters and kelp grow at the bottom of the sea. Three ships lie down there with their chests still closed, and a bottle with a letter in it. An axe that
+falls overboard sinks, and you can fetch it.
+
+**An island off the coast.** You see its hill from the beach. Paddle over: there is copper in it, seabirds and wild goats live on it, and somebody had a camp there. It has no fresh water. Your own
+island stays exactly as it was, also in worlds you already play.
+
+**Lakes freeze.** In a cold winter ice closes over still water, a little thicker every night. Four centimetres carry you, a loaded pack or a horse needs more. When it cracks, get off. Cut a hole with an axe
+or a pickaxe for water and for your fishing rod. Rafts freeze in, animals walk across where it is thick enough, and in spring it all melts.
+
+**Nets.** Hang one out in a lake, a slow river or the sea and leave. It catches several fish at once.
+
+**Fish of the sea.** Mackerel, cod and flounder, with a rod from the beach, a jetty or a raft, or with a net.
+
+**Drink the sea.** A still over a fire makes clean water out of sea water, and leaves you the salt.
+
+**The guide has a new chapter, *Under water*.** Everything works with keys, a controller and fingers.
+
+## New since 1.4.0
 
 **Live with animals.** Wild goats, hens and horses roam the island now, also in worlds you already play. Win them over, and they stay with you.
 
@@ -160,9 +182,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.5.0-windows.zip` |
-| macOS | `Wildborne-1.5.0-macos.zip` |
-| Linux | `Wildborne-1.5.0-linux.tar.gz` |
+| Windows | `Wildborne-1.6.0-windows.zip` |
+| macOS | `Wildborne-1.6.0-macos.zip` |
+| Linux | `Wildborne-1.6.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

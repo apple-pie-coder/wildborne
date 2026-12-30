@@ -21,6 +21,8 @@ const HIPS := 0.93
 const CATCHES_BREATH := 0.35
 const BREATHES := 0.55
 const VIEW_BACK := 1.5
+## For thin ice.
+const HORSE_KG := 380.0
 
 var animal: Animal
 ## What is left for a gallop, 0 to 1.

@@ -63,4 +63,17 @@ func load_data(data: Variant) -> void:
 		ground.load_data(data)
 	if ground.hour > floori(_clock.total_minutes / WorldClock.MINUTES_PER_HOUR):
 		ground = GroundWeather.new()
+	if not ground.knows_ice:
+		ground.ice = _ice_after(ground.hour)
+		ground.knows_ice = true
 	advance()
+
+
+## The ice that the weather of the last weeks has left by then.
+func _ice_after(hour: int) -> PackedFloat32Array:
+	var past := GroundWeather.new()
+	past.hour = maxi(hour - LOOK_BACK_DAYS * 24, 0)
+	while past.hour < hour:
+		var middle := (past.hour + 0.5) * WorldClock.MINUTES_PER_HOUR
+		past.step(sky_at(middle), _clock.year_at(middle), _clock.sun_hour_at(middle))
+	return past.ice

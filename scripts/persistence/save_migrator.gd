@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 14
+const CURRENT_VERSION := 15
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -24,6 +24,7 @@ func _init() -> void:
 	steps[11] = _add_earthwork
 	steps[12] = _add_sites
 	steps[13] = _add_livestock
+	steps[14] = _add_ice
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -41,6 +42,17 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 15 knows holes in the ice. How thick it is follows from the weather that was. Things
+## grow on the ground of the sea now, and there are islands and ships in it, which leave room
+## around everything that was there before.
+static func _add_ice(data: Dictionary) -> Dictionary:
+	if data.get("world") is Dictionary:
+		data["world"]["ice"] = []
+		if data["world"].get("places") is Dictionary and data["world"]["places"].has("closed"):
+			data["world"]["places"]["known"] = 14
+	return _add_shore(data)
 
 
 ## Version 14 has animals that belong to the player, and grass that was cut.
@@ -70,8 +82,10 @@ static func _add_shore(data: Dictionary) -> Dictionary:
 	if data.get("world") is Dictionary and data["world"].get("places") is Dictionary and data["world"]["places"].has("closed"):
 		var places: Dictionary = data["world"]["places"]
 		var free: Array = places["free"] if places.get("free") is Array else []
+		var known := Discoveries.spots_in(free)
 		for spot in Discoveries.built_spots(data["world"]):
-			free.append([spot.x, spot.y])
+			if not known.has(spot):
+				free.append([spot.x, spot.y])
 		places["free"] = free
 	return data
 

@@ -13,7 +13,7 @@ const LASTING: Dictionary[StringName, Array] = {
 	&"nothirst": ["No thirst", "You never have to drink"],
 	&"nocold": ["No cold", "Cold, rain and snow do nothing to you"],
 	&"notired": ["No sleep", "You never get tired"],
-	&"stamina": ["Endless breath", "Sprinting, swimming and work cost no strength"],
+	&"stamina": ["Endless breath", "Sprinting, swimming, diving and work cost no strength"],
 	&"noillness": ["No illness", "No wounds, no bad stomach"],
 	&"peace": ["Peace", "No animal attacks you"],
 	&"nowear": ["Nothing wears out", "Tools never break, torches never burn down"],

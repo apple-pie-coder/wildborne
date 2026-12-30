@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="StationDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/station_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "net_set"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "net_catch"
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "net_catch_few"
+
+[resource]
+script = ExtResource("1")
+id = &"fishing_net"
+display_name = "Fishing Net"
+visual = SubResource("r1")
+collider_radius = 1.7
+collider_height = 0.1
+collider_box = Vector3(3.4, 0.1, 0.3)
+room = 0.4
+verb = "Haul in"
+output_slots = 6
+salvage = Dictionary[StringName, int]({&"fishing_net": 1})
+filled_visual = SubResource("r2")
+catches = Array[StringName]([&"perch", &"trout", &"pike", &"mackerel", &"cod", &"flounder"])
+most_catch = 6
+catches_better = 2.4
+partly_filled_visual = SubResource("r3")
+needs_water = true
+spans_water = true

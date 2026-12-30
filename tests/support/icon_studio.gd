@@ -83,6 +83,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"raft": ["raft", Vector3(28, 40, 0), 0.84], "part_jetty": ["jetty_shown", Vector3(20, 32, 0), 0.94],
 	"part_platform": ["platform_shown", Vector3(18, 32, 0), 0.98], "part_bridge": ["bridge_shown", Vector3(24, 34, 0), 0.94], "spade": ["spade", Vector3(-20, 15, -38), 1.0],
 	"tusk": ["tusk", Vector3(48, 24, 0), 1.06], "hide_shield": ["hide_shield", Vector3(10, 24, 0), 1.06], "tusk_helmet": ["tusk_helmet", Vector3(14, 28, 0), 1.06],
+	"ice": ["ice", Vector3(30, 28, 0), 0.92], "oysters": ["oysters", Vector3(44, 18, 0), 0.88], "roasted_oysters": ["roasted_oysters", Vector3(46, 18, 0), 0.88],
+	"bucket_sea": ["bucket_water", Vector3(32, 24, 0), 1.10, Color("e6ebe8")], "fishing_net": ["fishing_net", Vector3(32, 24, 0), 0.92], "still": ["still", Vector3(16, 24, 0), 0.92],
 	"bone_vest": ["BoneVest", Vector3(4, 14, 0), 1.06], "copper_spear": ["copper_spear", Vector3(38, 90, 0), 1.04],
 }
 const SIZE := 192
@@ -115,7 +117,7 @@ const PORTRAIT := 256
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/items/keeping.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/sea.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/items/keeping.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

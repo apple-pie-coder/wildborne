@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="JournalPage" format=3]
+
+[ext_resource type="Script" path="res://scripts/places/journal_page.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunken_2"
+title = "Cargo of the Sabine"
+text = "Lost with the ship: forty bars of copper, eleven chests, one cat, who I am told swims.
+
+Diving for it is not difficult, only cold. Breathe slowly before you go down. Turn back while you still feel well. The ground looks closer than it is, and the way up is always longer than the way down.
+
+We found nets worked better than lines out here. Hang one where the water is as deep as two men, and leave it alone.
+
+E. Marsh"
+order = 36
+found_in = Array[StringName]([&"sunken_ship"])

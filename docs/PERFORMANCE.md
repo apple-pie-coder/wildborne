@@ -14,18 +14,16 @@ and draws in software. Processor costs below are real measurements; frame rate t
 ### What a level may cost
 
 A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
-visits a start, a forest, a wetland, a river, a height, the seashore and a home with fire, deer and wolves, looks into all four directions, and fails when
-a level draws or stores more than its budget. Measured for 1.5.0, with goats, hens and a horse at the home, Ultra only at a river and at a home:
+visits a start, a forest, a wetland, a river, a height, the seashore, a forest of kelp under water and a home with fire, deer and wolves, looks into all four directions, and fails when
+a level draws or stores more than its budget. Measured for 1.6.0, Low at all eight places, the others at the three or four that cost most, Ultra at a river, under water and at a home:
 
 | Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
 | --- | --- | --- | --- | --- |
-| Low, phone, 1200×540 | 1146 of 1500 | 0.83 of 1.0 | 369 of 400 MB | 15 of 20 MB |
-| Medium, phone, 1200×540 | 1299 of 2200 | 1.41 of 2.0 | 412 of 470 MB * | 15 of 20 MB |
-| Medium, computer, 1080p | 1726 of 2200 | 1.57 of 2.0 | 442 of 470 MB | 92 of 120 MB |
-| High, computer, 1080p | 2147 of 2800 | 2.30 of 3.0 | 529 of 560 MB * | 109 of 120 MB |
-| Ultra, computer, 1080p | 2898 of 3800 | 3.35 of 4.5 | 572 of 760 MB * | 109 of 120 MB |
-
-\* Measured before the coats of wolf and fox and the pictures of small animals were halved. That took 37 MB from the two levels that were measured again.
+| Low, phone, 1200×540 | 1136 of 1500 | 0.82 of 1.0 | 379 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1313 of 2200 | 1.36 of 2.0 | 362 of 470 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1675 of 2200 | 1.60 of 2.0 | 450 of 470 MB | 92 of 120 MB |
+| High, computer, 1080p | 2159 of 2800 | 2.40 of 3.0 | 500 of 560 MB | 109 of 120 MB |
+| Ultra, computer, 1080p | 2865 of 3800 | 2.97 of 4.5 | 655 of 760 MB | 109 of 120 MB |
 
 Twenty-four animals of one's own beside thirty wild ones cost 0.98 ms per frame of script instead of 0.85 without them, and an hour of their life 1.9 ms (`wildlife_profile`).
 

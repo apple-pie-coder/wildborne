@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"melted_ice_bowl"
+title = "Melted Ice"
+group = 4
+ingredients = Dictionary[StringName, int]({&"ice": 1, &"wooden_bowl": 1})
+results = Dictionary[StringName, int]({&"hot_water": 1})
+minutes = 8.0
+order = 3
+station = &"campfire"

@@ -559,6 +559,9 @@ func _may_appear(kind: SpeciesDefinition, home: Vector3, within: float) -> bool:
 		return false
 	if kind.medium == SpeciesDefinition.Medium.UNDERWATER:
 		return true
+	if kind.medium == SpeciesDefinition.Medium.SURFACE and not world.ice.is_open(home.x, home.z):
+		# They leave for the winter and are back when the ice has gone.
+		return false
 	if _is_fresh:
 		return gap > 22.0
 	return gap > OUT_OF_SIGHT or (gap > OUT_OF_SIGHT * 0.5 and viewer != null and not viewer.is_position_in_frustum(home))
@@ -689,7 +692,7 @@ func _give_body(herd: Herd, look: int, at: Vector3, yaw: float) -> Animal:
 		SpeciesDefinition.Medium.SURFACE:
 			at.y = maxf(level - 0.05, ground)
 		SpeciesDefinition.Medium.UNDERWATER:
-			at.y = lerpf(ground, level, 0.4)
+			at.y = ground + 0.07 if herd.kind.hugs_ground else lerpf(ground, level, 0.4)
 	animal.setup(self, herd.kind, look, at, yaw, _random.randi())
 	look_around(animal)
 	animals.append(animal)

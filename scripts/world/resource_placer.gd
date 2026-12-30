@@ -56,7 +56,7 @@ func _try_spot(definition: ResourceDefinition, x: float, z: float, here: Vector3
 	if above_water < definition.min_height or above_water > definition.max_above_water \
 			or not _sampler.allows_altitude(definition, ground) or not _sampler.is_inside(x, z):
 		return null
-	if definition.only_in_the_sea and not _sampler.is_salt_water(x, z):
+	if (definition.only_in_the_sea or definition.only_in_fresh_water) and _sampler.is_salt_water(x, z) != definition.only_in_the_sea:
 		return null
 	var normal := _sampler.normal(x, z)
 	if normal.y < definition.min_flatness or (definition.is_tree() and not _stands_firm(x, z, ground)):

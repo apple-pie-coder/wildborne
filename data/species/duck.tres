@@ -45,6 +45,7 @@ night_sight = 0.4
 call_sound = &"duck_quack"
 alarm_sound = &"duck_quack"
 activity = PackedFloat32Array(0.2, 0.4, 1.0, 1.0, 0.8, 0.8, 1.0, 0.5)
+lives_on_islets = true
 herd_size = Vector2i(2, 5)
 density_on_water = 90.0
 births_per_year = 3.0

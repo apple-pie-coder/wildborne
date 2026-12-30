@@ -30,6 +30,9 @@ const PLACES: Dictionary[StringName, Vector3] = {
 const AT_TOP: Array[StringName] = [&"pause", &"inventory", &"crafting", &"map"]
 ## These open something. They work when the finger leaves, so that it does not lie on the new screen.
 const OPENS: Array[StringName] = [&"pause", &"inventory", &"crafting", &"map", &"build_menu"]
+## What two of the buttons do in the water.
+const RISE := preload("res://assets/ui/touch/rise.svg")
+const DIVE := preload("res://assets/ui/touch/dive.svg")
 const ICONS: Dictionary[StringName, Texture2D] = {
 	&"interact": preload("res://assets/ui/touch/hand.svg"), &"use_item": preload("res://assets/ui/touch/use.svg"), &"jump": preload("res://assets/ui/touch/jump.svg"),
 	&"crouch": preload("res://assets/ui/touch/crouch.svg"), &"take_down": preload("res://assets/ui/touch/apart.svg"), &"turn_part": preload("res://assets/ui/touch/turn.svg"),
@@ -100,7 +103,8 @@ func _process(delta: float) -> void:
 		# A button that is gone cannot be held any longer.
 		if ICONS.has(_fingers[finger]) and _fingers[finger] not in _shown:
 			_release(finger)
-	var state := [_shown, _held.duplicate(), _stick_at, _stick_from, _player.actions.target != null, _player.is_crouching, _held_picture(), size]
+	var is_swimming := _player.mode == PlayerMovement.Mode.SWIMMING
+	var state := [is_swimming, _shown, _held.duplicate(), _stick_at, _stick_from, _player.actions.target != null, _player.is_crouching, _held_picture(), size]
 	if state != _seen:
 		_seen = state
 		queue_redraw()
@@ -322,6 +326,8 @@ func _draw() -> void:
 		draw_circle(at, place.z, Color(0.03, 0.04, 0.03, (0.62 if is_down else 0.42) * strength), true, -1.0, true)
 		draw_circle(at, place.z - 1.0, Color(WildTheme.EMBER if button == &"interact" and is_useful else ink, (0.85 if is_useful else 0.3) * strength), false, 2.0, true)
 		var icon := ICONS[button]
+		if _player != null and not is_arranging and _player.mode == PlayerMovement.Mode.SWIMMING:
+			icon = {&"jump": RISE, &"crouch": DIVE}.get(button, icon)
 		var side := place.z * 1.12
 		if button == &"use_item" and _held_picture() != null:
 			icon = _held_picture()

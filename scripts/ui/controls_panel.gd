@@ -64,6 +64,9 @@ const GROUPS: Array[Dictionary] = [
 		["Climb out, climb aboard", ["@interact"], ["@interact"]],
 		["Take the paddle, put it away", ["@interact"], ["@interact"]],
 		["Paddle and turn", ["@move_forward", "@move_left", "@move_back", "@move_right"], ["@move_forward"]],
+		["Dive, go deeper", ["@crouch"], ["@crouch"]],
+		["Come up", ["@jump"], ["@jump"]],
+		["Swim faster under water", ["@sprint"], ["@sprint"]],
 	]},
 	{"title": "Animals and riding", "rows": [
 		["Feed one from the hand, look after it", ["@interact"], ["@interact"]],
@@ -101,6 +104,7 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "On the water", "rows": [
 		["Climb out, climb aboard", ["@interact"]], ["Take the paddle, put it away", ["@interact"]], ["Paddle and turn", ["Left thumb"]],
+		["Dive, go deeper", ["@crouch"]], ["Come up", ["@jump"]],
 	]},
 	{"title": "Animals and riding", "rows": [
 		["Feed one from the hand, look after it", ["@interact"]], ["Cut grass, with a knife", ["Hold", "@interact"]], ["Get on a horse, get off", ["@interact"]],

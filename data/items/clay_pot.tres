@@ -20,6 +20,7 @@ description = "Holds four drinks and may stand in the fire. Boils in one go what
 category = 7
 max_stack = 1
 weight_kg = 1.2
+sinks = true
 fills_into = &"pot_raw"
 fills_clean_into = &"pot_clean"
 fills_salt_into = &"pot_sea"

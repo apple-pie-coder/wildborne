@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/sea.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/still.png" id="4"]
+[ext_resource type="Resource" path="res://data/stations/still.tres" id="5"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "still"
+scale = 0.55
+
+[resource]
+script = ExtResource("1")
+id = &"still"
+display_name = "Water Still"
+description = "Boils sea water in a closed pot. The steam runs down the pipe into a jar as clean water, and the salt stays in the pot."
+category = 7
+icon = ExtResource("4")
+visual = SubResource("r1")
+max_stack = 1
+weight_kg = 16.0
+sinks = true
+places = ExtResource("5")

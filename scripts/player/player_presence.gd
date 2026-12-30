@@ -6,6 +6,7 @@ extends RefCounted
 const STEPS_M: Dictionary[SurvivalState.Exertion, float] = {
 	SurvivalState.Exertion.RESTING: 1.5, SurvivalState.Exertion.WALKING: 13.0, SurvivalState.Exertion.RUNNING: 27.0,
 	SurvivalState.Exertion.SPRINTING: 42.0, SurvivalState.Exertion.SWIMMING: 16.0, SurvivalState.Exertion.SLEEPING: 0.5,
+	SurvivalState.Exertion.DIVING: 2.0,
 }
 ## A noise dies away this fast, in metres of reach per second.
 const NOISE_FADES := 60.0
@@ -24,6 +25,9 @@ static func follow(player: Player, into: Presence, delta: float) -> void:
 	into.loudness_m = STEPS_M[player.exertion] if is_moving else 1.5
 	if player.is_crouching:
 		into.loudness_m = 4.5 if is_moving else 0.5
+	if player.diver.is_under:
+		# The water keeps every sound.
+		into.loudness_m = STEPS_M[SurvivalState.Exertion.DIVING]
 	into.is_riding = player.rider.is_riding()
 	if into.is_riding:
 		into.loudness_m = 6.0 + player.rider.speed() * 4.0
@@ -42,7 +46,7 @@ static func judge(player: Player, into: Presence, room: Shelter, day_night: floa
 	if player.is_crouching:
 		seen *= 0.5
 	if player.mode == PlayerMovement.Mode.SWIMMING:
-		seen *= 0.4
+		seen *= 0.05 if player.diver.is_under else 0.4
 	into.visibility = seen
 	into.light = maxf(day_night, 0.75 if into.has_flame else 0.0)
 	into.is_sheltered = room.closed > 0.85
