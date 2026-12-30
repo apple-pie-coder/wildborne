@@ -1,4 +1,28 @@
-# Wildborne 1.2.0
+# Wildborne 1.3.0
+
+**Fighting is a skill now, not a matter of luck.** Boars and wolves show what they are about to do, and you can do something about it.
+
+**Block.** Hold the right mouse button. A shield stops nearly everything that comes from the front, a spear or an axe about half, bare arms a little. It costs breath, and nothing helps against
+teeth in your back. Raise it at the last moment and the attacker staggers: that is the time to strike.
+
+**Step aside.** Press Space while you block. You take one quick step, to the side or back.
+
+**Boars charge.** A boar scrapes the ground, then it runs at you in a straight line. Step out of its way and it runs past. If it hits a tree instead of you, it needs a while to get up. Whoever stands
+still is thrown to the side.
+
+**Wolves hunt together.** They go round you and take turns, and like to come from where you do not look. A bow on the screen shows where an attack will come from that you cannot see. Hurt them, or kill
+half of the pack, and the rest runs and leaves you alone for a while.
+
+**A shield and armour.** A hide shield, a vest sewn with bones, a helmet of boar tusks and a copper spear. All leather clothes keep off a little too. You wear them, and everybody sees them.
+
+**A charging boar runs into a levelled spear.** That hurts it more than you.
+
+**The guide has a new chapter, *Defend yourself*.** Worlds you already play get all of this too.
+
+**Two buttons of the controller have moved.** The left trigger blocks now. *Walk on by itself* is on the D-pad, down. Dropping what you hold has no button any more: use *Drop* in the backpack, or give it
+one under *Settings, Keys*. Buttons you have changed yourself stay as they are.
+
+## New since 1.1.0
 
 **Build on any slope.** *Platform on Posts* is a floor that stays level where the ground falls away. Its posts reach up to six metres down, and into shallow water too. Everything that stands on
 a foundation stands on it: walls, roofs, a hearth.

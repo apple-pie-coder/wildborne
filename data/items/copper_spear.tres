@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/fight.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/copper_spear.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "copper_spear"
+scale = 0.35
+
+[resource]
+script = ExtResource("1")
+id = &"copper_spear"
+display_name = "Copper Spear"
+description = "A cast blade that does not splinter. Goes deeper than flint, flies further, and holds a boar off."
+category = 4
+icon = ExtResource("4")
+weight_kg = 1.8
+visual = SubResource("r1")
+max_stack = 1
+tool_tag = &"spear"
+max_durability = 170
+damage = 42.0
+reach_m = 2.75
+guard = 0.62
+spikes = 0.6
+throw_damage = 58.0
+throw_speed = 23.0
+mends_with = Dictionary[StringName, int]({&"copper": 1, &"cord": 1})

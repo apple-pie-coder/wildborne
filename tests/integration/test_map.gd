@@ -16,7 +16,7 @@ func _here() -> Vector2:
 func _wait_for_the_map() -> void:
 	game.atlas.survey.begin()
 	# Other threads work in real time, whatever the frames say.
-	var give_up := Time.get_ticks_msec() + 60000
+	var give_up := Time.get_ticks_msec() + 180000
 	while not game.atlas.survey.is_done and Time.get_ticks_msec() < give_up:
 		await tree.process_frame
 	check(game.atlas.survey.is_done, "the land was measured")

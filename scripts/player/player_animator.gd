@@ -43,7 +43,13 @@ const SPADE_MIDDLE := 0.50
 ## Share of pulling oneself up after which the hands let go of the edge.
 const LETS_GO := 0.72
 ## While these play, the feet are nowhere near the ground, or the body lies on it.
-const OFF_THE_FEET: Array[StringName] = [&"jump", &"leap", &"lie_down", &"get_up"]
+const OFF_THE_FEET: Array[StringName] = [&"jump", &"leap", &"lie_down", &"get_up", &"dodge_left", &"dodge_right", &"dodge_ahead", &"dodge_back"]
+const DODGES: Array[StringName] = [&"dodge_left", &"dodge_right", &"dodge_ahead", &"dodge_back"]
+## Seconds that a shield takes from the back to the arm, and that a blow is felt.
+const SHIELD_SECONDS := 0.16
+const JOLT_SECONDS := 0.42
+## A shield hangs over a basket, not in it.
+const OVER_THE_BASKET := Vector3(0.0, 0.0, -0.25)
 
 ## Where the hips are at the end of lying down and at the start of getting up, printed by
 ## tools/assets/build_character.py, seen from this node. The head then points to +X.
@@ -109,6 +115,10 @@ var _is_lying: bool = false
 var _shift: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _shifted: float = 1.0
 var _lean: float = 0.0
+var _shield: MeshInstance3D
+## How it hangs on the back, in the axes of the chest, and how far it is on the arm, 0 to 1.
+var _on_back := Transform3D.IDENTITY
+var _on_arm: float = 0.0
 
 
 func _ready() -> void:
@@ -132,6 +142,7 @@ func _ready() -> void:
 	_make_headless(skeleton)
 	skeleton.skeleton_updated.connect(_draw_bow)
 	skeleton.skeleton_updated.connect(_turn_held)
+	skeleton.skeleton_updated.connect(_move_shield)
 	hand.reparent(skeleton, false)
 	hand.bone_name = "RightHand"
 	_player.play(&"idle")
@@ -252,6 +263,8 @@ func show_movement(body: Player) -> void:
 		_:
 			if body.is_crouching:
 				clip = &"crouch_walk" if speed > 0.25 else &"crouch_idle"
+			elif body.guard.is_up and speed <= 0.25:
+				clip = &"guard"
 			elif speed > 5.0:
 				clip = &"sprint"
 			elif speed > 2.6:
@@ -290,6 +303,20 @@ func play_jump(speed: float) -> void:
 func stop_jump() -> void:
 	if _one_shot in [&"jump", &"leap"]:
 		_one_shot = &""
+
+
+## A quick step. `way` is seen from the chest: x to the right, -z ahead.
+func play_dodge(way: Vector3) -> void:
+	if absf(way.x) > absf(way.z) * 0.8:
+		_play_once(&"dodge_right" if way.x > 0.0 else &"dodge_left")
+	else:
+		_play_once(&"dodge_ahead" if way.z < 0.0 else &"dodge_back")
+
+
+## A blow arrives. `way` is where it pushes, in the world.
+func feel_blow(way: Vector3, strength: float) -> void:
+	pose.jolt = clampf(strength, 0.0, 1.0)
+	pose.jolt_way = (_skeleton.global_basis.orthonormalized().inverse() * way * Vector3(1, 0, 1)).normalized()
 
 
 func play_landing() -> void:
@@ -447,6 +474,14 @@ func _pick_pose(body: Player) -> void:
 				style = WeaponPose.Style.PADDLE
 				pose.share = body.sailor.stroke
 				pose.effort = body.sailor.effort
+	var gone := body.get_physics_process_delta_time()
+	pose.jolt = move_toward(pose.jolt, 0.0, gone / JOLT_SECONDS)
+	var guards := body.guard.is_up and not _dead and (_one_shot == &"" or _one_shot in DODGES)
+	if guards and body.weapons.step == PlayerWeapons.Step.READY:
+		style = _guard_style(body)
+		pose.aim_yaw = angle_difference(rotation.y, body.guard.yaw)
+		pose.aim_pitch = -0.05
+	_on_arm = move_toward(_on_arm, 1.0 if guards and _shield != null else 0.0, gone / SHIELD_SECONDS)
 	if body.ledge != null and body.ledge.progress < LETS_GO:
 		style = WeaponPose.Style.HAUL
 		pose.reach_at = _skeleton.global_transform.affine_inverse() * body.ledge.edge
@@ -470,6 +505,28 @@ func _pick_pose(body: Player) -> void:
 		pose.is_left = _held_model != null and _bow == null
 		pose.reach_at = _skeleton.global_transform.affine_inverse() * _door.handle_from(body.global_position + Vector3.UP)
 	pose.style = style
+
+
+func _guard_style(body: Player) -> WeaponPose.Style:
+	pose.has_spear = _held_item != null and _held_item.spikes > 0.0
+	if _shield != null:
+		return WeaponPose.Style.GUARD_SHIELD
+	var part := body.guard.with()
+	if part == null:
+		return WeaponPose.Style.GUARD_ARMS
+	return WeaponPose.Style.GUARD_SPEAR if pose.has_spear else WeaponPose.Style.GUARD_TOOL
+
+
+## The shield goes from the back to the left arm and back again.
+func _move_shield() -> void:
+	if _shield == null:
+		return
+	var chest := _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("UpperChest"))
+	var mirror := Vector3(-1, 1, 1)
+	var handle := (GRIP_HANDLE * mirror).normalized()
+	var ahead := (GRIP_BLADE * mirror - handle * (GRIP_BLADE * mirror).dot(handle)).normalized()
+	var fist := _left_hand.global_transform * Transform3D(Basis(handle.cross(ahead), handle, ahead), GRIP_POINT * mirror)
+	_shield.global_transform = (chest * _on_back).interpolate_with(fist, smoothstep(0.0, 1.0, _on_arm))
 
 
 ## What the hands are making right now. Only somebody who stands still has both free.
@@ -530,6 +587,7 @@ func show_worn(equipment: Equipment) -> void:
 	for node in _worn_models:
 		node.queue_free()
 	_worn_models.clear()
+	_shield = null
 	# Straps run over a cape, not under it.
 	var ending := "Over" if equipment.worn_at(ItemDefinition.WearSlot.BODY) != null else ""
 	for part in _clothes():
@@ -539,6 +597,17 @@ func show_worn(equipment: Equipment) -> void:
 	for place in Equipment.SLOTS:
 		var stack := equipment.worn_at(place)
 		if stack == null or stack.item.worn_visual == null:
+			continue
+		if place == ItemDefinition.WearSlot.ARM:
+			_shield = MeshInstance3D.new()
+			_shield.mesh = stack.item.worn_visual.get_mesh()
+			_shield.top_level = true
+			_on_back = stack.item.worn_visual.local_transform()
+			if equipment.worn_at(ItemDefinition.WearSlot.BACK) != null:
+				_on_back.origin += OVER_THE_BASKET
+			_skeleton.add_child(_shield)
+			_worn_models.append(_shield)
+			_move_shield()
 			continue
 		var bone := BoneAttachment3D.new()
 		_skeleton.add_child(bone)

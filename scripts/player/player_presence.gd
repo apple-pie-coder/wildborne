@@ -15,6 +15,7 @@ const NOISE_FADES := 60.0
 static func follow(player: Player, into: Presence, delta: float) -> void:
 	into.at = player.global_position
 	into.velocity = player.velocity
+	into.facing = Basis(Vector3.UP, player.facing()) * Vector3.FORWARD
 	into.is_dead = player.survival.is_dead
 	into.is_hidden = Session.cheats.is_on(&"unseen")
 	into.is_asleep = player.is_asleep

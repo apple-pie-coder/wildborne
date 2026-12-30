@@ -1,5 +1,33 @@
 # Development log
 
+## 30 December 2026: fighting, version 1.3.0
+
+**Built.** Blocking with a shield, a weapon, a tool or bare arms, on one button. A quick step aside. Boars that warn, charge in a line and throw people. Wolves that go round, take turns and give up. A hide shield, a bone vest, a
+tusk helmet and a copper spear, all of them seen on the body. New movements recorded from people for the step and the stance, new movements for boar and wolf, new sounds. Bows on the screen for attacks from out of sight. A chapter in
+the guide.
+
+**Decided.** An attack is a plan with steps that can be seen, apart from the mind of the animal: whoever loses should know why. The pack takes turns, because several bites at once cannot be answered with one shield. The shield is worn, so
+the hand stays free for the spear.
+
+**Found on the way.**
+
+- Two wolves could trot through each other: each was pushed aside more slowly than it walked. The check for it passed twice and failed the third time. The closer they are, the faster they now make room, and three runs in a row had no
+  overlap at all.
+- The red bow for a bite remembered the place it came from. A boar throws people two metres, so the bow then pointed somewhere else. It remembers the direction now.
+- Stabbing without looking beat a whole pack, because every hit stopped a wolf. A hit now throws it back a little, and only one every few seconds stops it.
+- A beaten pack came back at once when one wolf left the attack for a moment, because the pack then forgot how many it had been.
+- With the triggers of a controller swapped in an older version, the new button got no place at all.
+- Both spears were a thin line in the backpack. Their pictures show the tip now.
+- On a phone the new button for blocking lay on the bar with the quick slots at two of five shapes of screen. The test for it was there already and found it. And one thumb steers while the other blocks, so nobody had a finger
+  left to step aside. The guard now stays up for 0.6 s after the thumb has left it.
+- Seen through the eyes of the survivor, inside a house, a raised axe or spear was below the picture. The hands go higher there.
+- GitHub did not publish 1.2.0 the second time it was pushed: the computer it got was so slow that the tests ran 30 minutes instead of 18, and a limit against hanging cut one off. With a third of a processor the same happens here. The limits are wide now, and a failing check is
+  written where it can be read without signing in.
+
+**Last test run, `tools/test.sh`:** 545 tests in 77 parts, 63,062 checks, no failures. All measured levels keep to their budgets, Ultra at a river and at a home only. The exported Linux build of 1.3.0 passed its check, and so
+did the Windows build under Wine. The macOS build was made, and has not been started on a Mac.
+
+
 ## 30 December 2026: building on uneven ground, version 1.2.0
 
 **Built.** A platform on posts for slopes and shallow water. Stairs that go down up to six flights on posts of their own. A plank bridge between floors at any angle, or from a floor to the ground. Floors that line up with

@@ -25,3 +25,4 @@ tool_tag = &"hoe"
 max_durability = 14
 places = ExtResource("5")
 mends_with = Dictionary[StringName, int]({&"stone_flake": 1, &"cord": 1})
+guard = 0.38

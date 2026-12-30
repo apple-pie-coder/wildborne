@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/bone_vest.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "BoneVest"
+rotation_degrees = Vector3(-90, 0, 0)
+
+[resource]
+script = ExtResource("1")
+id = &"bone_vest"
+display_name = "Bone Vest"
+description = "Leather with split bones sewn on in rows. Teeth slip off it. Less warm than a jacket."
+category = 5
+icon = ExtResource("4")
+weight_kg = 4.2
+visual = SubResource("r1")
+max_stack = 1
+wear_slot = 2
+insulation_c = 4.5
+rain_cover = 0.2
+armour = 0.32
+worn_model_part = &"BoneVest"

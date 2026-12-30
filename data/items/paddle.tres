@@ -21,3 +21,4 @@ max_stack = 1
 weight_kg = 1.4
 visual = SubResource("r1")
 tool_tag = &"paddle"
+guard = 0.42

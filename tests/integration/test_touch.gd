@@ -170,6 +170,44 @@ func test_hands_jump_and_crouch() -> void:
 	check(not player.is_crouching, "and up again")
 
 
+## One thumb steers, so the other has to block, step aside and strike by itself.
+func test_one_thumb_blocks_steps_aside_and_strikes() -> void:
+	var pack := Inventory.new(1)
+	pack.add(Session.catalogue.find(&"hide_shield"), 1)
+	player.equipment.put_on(pack, 0)
+	player.inventory.add(Session.catalogue.find(&"spear"), 1)
+	player.select_slot(_slot_of(&"spear"))
+	await seconds(0.3)
+	check(&"guard" in pad._shown, "a shield brings its button")
+	_hold(&"guard")
+	await seconds(0.4)
+	check(player.guard.is_up, "the guard is up")
+	_touch(0, _where(&"guard"), false)
+	await seconds(0.3)
+	check(player.guard.is_up, "and stays up while the thumb goes to another button")
+	var steps := [0]
+	player.guard.dodged.connect(func(_way: Vector3) -> void: steps[0] += 1)
+	await _tap(_where(&"jump"))
+	await seconds(0.5)
+	equal(steps[0], 1, "a tap on jump steps aside")
+	check(player.is_on_floor(), "and does not jump")
+	check(not player.guard.is_up and not Input.is_action_pressed(&"guard"), "then it comes down by itself")
+	_hold(&"guard")
+	await seconds(0.4)
+	_touch(0, _where(&"guard"), false)
+	await seconds(0.2)
+	await _tap(_where(&"use_item"))
+	check(await wait_until(func() -> bool: return player.weapons.is_busy(), 0.5), "a tap on use strikes at once")
+	await seconds(1.0)
+	_hold(&"guard")
+	await seconds(0.2)
+	_touch(0, _where(&"guard"), false)
+	ui.open(GameUI.Screen.INVENTORY)
+	await tree.process_frame
+	check(not Input.is_action_pressed(&"guard"), "a screen lets go of it at once")
+	ui.open(GameUI.Screen.NONE)
+
+
 func test_the_picture_itself_can_be_tapped() -> void:
 	player.inventory.add(Session.catalogue.find(&"wild_berries"), 5)
 	var slot := _slot_of(&"wild_berries")
@@ -288,7 +326,7 @@ func test_buttons_have_room_on_every_screen() -> void:
 				for slot in ui._hud._quick:
 					var area := slot.get_global_rect()
 					var near_by := Vector2(a.x, a.y).clamp(area.position, area.end)
-					check(near_by.distance_to(Vector2(a.x, a.y)) >= a.z, "%s: %s leaves the quick bar alone" % [title, one])
+					check(near_by.distance_to(Vector2(a.x, a.y)) >= a.z, "%s: %s leaves the quick bar alone (it is at %s, the slot is %s, the screen %s)" % [title, one, a, area, pad.size])
 	tree.root.size = window
 
 

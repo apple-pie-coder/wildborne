@@ -17,6 +17,10 @@ for s in "${suites[@]}"; do while [ "$(jobs -rp | wc -l)" -ge 4 ]; do wait -n; d
 for s in "${suites[@]}"; do
   log="$logs/${s//[ \/]/_}"; code="$(cat "$log.code")"
   printf '%-36s %3ss  %s\n' "$s" "$(cat "$log.time")" "$(grep 'tests passed' "$log" || echo 'did not finish')"
-  if [ "$code" != 0 ] || ! grep -q ' 0 failures' "$log" || grep -q 'SCRIPT ERROR\|Parse Error' "$log"; then failed=1; grep -E 'FAIL|SCRIPT ERROR|Parse Error|at: .*res://' "$log" | head -20; fi
+  if [ "$code" != 0 ] || ! grep -q ' 0 failures' "$log" || grep -q 'SCRIPT ERROR\|Parse Error' "$log"; then
+    failed=1; said="$(grep -E 'FAIL|SCRIPT ERROR|Parse Error|at: .*res://' "$log" | head -20)"; [ -n "$said" ] || said="$(tail -5 "$log")"; echo "$said"
+    # On GitHub also as a message that can be read without signing in.
+    [ -z "$GITHUB_ACTIONS" ] || echo "::error title=$s (exit $code after $(cat "$log.time") s)::$(echo "$said" | cut -c1-300 | head -8 | sed ':a;N;$!ba;s/\n/%0A/g')"
+  fi
 done
 exit $failed

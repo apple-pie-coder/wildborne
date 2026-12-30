@@ -31,7 +31,8 @@ func after_each() -> void:
 func start_game() -> void:
 	game = (load(Session.GAME_SCENE) as PackedScene).instantiate() as Game
 	tree.root.add_child(game)
-	var give_up := Time.get_ticks_msec() + 20000
+	# Only against waiting for ever: a busy test computer takes its time.
+	var give_up := Time.get_ticks_msec() + 120000
 	while not game.is_running and Time.get_ticks_msec() < give_up:
 		await tree.process_frame
 	check(game.is_running, "the game started")

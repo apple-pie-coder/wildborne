@@ -14,7 +14,8 @@
 | – | Home, tools and food, and a cheat console, version 0.10.0, asked for before milestone 9 | Done, 29 December 2026 |
 | 9 | Android, performance, exports, regression, packaging, version 1.0 | Done, 29 December 2026, with the open points below |
 | 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done, 30 December 2026 |
-| 11 | Building on uneven ground: platform on posts, long stairs, bridge, spade, houses in line, version 1.2.0 | Done here, 30 December 2026 |
+| 11 | Building on uneven ground: platform on posts, long stairs, bridge, spade, houses in line, version 1.2.0 | Done, 30 December 2026 |
+| 12 | Fighting: blocking, stepping aside, charging boars, packs that take turns, shield and armour, version 1.3.0 | Done here, 30 December 2026 |
 
 ## Milestone 0
 
@@ -241,4 +242,19 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Plants, things, carcasses and people stay on top of changed ground, and tracks there are gone | `integration/test_digging` |
 | [x] Changed ground is the same after walking away, coming back and loading | `integration/test_digging`, `unit/test_earthwork` |
 | [x] Saves of version 1.1.0 open and can be dug in | `integration/test_hillside`, with a save made by 1.1.0 |
+| [x] The guide, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |
+
+## Milestone 12: fighting, version 1.3.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] A boar warns, charges in a line and throws whoever stands still; a step aside lets it run past | `integration/test_fighting`, pictures |
+| [x] A shield, a spear, a tool and bare arms block, each as well as it can, at the cost of breath and wear | `unit/test_fighting`, `integration/test_fighting`, pictures |
+| [x] Raised at the last moment, the guard turns the attack | both tests |
+| [x] A guard does not help from behind, and nobody steps aside through a wall | `integration/test_fighting` |
+| [x] Wolves go round, take turns, do not run through each other, and give up when half of them are dead | `integration/test_fighting`, pictures |
+| [x] Shield, bone vest, tusk helmet and copper spear can be learnt, made, worn and seen | `unit/test_fighting`, `test_crafting`, pictures |
+| [x] Careless fights cost much health, careful ones little | `integration/test_duels`, with numbers |
+| [x] Attacks from out of sight are shown, and said in words for those who wish it | `integration/test_fighting`, pictures |
+| [x] Keys a player has changed stay as they are when the new button comes | `unit/test_controls` |
 | [x] The guide, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |

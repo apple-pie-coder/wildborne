@@ -47,6 +47,7 @@ var _dig_card := DigCard.new()
 var _compass := CompassBar.new()
 var _pin_ahead := WayPin.new()
 var _was_told_to_craft: bool = false
+var _was_told_to_block: bool = false
 var _aim := AimMark.new()
 var guide_card := GuideCard.new()
 var _guide_pin := GuidePin.new()
@@ -54,6 +55,7 @@ var mini_map := MiniMap.new()
 var notices := NoticeCard.new()
 var captions := CaptionList.new()
 var _dot := CentreDot.new()
+var _danger := DangerMarks.new()
 var _hurt := ColorRect.new()
 var _hurt_look := ShaderMaterial.new()
 ## A screen is open. The thumbs are free then, and the needs stand where they do for everybody.
@@ -116,6 +118,9 @@ func setup(game: Game) -> void:
 	Settings.changed.connect(_on_settings_changed)
 	_game.ambience.birds_fell_silent.connect(func(_is_hunter: bool) -> void: captions.tell("The birds fall silent", true))
 	_game.music.alarmed.connect(func() -> void: captions.tell("Low drums: a hunter is close", true))
+	_danger.setup(_player)
+	add_child(_danger)
+	_danger.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for middle: Control in [_dot, _aim]:
 		add_child(middle)
 		middle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -238,6 +243,7 @@ func _process(_delta: float) -> void:
 	_ailments.show_body(body)
 	_show_work()
 	_show_pain(body)
+	_hint_at_blocking()
 	_show_aim()
 	_stamina.value = body.stamina
 	var tired := body.stamina < 99.0
@@ -416,6 +422,15 @@ func _hint_at_crafting() -> void:
 			_was_told_to_craft = true
 			show_message("You can make something from this. Press %s to craft." % InputActions.prompt(&"crafting", _uses_gamepad), 6.0)
 			return
+
+
+## Told once, when it matters for the first time.
+func _hint_at_blocking() -> void:
+	if _was_told_to_block or _player.wildlife == null or not _player.wildlife.attackers().any(func(animal: Animal) -> bool: return animal.assault.is_at_it()):
+		return
+	_was_told_to_block = true
+	if not _game.guide.has_done(&"raised_guard"):
+		show_message(InputActions.fill("{Hold} {guard} to meet the attack. Press {jump} meanwhile to step aside", _uses_gamepad), 6.0)
 
 
 func _refresh_prompt() -> void:

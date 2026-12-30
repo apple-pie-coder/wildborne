@@ -1,4 +1,4 @@
-# Known limitations of version 1.2.0
+# Known limitations of version 1.3.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -44,11 +44,21 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Reeds grow only in wetland, often half a kilometre or more from the start. Baskets, mats, capes and thatch have to wait for that walk.
 - Nobody can sleep while very hungry, thirsty or cold.
 - Hunger goes on faster than the clock, so one eats many times in a day of the game.
-- Only wolves come for people, nearly always at night. Falls and bites are all that wounds.
+- Wolves come for people, nearly always at night. A boar charges only when somebody comes too close or hurts it. Nothing else attacks.
+- Falls, bites and blows are all that wounds. There are no human enemies.
 - Swimming is on the surface only. There is no diving.
 - There is no climbing, except up stairs and out of the water. Ledges up to 45 cm are stepped onto, higher ones need a jump.
 - After death, the only way on is an earlier save or a new game.
 - Difficulty can be changed at any time, also in detail, but how soon wolves dare to come follows only from the level.
+
+## Fighting
+
+- One can block, step aside, thrust, throw and shoot. There are no combinations, no aimed parts of the body and no fighting from the raft or while swimming.
+- An axe, a pickaxe or a mallet can block, but only spears and bows strike at animals.
+- Armour keeps off at most 45 % of a bite and does not wear out. Only the shield does.
+- Wolves take turns, one after another. Two never bite at the same moment.
+- The buttons for blocking have not been tried with a real controller, nor with thumbs on a real phone.
+- The numbers were set by a player made of code who never misses. How hard it feels has to be found out by people.
 
 ## Cheats
 

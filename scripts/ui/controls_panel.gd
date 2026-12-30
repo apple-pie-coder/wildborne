@@ -26,12 +26,14 @@ const GROUPS: Array[Dictionary] = [
 		["Choose what to hold", ["@quick_1", "–", "@quick_8"], ["@quick_next"]],
 		["The one before", ["@quick_previous"], ["@quick_previous"]],
 		["Lie down to sleep", ["@lie_down"], ["Start, Lie down"]],
-		["Drop what you hold", ["@drop_item"], ["@drop_item"]],
+		["Drop what you hold", ["@drop_item"], ["@inventory", "and", "Drop"]],
 		["Pack up what you set down", ["@take_down"], ["@take_down"]],
 	]},
-	{"title": "Hunting and fishing", "rows": [
+	{"title": "Hunting, fighting, fishing", "rows": [
 		["Aim, {let go} to shoot", ["{Hold}", "@use_item"], ["{Hold}", "@use_item"]],
 		["Thrust the spear", ["@use_item"], ["@use_item"]],
+		["Block with a shield or a weapon", ["{Hold}", "@guard"], ["{Hold}", "@guard"]],
+		["Step aside while blocking", ["@guard", "and", "@jump"], ["@guard", "and", "@jump"]],
 		["Cast, pull when it bites", ["@use_item"], ["@use_item"]],
 	]},
 	{"title": "Screens", "rows": [
@@ -67,7 +69,8 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 	]},
 	{"title": "Hands", "rows": [
 		["Gather, chop, drink, open", ["Hold", "@interact"]], ["Use what you hold", ["@use_item"]], ["Level the ground with a spade", ["Hold", "@use_item"]],
-		["Aim, let go to shoot", ["Hold", "@use_item", "and move"]], ["Choose what to hold", ["Quick bar"]],
+		["Aim, let go to shoot", ["Hold", "@use_item", "and move"]],
+		["Block an attack", ["Hold", "@guard"]], ["Step aside while blocking", ["@guard", "then", "@jump"]], ["Strike while blocking", ["@guard", "then", "@use_item"]], ["Choose what to hold", ["Quick bar"]],
 		["Pack up what you set down", ["@take_down"]], ["Lie down to sleep", ["@pause", "Lie down"]],
 	]},
 	{"title": "Screens", "rows": [
@@ -89,7 +92,7 @@ const COLUMN := 430.0
 const LEAST_HEIGHT := 360.0
 const AROUND := 232.0
 ## Words beside the caps, not keys.
-const QUIET: PackedStringArray = ["–", "Hold", "Press", "Tilt", "and move", "or"]
+const QUIET: PackedStringArray = ["–", "Hold", "Press", "Tilt", "and move", "and", "then", "or"]
 
 var _page := Page.KEYBOARD
 var _tabs: Array[Button] = []

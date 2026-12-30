@@ -8,6 +8,7 @@ const LOOK_OUT := 12.0
 ## For a square of land that was never seen before.
 const NEW_LAND := 0.06
 const GARDEN: Dictionary[StringName, float] = {&"dug": 2.0, &"sowed": 1.5, &"watered": 0.5, &"fed": 1.0, &"harvested": 5.0}
+const GUARD: Dictionary[Bite.Answer, float] = {Bite.Answer.BLOCKED: 0.8, Bite.Answer.TURNED: 1.6}
 
 
 static func follow(game: Game) -> void:
@@ -18,6 +19,7 @@ static func follow(game: Game) -> void:
 	actions.carcass_cut.connect(func(carcass: Animal, is_done: bool) -> void: skills.practise(&"hunting", 1.0 + carcass.kind.butcher_work * 0.5 if is_done else 0.0))
 	game.player.angler.caught.connect(func(_kind: SpeciesDefinition) -> void: skills.practise(&"hunting", 4.0))
 	game.wildlife.died.connect(func(_animal: Animal, by_person: bool) -> void: skills.practise(&"hunting", 6.0 if by_person else 0.0))
+	game.player.guard.met.connect(func(bite: Bite) -> void: skills.practise(&"hunting", GUARD.get(bite.answer, 0.0)))
 	game.traps.caught.connect(func(_station: Station, _kind: SpeciesDefinition) -> void: skills.practise(&"hunting", 3.0))
 	game.player.crafting.finished.connect(func(recipe: RecipeDefinition) -> void: skills.practise(&"crafting", worth(recipe)))
 	game.stations.work_finished.connect(func(_station: Station, recipe: RecipeDefinition) -> void: skills.practise(&"crafting", worth(recipe) * 0.5))

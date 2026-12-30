@@ -9,7 +9,7 @@ const HERE_M := 2.5
 ## Only what matters: the player sees the own blows.
 const WORDS: Dictionary[StringName, String] = {
 	&"wolf_howl": "A wolf howls", &"wolf_growl": "A wolf growls", &"wolf_yelp": "A wolf yelps",
-	&"boar_grunt": "A boar grunts", &"boar_squeal": "A boar squeals", &"deer_alarm": "A deer barks in alarm",
+	&"boar_grunt": "A boar grunts", &"boar_squeal": "A boar squeals", &"boar_charge": "A boar charges", &"wolf_snarl": "A wolf attacks", &"deer_alarm": "A deer barks in alarm",
 	&"fox_bark": "A fox barks", &"hare_squeal": "A hare squeals", &"duck_quack": "A duck quacks",
 	&"owl": "An owl calls", &"bird": "Birds sing",
 	&"thunder_near": "Thunder, very close", &"thunder_far": "Distant thunder",
@@ -17,7 +17,7 @@ const WORDS: Dictionary[StringName, String] = {
 	&"collapse": "Something collapses", &"tree_fall": "A tree falls", &"tool_break": "Your tool breaks",
 	&"splash": "A splash", &"craft_done": "Something is finished", &"hurt": "You are hurt",
 }
-const DANGERS: Array[StringName] = [&"wolf_howl", &"wolf_growl", &"boar_grunt", &"boar_squeal", &"thunder_near", &"hurt"]
+const DANGERS: Array[StringName] = [&"wolf_howl", &"wolf_growl", &"boar_grunt", &"boar_squeal", &"boar_charge", &"wolf_snarl", &"thunder_near", &"hurt"]
 
 ## Rows by text, with the seconds they still have.
 var _rows: Dictionary[String, Dictionary] = {}

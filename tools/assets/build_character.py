@@ -214,6 +214,26 @@ def jacket():
     for y_ in (0, .011): parts.append(along(np.stack([head["Spine"][0]+np.sin(ang)*ring, np.full(60, waist+y_), head["Spine"][2]+np.cos(ang)*ring], 1), True, .0055, near, near_w, lace))
     return parts
 
+ivory = b.material("bone_plates", rough=.5, factor=(.66, .58, .42, 1))
+def bone_vest():
+    """Leather without sleeves, with rows of split bones sewn on before and behind."""
+    p, vt, f, w = put(suit[0]), suit[1], suit[2], suit[3]; hem = head["Hips"][1]+.005; keep = (p[:, 1] > hem) & (of(w, "UpperLeg") < .6) & (of(w, "UpperArm", "LowerArm", "Hand") < .42); gap = .012+.006*np.clip((hem+.12-p[:, 1])/.12, 0, 1); out, faces = shell_of(p, f, keep, gap); used = np.unique(faces[:, :, 0]); near, near_w = out[used], w[used]
+    a, n, uv, t, jn, wt = split(out, vt*3.2, faces, w); parts = [b.prim(a, n, uv, t, hide_, jn, wt)]; print("bone vest", len(t), "triangles")
+    for loop in edges_of(faces[:, :, 0]):
+        if len(loop) > 9: parts.append(along(out[loop], True, .0062, near, near_w, dark_))
+    top = head["Neck"][1]-.095; low = hem+.092; body = near[of(near_w, "Arm", "Hand") < .25]
+    def at(x_, y_, s):
+        side = body[body[:, 2]*s > -.01]; o = np.argsort(((side[:, :2]-[x_, y_])**2).sum(1))[:5]; return np.array([x_, y_, np.median(side[o, 2])])
+    rows = np.arange(low, top, .0265)
+    for s in (1, -1):
+        for k, y in enumerate(rows):
+            wide = np.interp(y, [low, low+.15, top-.04, top], [.118, .128, .124, .090])
+            for sg in (1, -1):
+                xs = np.linspace(.014, wide, 6)*sg; line = np.array([at(x, y, s) for x in xs]); line[:, 2] = np.polyval(np.polyfit(xs, line[:, 2], 2), xs)+s*.011
+                parts.append(along(line, False, .0098, near, near_w, ivory, 9, 0))
+        for x in (-.128, -.008, .008, .128): parts.append(along([at(np.clip(x, -.12, .12), y, s)*[0, 1, 1]+[x, 0, s*(.012 if abs(x) > .1 else .021)] for y in rows], False, .0026, near, near_w, lace, 6, 1))
+    return parts
+
 def boots():
     parts = []; p, vt, f, w = put(shoes[0]), shoes[1], shoes[2], shoes[3]; n = normals(p, f[:, :, 0]); low = np.clip((.022-p[:, 1])/.012, 0, 1); a, n_, uv, t, jn, wt = split(p+n*(.0045+.003*low)[:, None], vt*2.6, f, w); parts.append(b.prim(a, n_, uv, t, dark_, jn, wt))
     p, vt, f, w = put(suit[0]), suit[1], suit[2], suit[3]; top = .335; out, faces = shell_of(p, f, (p[:, 1] < top) & (of(w, "LowerLeg", "Foot", "Toes") > .3), .0085+.004*np.clip((p[:, 1]-.24)/.09, 0, 1), 10); used = np.unique(faces[:, :, 0]); near, near_w = out[used], w[used]; a, n_, uv, t, jn, wt = split(out, vt*3.2, faces, w); parts.append(b.prim(a, n_, uv, t, hide_, jn, wt)); print("boots", len(t), "triangles")
@@ -408,6 +428,12 @@ ACTS = {
  "jump": ("16_01.bvh", ((0, 122), (.34, 163)), dict(feet="air", facing=110)),
  "land": ("16_01.bvh", ((0, 184), (.14, 197), (.50, 250)), dict(feet="air", facing=200)),
  "swim-loop": ("126_03.bvh", ((0, 1000), (1.75, 1215)), dict(feet="free", facing=1100, prone=True, close=True, height=.80, legs_up=30, grip=6)),
+ # A quick step out of the way, and standing ready behind a shield. The hop backwards is one ahead, run in reverse.
+ "dodge_right": ("83_13.bvh", ((0, 132), (.09, 172), (.20, 212), (.33, 256), (.56, 330)), dict(feet="air", facing=60, grip=40)),
+ "dodge_left": ("83_16.bvh", ((0, 112), (.09, 150), (.20, 196), (.33, 250), (.56, 330)), dict(feet="air", facing=60, grip=40)),
+ "dodge_ahead": ("83_49.bvh", ((0, 222), (.07, 247), (.20, 285), (.33, 318), (.56, 385)), dict(feet="air", facing=60, grip=40)),
+ "dodge_back": ("83_49.bvh", ((0, 350), (.09, 318), (.22, 285), (.33, 250), (.56, 185)), dict(feet="air", facing=60, grip=40)),
+ "guard-loop": ("76_04.bvh", ((0, 226), (1.3, 240), (2.6, 226)), dict(facing=300, look=-4, close=True, grip=55)),
  "lie_down": ("113_08.bvh", ((0, 118), (2.4, 560)), dict(feet="free", facing=130, floor_hands=True)),
  "get_up": ("113_08.bvh", ((0, 1180), (2.3, 1690)), dict(feet="free", facing=1690, floor_hands=True)),
 }
@@ -428,7 +454,7 @@ for n in names:
 ibm = np.tile(np.eye(4), (len(names), 1, 1))
 for n in names: ibm[idx[n]][3, :3] = -head[n]          # column-major, as glTF stores it
 b.j["skins"] = [{"joints": [first_node+i for i in range(len(names))], "inverseBindMatrices": b.acc(ibm.reshape(-1, 16).astype(np.float32), "MAT4"), "skeleton": first_node}]
-b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); b.mesh("LeatherJacket", jacket(), skin=0); b.mesh("LeatherBoots", boots(), skin=0); b.mesh("LeatherGloves", gloves(), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
+b.mesh("Survivor", prims, skin=0); b.mesh("ReedCape", reed_cape(), skin=0); b.mesh("PackStraps", pack_straps(.010), skin=0); b.mesh("PackStrapsOver", pack_straps(.032), skin=0); b.mesh("LeatherJacket", jacket(), skin=0); b.mesh("BoneVest", bone_vest(), skin=0); b.mesh("LeatherBoots", boots(), skin=0); b.mesh("LeatherGloves", gloves(), skin=0); print("bones", {k: head[k].round(3).tolist() for k in ("Hips", "UpperChest", "Neck", "Head", "LeftUpperArm")}); b.j["scenes"][0]["nodes"].append(first_node); b.j["animations"] = []
 for name, (length, fn) in CLIPS.items():
     if name in MOVES: continue
     solved = [pose(**fn(float(t))) for t in np.linspace(0, length, max(int(round(length*30)), 8)+1)]; MOVES[name] = (length, [q for q, _ in solved], [hp for _, hp in solved])

@@ -4,11 +4,13 @@ extends RefCounted
 
 signal changed
 
-const SLOTS: Array[ItemDefinition.WearSlot] = [ItemDefinition.WearSlot.HEAD, ItemDefinition.WearSlot.BODY, ItemDefinition.WearSlot.HANDS, ItemDefinition.WearSlot.FEET, ItemDefinition.WearSlot.BACK]
+const SLOTS: Array[ItemDefinition.WearSlot] = [ItemDefinition.WearSlot.HEAD, ItemDefinition.WearSlot.BODY, ItemDefinition.WearSlot.HANDS, ItemDefinition.WearSlot.FEET, ItemDefinition.WearSlot.BACK, ItemDefinition.WearSlot.ARM]
 const SLOT_NAMES: Dictionary[ItemDefinition.WearSlot, String] = {
 	ItemDefinition.WearSlot.HEAD: "Head", ItemDefinition.WearSlot.BODY: "Body", ItemDefinition.WearSlot.BACK: "Back",
-	ItemDefinition.WearSlot.HANDS: "Hands", ItemDefinition.WearSlot.FEET: "Feet",
+	ItemDefinition.WearSlot.HANDS: "Hands", ItemDefinition.WearSlot.FEET: "Feet", ItemDefinition.WearSlot.ARM: "Arm",
 }
+
+const LEAST_HARM := 0.4
 
 var _worn: Dictionary[ItemDefinition.WearSlot, ItemStack] = {}
 
@@ -59,6 +61,28 @@ func rain_share() -> float:
 	for stack: ItemStack in _worn.values():
 		through *= 1.0 - stack.item.rain_cover
 	return through
+
+
+## Share of a bite that still gets through. However much is worn, something always does.
+func harm_share() -> float:
+	var through := 1.0
+	for stack: ItemStack in _worn.values():
+		through *= 1.0 - stack.item.armour
+	return maxf(through, LEAST_HARM)
+
+
+## Something worn takes a blow. Returns whether it broke.
+func wear(place: ItemDefinition.WearSlot, amount: int, factor: float = 1.0) -> bool:
+	var stack := worn_at(place)
+	if stack == null or stack.durability < 0:
+		return false
+	var share := amount * factor
+	stack.durability -= floori(share) + int(randf() < share - floori(share))
+	var broke := stack.durability <= 0
+	if broke:
+		_worn.erase(place)
+	changed.emit()
+	return broke
 
 
 func carry_bonus_kg() -> float:

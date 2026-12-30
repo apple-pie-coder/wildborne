@@ -419,7 +419,7 @@ func _on_ready_to_play() -> void:
 		_sleep.cover(false, false)
 		if not reason.is_empty():
 			_hud.show_message(reason, 4.0))
-	game.wildlife.person_bitten.connect(func(_kind: SpeciesDefinition, _from: Vector3) -> void:
+	game.wildlife.person_bitten.connect(func(_bite: Bite) -> void:
 		# The sheet covers everything, so it has to go when something bites.
 		if screen == Screen.MAP:
 			open(Screen.NONE))

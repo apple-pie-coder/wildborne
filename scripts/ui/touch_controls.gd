@@ -23,8 +23,8 @@ const GENEROUS := 1.18
 ## Middle and radius of every button. Those of the thumb count from the lower corner on its
 ## side, the small ones from the upper corner.
 const PLACES: Dictionary[StringName, Vector3] = {
-	&"interact": Vector3(-104, -108, 56), &"use_item": Vector3(-232, -78, 48), &"jump": Vector3(-84, -240, 40), &"crouch": Vector3(-198, -194, 38),
-	&"take_down": Vector3(-310, -176, 36), &"turn_part": Vector3(-292, -268, 36), &"build_menu": Vector3(-196, -292, 36),
+	&"interact": Vector3(-104, -108, 56), &"use_item": Vector3(-232, -78, 48), &"jump": Vector3(-84, -240, 40), &"crouch": Vector3(-198, -194, 38), &"guard": Vector3(-322, -122, 40),
+	&"take_down": Vector3(-318, -200, 36), &"turn_part": Vector3(-292, -268, 36), &"build_menu": Vector3(-196, -292, 36),
 	&"pause": Vector3(-46, 46, 28), &"inventory": Vector3(-112, 46, 28), &"crafting": Vector3(-178, 46, 28), &"map": Vector3(-244, 46, 28),
 }
 const AT_TOP: Array[StringName] = [&"pause", &"inventory", &"crafting", &"map"]
@@ -33,10 +33,15 @@ const OPENS: Array[StringName] = [&"pause", &"inventory", &"crafting", &"map", &
 const ICONS: Dictionary[StringName, Texture2D] = {
 	&"interact": preload("res://assets/ui/touch/hand.svg"), &"use_item": preload("res://assets/ui/touch/use.svg"), &"jump": preload("res://assets/ui/touch/jump.svg"),
 	&"crouch": preload("res://assets/ui/touch/crouch.svg"), &"take_down": preload("res://assets/ui/touch/apart.svg"), &"turn_part": preload("res://assets/ui/touch/turn.svg"),
+	&"guard": preload("res://assets/ui/touch/guard.svg"),
 	&"build_menu": preload("res://assets/ui/touch/build.svg"), &"pause": preload("res://assets/ui/touch/menu.svg"), &"inventory": preload("res://assets/ui/touch/pack.svg"),
 	&"crafting": preload("res://assets/ui/touch/craft.svg"), &"map": preload("res://assets/ui/touch/map.svg"),
 }
 const GO_ON := preload("res://assets/ui/touch/walk_on.svg")
+
+## One thumb steers and the other blocks. The guard stays up this long after it is let go, so that
+## the same thumb can step aside or strike.
+const GUARD_STAYS := 0.6
 
 ## Other things in the picture that can be tapped, and what that does.
 var tappable: Dictionary[Control, Callable] = {}
@@ -51,6 +56,8 @@ var _stick_at := Vector2.ZERO
 var _shown: Array[StringName] = []
 var _seen: Array = []
 var _held: Array[StringName] = []
+## Seconds the guard still stays up after the thumb has left its button.
+var _guard_left: float = 0.0
 
 
 func _init() -> void:
@@ -81,9 +88,13 @@ func _notification(what: int) -> void:
 		let_go()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player == null or not is_visible_in_tree():
 		return
+	if _guard_left > 0.0:
+		_guard_left -= delta
+		if _guard_left <= 0.0:
+			Input.action_release(&"guard")
 	_shown = _wanted_buttons()
 	for finger in _fingers.keys():
 		# A button that is gone cannot be held any longer.
@@ -101,6 +112,8 @@ func _wanted_buttons() -> Array[StringName]:
 	var wanted: Array[StringName] = [&"interact", &"jump", &"crouch", &"pause", &"inventory", &"crafting", &"map"]
 	if _player.held_stack() != null:
 		wanted.append(&"use_item")
+	if _player.guard.has_shield() or _player.guard.is_needed():
+		wanted.append(&"guard")
 	var builder := _player.builder
 	if builder.removal != null and not builder.is_removing and not builder.removal.is_under_foot:
 		wanted.append(&"take_down")
@@ -143,6 +156,9 @@ func _press(finger: int, at: Vector2) -> void:
 	if button != &"":
 		_fingers[finger] = button
 		_held.append(button)
+		if button == &"guard" and _guard_left > 0.0:
+			_guard_left = 0.0
+			Input.action_release(button)
 		if button not in OPENS:
 			Input.action_press(button)
 		return
@@ -187,6 +203,8 @@ func _release(finger: int, is_lifted: bool = false) -> void:
 	elif role in OPENS:
 		if is_lifted:
 			tap(role)
+	elif role == &"guard" and is_lifted:
+		_guard_left = GUARD_STAYS
 	elif ICONS.has(role):
 		Input.action_release(role)
 
@@ -195,6 +213,9 @@ func _release(finger: int, is_lifted: bool = false) -> void:
 func let_go() -> void:
 	for finger: int in _fingers.keys():
 		_release(finger)
+	if _guard_left > 0.0:
+		_guard_left = 0.0
+		Input.action_release(&"guard")
 	queue_redraw()
 
 

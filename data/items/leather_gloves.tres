@@ -25,3 +25,4 @@ insulation_c = 1.5
 rain_cover = 0.02
 work_ease = 0.15
 worn_model_part = &"LeatherGloves"
+armour = 0.03

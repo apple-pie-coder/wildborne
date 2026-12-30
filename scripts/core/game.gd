@@ -579,6 +579,9 @@ func _connect_wildlife() -> void:
 		noise.call(20.0))
 	player.weapons.thrown.connect(func(_item: ItemDefinition) -> void: Sounds.play_flat(&"swing"))
 	player.weapons.notified.connect(notified.emit)
+	player.guard.notified.connect(notified.emit)
+	player.guard.dodged.connect(func(_way: Vector3) -> void: Sounds.play_at(&"dodge", player.global_position))
+	player.guard.raised.connect(func() -> void: Sounds.play_flat(&"cloth", -10.0))
 	player.weapons.aim_changed.connect(func() -> void:
 		if player.weapons.is_aiming() and player.held_stack() != null and player.held_stack().item.shoots != &"":
 			Sounds.play_flat(&"bow_draw", -8.0))
@@ -596,15 +599,27 @@ func _on_wound(at: Vector3) -> void:
 	effects.show_wound(at)
 
 
-func _on_bitten(kind: SpeciesDefinition, _from: Vector3) -> void:
+func _on_bitten(bite: Bite) -> void:
 	if player.survival.is_dead:
 		return
-	Sounds.play_flat(&"hurt")
+	player.guard.meet(bite)
+	var cause := "You were killed by a %s" % bite.kind.display_name.to_lower()
+	var chest := player.global_position + Vector3.UP * 1.1
+	var is_met := bite.answer == Bite.Answer.MET or bite.answer == Bite.Answer.BROKEN
+	player.animator.feel_blow(player.global_position - bite.from, 1.0 if is_met else 0.35)
+	if bite.answer == Bite.Answer.TURNED:
+		Sounds.play_at(&"guard_turn", chest)
+		return
+	Sounds.play_at(&"guard_hit", chest) if not is_met else Sounds.play_flat(&"hurt")
+	if not is_met:
+		# Teeth in wood or hide leave no wound.
+		player.survival.damage(bite.harm, cause)
+		return
 	player.weapons.cancel()
 	player.angler.stop()
 	if sleeper.is_asleep:
 		sleeper.end("Pain wakes you")
-	player.survival.be_bitten(kind.bite_damage * player.survival.rules.bite_factor, "You were killed by a %s" % kind.display_name.to_lower())
+	player.survival.be_bitten(bite.harm, cause)
 
 
 func _on_injury(injury: Injury) -> void:

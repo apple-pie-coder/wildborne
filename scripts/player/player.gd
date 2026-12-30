@@ -41,6 +41,7 @@ const FEET_TURN_SPEED := 4.2
 var input := PlayerInput.new()
 var sailor := PlayerSailor.new()
 var digger := PlayerDigger.new()
+var guard := PlayerGuard.new()
 ## The edge one is pulling oneself up on right now, or null.
 var ledge: Ledge
 var inventory := Inventory.new(SLOTS)
@@ -76,6 +77,7 @@ var _facing: float = 0.0
 var _jump_was_held: bool = false
 var _step_back: float = 0.0
 var _back_way := Vector3.ZERO
+var _back_speed: float = STEP_BACK_SPEED
 var _light_used: float = 0.0
 
 
@@ -94,6 +96,7 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	sailor.took_paddle.connect(func(_raft: Raft) -> void: _refresh_held_item())
 	sailor.put_paddle_away.connect(func(_raft: Raft) -> void: _refresh_held_item())
 	actions.setup(self)
+	guard.setup(self)
 	camera_rig.setup(self)
 	_refresh_held_item()
 
@@ -207,12 +210,14 @@ func _physics_process(delta: float) -> void:
 		input.read_devices(delta)
 	if survival.is_dead or is_asleep:
 		input.clear()
+		guard.drop()
 	elif sailor.is_steering() or ledge != null:
 		actions.tick(delta)
 	else:
 		actions.tick(delta)
 		builder.tick(delta)
 		digger.tick(delta)
+		guard.tick(delta)
 		weapons.tick(delta)
 		angler.tick(delta)
 	if can_fly and not survival.is_dead:
@@ -255,14 +260,14 @@ func _move_on_land(delta: float, depth: float) -> void:
 	var speed := _pick_speed(wish) * Session.cheats.number(&"speed") * movement.speed_factor(depth, burden_kg()) * survival.foot_pace()
 	if actions.is_busy() or angler.is_casting() or animator.is_rising():
 		speed = 0.0
-	speed = minf(speed, weapons.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth * equipment.snow_share())
+	speed = minf(minf(speed, weapons.pace_limit()), guard.pace_limit()) * (1.0 - SNOW_SLOWS * snow_depth * equipment.snow_share())
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	var pace := movement.air_acceleration
 	if is_on_floor():
 		pace = movement.acceleration if speed > flat.length() else movement.braking
 	flat = flat.lerp(wish * speed, 1.0 - exp(-pace * delta))
 	if _step_back > 0.0 and is_on_floor():
-		flat = _back_way * minf(STEP_BACK_SPEED, _step_back / delta)
+		flat = _back_way * minf(_back_speed, _step_back / delta)
 		_step_back -= flat.length() * delta
 	velocity.x = flat.x
 	velocity.z = flat.z
@@ -270,13 +275,17 @@ func _move_on_land(delta: float, depth: float) -> void:
 	is_turning_feet = is_turning_feet and camera_rig.is_own_view()
 	if weapons.is_aiming() or weapons.step == PlayerWeapons.Step.THROWING:
 		_stand_for_aim(wish, delta)
+	elif guard.is_up:
+		_stand_by(guard.yaw, wish if speed > 0.0 else Vector3.ZERO, 14.0, delta)
 	elif camera_rig.is_own_view():
 		_stand_by_view(wish if speed > 0.0 else Vector3.ZERO, delta)
 	elif wish.length() > 0.1 and speed > 0.0:
 		_facing = lerp_angle(_facing, atan2(-wish.x, -wish.z), 1.0 - exp(-10.0 * delta))
 	if is_on_floor():
 		var wants_jump := input.jump and not _jump_was_held and not actions.is_busy()
-		if wants_jump and is_crouching:
+		if wants_jump and guard.is_up:
+			guard.dodge(wish)
+		elif wants_jump and is_crouching:
 			_try_stand()
 		elif wants_jump and not movement.is_overloaded(burden_kg()) \
 				and survival.spend_stamina(survival.rules.jump_cost):
@@ -303,11 +312,8 @@ func _stand_for_aim(wish: Vector3, delta: float) -> void:
 func _stand_by_view(wish: Vector3, delta: float) -> void:
 	var look := camera_rig.yaw
 	if wish.length() > 0.1:
-		var ahead := angle_difference(look, atan2(-wish.x, -wish.z))
-		var back := angle_difference(look, atan2(wish.x, wish.z))
-		animator.is_backing = absf(back) < absf(ahead) - 0.05
 		is_turning_feet = false
-		_facing = lerp_angle(_facing, look + clampf(back if animator.is_backing else ahead, -0.8, 0.8), 1.0 - exp(-10.0 * delta))
+		_stand_by(look, wish, 10.0, delta)
 		return
 	if actions.is_busy() or animator.is_at_a_door():
 		return
@@ -319,10 +325,22 @@ func _stand_by_view(wish: Vector3, delta: float) -> void:
 		is_turning_feet = absf(gap) > 0.1
 
 
+## The chest towards `look`. The legs go sideways, ahead or back, without the body turning round.
+func _stand_by(look: float, wish: Vector3, pace: float, delta: float) -> void:
+	var turn := 0.0
+	if wish.length() > 0.1:
+		var ahead := angle_difference(look, atan2(-wish.x, -wish.z))
+		var back := angle_difference(look, atan2(wish.x, wish.z))
+		animator.is_backing = absf(back) < absf(ahead) - 0.05
+		turn = clampf(back if animator.is_backing else ahead, -0.8, 0.8)
+	_facing = lerp_angle(_facing, look + turn, 1.0 - exp(-pace * delta))
+
+
 ## A short way in a direction, for example out of the way of a door.
-func step_aside(way: Vector3, length: float) -> void:
+func step_aside(way: Vector3, length: float, speed: float = STEP_BACK_SPEED) -> void:
 	_back_way = (way * Vector3(1, 0, 1)).normalized()
 	_step_back = length
+	_back_speed = speed
 
 
 ## Paddling: the raft moves, and the body goes along.
@@ -516,8 +534,7 @@ func make_room(from: Vector3) -> void:
 	var query := PhysicsRayQueryParameters3D.create(chest, chest + way.normalized() * SWING_ROOM, GameLayers.SOLID)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
-		_step_back = SWING_ROOM - chest.distance_to(hit["position"])
-		_back_way = -way.normalized()
+		step_aside(-way, SWING_ROOM - chest.distance_to(hit["position"]))
 
 
 func _wished_direction() -> Vector3:
@@ -594,6 +611,7 @@ func _on_died(cause: String) -> void:
 	ledge = null
 	actions.cancel()
 	weapons.cancel()
+	guard.drop()
 	angler.stop()
 	animator.play_death()
 	died.emit(cause)

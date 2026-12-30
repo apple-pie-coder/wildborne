@@ -8,7 +8,7 @@ const DEADZONE := 0.22
 const LABELS: Dictionary[StringName, String] = {
 	&"move_forward": "Move forward", &"move_back": "Move back", &"move_left": "Move left", &"move_right": "Move right",
 	&"keep_walking": "Walk on by itself", &"jump": "Jump", &"sprint": "Sprint", &"walk": "Walk slowly", &"crouch": "Crouch",
-	&"interact": "Gather, drink, open", &"use_item": "Use or aim what you hold",
+	&"interact": "Gather, drink, open", &"use_item": "Use or aim what you hold", &"guard": "Block, and step aside",
 	&"quick_next": "Next thing to hold", &"quick_previous": "Thing before that", &"drop_item": "Drop what you hold", &"lie_down": "Lie down to sleep",
 	&"inventory": "Backpack", &"crafting": "Crafting", &"map": "Map", &"mark_place": "Mark this place", &"zoom_minimap": "Mini map: nearer, further, off",
 	&"journal": "Journal", &"guide": "Guide", &"controls": "Controls", &"cheats": "Cheats",
@@ -17,7 +17,7 @@ const LABELS: Dictionary[StringName, String] = {
 ## What the settings list, in this order. Pausing keeps its key, so that nobody locks themselves out.
 const GROUPS: Dictionary[String, Array] = {
 	"Moving": [&"move_forward", &"move_back", &"move_left", &"move_right", &"keep_walking", &"jump", &"sprint", &"walk", &"crouch"],
-	"Hands": [&"interact", &"use_item", &"quick_next", &"quick_previous", &"drop_item", &"lie_down"],
+	"Hands": [&"interact", &"use_item", &"guard", &"quick_next", &"quick_previous", &"drop_item", &"lie_down"],
 	"Building": [&"build_menu", &"turn_part", &"take_down"],
 	"Screens": [&"inventory", &"crafting", &"map", &"mark_place", &"zoom_minimap", &"journal", &"guide", &"controls", &"cheats"],
 }
@@ -40,7 +40,7 @@ enum Touch { AUTOMATIC, ON, OFF }
 const TOUCH_NAMES: Dictionary[StringName, String] = {
 	&"move_forward": "Left thumb", &"move_back": "Left thumb", &"move_left": "Left thumb", &"move_right": "Left thumb",
 	&"look_left": "Right thumb", &"keep_walking": "the arrows above the stick", &"jump": "Jump", &"sprint": "the stick all the way", &"walk": "the stick a little", &"crouch": "Crouch",
-	&"interact": "Hand", &"use_item": "Use", &"drop_item": "Backpack › Drop", &"lie_down": "Menu › Lie down", &"quick_next": "the quick bar",
+	&"interact": "Hand", &"use_item": "Use", &"guard": "Block", &"drop_item": "Backpack › Drop", &"lie_down": "Menu › Lie down", &"quick_next": "the quick bar",
 	&"inventory": "Backpack", &"crafting": "Crafting", &"map": "Map", &"mark_place": "Map › Mark", &"zoom_minimap": "Settings › Display",
 	&"journal": "Menu › Journal", &"guide": "Menu › Guide", &"controls": "Menu › Controls", &"cheats": "Menu › Cheats",
 	&"build_menu": "Build", &"turn_part": "Turn", &"take_down": "Take down", &"pause": "Menu",
@@ -68,16 +68,17 @@ static func register(swapped: bool = false) -> void:
 	_add(&"look_down", [_key(KEY_KP_2), _axis(look_y, 1.0)])
 	_add(&"look_left", [_key(KEY_KP_4), _axis(look_x, -1.0)])
 	_add(&"look_right", [_key(KEY_KP_6), _axis(look_x, 1.0)])
-	_add(&"keep_walking", [_key(KEY_T), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
+	_add(&"keep_walking", [_key(KEY_T), _button(JOY_BUTTON_DPAD_DOWN)])
 	_add(&"jump", [_key(KEY_SPACE), _button(JOY_BUTTON_A)])
 	_add(&"sprint", [_key(KEY_SHIFT), _button(JOY_BUTTON_LEFT_STICK)])
 	_add(&"walk", [_key(KEY_ALT)])
 	_add(&"crouch", [_key(KEY_C), _key(KEY_CTRL), _button(JOY_BUTTON_B)])
 	_add(&"interact", [_key(KEY_E), _button(JOY_BUTTON_X)])
 	_add(&"use_item", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add(&"guard", [_mouse(MOUSE_BUTTON_RIGHT), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
 	_add(&"inventory", [_key(KEY_TAB), _key(KEY_I), _button(JOY_BUTTON_Y)])
 	_add(&"crafting", [_key(KEY_Q), _button(JOY_BUTTON_DPAD_UP)])
-	_add(&"drop_item", [_key(KEY_G), _button(JOY_BUTTON_DPAD_DOWN)])
+	_add(&"drop_item", [_key(KEY_G)])
 	_add(&"map", [_key(KEY_M), _button(JOY_BUTTON_BACK)])
 	_add(&"mark_place", [_key(KEY_N)])
 	_add(&"controls", [_key(KEY_H)])
@@ -291,6 +292,47 @@ static func adopt(saved: Dictionary) -> void:
 		if _main(_changed[action], false) < 0 and _main(_usual[action], false) >= 0:
 			reset()
 			return
+	_settle_clashes()
+
+
+## A new action may usually sit where the player has long put another one. The new one then
+## takes the place that became free, so that no key does two things.
+static func _settle_clashes() -> void:
+	for action: StringName in _changed.keys():
+		for text in _changed[action].duplicate():
+			for other in _usual:
+				if other == action or _changed.has(other) or text not in _usual[other]:
+					continue
+				var pad := text.begins_with("pad") or text.begins_with("axis")
+				var theirs := _texts(other)
+				theirs.remove_at(theirs.find(text))
+				var place := _main(_usual[action], pad)
+				if _main(theirs, pad) < 0 and place >= 0 and not _is_taken(_usual[action][place]):
+					theirs.append(_usual[action][place])
+				_keep(other, theirs)
+	# Whoever still has none gets one that nobody uses any more.
+	for action: StringName in _changed.keys():
+		for pad: bool in [false, true]:
+			if _main(_changed[action], pad) >= 0 or _main(_usual[action], pad) < 0 or not _lost_by_default(action, pad):
+				continue
+			for other in _usual:
+				var place := _main(_usual[other], pad)
+				if place >= 0 and not _is_taken(_usual[other][place]):
+					_keep(action, _changed[action] + PackedStringArray([_usual[other][place]]))
+					break
+
+
+## Its usual key belongs to something else now.
+static func _lost_by_default(action: StringName, pad: bool) -> bool:
+	var text := _usual[action][_main(_usual[action], pad)]
+	return _usual.keys().any(func(other: StringName) -> bool: return other != action and text in _texts(other))
+
+
+static func _is_taken(text: String) -> bool:
+	for action in _usual:
+		if text in _texts(action):
+			return true
+	return false
 
 
 static func to_text(event: InputEvent) -> String:

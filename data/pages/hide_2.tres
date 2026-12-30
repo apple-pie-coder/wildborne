@@ -15,5 +15,5 @@ I leave signs on the hilltops when I go far. Follow the stones.
 Pell"
 order = 51
 found_in = Array[StringName]([&"hunters_hide"])
-teaches = Array[StringName]([&"leather_jacket"])
+teaches = Array[StringName]([&"leather_jacket", &"bone_vest", &"tusk_helmet"])
 leads_to = &"cairn"

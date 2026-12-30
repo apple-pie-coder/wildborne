@@ -2,6 +2,8 @@ class_name Herd
 extends RefCounted
 ## Animals that keep together: they share a place, a next goal and every alarm.
 
+const SHY_SECONDS := 150.0
+
 var kind: SpeciesDefinition
 var index: int
 ## The square of the habitat they are counted in, and which herd of it they are.
@@ -17,6 +19,12 @@ var next_move: float = 0.0
 ## Someone was noticed there.
 var danger_at := Vector3.ZERO
 var is_alarmed: bool = false
+## How many they were when they began to hunt a person, and how long until the next one goes.
+var strength: int = 0
+var pause: float = 0.0
+## Seconds for which a beaten pack leaves people alone.
+var shyness: float = 0.0
+var _at_it: Animal
 
 
 func centre() -> Vector3:
@@ -37,6 +45,37 @@ func warn(from: Animal, danger: Vector3) -> void:
 
 func remove(animal: Animal) -> void:
 	members.erase(animal)
+
+
+## They go for a person one at a time: the one that is nearest, or has their back before it.
+func may_begin(animal: Animal, person: Presence) -> bool:
+	if is_instance_valid(_at_it) and _at_it != animal and _at_it.assault.is_at_it() and _at_it.is_after_person():
+		return false
+	return pause <= 0.0 and animal == _best_placed(person)
+
+
+func began(animal: Animal) -> void:
+	_at_it = animal
+
+
+## The next one follows sooner in a big pack.
+func is_through() -> void:
+	_at_it = null
+	pause = maxf(1.0 - 0.15 * members.size(), 0.35)
+
+
+func _best_placed(person: Presence) -> Animal:
+	var best: Animal
+	var least := INF
+	for animal in members:
+		if not animal.is_after_person() or animal.assault.step in [Assault.Step.REST, Assault.Step.REEL]:
+			continue
+		var away := animal.global_position - person.at
+		var score := away.length() + (away * Vector3(1, 0, 1)).normalized().dot(person.facing) * 1.2
+		if score < least:
+			least = score
+			best = animal
+	return best
 
 
 func to_data() -> Dictionary:

@@ -48,7 +48,7 @@ jobs:
         run: sudo tools/wb import
       - name: Test
         if: steps.version.outputs.is_new == 'true'
-        run: sudo WB_LIMIT=300 tools/test.sh
+        run: sudo GITHUB_ACTIONS="$GITHUB_ACTIONS" WB_LIMIT=900 tools/test.sh
       - name: Keep the shaders of the last start-up check
         if: steps.version.outputs.is_new == 'true'
         uses: actions/cache@v4

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bone_vest"
+group = 2
+ingredients = Dictionary[StringName, int]({&"leather": 2, &"bone": 8, &"cord": 4})
+results = Dictionary[StringName, int]({&"bone_vest": 1})
+minutes = 70.0
+order = 15
+tool = &"knife"
+must_learn = true
+skill = &"hunting"
+skill_level = 4

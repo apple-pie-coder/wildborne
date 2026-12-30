@@ -25,3 +25,4 @@ wear_slot = 2
 insulation_c = 9.5
 rain_cover = 0.4
 worn_model_part = &"LeatherJacket"
+armour = 0.12

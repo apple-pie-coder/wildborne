@@ -150,3 +150,9 @@ n = sec(1.3); t = np.arange(n)/SR; save("climb_out", band(noise(n), 300, 3200)*n
 for i in range(3):
     n = sec(1.05); cut = band(noise(n), 260, 2300)*np.exp(-((np.arange(n)/SR-.07-.01*i)/.045)**2)*1.1+grains(n, 26, 900, 4200, .006, .02, .16, 1.)*.7; drop = np.roll(thud_like(n, i)*1.3+.8*grains(n, 60, 500, 3600, .010, .0, .30, 1.6), sec(.44+.03*i))
     save(f"dig_{i+1}", cut+thud_like(n, i)*.6+drop, .55)
+# ---- added in version 1.3: fighting. Hooves and a snort, a snarl, blows on wood and hide, and a quick step
+n = sec(1.0); t = np.arange(n)/SR; hooves = sum(np.roll(thud_like(n, k % 3)*(.55+.1*k), sec(.16+.115*k)) for k in range(6)); snort = band(noise(n), 260, 1900)*np.exp(-((t-.07)/.05)**2)*1.5+.6*voice([(0, 74), (1, 46)], n/SR, [(240, 140, 1.), (620, 220, .7)], .3, .5)[:n]*np.exp(-t/.16); save("boar_charge", snort+hooves*1.1, .75)
+save("wolf_snarl", voice([(0, 92), (.25, 150), (.6, 118), (1, 80)], .62, [(330, 150, 1.), (820, 260, .9), (2100, 600, .45)], .34, .7, [(0, 0), (.08, 1), (.5, .9), (1, 0)]), .72)
+for i in range(3): n = sec(.55); save(f"guard_hit_{i+1}", knock(n, 150+i*28)*1.1+thud_like(n, i)*1.0+.35*band(noise(n), 500, 2600)*env(n, .002, .05)+np.roll(.3*creak(n, 90, 140)*np.hanning(n), sec(.08)), .72)
+n = sec(.7); save("guard_turn", knock(n, 410)*1.2+.6*knock(n, 655, .05)+thud_like(n, 1)*.5+np.roll(band(noise(n), 900, 5200)*np.hanning(n)**4*.4, -sec(.12)), .66)
+n = sec(.45); t = np.arange(n)/SR; save("dodge", band(noise(n), 500, 3800)*np.exp(-((t-.09)/.06)**2)*.8+np.roll(thud_like(n, 2)*.7+.4*grains(n, 24, 500, 3000, .010, .0, .2, 1.4), sec(.24)), .42)

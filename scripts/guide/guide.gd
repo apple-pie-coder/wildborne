@@ -176,6 +176,10 @@ func is_true(word: String) -> bool:
 	return false
 
 
+func has_done(deed: StringName) -> bool:
+	return _deeds.has(deed)
+
+
 func to_data() -> Dictionary:
 	return {"finished": finished.keys().map(func(id: StringName) -> String: return String(id)), "deeds": _deeds.keys().map(func(id: StringName) -> String: return String(id)), "chapter": chapter}
 
@@ -273,6 +277,11 @@ func _listen() -> void:
 	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
 	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
+	_player.guard.raised.connect(func() -> void: note(&"raised_guard"))
+	_player.guard.dodged.connect(func(_way: Vector3) -> void: note(&"dodged"))
+	_player.guard.met.connect(func(bite: Bite) -> void:
+		if bite.answer == Bite.Answer.BLOCKED or bite.answer == Bite.Answer.TURNED:
+			note(&"blocked"))
 	_player.digger.dug.connect(func(_at: Vector3, _moved: Vector2) -> void: note(&"levelled"))
 	actions.mended.connect(func(_item: ItemDefinition) -> void: note(&"mended"))
 	_player.sailor.dipped.connect(func(_at: Vector3) -> void: note(&"paddled"))

@@ -5,7 +5,8 @@ extends Node3D
 ## It knows the player only as a Presence and reports through signals.
 
 signal called(sound: StringName, at: Vector3, volume_db: float)
-signal person_bitten(kind: SpeciesDefinition, from: Vector3)
+## Whoever hears it writes into the bite what became of it.
+signal person_bitten(bite: Bite)
 signal died(animal: Animal, by_person: bool)
 ## A hunter found someone who sleeps without fire or walls.
 signal sleeper_found(kind: SpeciesDefinition)
@@ -166,6 +167,11 @@ func meet_hunters(kind: SpeciesDefinition) -> void:
 	_come(habitat.index_of(kind.id), habitat.square_at(presence.at.x, presence.at.z))
 
 
+## The animals that go for the person at this moment, or wait for their turn.
+func attackers() -> Array[Animal]:
+	return animals.filter(func(animal: Animal) -> bool: return animal.is_after_person() and not animal.is_dead())
+
+
 ## Something is after the player right now.
 func is_person_hunted() -> bool:
 	return animals.any(func(animal: Animal) -> bool:
@@ -284,7 +290,7 @@ func on_death(animal: Animal, by_person: bool) -> void:
 
 ## Hunters come for people by night, when hungry, in numbers, and when someone is weak.
 func is_person_tempting(animal: Animal) -> bool:
-	if presence.is_dead or presence.is_spared:
+	if presence.is_dead or presence.is_spared or animal.herd.shyness > 0.0:
 		return false
 	var pack := animal.herd.members.size()
 	return pack >= 2 and animal.facts.hunger * 0.5 + (1.0 - presence.light) * 0.5 + presence.weakness * 0.4 + (pack - 2) * 0.1 > 0.85
@@ -327,8 +333,12 @@ func eat(animal: Animal, share: float) -> void:
 			return
 
 
-func bite_person(animal: Animal) -> void:
-	person_bitten.emit(animal.kind, animal.global_position)
+func bite_person(animal: Animal) -> Bite:
+	var bite := Bite.new(animal, animal.kind, animal.global_position)
+	person_bitten.emit(bite)
+	if bite.backfires > 0.0:
+		animal.hurt(bite.backfires, presence.at, true)
+	return bite
 
 
 func look_around(animal: Animal) -> void:
@@ -648,6 +658,8 @@ func _lay_old_trail(herd: Herd) -> void:
 
 ## Gives the herd a new goal now and then.
 func _guide(herd: Herd, delta: float) -> void:
+	herd.pause -= delta
+	herd.shyness -= delta
 	herd.next_move -= delta
 	if herd.next_move > 0.0 or herd.is_alarmed:
 		return

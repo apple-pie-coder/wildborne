@@ -9,13 +9,15 @@ already taken swaps places, so nothing is ever left without one.
 | Look | Mouse, or 2 4 6 8 on the number pad | Right stick |
 | Sprint | Shift | Press left stick |
 | Walk slowly | Alt | Tilt the stick a little |
-| Walk on by itself; again, or forward or back, ends it | T | Left trigger |
+| Walk on by itself; again, or forward or back, ends it | T | D-pad down |
 | Jump | Space | A |
 | Crouch | C or Ctrl | B |
 | Gather, chop, break, pick up, drink, fill a bowl, tend a fire | E (hold to keep working) | X |
 | Use the held item: eat, put on, place | Left mouse button | Right trigger |
 | Bow and spear: aim, then shoot or throw | Hold the left mouse button, let go | Hold the right trigger, let go |
 | Spear: thrust | Tap the left mouse button | Tap the right trigger |
+| Block, with a shield, a spear, a tool or bare arms | Hold the right mouse button | Hold the left trigger |
+| Step aside while blocking; without a direction, back | Space | A |
 | Fishing rod: cast, and pull when the float goes under | Left mouse button | Right trigger |
 | Climb out of the water, or aboard a raft | E, or Space while swimming | X, or A while swimming |
 | Take the paddle, and put it away again | E | X |
@@ -34,7 +36,7 @@ already taken swaps places, so nothing is ever left without one.
 | Level the ground (with a spade in the hand) | Hold the left mouse button | Hold the right trigger |
 | Take the height where you stand now | R | D-pad right |
 | Take down or pack up what you made: walls, roofs, furniture, traps, cold fires | X | Press right stick |
-| Drop the held item | G | D-pad down |
+| Drop the held item | G | *Drop* in the backpack |
 | Quick slots | 1–8 or mouse wheel | Shoulder buttons |
 | **All controls, in the game** | H, or *Controls* in the menus | Start, then *Controls* |
 | Pause, back | Esc | Start |
@@ -50,6 +52,9 @@ journey.
 
 To hunt: stay low and downwind, aim for the chest, and follow tracks and blood. Cut up what you killed with E and a blade.
 Set a snare on open land or a fish trap in shallow water and come back later.
+
+To fight: a boar scrapes the ground before it charges, a wolf crouches before it jumps. Hold the guard towards it, or step aside at the last moment. A guard raised just in time makes it stagger. A click thrusts
+the spear without lowering the shield for long. Bows around the middle of the screen show attacks that come from where you do not look. A shield is worn: put it on in the backpack.
 
 To explore: walk up to what others left. E searches chests and sacks and takes pages. Found places are on the map, and those with a broken ring somebody only wrote about. Take a torch or a
 lantern into a cave, and a second one for the way back.
@@ -100,6 +105,7 @@ On a phone or tablet the controls lie on the screen as soon as you touch it. The
 | Gather, chop, drink, open, tend | Hold the big **hand** |
 | Use what you hold; aim and let go with bow and spear | **Use**, which shows a picture of the thing. Keep it down and slide to aim |
 | Jump, crouch | The two buttons beside it |
+| Block; step aside | Hold the **shield**, which shows when you wear one or danger is near. It stays up for a moment after you let go, so the same thumb can tap *Jump* to step aside or *Use* to strike |
 | Quick slots | Tap the bar at the bottom |
 | Backpack, crafting, map, menu | Upper right corner |
 | Build | With a mallet in the hand: choose a part, *Use* sets it, *Turn* turns it |

@@ -25,3 +25,4 @@ insulation_c = 2.5
 rain_cover = 0.08
 sure_footed = 0.5
 worn_model_part = &"LeatherBoots"
+armour = 0.03

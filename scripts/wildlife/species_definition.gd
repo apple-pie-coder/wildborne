@@ -49,6 +49,7 @@ enum Track { HOOF, PAW, HARE, NONE }
 @export var call_sound: StringName = &""
 @export var alarm_sound: StringName = &""
 @export var hurt_sound: StringName = &""
+@export var rush_sound: StringName = &""
 
 @export_group("Life")
 ## How awake it is in each of eight parts of the day, three hours each, from midnight.
@@ -83,6 +84,20 @@ enum Track { HOOF, PAW, HARE, NONE }
 ## Comes this close before it charges, when it does not hunt.
 @export var charge_distance_m: float = 0.0
 @export var fears_fire: bool = true
+## Going for a person: it stands and warns this long, from this near, then rushes in a line and
+## so many metres past them, turning after them by so many radians per second.
+@export var warn_seconds: float = 0.35
+@export var rush_from_m: float = 2.8
+@export var rush_past_m: float = 0.6
+@export var rush_turn: float = 1.6
+## Seconds until it tries again.
+@export var rest_seconds: float = 1.6
+## How far it throws a person who takes it unprepared.
+@export var shoves_m: float = 0.35
+## Damage of a single blow that throws it off balance.
+@export var poise: float = 14.0
+## Seconds that takes. The quick ones are out of reach again before the next blow.
+@export var reels_for: float = 0.5
 
 @export_group("Remains")
 @export var yields: Array[HarvestYield] = []

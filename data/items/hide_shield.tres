@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/fight.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/hide_shield.png" id="4"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "hide_shield"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "hide_shield"
+rotation_degrees = Vector3(8, 180, 0)
+offset = Vector3(0, -0.13, -0.13)
+
+[resource]
+script = ExtResource("1")
+id = &"hide_shield"
+display_name = "Hide Shield"
+description = "Raw hide dried hard on a frame of rods. Hangs on your back until you raise it. Stops nearly everything that comes from the front."
+category = 5
+icon = ExtResource("4")
+weight_kg = 2.6
+visual = SubResource("r1")
+max_stack = 1
+max_durability = 45
+guard = 0.88
+wear_slot = 6
+mends_with = Dictionary[StringName, int]({&"hide": 1, &"cord": 1})
+worn_visual = SubResource("r2")

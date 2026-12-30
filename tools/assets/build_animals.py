@@ -256,8 +256,11 @@ def boar():
     def root(c, t): w = TAU*t; c.set("Hips", (0, 0, -.05)); c.set("body.002", turn=(-26+3*math.sin(w*4), 0, 7*math.sin(w))); c.set("head", turn=(-16+8*math.sin(w*4+.7), 0, 5*math.sin(w*2))); c.set("tail.001", turn=(0, 0, 12*math.sin(w*4)))
     def look(c, t): e = math.sin(math.pi*t)**.5; c.set("body.002", turn=(14*e, 0, 24*e*math.sin(TAU*t))); c.set("head", turn=(6*e, 0, 14*math.sin(TAU*t)))
     def die(c, t): e = float(smooth(0, .75, t)); c.set("ROOT", (-.55*e, 0, .10*e), (0, 84*e, 0)); [c.set(b, (0, (.25 if k % 2 else -.2)*e, -.04*e)) for k, b in enumerate(ctl)]; c.set("body.002", turn=(-18*e, 0, 0))
-    still(rig, "Idle", 150, idle); still(rig, "Root", 120, root); still(rig, "Look", 100, look); still(rig, "Die", 26, die)
-    finish(rig, "boar", .42, {"idle": ("Idle", None, None, 1), "graze": ("Root", None, None, 1), "look": ("Look", None, None, 1), "walk": ("walk", None, None, 1), "trot": ("Trot", None, None, 1), "run": ("Run", None, None, 1), "attack": ("attack", None, None, 1), "die": ("Die", None, None, 1)}, 180.)
+    # Before a charge: head down, one fore hoof scraping. Off balance: thrown back on its haunches, shaking its head.
+    def warn(c, t): w = TAU*t; dig = max(math.sin(w*2), 0.); back = max(-math.sin(w*2), 0.); c.set("Hips", (0, .03, -.05), (3, 0, 0)); c.set("body.002", turn=(-15+3*math.sin(w*2), 0, 5*math.sin(w))); c.set("head", turn=(-9+5*math.sin(w*2+.6), 0, 4*math.sin(w*2))); c.set(ctl[1], (0, .34*back-.10*dig, .20*dig)); c.set("tail.001", turn=(0, 0, 20*math.sin(w*4)))
+    def reel(c, t): e = float(smooth(0, .12, t)*(1-smooth(.62, 1, t))); s = math.sin(TAU*t*3.5)*e; c.set("Hips", (.07*s, .16*e, -.13*e), (9*e, 5*s, 6*s)); c.set("body.002", turn=(22*e, 6*s, 20*s)); c.set("head", turn=(10*e, 0, 22*math.sin(TAU*t*3.5-.8)*e)); c.set(ctl[1], (0, -.12*e, .04*max(s, 0))); c.set(ctl[3], (0, -.16*e, .04*max(-s, 0))); c.set("tail.001", turn=(0, 0, 26*s))
+    still(rig, "Idle", 150, idle); still(rig, "Root", 120, root); still(rig, "Look", 100, look); still(rig, "Die", 26, die); still(rig, "Warn", 36, warn); still(rig, "Reel", 42, reel)
+    finish(rig, "boar", .42, {"idle": ("Idle", None, None, 1), "graze": ("Root", None, None, 1), "look": ("Look", None, None, 1), "walk": ("walk", None, None, 1), "trot": ("Trot", None, None, 1), "run": ("Run", None, None, 1), "attack": ("attack", None, None, 1), "die": ("Die", None, None, 1), "warn": ("Warn", None, None, 1), "reel": ("Reel", None, None, 1)}, 180.)
 
 def wolf(fox=False):
     rig, meshes = open_blend("wolf/wolf.blend"); o = meshes[0]; o.data.materials.clear(); refine(o, 0); fill_neck(o)
@@ -306,6 +309,10 @@ def wolf(fox=False):
     def howl(c, t): e = float(smooth(0, .25, t)*(1-smooth(.8, 1, t))); c.set("Neck1", turn=(-26*e, 0, 0)); c.set("Neck2", turn=(-20*e, 0, 0)); c.set("Head", turn=(-34*e, 0, 0)); c.set("Jaw1", turn=(16*e, 0, 0))
     def die(c, t): e = float(smooth(0, .7, t)); c.set("Main", (-.75*e, 0, (.105*u+.27)*e), (0, 86*e, 0)); c.set("Bone", (0, 0, 0)); [c.set("C"+p+s, ((.12 if s == "_L" else -.05)*e, (-.55 if p == "Front" else .35)*e, -.05*e), ((40 if p == "Front" else 30)*e, 0, 0)) for p, s in legs]; [c.set("T"+p+s, ((.12 if s == "_L" else -.05)*e, (-.55 if p == "Front" else .35)*e, -.05*e), (50*e, 0, 0)) for p, s in legs]; c.set("Neck1", turn=(16*e, 0, 0)); c.set("Head", turn=(-10*e, 0, 0)); c.set("Jaw1", turn=(9*e, 0, 0))
     still(rig, "Idle", 150, idle); still(rig, "Look", 110, look); still(rig, "Eat", 90, eat); still(rig, "Bite", 26, bite); still(rig, "Howl", 120, howl); still(rig, "Die", 26, die)
+    # Before it leaps: low, neck out, teeth bare. Off balance: thrown aside, head shaking.
+    def warn(c, t): w = TAU*t; shake = math.sin(w*9); c.set("Bone", (0, .10*u*.5, (-.085+.006*math.sin(w*2))*u), (4, 0, .5*shake)); c.set("Neck1", turn=(21+1.5*math.sin(w*2), 0, 0)); c.set("Neck3", turn=(5, 0, 0)); c.set("Head", turn=(-24+1.2*shake, 0, 1.5*math.sin(w))); c.set("Jaw1", turn=(10+3*math.sin(w*4), 0, 0)); [c.set(b, turn=(-9, 0, 4*math.sin(w*2-k))) for k, b in enumerate(tail)]
+    def reel(c, t): e = float(smooth(0, .12, t)*(1-smooth(.62, 1, t))); s = math.sin(TAU*t*3)*e; c.set("Bone", (.05*u*s, .13*u*e, -.10*u*e), (7*e, 7*s, 7*s)); c.set("Neck1", turn=(-10*e, 8*s, 18*s)); c.set("Neck3", turn=(4*e, 0, 14*s)); c.set("Head", turn=(9*e, 0, 20*math.sin(TAU*t*3-.8)*e)); c.set("Jaw1", turn=(9*e, 0, 0)); [c.set("CFront"+q, (0, -.05*u*e, .03*u*max((1 if q == "_L" else -1)*s, 0))) for q in ("_L", "_R")]; [c.set(b, turn=(-12*e, 0, 6*s)) for b in tail]
+    if not fox: still(rig, "Warn", 36, warn); still(rig, "Reel", 40, reel)
     def coat(p, n):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; up = n[:, 2]; k = .86 if fox else 1.; patch = noise3(p*1.6, 3)-.5; leg = 1-smooth(1.25*k, 1.85*k, z); head = smooth(-1.55, -1.95, y); muzzle = smooth(-2.15, -2.45, y)*head; tail_ = smooth(2.55, 2.85, y)*(1-leg*0); under = smooth(.15, -.55, up)*smooth(2.95, 2.3, z+patch*.4)*(1-tail_); mix = lambda a, b, w: a*(1-w[:, None])+np.array(b)*w[:, None]
         c = np.tile(np.array([.40, .145, .040] if fox else [.215, .180, .140]), (len(p), 1))
@@ -318,7 +325,7 @@ def wolf(fox=False):
     unit = .125 if fox else .232; a, b = paint(o, "fox" if fox else "wolf", 2048, coat, 1/unit); o.data.materials.append(material("coat", a, b, .9))
     hair_length(o, lambda p: smooth(-2.12, -1.75, p[:, 1])*smooth(.55, 1.7, p[:, 2])*(1-.75*smooth(3.5, 3.7, p[:, 2])*(p[:, 1] < -1.5))*(1+.3*smooth(2.5, 2.8, p[:, 1])))
     eyes(o, rig, "Head", (.150 if not fox else .118, -2.10, 3.12 if not fox else 3.08), .046, (.16, .075, .012))
-    finish(rig, "fox" if fox else "wolf", unit, {n.lower(): (a_, None, None, 1) for n, a_ in dict(idle="Idle", look="Look", graze="Eat", walk="Walk", trot="Trot", run="Run", attack="Bite", howl="Howl", die="Die").items()})
+    finish(rig, "fox" if fox else "wolf", unit, {n.lower(): (a_, None, None, 1) for n, a_ in dict(idle="Idle", look="Look", graze="Eat", walk="Walk", trot="Trot", run="Run", attack="Bite", howl="Howl", die="Die", **({} if fox else dict(warn="Warn", reel="Reel"))).items()})
 
 def pike():
     rig, meshes = open_blend("esox/esoxV2-wip2.blend"); o = [m for m in meshes if m.name == "Esox-Lucios"][0]; im = {i.name: i for i in bpy.data.images}; keep_uv(o, "UVMap.001"); refine(o, 0); i = im["ESOX-V2"]; small = bpy.data.images.new("scales", 1024, 1024, alpha=True); a = np.empty(2048*2048*4, np.float32); i.pixels.foreach_get(a); a = a.reshape(1024, 2, 1024, 2, 4).mean((1, 3)); a[..., :3] = np.round(a[..., :3]*48)/48; small.pixels.foreach_set(a.astype(np.float32).ravel()); small.pack(); i = small

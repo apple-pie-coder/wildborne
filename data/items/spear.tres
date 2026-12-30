@@ -28,3 +28,5 @@ reach_m = 2.7
 throw_damage = 44.0
 throw_speed = 21.0
 mends_with = Dictionary[StringName, int]({&"stone_flake": 1, &"cord": 1})
+guard = 0.55
+spikes = 0.5

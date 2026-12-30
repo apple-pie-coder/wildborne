@@ -25,6 +25,8 @@ class Facts:
 	var wakefulness: float = 1.0
 	var hunger: float = 0.0
 	var is_tired: bool = false
+	## Half of the pack that began this is gone.
+	var is_beaten: bool = false
 	## Seconds in the present state, and seconds it was meant to last.
 	var spent: float = 0.0
 	var planned: float = 10.0
@@ -131,7 +133,7 @@ static func _while_stalking(kind: SpeciesDefinition, facts: Facts) -> State:
 
 
 static func _while_attacking(kind: SpeciesDefinition, facts: Facts) -> State:
-	if facts.fears_flame or facts.health < 0.35:
+	if facts.fears_flame or facts.health < 0.35 or facts.is_beaten:
 		return State.FLEE
 	if facts.gap == INF:
 		return State.WANDER

@@ -4,7 +4,7 @@ extends RefCounted
 ## controls and automated tests fill in the same fields.
 ##
 ## Whoever cannot or does not want to hold a key down can press it once instead: for
-## sprinting, for walking slowly, for working and aiming. Walking on by itself is for all.
+## sprinting, for walking slowly, for working, aiming and blocking. Walking on by itself is for all.
 
 ## How long work waits for something new before it counts as finished.
 const PATIENCE := 0.5
@@ -18,6 +18,7 @@ var crouch_pressed: bool = false
 var sinks: bool = false
 var use_held: bool = false
 var interact_held: bool = false
+var guard_held: bool = false
 var turn_pressed: bool = false
 var take_down_pressed: bool = false
 ## Set by the player: there is more to do at the thing that is being worked on.
@@ -57,6 +58,7 @@ func read_devices(delta: float = 0.0) -> void:
 	var once: bool = Settings.read(&"switch_work")
 	interact_held = _held(&"interact", once and (has_work or _on.has(&"interact")), is_done)
 	use_held = _held(&"use_item", once and (holds_weapon or (not is_tapping and (has_work or _on.has(&"use_item")))), is_done and not holds_weapon)
+	guard_held = _held(&"guard", once, false)
 	if Input.is_action_just_pressed(&"crouch"):
 		crouch_pressed = true
 	if Input.is_action_just_pressed(&"turn_part"):
@@ -74,6 +76,7 @@ func clear() -> void:
 	crouch_pressed = false
 	use_held = false
 	interact_held = false
+	guard_held = false
 	turn_pressed = false
 	take_down_pressed = false
 	walks_on = false

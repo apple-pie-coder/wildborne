@@ -25,3 +25,4 @@ tool_power = 1.7
 max_durability = 230
 damage = 19.0
 mends_with = Dictionary[StringName, int]({&"copper": 1, &"cord": 1})
+guard = 0.5

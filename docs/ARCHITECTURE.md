@@ -161,6 +161,9 @@ from the seed, the square and the day, so the same herd stands there again. A de
 An animal thinks a few times per second: `Presence` says how strongly it notices the player, `AnimalMind.next` turns these facts into a state, and the body carries it
 out between trees, walls and water by asking `Footing`, without the physics engine. Steering is spread over frames.
 
+An attack is a plan of its own, `Assault`: near, circle, warn, rush, rest, reel. It only sees numbers (how far, how far to the side, who has the turn), so it is tested without a world. The herd says whose turn it is
+(`Herd.may_begin`). A blow that lands becomes a `Bite`. `Wildlife.person_bitten` hands it round, `PlayerGuard.meet` writes into it what became of it, and the animal goes by that.
+
 ## Map
 
 The drawing is data and a shader: `MapSurvey` measures height, water and country at 1024 × 1024 points on worker threads and writes them to
@@ -267,6 +270,11 @@ add a test with an old save.
 | 65 | The spade knows one thing, level ground at the height where one stood | One button, and no way to spoil the land by accident; the preview says what will happen | No slopes or ditches on purpose |
 | 66 | Posts are drawn and made solid by the view (`_find_legs`), not saved as parts | A platform is one part to build and take down. Posts are as long as they can ever have to be and end in the ground | Under a platform nobody may dig deeper than its posts reach |
 | 67 | A bridge is a part of the house it begins at, with its span as a vector (`PlacedPart.span`) | It can point anywhere, although a house has a grid | The other end does not know of it: take that house down, and the bridge stays |
+| 68 | An attack is a plan with steps apart from the animal's mind (`Assault`), and every step can be seen | Whoever loses should know why, and could have done something. The mind only decides whether to attack | Animals are easier to read than real ones |
+| 69 | One button blocks with whatever is there: shield, weapon, tool, arms | Nothing to learn twice, and nobody stands there without any answer | No separate use of the right button for other things |
+| 70 | A shield is worn on the arm and not held (`WearSlot.ARM`) | The hand stays free for the spear, and older saves need no change because worn things are kept by item | Nobody can carry two weapons at once |
+| 71 | The pack takes turns, chosen by who stands best, first behind the back | Several bites at once cannot be answered with one shield | A large pack is hardly more dangerous than a small one, only longer |
+| 72 | The left trigger blocks. *Drop* gave up its button on the controller | A guard has to lie under a finger, dropping does not | Players with a controller drop things in the backpack |
 
 ## Adding things
 

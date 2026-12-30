@@ -82,7 +82,12 @@ func tick(delta: float) -> void:
 	var is_bow := stack.item.shoots != &""
 	match step:
 		Step.READY:
-			if is_new and _player.mode == PlayerMovement.Mode.GROUND and _may_begin(stack.item):
+			if is_new and _player.guard.is_up:
+				# Out of the guard there is only the quick thrust, and the guard is back right after it.
+				if not is_bow and _may_begin(stack.item):
+					_slot = _player.held_slot
+					_thrust()
+			elif is_new and _player.mode == PlayerMovement.Mode.GROUND and _may_begin(stack.item):
 				_pressed = 0.0
 				_slot = _player.held_slot
 				if is_bow:

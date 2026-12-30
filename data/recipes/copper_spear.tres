@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"copper_spear"
+group = 0
+ingredients = Dictionary[StringName, int]({&"copper": 2, &"stick": 3, &"cord": 2})
+results = Dictionary[StringName, int]({&"copper_spear": 1})
+minutes = 45.0
+order = 22
+station = &"workbench"
+must_learn = true
+skill = &"crafting"
+skill_level = 5

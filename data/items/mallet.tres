@@ -23,3 +23,4 @@ visual = SubResource("r1")
 tool_tag = &"mallet"
 max_durability = 300
 mends_with = Dictionary[StringName, int]({&"stick": 1, &"cord": 1})
+guard = 0.34

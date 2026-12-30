@@ -78,8 +78,13 @@ const VIEWS: Dictionary[String, Array] = {
 	"paddle": ["paddle", Vector3(38, 90, 0), 1.04], "shell_knife": ["shell_knife", Vector3(35, 90, 0), 1.08],
 	"raft": ["raft", Vector3(28, 40, 0), 0.84], "part_jetty": ["jetty_shown", Vector3(20, 32, 0), 0.94],
 	"part_platform": ["platform_shown", Vector3(18, 32, 0), 0.98], "part_bridge": ["bridge_shown", Vector3(24, 34, 0), 0.94], "spade": ["spade", Vector3(-20, 15, -38), 1.0],
+	"tusk": ["tusk", Vector3(48, 24, 0), 1.06], "hide_shield": ["hide_shield", Vector3(10, 24, 0), 1.06], "tusk_helmet": ["tusk_helmet", Vector3(14, 28, 0), 1.06],
+	"bone_vest": ["BoneVest", Vector3(4, 14, 0), 1.06], "copper_spear": ["copper_spear", Vector3(38, 90, 0), 1.04],
 }
 const SIZE := 192
+## Long thin things of which only the business end is shown: the share of their length, and how
+## far they are rolled so that the flat of the blade is seen.
+const TIPS: Dictionary[String, Vector2] = {"spear": Vector2(0.21, 0.0), "copper_spear": Vector2(0.21, 90.0)}
 
 
 ## Tells apart what looks the same from outside.
@@ -101,7 +106,7 @@ func _add_drop(picture: Image, colour: Color) -> void:
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/hillside.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()
@@ -129,6 +134,16 @@ func _ready() -> void:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = maxf(box.size.x, box.size.y) * (VIEWS[item][2] as float) * 1.08
 		camera.position = box.get_center() + Vector3(0, 0, 3)
+		if TIPS.has(item):
+			var shape := model.mesh.get_aabb()
+			var along := shape.get_longest_axis()
+			var reach := shape.get_longest_axis_size()
+			var middle := shape.get_center()
+			var tip := middle + along * reach * (0.5 if middle.dot(along) >= 0.0 else -0.5)
+			var share := TIPS[item].x
+			model.basis = model.basis * Basis(along, deg_to_rad(TIPS[item].y))
+			camera.size = reach * share * 0.8
+			camera.position = model.transform * tip.lerp(middle, share) + Vector3(0, 0, 3)
 		var environment := Environment.new()
 		environment.background_mode = Environment.BG_COLOR
 		environment.background_color = Color(0, 0, 0, 0)

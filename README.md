@@ -37,7 +37,13 @@ Set your house on tall posts above the valley, lead stairs down the hill and thr
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry, salt or smoke meat for the winter. There are 95 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 99 things to make, from a stone knife to copper tools.
+
+## Stand your ground
+
+![Three wolves come at a survivor with a shield and a spear](docs/pictures/promo_fight.jpg)
+
+A boar scrapes the ground before it charges. Raise your shield, or step aside and let it run past. Wolves come as a pack and like to come from behind. Learn to read them, and wear their hides.
 
 ## Take to the water
 
@@ -92,6 +98,7 @@ The warnings appear because this is a small free game without a paid certificate
 | Walk and look | **W A S D** and the mouse, **Shift** to run |
 | Gather, drink, open | hold **E** |
 | Use what you hold | left click |
+| Block | hold right click |
 | Backpack, crafting, map | **Tab**, **Q**, **M** |
 | All controls | **H** |
 

@@ -25,13 +25,32 @@ static func effects(item: ItemDefinition) -> String:
 		facts.append("Work takes %d %% less effort" % roundi(item.work_ease * 100.0))
 	if item.sheds_rain and item.light_range > 0.0:
 		facts.append("Rain cannot put it out")
+	facts.append_array(in_a_fight(item))
 	if item.carry_bonus_kg > 0.0:
 		facts.append("Carry %d kg more" % roundi(item.carry_bonus_kg))
 	if item.max_durability > 0 and item.is_consumable():
 		facts.append("%d drinks" % item.max_durability)
 	elif item.max_durability > 0:
 		facts.append("Burns %d h" % roundi(item.max_durability / 60.0) if item.light_range > 0.0 else "%d uses" % item.max_durability)
-	return " · ".join(facts)
+	return _in_line(facts)
+
+
+static func in_a_fight(item: ItemDefinition) -> PackedStringArray:
+	var facts: PackedStringArray = []
+	if item.damage > 0.0 and item.category == ItemDefinition.Category.WEAPON:
+		facts.append("Strikes with %d" % roundi(item.damage))
+	if item.guard > 0.0:
+		facts.append("Blocks %d %% of a bite" % roundi(item.guard * 100.0))
+	if item.spikes > 0.0:
+		facts.append("Hurts what charges into it")
+	if item.armour > 0.0:
+		facts.append("Keeps off %d %% of every bite" % roundi(item.armour * 100.0))
+	return facts
+
+
+## A number and its sign stay on one line.
+static func _in_line(facts: PackedStringArray) -> String:
+	return " · ".join(facts).replace(" %", "\u00a0%")
 
 
 ## What the button does with it while it is in the hand, or nothing when there is nothing to say.
@@ -67,9 +86,9 @@ static func of_stack(stack: ItemStack) -> String:
 	if stack.durability >= 0:
 		var unit := "drinks" if stack.item.is_consumable() else "uses"
 		facts.append("%d min of light left" % stack.durability if stack.item.light_range > 0.0 else "%d of %d %s left" % [stack.durability, stack.item.max_durability, unit])
-	var rest := effects(stack.item) if stack.durability < 0 else ""
+	var rest := effects(stack.item) if stack.durability < 0 else " · ".join(in_a_fight(stack.item))
 	if stack.item.can_spoil():
 		facts.append(Spoiling.describe(stack))
 	if not rest.is_empty():
 		facts.append(rest)
-	return " · ".join(facts)
+	return _in_line(facts)

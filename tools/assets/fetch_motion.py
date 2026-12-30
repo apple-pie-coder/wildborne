@@ -18,7 +18,9 @@ CMU = "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb5
 CMU_WANTED = ("READMEFIRST.txt", "data/008/08_03.bvh", "data/009/09_09.bvh", "data/127/127_06.bvh",
     # Work and rest: chopping, picking up, drinking, eating, hammering, swimming, jumping, lying down.
     "data/079/79_01.bvh", "data/079/79_04.bvh", "data/080/80_71.bvh", "data/111/111_18.bvh", "data/080/80_08.bvh", "data/079/79_15.bvh", "data/062/62_07.bvh",
-    "data/126/126_03.bvh", "data/016/16_01.bvh", "data/127/127_25.bvh", "data/113/113_08.bvh")
+    "data/126/126_03.bvh", "data/016/16_01.bvh", "data/127/127_25.bvh", "data/113/113_08.bvh",
+    # Getting out of the way, and standing ready.
+    "data/083/83_13.bvh", "data/083/83_16.bvh", "data/083/83_49.bvh", "data/076/76_04.bvh")
 
 class Remote(io.RawIOBase):
     """A file on a server, read piece by piece."""

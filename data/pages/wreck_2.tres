@@ -15,5 +15,5 @@ We came here to find copper for other people. Now we need it ourselves.
 I. Varga"
 order = 31
 found_in = Array[StringName]([&"wreck"])
-teaches = Array[StringName]([&"copper_axe", &"copper_pickaxe", &"copper_knife"])
+teaches = Array[StringName]([&"copper_axe", &"copper_pickaxe", &"copper_knife", &"copper_spear"])
 leads_to = &"mine"

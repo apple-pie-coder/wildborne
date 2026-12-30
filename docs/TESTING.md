@@ -58,6 +58,8 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_water` | Drinking by hand, barrel, well, skin, boiling, food ageing in pack and chest, tracks in rain and snow, limping |
 | `integration/test_shore`, `unit/test_shore` | Where driftwood, mussels and seaweed lie, gathering in the water, the bucket, a jetty from the shore and back, climbing out, version 10 saves |
 | `unit/test_hillside`, `integration/test_hillside` | Platforms, long stairs and bridges by numbers and by aiming, walking over all of it, houses in line, version 11 saves |
+| `unit/test_fighting`, `integration/test_fighting` | Steps of an attack and blocking by numbers; charges against somebody who stands still, blocks, turns the attack, steps aside or stands behind a wall; packs taking turns without running through each other |
+| `integration/test_duels` | Whole fights by a player made of code, careless and careful, with the health they cost, to keep the balance |
 | `unit/test_earthwork`, `integration/test_digging` | Dug ground by numbers; a slope made into a building site, what may not be dug, plants, things and carcasses on changed ground, saving |
 | `integration/test_on_the_water` | A raft launched, boarded, paddled, stopped by shores and jetties, tied up, saved in the middle of a lake and packed up |
 | `integration/test_caves` | Walks to every spot of every cave and out again |

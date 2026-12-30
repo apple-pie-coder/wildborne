@@ -9,6 +9,11 @@ const CALMS_PER_SECOND := 0.10
 const BLEED_SHARE := 0.012
 const BLEED_SECONDS := 26.0
 const FLIGHT_HEIGHT := 9.0
+## Seconds between the start of the movement and the moment the teeth close.
+const SNAPS_AT := 0.34
+## Metres per second at which a blow throws it back, times its poise, and how soon that ends.
+const RECOIL := 84.0
+const RECOIL_FADES := 11.0
 
 var kind: SpeciesDefinition
 var look: int
@@ -26,6 +31,8 @@ var bleeding: float = 0.0
 var prey: Animal
 var hunts_person: bool = false
 var was_hit_by_person: bool = false
+## How it goes for a person.
+var assault := Assault.new()
 ## Arrows sticking in it. They come back with the meat.
 var arrows: Array[StringName] = []
 ## Only for the dead: effort already spent on it, and the minute it died.
@@ -47,6 +54,11 @@ var _tired: float = 0.0
 var _bite_wait: float = 0.0
 var _bite_running: bool = false
 var _best_gap: float = INF
+var _sight := Assault.Sight.new()
+## Metres of the last step, and whether something solid ended it.
+var _moved: float = 0.0
+var _was_stopped: bool = false
+var _recoil: float = 0.0
 var _height: float = 0.0
 var _pitch: float = 0.0
 var _walked: float = 0.0
@@ -82,6 +94,10 @@ func setup(p_field: Wildlife, p_kind: SpeciesDefinition, p_look: int, at: Vector
 
 func is_dead() -> bool:
 	return state == AnimalMind.State.DEAD
+
+
+func is_after_person() -> bool:
+	return hunts_person and state == AnimalMind.State.ATTACK
 
 
 func ahead() -> Vector3:
@@ -151,6 +167,8 @@ func hurt(amount: float, from: Vector3, by_person: bool) -> bool:
 	hunts_person = by_person and kind.is_dangerous()
 	if hunts_person:
 		prey = null
+		if amount >= kind.poise:
+			_reel()
 	field.call_out(self, kind.hurt_sound, 0.0)
 	herd.warn(self, from)
 	_think_wait = 0.0
@@ -239,7 +257,11 @@ func _think(passed: float) -> void:
 	facts.fears_flame = kind.fears_fire and field.has_flame_near(_target_place() if state == AnimalMind.State.STALK or state == AnimalMind.State.ATTACK else person.at, at)
 	if state == AnimalMind.State.ATTACK or state == AnimalMind.State.STALK:
 		facts.stuck = 0.0 if facts.gap < _best_gap - 0.3 or _bite_running else facts.stuck + passed
+		# Waiting for its turn is no waste of time.
+		if hunts_person and assault.step != Assault.Step.NEAR:
+			facts.stuck = 0.0
 		_best_gap = facts.gap if facts.stuck == 0.0 else _best_gap
+		facts.is_beaten = herd.strength > 1 and herd.members.size() * 2 <= herd.strength
 	var wanted := AnimalMind.next(state, kind, facts)
 	if wanted == AnimalMind.State.STALK and state != wanted and state != AnimalMind.State.ATTACK:
 		hunts_person = facts.is_bold and facts.alarm >= AnimalMind.NOTICES
@@ -262,6 +284,17 @@ func _enter(new: AnimalMind.State) -> void:
 	facts.stuck = 0.0
 	_best_gap = INF
 	_steer_wait = _random.randf() * 0.07
+	if new == AnimalMind.State.ATTACK and before != new:
+		assault.start_over()
+		herd.strength = maxi(herd.strength, herd.members.size())
+	elif before == AnimalMind.State.ATTACK and new != before:
+		if assault.is_at_it():
+			herd.is_through()
+		if facts.is_beaten:
+			herd.shyness = Herd.SHY_SECONDS
+			facts.is_beaten = false
+		if not herd.members.any(func(other: Animal) -> bool: return other.is_after_person()):
+			herd.strength = 0
 	match new:
 		AnimalMind.State.FLEE:
 			if before != AnimalMind.State.FLEE:
@@ -287,6 +320,13 @@ func _enter(new: AnimalMind.State) -> void:
 			if herd != null:
 				herd.is_alarmed = false
 			_goal = global_position
+
+
+## Straight at the person, or straight on once they are passed. Reeling, it does not turn at all.
+func _line_to_person(at: Vector3) -> Vector2:
+	if assault.step == Assault.Step.REEL or (assault.step == Assault.Step.RUSH and _sight.along < 0.6):
+		return Vector2(ahead().x, ahead().z)
+	return Vector2(field.presence.at.x - at.x, field.presence.at.z - at.z).normalized()
 
 
 ## Turns the present state into a goal and a speed. Runs every frame, so it stays small.
@@ -336,7 +376,12 @@ func _swim_about() -> void:
 
 
 func _attack(delta: float) -> void:
-	if hunts_person and _go_for_door(delta):
+	if hunts_person:
+		if _go_for_door(delta):
+			assault.start_over()
+		else:
+			_bite_running = false
+			_go_for_person(delta)
 		return
 	var target := _target_place()
 	var gap := _flat_gap(target)
@@ -346,9 +391,7 @@ func _attack(delta: float) -> void:
 		if view.clip_share() >= 0.5:
 			_bite_running = false
 			if gap < kind.bite_reach_m * 1.35 and absf(target.y - global_position.y) < 1.4 and not footing_blocks(target):
-				if hunts_person:
-					field.bite_person(self)
-				elif is_instance_valid(prey) and prey.hurt(kind.bite_damage * 1.6, global_position, false):
+				if is_instance_valid(prey) and prey.hurt(kind.bite_damage * 1.6, global_position, false):
 					facts.hunger = 0.5
 					prey = null
 	elif _bite_wait <= 0.0 and gap < kind.bite_reach_m and not footing_blocks(target):
@@ -356,6 +399,102 @@ func _attack(delta: float) -> void:
 		_bite_running = true
 		view._clip = &""
 		view.show_clip(&"attack")
+
+
+## Step by step, see Assault.
+func _go_for_person(delta: float) -> void:
+	var person := field.presence
+	var away := person.at - global_position
+	var way := Vector2(ahead().x, ahead().z)
+	var flat := Vector2(away.x, away.z)
+	_sight.gap = flat.length()
+	_sight.along = flat.dot(way)
+	_sight.aside = flat.cross(way)
+	_sight.above = away.y
+	_sight.is_barred = footing_blocks(person.at)
+	_sight.is_leaving = Vector2(person.velocity.x, person.velocity.z).dot(flat.normalized()) > 2.5
+	_sight.has_turn = assault.is_at_it() or herd.may_begin(self, person)
+	var before := assault.step
+	var next := global_position + ahead() * 1.0
+	if before == Assault.Step.RUSH and not field.footing.can_stand(around, Vector2(next.x, next.z), global_position.y, 1.0, kind, true):
+		# Not over an edge, and not into deep water.
+		assault.covered = INF
+	var step := assault.advance(delta, kind, _sight, _moved, _was_stopped)
+	if assault.has_met:
+		var bite := field.bite_person(self)
+		if is_dead():
+			return
+		assault.finish(kind, bite.answer == Bite.Answer.TURNED)
+		_speed *= 0.3
+		step = assault.step
+	if step != before:
+		_begin_step(step, before)
+	var pack := kind.temper == SpeciesDefinition.Temper.HUNTER
+	match step:
+		Assault.Step.NEAR:
+			_goal = person.at
+			_wanted_speed = kind.run_speed if _sight.gap > kind.bite_reach_m * 0.85 else 0.0
+		Assault.Step.CIRCLE:
+			_goal = _round_about(Assault.WAITS_AT, 0.8)
+			_wanted_speed = kind.trot_speed
+		Assault.Step.WARN:
+			# Whoever runs is not warned, only followed.
+			_wanted_speed = kind.run_speed if pack and _sight.is_leaving else 0.0
+		Assault.Step.RUSH:
+			_wanted_speed = kind.run_speed * 1.12
+		Assault.Step.REST:
+			_goal = _round_about(Assault.WAITS_AT + 0.6, 0.5) if pack else person.at
+			_wanted_speed = kind.trot_speed if pack else 0.0
+		Assault.Step.REEL:
+			_wanted_speed = 0.0
+
+
+## A place around the person, further along the circle than now.
+func _round_about(radius: float, turn: float) -> Vector3:
+	var back := (global_position - field.presence.at) * Vector3(1, 0, 1)
+	return field.presence.at + back.normalized().rotated(Vector3.UP, turn * (1.0 if herd.number % 2 == 0 else -1.0)) * radius
+
+
+## Those that go for the same person do not run through each other: the closer, the faster they
+## make room, so that nobody can trot through anybody. Whoever is charging has the way.
+func _keep_apart(at: Vector3, delta: float) -> Vector3:
+	if assault.step == Assault.Step.RUSH:
+		return at
+	var need := kind.length_m * 0.95
+	for other in herd.members:
+		if other == self:
+			continue
+		var away := (at - other.global_position) * Vector3(1, 0, 1)
+		var gap := away.length()
+		if gap >= need or gap < 0.01:
+			continue
+		var hurry := kind.run_speed * 1.3 if other.assault.step == Assault.Step.RUSH else kind.run_speed
+		at += away / gap * minf(need - gap, lerpf(hurry, kind.trot_speed * 0.4, gap / need) * delta)
+	return at
+
+
+func _begin_step(step: Assault.Step, before: Assault.Step) -> void:
+	if before == Assault.Step.WARN or before == Assault.Step.RUSH:
+		if step != Assault.Step.RUSH:
+			herd.is_through()
+	match step:
+		Assault.Step.WARN:
+			herd.began(self)
+			field.call_out(self, kind.alarm_sound, 3.0)
+		Assault.Step.RUSH:
+			field.call_out(self, kind.rush_sound, 3.0)
+			_was_stopped = false
+		Assault.Step.REEL:
+			field.call_out(self, kind.hurt_sound, -3.0)
+
+
+## Thrown off balance, whatever it was doing.
+func _reel() -> void:
+	var was_at_it := assault.is_at_it()
+	if assault.reel(kind.reels_for):
+		_recoil = RECOIL / kind.poise
+		if was_at_it:
+			herd.is_through()
 
 
 ## Somebody who sits in a closed room can only be reached through the door. It scratches there
@@ -394,8 +533,15 @@ func _move(delta: float, distance: float) -> void:
 		_fly(delta)
 		return
 	var is_rushing := state == AnimalMind.State.FLEE or state == AnimalMind.State.ATTACK
+	var is_set := is_after_person() and assault.is_set()
+	_moved = 0.0
+	if is_set:
+		_steer_wait = 0.0
+		_wanted_way = _line_to_person(at)
+	else:
+		_was_stopped = false
 	_steer_wait -= delta
-	if _steer_wait <= 0.0 and (_wanted_speed > 0.0 or state == AnimalMind.State.WATCH):
+	if _steer_wait <= 0.0 and not is_set and (_wanted_speed > 0.0 or state == AnimalMind.State.WATCH):
 		# Never all in the same frame, even when a herd bolts.
 		_steer_wait = (0.12 if is_rushing else 0.25) * _random.randf_range(0.75, 1.25)
 		if field.footing.is_stale(around, at):
@@ -417,22 +563,33 @@ func _move(delta: float, distance: float) -> void:
 		var wish := atan2(-_wanted_way.x, -_wanted_way.y)
 		turning = angle_difference(_yaw, wish)
 		var pace := kind.turn_speed * (1.6 if is_rushing else 1.0)
+		if is_set and assault.step == Assault.Step.RUSH:
+			pace = kind.rush_turn
+			turning = clampf(turning, -0.2, 0.2)
 		_yaw += clampf(turning, -pace * delta, pace * delta)
 	# Nothing runs around a corner at full speed.
 	var allowed := _wanted_speed * lerpf(1.0, 0.25, clampf(absf(turning) / 1.6, 0.0, 1.0))
 	if bleeding > 0.0 or facts.health < 0.4:
 		allowed *= 0.82
-	_speed = move_toward(_speed, allowed, (kind.run_speed * 1.6 if is_rushing else kind.walk_speed * 2.5) * delta)
+	_speed = move_toward(_speed, allowed, (kind.run_speed * (3.0 if is_set else 1.6) if is_rushing else kind.walk_speed * 2.5) * delta)
 	_tired = clampf(_tired + (delta / kind.stamina if _speed > kind.trot_speed * 1.2 else -delta / kind.stamina * 0.6), 0.0, 1.0)
-	if _speed > 0.01:
-		var next := at + ahead() * _speed * delta
+	_recoil = move_toward(_recoil, 0.0, RECOIL_FADES * delta)
+	if _speed > 0.01 or _recoil > 0.0 or (is_after_person() and herd.members.size() > 1):
+		var next := at + ahead() * (_speed - _recoil) * delta
+		if is_after_person():
+			next = _keep_apart(next, delta)
 		next = field.footing.push_out(around, next, kind)
 		if footing_blocks(next) or not _may_stand(next):
+			_was_stopped = _speed > kind.trot_speed
 			_speed = 0.0
+			_recoil = 0.0
 			_steer_wait = minf(_steer_wait, 0.05)
 			around.side = -around.side if _random.randf() < 0.05 else around.side
 		else:
-			_walked += Vector2(next.x - at.x, next.z - at.z).length()
+			_moved = Vector2(next.x - at.x, next.z - at.z).length()
+			_walked += _moved
+			# A tree pushes it out of the way, and that hurts too.
+			_was_stopped = _was_stopped or (is_set and _speed > kind.trot_speed and _moved < _speed * delta * 0.5)
 			at = next
 	velocity = ahead() * _speed
 	_settle_height(at, delta, distance)
@@ -502,7 +659,13 @@ func _fly(delta: float) -> void:
 
 func _show(delta: float, distance: float, is_seen: bool) -> void:
 	var clip := &"idle"
-	if _bite_running or (view_clip() == &"attack" and view.clip_share() < 0.98 and state == AnimalMind.State.ATTACK):
+	if is_after_person() and assault.step == Assault.Step.REEL and view.has_clip(&"reel"):
+		clip = &"reel"
+	elif is_after_person() and assault.step == Assault.Step.WARN and _speed < 0.4 and view.has_clip(&"warn"):
+		clip = &"warn"
+	elif is_after_person() and assault.step == Assault.Step.RUSH and _sight.along > -0.3 and _sight.along - kind.bite_reach_m * 0.85 < _speed * SNAPS_AT:
+		clip = &"attack"
+	elif _bite_running or (view_clip() == &"attack" and view.clip_share() < 0.98 and state == AnimalMind.State.ATTACK):
 		clip = &"attack"
 	elif is_flying():
 		clip = &"run"

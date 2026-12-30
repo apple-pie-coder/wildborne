@@ -111,6 +111,13 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"steps_down", "title": "Lead stairs down to the ground", "how": "Choose Stairs and look down over the edge of the floor. Stand on them to go on: up to six flights hang below each other.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"stairs": 1}, "done": ["built:stairs:1"]},
 		{"id": &"bridge", "title": "Put up a bridge", "how": "Stand at the edge of a floor or a jetty and look at another floor, or at the ground on the other side. It reaches ten metres and joins houses that stand at odd angles.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"bridge": 1}, "done": ["built:bridge:1"]},
 	]},
+	{"id": &"defend", "title": "Defend yourself", "about": "Boars charge when you come too close, and wolves hunt in packs. Both show what they are about to do.", "steps": [
+		{"id": &"shield", "title": "Make a hide shield", "how": "Raw hide dried on a frame of rods. Put it on in the backpack. It hangs on your back until you raise it.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"hide_shield", "done": ["did:made:hide_shield"]},
+		{"id": &"raise", "title": "Hold it up", "how": "{Hold} {guard} when something attacks. The shield stops what comes from the front and costs breath. A spear, an axe or bare arms stop less.", "keys": ["{Hold}", "@guard"], "pad": ["{Hold}", "@guard"], "done": ["did:raised_guard"]},
+		{"id": &"dodge", "title": "Step aside", "how": "While you block, move to one side and press {jump}. A charging boar runs straight on, and past you.", "touch": "Hold {guard} and push the stick to one side. Then tap {jump}: the guard stays up long enough for that. A charging boar runs straight on, and past you.", "keys": ["@guard", "@jump"], "pad": ["@guard", "@jump"], "done": ["did:dodged"]},
+		{"id": &"stop", "title": "Stop an attack", "how": "A boar scrapes the ground, a wolf crouches, then they come. Block at the last moment and they stagger. That is the time to strike.", "keys": ["@guard", "@use_item"], "pad": ["@guard", "@use_item"], "done": ["did:blocked"]},
+		{"id": &"armour", "title": "Wear something against teeth", "how": "Every piece of leather helps a little, bones and tusks sewn onto it help more. Hunters learn how to make them.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"bone_vest", "done": ["did:made:bone_vest", "did:made:tusk_helmet", "did:made:leather_jacket"]},
+	]},
 ]
 ## Plants and stones that give an item.
 const SOURCES: Dictionary[StringName, Array] = {

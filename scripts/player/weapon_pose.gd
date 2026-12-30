@@ -4,7 +4,7 @@ extends SkeletonModifier3D
 ## whatever the legs do. Hands are placed by solving the arm, so they really touch what
 ## they hold. Everything is in the space of the skeleton: x to the left hand, y up, z ahead.
 
-enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH, PADDLE, HAUL }
+enum Style { NONE, CARRY_BOW, BOW, CARRY_SPEAR, THROW, THRUST, CARRY_ROD, CAST, WORK, CARRY_TOOL, CARRY_LIGHT, REACH, PADDLE, HAUL, GUARD_SHIELD, GUARD_SPEAR, GUARD_TOOL, GUARD_ARMS }
 
 ## Every change of pose is blended over this time.
 ## How much of looking up and down the hands go along with.
@@ -14,7 +14,7 @@ const SECONDS := 0.22
 const STRING_REST := 0.128
 const STRING_DRAWN := 0.56
 ## Turn of the chest away from the target, and how much of an aim up or down the back takes.
-const TWIST: Dictionary[Style, float] = {Style.BOW: -0.62, Style.THROW: -0.55, Style.THRUST: -0.5, Style.CAST: -0.15}
+const TWIST: Dictionary[Style, float] = {Style.BOW: -0.62, Style.THROW: -0.55, Style.THRUST: -0.5, Style.CAST: -0.15, Style.GUARD_SHIELD: -0.35, Style.GUARD_SPEAR: -0.5, Style.GUARD_TOOL: -0.2, Style.GUARD_ARMS: -0.25}
 ## Share of a stroke in which the blade is pulled through the water, and the metres between
 ## the hands on the shaft.
 const PULL := 0.56
@@ -45,6 +45,11 @@ var keeps: Style = Style.NONE
 var is_own_view: bool = false
 ## Length of the held thing above the hand. Short ones are held higher.
 var held_length: float = 0.5
+## What the right hand has beside a shield: a spear is levelled, anything else held ready.
+var has_spear: bool = false
+## A blow that shakes the upper body, 1 to 0, and where it pushes: x to the left hand, z ahead.
+var jolt: float = 0.0
+var jolt_way := Vector3.BACK
 
 var _shown := Style.NONE
 ## Bones this moves, how they stood last, and how they stood when the pose changed.
@@ -113,6 +118,17 @@ func _process_modification_with_delta(delta: float) -> void:
 				_carry_tool(skeleton, 1.0)
 			elif is_left and keeps == Style.CARRY_LIGHT:
 				_carry_light(skeleton, 1.0)
+		Style.GUARD_SHIELD:
+			_hold_shield(skeleton, weight)
+		Style.GUARD_SPEAR:
+			_level_spear(skeleton, weight)
+		Style.GUARD_TOOL:
+			_hold_across(skeleton, weight)
+		Style.GUARD_ARMS:
+			_cover_face(skeleton, weight)
+	if jolt > 0.0:
+		var shaken := jolt * jolt
+		_lean_back(skeleton, Vector2(jolt_way.z, jolt_way.x) * 0.42 * shaken, jolt_way.x * 0.3 * shaken)
 	if _change > 0.0:
 		var back := smoothstep(0.0, 1.0, _change)
 		for i in _bones.size():
@@ -244,6 +260,67 @@ func _paddle(skeleton: Skeleton3D, weight: float) -> void:
 func _haul(skeleton: Skeleton3D, weight: float) -> void:
 	for arm: Arm in [_left, _right]:
 		_place(skeleton, arm, reach_at + Vector3(0.21 * arm.side, 0.05, 0.05), Vector3(-arm.side, 0.12, 0.1), Vector3(0.0, -0.35, 1.0), weight, Vector3(0.8 * arm.side, 0.1, -0.7))
+
+
+## Where the blow pushes the guard: back towards the chest.
+func _give(way: Vector3) -> Vector3:
+	return way * -0.13 * jolt
+
+
+## The shield before the chest in the left fist, the right hand low and ready behind it.
+func _hold_shield(skeleton: Skeleton3D, weight: float) -> void:
+	_turn_back(skeleton, weight, TWIST[Style.GUARD_SHIELD], 0.10)
+	var way := aim_way
+	var side := Vector3.UP.cross(way).normalized()
+	var shoulder := skeleton.get_bone_global_pose(_left.upper).origin
+	_place(skeleton, _left, shoulder + way * 0.40 - side * 0.10 - Vector3.UP * 0.13 + _into_view(way, 0.13, 0.05) + _give(way), Vector3.UP + side * 0.12, way, weight, Vector3(0.8, -0.8, -0.3))
+	var other := skeleton.get_bone_global_pose(_right.upper).origin
+	if has_spear:
+		_place(skeleton, _right, other - Vector3.UP * 0.30 + way * 0.04 - side * 0.06 + _into_view(way, 0.12, 0.05), way + Vector3.UP * 0.06, Vector3.DOWN, weight, Vector3(-0.6, -0.4, -0.8))
+	else:
+		_place(skeleton, _right, other - Vector3.UP * 0.24 + way * 0.20 - side * 0.05 + _into_view(way, 0.12, 0.05), Vector3.UP - way * 0.35 - side * 0.15, way + Vector3.UP * 0.3, weight, Vector3(-0.8, -0.8, -0.4))
+
+
+## Both hands on the shaft, the tip towards whatever comes.
+func _level_spear(skeleton: Skeleton3D, weight: float) -> void:
+	_turn_back(skeleton, weight, TWIST[Style.GUARD_SPEAR], 0.12)
+	var way := aim_way
+	var side := Vector3.UP.cross(way).normalized()
+	var shoulder := skeleton.get_bone_global_pose(_right.upper).origin
+	var hand := shoulder - Vector3.UP * 0.36 + way * 0.10 + side * 0.06 + _into_view(way, 0.23, 0.05) + _give(way)
+	var along := way + Vector3.UP * 0.05
+	_place(skeleton, _right, hand, along, Vector3.DOWN, weight, Vector3(-0.6, -0.4, -0.8))
+	_place(skeleton, _left, hand + along.normalized() * 0.40, along, -side - Vector3.UP * 0.35, weight, Vector3(0.9, -0.7, 0.0))
+
+
+## A handle held across before the chest with both hands, blade up on the left.
+func _hold_across(skeleton: Skeleton3D, weight: float) -> void:
+	_turn_back(skeleton, weight, TWIST[Style.GUARD_TOOL], 0.10)
+	var way := aim_way
+	var side := Vector3.UP.cross(way).normalized()
+	var middle := _beside(skeleton, Vector3.ZERO) + way * 0.36 - Vector3.UP * 0.16 + _into_view(way, 0.20, 0.08) + _give(way)
+	var along := (side * 0.86 + Vector3.UP * 0.52).normalized()
+	var apart := clampf(held_length * 0.8, 0.0, 0.36)
+	_place(skeleton, _right, middle - along * apart * 0.5, along, way + Vector3.UP * 0.4, weight, Vector3(-0.9, -0.6, -0.2))
+	if apart > 0.16:
+		_place(skeleton, _left, middle + along * apart * 0.5, along, way + Vector3.UP * 0.4, weight, Vector3(0.9, -0.6, -0.2))
+	else:
+		_place(skeleton, _left, middle + side * 0.14 + Vector3.UP * 0.10, Vector3.UP - side * 0.5, way, weight, Vector3(0.9, -0.6, -0.1))
+
+
+## Whoever looks through these eyes should see what they hold up: higher, and further ahead.
+func _into_view(way: Vector3, up: float, ahead: float) -> Vector3:
+	return Vector3.UP * up + way * ahead if is_own_view else Vector3.ZERO
+
+
+## Nothing to hold up but the forearms.
+func _cover_face(skeleton: Skeleton3D, weight: float) -> void:
+	_turn_back(skeleton, weight, TWIST[Style.GUARD_ARMS], 0.16)
+	var way := aim_way
+	var side := Vector3.UP.cross(way).normalized()
+	var middle := _beside(skeleton, Vector3.ZERO) + way * 0.30 + Vector3.UP * 0.06 + _into_view(way, 0.10, 0.12) + _give(way)
+	_place(skeleton, _left, middle + side * 0.10 + way * 0.05, Vector3.UP - side * 0.45, way - side * 0.4, weight, Vector3(0.75, -0.9, 0.1))
+	_place(skeleton, _right, middle - side * 0.11 - Vector3.UP * 0.05, Vector3.UP + side * 0.45, way + side * 0.4, weight, Vector3(-0.75, -0.9, 0.1))
 
 
 ## Bends the upper body: x forwards, y to the left, and turns it.

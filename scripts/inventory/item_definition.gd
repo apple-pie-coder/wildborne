@@ -4,7 +4,7 @@ extends Resource
 ## that checks for a particular item id.
 
 ## Where clothing is worn.
-enum WearSlot { NONE, HEAD, BODY, BACK, HANDS, FEET }
+enum WearSlot { NONE, HEAD, BODY, BACK, HANDS, FEET, ARM }
 enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE, BUILDING }
 
 @export var id: StringName
@@ -27,6 +27,10 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export_group("Weapon")
 ## Harm done by a blow, and how far it reaches.
 @export var damage: float = 0.0
+## Share of an attack from the front that it stops when it is held up against it, and how
+## much of its own damage an animal does to itself by running into it.
+@export_range(0.0, 1.0) var guard: float = 0.0
+@export_range(0.0, 1.0) var spikes: float = 0.0
 @export var reach_m: float = 1.9
 ## Harm and speed of what leaves the hand or the bow. Zero cannot be thrown.
 @export var throw_damage: float = 0.0
@@ -72,6 +76,8 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export_range(0.0, 1.0, 0.05) var sure_footed: float = 0.0
 ## Share of the effort it saves when working.
 @export_range(0.0, 0.5, 0.05) var work_ease: float = 0.0
+## Share of a bite that does not get through it, 0 to 1.
+@export_range(0.0, 0.8, 0.01) var armour: float = 0.0
 ## Hangs on the body, in the axes of the head or chest.
 @export var worn_visual: VisualSource
 ## A part of the character model that is shown while it is worn.

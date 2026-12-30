@@ -76,7 +76,7 @@ func test_wolves_come_at_night_and_fire_keeps_them_off() -> void:
 	player.survival.rules.quiet_days = 0.0
 	await take_only(&"stick")
 	var bites: Array[StringName] = []
-	life.person_bitten.connect(func(kind: SpeciesDefinition, _from: Vector3) -> void: bites.append(kind.id))
+	life.person_bitten.connect(func(bite: Bite) -> void: bites.append(bite.kind.id))
 	var fire := game.stations.place(load("res://data/stations/campfire.tres") as StationDefinition, ahead(1.6), 0.0)
 	fire.state.fuel_minutes = 600.0
 	fire.state.light()
@@ -127,7 +127,7 @@ func _besiege(is_barred: bool) -> void:
 	var scratches: Array[bool] = []
 	life.door_pushed.connect(func(_at: Vector3, held: bool, _first: bool) -> void: scratches.append(held))
 	var bites: Array[StringName] = []
-	life.person_bitten.connect(func(kind: SpeciesDefinition, _from: Vector3) -> void: bites.append(kind.id))
+	life.person_bitten.connect(func(bite: Bite) -> void: bites.append(bite.kind.id))
 	var pack := life.summon(&"wolf", ahead(9.0), 4)
 	for wolf in pack.members:
 		wolf.facts.hunger = 1.0

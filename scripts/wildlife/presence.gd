@@ -9,6 +9,7 @@ var din: float = 0.0
 
 var at := Vector3.ZERO
 var velocity := Vector3.ZERO
+var facing := Vector3.FORWARD
 ## 1 stands in the open, 0 cannot be seen at all.
 var visibility: float = 1.0
 ## How far the steps carry, in metres, for ordinary ears.

@@ -90,6 +90,23 @@ usual pace, three or more at 1.4 times, and stamina returns a fifth faster.
 
 Signs above the needs say what is wrong and what helps. Travelling with a bad ankle takes longer, and costs more.
 
+### Fighting
+
+| | Warns | Comes | Hits with | Afterwards |
+| --- | --- | --- | --- | --- |
+| Boar | Scrapes the ground, 0.75 s | From 7 m in a line it can hardly bend, 3.4 m past its goal | 26, and throws people 1.7 m | Stands for 1.5 s |
+| Wolf | Crouches, 0.4 s | From 3 m, bends with its prey | 16 | Goes back to the circle for 1.7 s, another one comes |
+
+Holding the guard covers 72° to each side of where one looks. It takes away a share of the harm: shield 88 %, copper spear 62 %, spear 55 %, axe and spade 45 %, other tools 34 to 42 %, bare arms 12 %. What is held off costs breath, three
+quarters of a point for each point of harm, half a point with a shield, and one use of the thing. Without breath the guard breaks. Raised less than 0.3 s before the blow it turns the attack: no harm, and a boar staggers for 1.9 s, a wolf for 1.5 s. After
+lowering it, half a second passes before that works again. A boar that runs into a levelled spear takes half its damage itself.
+
+A step aside is 2.3 m long, costs 11 breath and needs half a second in between. It never leads through a wall or over an edge.
+
+Armour takes away a share of every bite from any side: bone vest 32 %, tusk helmet 14 %, leather jacket 12 %, boots and gloves 3 % each. Vest, helmet, boots and gloves together keep off 45 %.
+
+Wolves run when they are wounded below 35 % of their health or half of the pack is dead, and that pack leaves people alone for 150 s. On *Wanderer* bites do half the harm, on *Hardened* one and a half times as much.
+
 ### Time
 
 A day lasts two real hours, the same for every game; there is no setting. A new game starts at 08:00 in spring. Sun, seasons,
@@ -239,6 +256,7 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Bed | 2 logs, 6 boards, 14 reeds, 4 cords | At a workbench | 60 | Better sleep |
 | 2 cut stones | 3 stones | At a workbench | 12 | Stone parts |
 | Spear | 3 sticks, 1 flake, 1 cord | | 14 | Thrust 30, thrown 44, 60 uses |
+| Copper spear | 2 copper, 3 sticks, 2 cords | At a workbench | 45 | Thrust 42, thrown 58, 170 uses |
 | Bow | 4 sticks, 3 cords | Knife | 35 | Up to 40 at full draw, 180 shots |
 | 4 arrows | 2 sticks, 1 flake, 2 feathers | Knife | 12 | Most can be found again |
 | 2 arrows | 3 sticks, 1 flake, 6 plant fibre | Knife | 16 | Without feathers |
@@ -247,6 +265,9 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | Fish trap | 14 reeds, 2 cords | Knife | 35 | Lies in shallow water |
 | 4 cords | 1 hide | Knife | 8 | |
 | Fur bedroll | 4 hides, 3 cords | Knife | 40 | Nearly a bed, and it comes along |
+| Hide shield | 1 hide, 6 sticks, 3 cords | Knife | 35 | Blocks 88 %, 45 blows, worn on the arm |
+| Bone vest | 2 leather, 8 bones, 4 cords | Knife | 70 | Bites −32 %, +4.5 °C |
+| Tusk helmet | 1 leather, 6 tusks, 2 cords | Knife | 60 | Bites −14 % |
 | Stone hoe | 1 stone, 2 sticks, 1 cord | | 10 | Digs garden beds |
 | Spade | 2 boards, 2 sticks, 1 cord | Knife | 16 | Levels the ground |
 | Compost heap | 12 sticks, 2 cords | | 18 | Compost |
