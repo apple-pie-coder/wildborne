@@ -176,7 +176,7 @@ static func standing_place(at: Vector2, world: GameWorld, buildings: BuildingFie
 		at = Vector2(out.x, out.z)
 	for i in 500:
 		var spot := at + Vector2.from_angle(i * 2.4) * sqrt(i) * 1.3
-		if not world.sampler.is_inside(spot.x, spot.y) or world.water_depth(spot.x, spot.y) > 0.25 or world.sampler.normal(spot.x, spot.y, 1.0).y < 0.8:
+		if not world.sampler.is_inside(spot.x, spot.y) or world.water_depth(spot.x, spot.y) > 0.25 or world.normal_at(spot.x, spot.y, 1.0).y < 0.8:
 			continue
 		if world.places.taken_by(spot, 0.4) != null:
 			continue

@@ -319,11 +319,13 @@ func problem_at(definition: StationDefinition, at: Vector3, turn: float = 0.0) -
 		return "A well has to go into the ground"
 	elif base != null:
 		# On a floor the ground below does not matter any more.
-		if definition.burns and not definition.guards_floor and (not base.part.on_ground or base.part.over_water):
+		if base.part.layer == BuildingPart.Layer.BRIDGE:
+			return "A bridge has to stay free"
+		if definition.burns and not definition.guards_floor and (not base.part.on_ground or base.part.over_water or base.part.on_posts):
 			return "A fire would burn through this floor"
 	elif depth > -DRY:
 		return "The ground is too wet"
-	elif not is_deep and world.sampler.normal(at.x, at.z).y < definition.min_flatness:
+	elif not is_deep and world.normal_at(at.x, at.z).y < definition.min_flatness:
 		return "The ground is too steep"
 	elif definition.grows and not Digging.problem_at(world, at).is_empty():
 		return Digging.problem_at(world, at)
@@ -349,7 +351,7 @@ func _has_ground_water(at: Vector3) -> bool:
 			var to := Vector2.from_angle(i * TAU / 12.0 + ring) * reach
 			var x := at.x + to.x
 			var z := at.z + to.y
-			var here := world.sampler.sample(x, z)
+			var here := world.sample_at(x, z)
 			if here.y > here.x + 0.1 and at.y - here.y < WELL_DEPTH and not world.sampler.is_salt_water(x, z):
 				return true
 	return false

@@ -15,35 +15,83 @@ var heights: PackedFloat32Array
 var _covers: PackedColorArray
 var _dryness: PackedFloat32Array
 var _above: PackedFloat32Array
+## Both empty where nobody ever dug.
+var _bare: PackedFloat32Array
+var _rises: PackedFloat32Array
+var _ground: MeshInstance3D
 var _collision: CollisionShape3D
 ## A cave that opens in this ground, or null.
 var _mouth: Place
 
 
 ## Everything slow, safe to run on a worker thread.
-static func compute(sampler: TerrainSampler, at: Vector2i) -> Dictionary:
+static func compute(sampler: TerrainSampler, at: Vector2i, earth: Earthwork = null) -> Dictionary:
 	var origin := Vector2(at * SIZE)
-	var data := LandMesh.compute(sampler, origin, SIZE, 1.0, SKIRT)
+	var land := survey(sampler, at)
+	var data := build(land, earth.around(at), earth.now) if earth != null else LandMesh.build(land, SIZE, 1.0, SKIRT)
+	# Nobody digs in the water, so it lies where it always did.
 	@warning_ignore("integer_division")
 	data["water"] = WaterBuilder.compute(LandMesh.thin_out(data, SIZE, WATER_STEP), SIZE / WATER_STEP + 1, WATER_STEP, origin, sampler, true)
 	data.erase("samples")
 	return data
 
 
+## The part that digging does not change.
+static func survey(sampler: TerrainSampler, at: Vector2i) -> Dictionary:
+	return LandMesh.survey(sampler, Vector2(at * SIZE), SIZE, 1.0)
+
+
+## The part that it does, see Earthwork.around().
+static func build(land: Dictionary, worked: Dictionary, now: float) -> Dictionary:
+	var data := LandMesh.build(land, SIZE, 1.0, SKIRT, worked["points"], now)
+	data["revision"] = worked["revision"]
+	return data
+
+
 func setup(at: Vector2i, data: Dictionary, ground: Material, water: Material, mouth: Place = null) -> void:
 	_mouth = mouth
 	coordinates = at
-	heights = data["heights"]
 	_covers = data["covers"]
 	_dryness = data["dryness"]
-	_above = data["above"]
+	_take_shape(data)
 	name = "Terrain_%d_%d" % [at.x, at.y]
 	position = Vector3(at.x * SIZE, 0.0, at.y * SIZE)
 	collision_layer = GameLayers.TERRAIN
 	collision_mask = 0
-	add_child(LandMesh.make(data, ground))
+	_ground = LandMesh.make(data, ground)
+	add_child(_ground)
 	if not (data["water"] as Array).is_empty():
 		add_child(WaterBuilder.make(data["water"], water))
+
+
+func _take_shape(data: Dictionary) -> void:
+	heights = data["heights"]
+	_above = data["above"]
+	_bare = data["bare"]
+	_rises = data["rises"]
+
+
+## Takes the new shape of ground that was dug.
+func reshape(data: Dictionary) -> void:
+	_take_shape(data)
+	_ground.mesh = LandMesh.make_mesh(data, _ground.mesh.surface_get_material(0))
+	if is_solid():
+		(_collision.shape as HeightMapShape3D).map_data = heights if _mouth == null else _heights_with_mouth()
+
+
+## Whether anybody ever dug here.
+func is_worked() -> bool:
+	return not _rises.is_empty()
+
+
+## How much higher than the natural land the ground is.
+func rise_at(local_x: float, local_z: float) -> float:
+	return _between(_rises, POINTS, local_x, local_z) if is_worked() else 0.0
+
+
+## How bare the ground is, from 0 to 1.
+func bare_at(local_x: float, local_z: float) -> float:
+	return _between(_bare, POINTS, local_x, local_z) if is_worked() else 0.0
 
 
 func is_solid() -> bool:

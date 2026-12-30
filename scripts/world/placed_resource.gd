@@ -13,6 +13,8 @@ var dryness: float = 0.0
 ## Index inside the drawing batch of its chunk and variant.
 var batch_index: int = -1
 var shape_owner: int = -1
+## How far digging moved it up from where it grew, already part of its transform.
+var rise: float = 0.0
 
 
 func focus_point() -> Vector3:

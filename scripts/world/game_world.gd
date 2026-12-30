@@ -5,6 +5,8 @@ extends Node3D
 
 signal build_progressed(fraction: float)
 signal resource_changed(resource: PlacedResource)
+## Ground was dug, and is there in its new shape.
+signal ground_changed(area: Rect2)
 
 ## Collision reaches this far. Everything that moves must stay inside it.
 const KEPT_FREE_M := 8.0
@@ -25,6 +27,8 @@ const READY_DISTANCE := 150.0
 var sampler: TerrainSampler
 var clock := WorldClock.new()
 var changes := WorldChanges.new()
+## Where the player moved the ground.
+var earth := Earthwork.new()
 var cover := GroundCover.new()
 ## There once the world was built.
 var weather: Weather
@@ -44,6 +48,7 @@ var _kinds: Dictionary[StringName, ResourceDefinition] = {}
 var _terrain: Dictionary[Vector2i, TerrainChunk] = {}
 var _chunks: Dictionary[Vector2i, ResourceChunk] = {}
 var _tiles: TileStreamer
+var _shaper: LandShaper
 var _shapes := ColliderShapes.new()
 ## Resources that belong to places instead of growing wild. Places draw them.
 var _extras: Array[PlacedResource] = []
@@ -65,7 +70,10 @@ func _ready() -> void:
 	cover.changed.connect(_on_cover_changed)
 	# Nothing here moves between physics steps, so there is nothing to interpolate.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	clock.hour_lived.connect(func(_day: int, _hour: int, _clock_hour: int) -> void: regrow())
+	clock.hour_lived.connect(func(_day: int, _hour: int, clock_hour: int) -> void:
+		regrow()
+		if clock_hour % 12 == 0:
+			_grow_over())
 	clock.hour_passed.connect(func(_day: int, _hour: int) -> void: show_season())
 
 
@@ -73,6 +81,7 @@ func _process(_delta: float) -> void:
 	if not _is_built:
 		return
 	_tiles.advance(PLAYING_BUDGET_USEC)
+	_shaper.advance()
 	if _shows_distance():
 		distant.advance(PLAYING_BUDGET_USEC)
 		_tell_shaders()
@@ -82,6 +91,8 @@ func _exit_tree() -> void:
 	# Worker threads use this world. They have to be done before it goes away.
 	if _tiles != null:
 		_tiles.stop()
+	if _shaper != null:
+		_shaper.stop()
 	distant.stop()
 
 
@@ -110,6 +121,7 @@ func build(world_seed: int, generator: int = LandGenerators.CURRENT, centre: Var
 	places = planned[0]
 	if before_land.is_valid():
 		before_land.call(self)
+	_shaper = LandShaper.new(self)
 	weather = Weather.new(clock, sampler)
 	_season = clock.season()
 	build_progressed.emit(0.1)
@@ -195,6 +207,72 @@ func height_at(x: float, z: float) -> float:
 	if chunk == null:
 		return sampler.height(x, z)
 	return chunk.height_at(x - chunk.position.x, z - chunk.position.z)
+
+
+## See TerrainSampler.normal(), but of the ground as it is now.
+func normal_at(x: float, z: float, step: float = 0.6) -> Vector3:
+	var chunk: TerrainChunk = _terrain.get(_chunk_coordinates(x, z))
+	if chunk == null or not chunk.is_worked():
+		return sampler.normal(x, z, step)
+	return Vector3(height_at(x - step, z) - height_at(x + step, z), 2.0 * step, height_at(x, z - step) - height_at(x, z + step)).normalized()
+
+
+## See TerrainSampler.sample(), but of the ground as it is now.
+func sample_at(x: float, z: float) -> Vector3:
+	var here := sampler.sample(x, z)
+	var chunk: TerrainChunk = _terrain.get(_chunk_coordinates(x, z))
+	if chunk != null:
+		here.x += chunk.rise_at(x - chunk.position.x, z - chunk.position.z)
+	return here
+
+
+## See TerrainSampler.surface(). Freshly dug ground is soil.
+func surface_at(x: float, z: float) -> TerrainSampler.Surface:
+	var chunk: TerrainChunk = _terrain.get(_chunk_coordinates(x, z))
+	if chunk != null and chunk.bare_at(x - chunk.position.x, z - chunk.position.z) > 0.5:
+		return TerrainSampler.Surface.FOREST
+	return sampler.surface(x, z)
+
+
+func terrain_at(tile: Vector2i) -> TerrainChunk:
+	return _terrain.get(tile)
+
+
+## Gives points of the one-metre grid new heights. They are seen and felt a few frames later.
+func dig(heights: Dictionary[Vector2i, float]) -> void:
+	if heights.is_empty():
+		return
+	earth.now = clock.lived_minutes()
+	var area := Rect2(Vector2(heights.keys()[0]), Vector2.ZERO)
+	for point in heights:
+		area = area.expand(Vector2(point))
+	_shaper.touch(earth.work(heights, earth.now), area.grow(1.0))
+
+
+## Makes the first stroke of a spade as quick as the others.
+func prepare_to_dig(at: Vector3) -> void:
+	for tile in Earthwork.tiles_showing([Vector2i(roundi(at.x), roundi(at.z))]):
+		_shaper.prepare(tile)
+
+
+## Waits until everything that was dug is there.
+func finish_digging() -> void:
+	_shaper.finish()
+
+
+## Called by the shaper.
+func reshape_tile(tile: Vector2i, data: Dictionary) -> void:
+	_terrain[tile].reshape(data)
+	if _chunks.has(tile):
+		_chunks[tile].reshape(_terrain[tile])
+
+
+## Grass comes back over bare soil bit by bit.
+func _grow_over() -> void:
+	earth.now = clock.lived_minutes()
+	for tile in earth.bare_tiles():
+		if _terrain.has(tile):
+			_shaper.touch([tile], Rect2(Vector2(tile * TerrainChunk.SIZE), Vector2.ONE * TerrainChunk.SIZE))
 
 
 ## What one stands on or falls to from here: the floor of a cave, or the ground.
@@ -327,11 +405,16 @@ func _set_solid(tile: Vector2i, solid: bool) -> void:
 
 
 func _compute_chunk(at: Vector2i) -> Dictionary:
-	var result := TerrainChunk.compute(sampler, at)
+	var result := TerrainChunk.compute(sampler, at, earth)
 	var area := Rect2(Vector2(at * TerrainChunk.SIZE), Vector2.ONE * TerrainChunk.SIZE)
 	var placed := ResourcePlacer.new(sampler, _definitions).place(area)
 	if not kept_free.is_empty():
 		placed = placed.filter(_may_lie)
+	var rises: PackedFloat32Array = result["rises"]
+	if not rises.is_empty():
+		for resource in placed:
+			resource.rise = TerrainChunk._between(rises, TerrainChunk.POINTS, resource.transform.origin.x - area.position.x, resource.transform.origin.z - area.position.y)
+			resource.transform.origin.y += resource.rise
 	result["resources"] = placed
 	result["batches"] = ResourceBatch.sort(placed, Vector3(area.position.x, 0.0, area.position.y), true)
 	return result
@@ -365,7 +448,10 @@ func _add_chunk(at: Vector2i, data: Dictionary) -> Array[Callable]:
 			chunk.season = _season
 			chunk.setup(placed, batches, _shapes)
 			_apply_changes_to(chunk)
-			_chunks[at] = chunk,
+			_chunks[at] = chunk
+			# Somebody dug here while this was still being worked out.
+			if earth.has_changed(at, data["revision"]):
+				_shaper.touch([at], Rect2(Vector2(at * TerrainChunk.SIZE), Vector2.ONE * TerrainChunk.SIZE)),
 	]
 	for first in range(0, (data["batches"] as Dictionary).size(), ResourceChunk.BATCHES_PER_STEP):
 		steps.append(func() -> void: chunk.draw_from(first))
@@ -391,6 +477,7 @@ func _with_opening(mouth: Place) -> ShaderMaterial:
 func _remove_chunk(at: Vector2i) -> void:
 	_terrain[at].queue_free()
 	_terrain.erase(at)
+	_shaper.forget(at)
 	_chunks[at].queue_free()
 	_chunks.erase(at)
 

@@ -170,7 +170,12 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Stairs, half a storey | 4 boards, 1 log | |
 | Thatched roof | 6 reeds, 4 sticks, 1 cord | |
 | Fence | 5 sticks, 1 cord | |
+| Platform on posts | 4 logs, 4 boards, 2 cords | |
+| Plank bridge | 2 logs, 6 boards, 3 cords | |
 
+- On a slope there are three ways. A **platform on posts** stays level up to six metres above falling ground and in shallow water; outside stairs hang below each other, up to six flights, and
+  bring their own posts. The **spade** levels the ground itself. A **bridge** of up to 9.6 m leads from any floor to another one, whatever its angle, or to the ground.
+- A floor beside a house joins its grid by itself. The turn button sets it free.
 - Everything needs ground or another part beneath it. Floors reach two cells beyond a wall, roofs three.
 - A roof is planned for the whole house from its walls: with gables, sloping to all sides, or to one. The turn button goes through the shapes, and
   the pieces that follow keep to what stands. Rooms beside each other share a roof; what stands higher has its own.
@@ -179,6 +184,12 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 - Taking a part down gives back all that was paid. If other parts would fall with it, they turn red and the game asks
   for a second press. Their material comes back too; what does not fit in the backpack lies on the ground.
 - A stone wall can be set in the place of a timber one. The timber comes back and nothing above falls.
+
+### Levelling the ground
+
+A stroke with the spade brings everything within about 2.3 m nearer to the height where the player stood at the first stroke, by up to 35 cm. Yellow in the preview is cut away, green is filled up.
+R takes the height from where one stands now. Each stroke costs stamina, less with skill in building, and wears the spade. The ground never goes more than 3 m from how it once was, banks stay
+gentle enough to walk, and whatever stands there is left alone. Fresh soil is bare for three days, then grass comes back over nine.
 
 ### Resources
 
@@ -237,6 +248,7 @@ Times are in-game minutes; one takes a real second. Everything in this table can
 | 4 cords | 1 hide | Knife | 8 | |
 | Fur bedroll | 4 hides, 3 cords | Knife | 40 | Nearly a bed, and it comes along |
 | Stone hoe | 1 stone, 2 sticks, 1 cord | | 10 | Digs garden beds |
+| Spade | 2 boards, 2 sticks, 1 cord | Knife | 16 | Levels the ground |
 | Compost heap | 12 sticks, 2 cords | | 18 | Compost |
 | Waterskin | 2 hides, 1 cord | Knife | 20 | Carries 4 drinks |
 | Rain barrel | 6 boards, 4 sticks, 2 cords | At a workbench | 40 | Clean water from the sky |

@@ -1,4 +1,21 @@
-# Wildborne 1.1.0
+# Wildborne 1.2.0
+
+**Build on any slope.** *Platform on Posts* is a floor that stays level where the ground falls away. Its posts reach up to six metres down, and into shallow water too. Everything that stands on
+a foundation stands on it: walls, roofs, a hearth.
+
+**Stairs down the hill.** Up to six flights of stairs hang below each other and lead from your door to the ground, on posts of their own.
+
+**Bridges.** Stand at the edge of a floor or a jetty and look at another floor, or at the ground on the other side. A *Plank Bridge* reaches ten metres. It crosses streams and joins houses that
+stand at odd angles.
+
+**A spade that levels the ground.** Stand at the height you want, keep the button pressed, and the ground around you comes to that height: what is higher is cut away, what is lower is filled
+up. You see beforehand what will change. Grass, plants and things on the ground move with it, dug soil is bare at first, and after some days the grass is back.
+
+**Floors in line.** A new floor beside your house joins its grid by itself, so that both fit together. R turns it freely.
+
+**The guide has a new chapter, *Build on a slope*.** Worlds you already play get all of this too, and nothing you have built changes.
+
+## New since 1.0.1
 
 **On the water.** Build a raft, launch it from the shore and paddle across the lake or along the coast. It carries you and a chest for 16 stacks, slides along a shore instead of running
 aground, and stays where you leave it: you drop an anchor stone, or tie it up at your jetty.
@@ -78,9 +95,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.1.0-windows.zip` |
-| macOS | `Wildborne-1.1.0-macos.zip` |
-| Linux | `Wildborne-1.1.0-linux.tar.gz` |
+| Windows | `Wildborne-1.2.0-windows.zip` |
+| macOS | `Wildborne-1.2.0-macos.zip` |
+| Linux | `Wildborne-1.2.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

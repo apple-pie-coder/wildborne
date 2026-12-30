@@ -363,6 +363,21 @@ def two_hands(strike, lean):
     return arms
 
 def mix(keys, t): return motion.follow(keys, t)
+SPADE = 1.17                       # from the upper hand to the tip of the blade
+def digging(slant, grip=.46):
+    """A spade: the right hand at its end, the left one further down. The blade goes into the ground and comes up full."""
+    def arms(G, places, t, close):
+        mid = calm((palm_at(G, places, "Right")+palm_at(G, places, "Left"))/2, 1.); turn = motion.follow(slant, t); s = np.radians(turn[:, 0]); side = np.radians(turn[:, 1])
+        way = np.stack([np.sin(side)*np.cos(s), np.sin(s), np.cos(s)*np.cos(side)], 1); edge = np.stack([np.zeros(len(t)), np.cos(s), -np.sin(s)], 1); top = mid-way*grip/2
+        # So far along itself that the blade is this deep in the ground.
+        deep = turn[:, 2]; slide = (turn[:, 3]-(top+way*SPADE)[:, 1])/np.minimum(way[:, 1], -.2); top = top+way*(slide*deep)[:, None]
+        Q = places(); long = {S: (np.linalg.norm(head[S+"LowerArm"]-head[S+"UpperArm"])+np.linalg.norm(head[S+"Hand"]-head[S+"LowerArm"]))*.985 for S in HOLD}
+        for _ in range(12):
+            for S, along in (("Right", 0.), ("Left", grip)):
+                at, own, blade, _p = HOLD[S]; wrist = top+way*along-frames(way, edge) @ frames(own[None], blade[None])[0].T @ at; d = wrist-Q[S+"UpperArm"]; l = np.linalg.norm(d, axis=1); top = top-d/l[:, None]*np.maximum(l-long[S], 0)[:, None]
+        top = calm(top, .7); print("spade tip", (top+way*SPADE).round(2).tolist()[::6])
+        hold(G, places, "Right", top, way, edge, (-.9, .1, -.6)); hold(G, places, "Left", palm_at(G, places, "Right")+way*grip, way, edge, (.8, -.7, -.3)); close["Left"][:] = 60; close["Right"][:] = 62
+    return arms
 def cupped(G, places, t, close):
     """Both hands into the water, then up to the mouth."""
     Q = places(); mouth = Q["Head"]+(G["Head"] @ np.array([0, -.015, .165])[None, :, None])[..., 0]; mid = Q["UpperChest"][:, [0]]*0
@@ -387,6 +402,7 @@ ACTS = {
  "leap": ("127_25.bvh", ((0, 46), (.50, 104)), dict(feet="air", facing=60, grip=40)),
  "chop": ("79_01.bvh", ((0, 236), (.34, 300), (.44, 326), (.52, 349), (.62, 362), (1.0, 436)), dict(facing=240, look=-8, arms=two_hands(((0, 56, 0), (.30, 105, 25), (.44, 128, 20), (.53, 36, 0), (.62, 32, 0), (1.0, 56, 0)), .35))),
  "mine": ("80_71.bvh", ((0, 768), (.36, 815), (.48, 836), (.58, 850), (.68, 857), (1.0, 868)), dict(facing=700, look=-22, arms=two_hands(((0, 40, 0), (.34, 112, 0), (.46, 122, 0), (.58, -18, 0), (.68, -22, 0), (1.0, 40, 0)), 0.))),
+ "dig": ("79_04.bvh", ((0, 542), (.26, 573), (.42, 594), (.62, 615), (.86, 640), (1.05, 655), (1.4, 690)), dict(facing=600, look=-26, arms=digging(((0, -44, 0, 0, 0), (.26, -62, 0, .6, .08), (.42, -66, 0, 1, -.10), (.62, -50, 0, 1, -.10), (.86, -24, 6, 0, 0), (1.05, -6, 34, 0, 0), (1.4, -44, 0, 0, 0))))),
  "gather": ("111_18.bvh", ((0, 118), (.42, 205), (.62, 236), (.82, 268), (1.3, 385)), dict(facing=230, depth=.84)),
  "eat": ("79_15.bvh", ((0, 70), (.42, 160), (.75, 182), (1.0, 214), (1.4, 262)), dict(facing=120, arms=bite)),
  "jump": ("16_01.bvh", ((0, 122), (.34, 163)), dict(feet="air", facing=110)),

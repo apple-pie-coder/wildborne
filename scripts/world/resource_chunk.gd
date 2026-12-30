@@ -68,6 +68,34 @@ func refresh_cover(area: Rect2) -> void:
 			_show(resource)
 
 
+## Everything goes up and down with the ground it stands on.
+func reshape(ground: TerrainChunk) -> void:
+	var touched: Dictionary[String, bool] = {}
+	for resource in resources:
+		var spot := resource.transform.origin - global_position
+		var rise := ground.rise_at(spot.x, spot.z)
+		if is_equal_approx(rise, resource.rise):
+			continue
+		resource.transform.origin.y += rise - resource.rise
+		resource.rise = rise
+		var key := ResourceBatch.key_of(resource)
+		var variant := resource.definition.variants[resource.variant]
+		var is_hidden := _hidden.has(resource.id)
+		ResourceBatch.hide(_batches[key].near, resource, variant.near, global_position, is_hidden)
+		if variant.far != null:
+			ResourceBatch.hide(_batches[key].far, resource, variant.far, global_position, is_hidden)
+		touched[key] = true
+		if _remains.has(resource.id):
+			_remains[resource.id].global_transform = resource.transform * variant.depleted.local_transform()
+		if resource.shape_owner >= 0:
+			_body.shape_owner_set_transform(resource.shape_owner, _collider_place(resource))
+	for key in touched:
+		if _near.has(key):
+			_near[key].multimesh.buffer = _batches[key].near
+		if _far.has(key):
+			_far[key].multimesh.buffer = _batches[key].far
+
+
 func _show(resource: PlacedResource) -> void:
 	var covered := cover != null and cover.covers(Vector2(resource.transform.origin.x, resource.transform.origin.z))
 	var variant := resource.definition.variants[resource.variant]
@@ -153,10 +181,12 @@ func _update_collider(resource: PlacedResource) -> void:
 	var wanted := not _hidden.has(resource.id)
 	if wanted and resource.shape_owner < 0:
 		resource.shape_owner = _body.create_shape_owner(_body)
-		var turned := Transform3D(resource.transform.basis.orthonormalized(), resource.transform.origin - global_position)
-		turned.origin += _shapes.offset_for(resource)
-		_body.shape_owner_set_transform(resource.shape_owner, turned)
+		_body.shape_owner_set_transform(resource.shape_owner, _collider_place(resource))
 		_body.shape_owner_add_shape(resource.shape_owner, _shapes.shape_for(resource))
 	elif not wanted and resource.shape_owner >= 0:
 		_body.remove_shape_owner(resource.shape_owner)
 		resource.shape_owner = -1
+
+
+func _collider_place(resource: PlacedResource) -> Transform3D:
+	return Transform3D(resource.transform.basis.orthonormalized(), resource.transform.origin - global_position + _shapes.offset_for(resource))

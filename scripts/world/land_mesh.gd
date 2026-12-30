@@ -21,6 +21,11 @@ static func prepare(size: int) -> void:
 ## Everything slow, safe to run on a worker thread. `size` is the number of squares
 ## along one side and has to be a multiple of 8.
 static func compute(sampler: TerrainSampler, origin: Vector2, size: int, spacing: float, skirt: float) -> Dictionary:
+	return build(survey(sampler, origin, size, spacing), size, spacing, skirt)
+
+
+## What only the generator knows, and by far the slower part.
+static func survey(sampler: TerrainSampler, origin: Vector2, size: int, spacing: float) -> Dictionary:
 	var points := size + 1
 	# One extra row on every side gives normals that match the neighbouring tile.
 	var wide := points + 2
@@ -38,6 +43,32 @@ static func compute(sampler: TerrainSampler, origin: Vector2, size: int, spacing
 			var at := origin + Vector2(x, z) * COVER_STEP * spacing
 			covers.append(sampler.cover(at.x, at.y, samples[(z * COVER_STEP + 1) * wide + x * COVER_STEP + 1].x))
 			dryness.append(sampler.dryness(at.x, at.y))
+	return {"samples": samples, "wide": wide, "covers": covers, "dryness": dryness}
+
+
+## The ground itself. `worked` holds points that were dug, from the corner of the tile: their
+## height and when that was. They lie bare until they are grown over at some time after `now`.
+static func build(land: Dictionary, size: int, spacing: float, skirt: float, worked: Dictionary[Vector2i, Vector2] = {}, now: float = 0.0) -> Dictionary:
+	var points := size + 1
+	var wide: int = land["wide"]
+	var samples: PackedVector3Array = land["samples"]
+	var covers: PackedColorArray = land["covers"]
+	var dryness: PackedFloat32Array = land["dryness"]
+	@warning_ignore("integer_division")
+	var cover_side := size / COVER_STEP + 1
+	var bare := PackedFloat32Array()
+	var rises := PackedFloat32Array()
+	if not worked.is_empty():
+		samples = samples.duplicate()
+		bare.resize(points * points)
+		rises.resize(points * points)
+		for point in worked:
+			var i := (point.y + 1) * wide + point.x + 1
+			var is_own := point.x >= 0 and point.y >= 0 and point.x < points and point.y < points
+			if is_own:
+				bare[point.y * points + point.x] = Earthwork.bareness(now - worked[point].y)
+				rises[point.y * points + point.x] = worked[point].x - samples[i].x
+			samples[i].x = worked[point].x
 	var heights := PackedFloat32Array()
 	var above := PackedFloat32Array()
 	var vertices := PackedVector3Array()
@@ -61,6 +92,10 @@ static func compute(sampler: TerrainSampler, origin: Vector2, size: int, spacing
 			var c := cz * cover_side + cx
 			colours.append(covers[c].lerp(covers[c + 1], fx).lerp(covers[c + cover_side].lerp(covers[c + cover_side + 1], fx), fz))
 			details.append(Vector2(here.x - here.z, lerpf(lerpf(dryness[c], dryness[c + 1], fx), lerpf(dryness[c + cover_side], dryness[c + cover_side + 1], fx), fz)))
+	for i in bare.size():
+		if bare[i] > 0.0:
+			# Dark soil, see terrain.gdshaderinc.
+			colours[i] = colours[i].lerp(Color(0.85, colours[i].g, 1.0, 0.0), bare[i])
 	for i in _rim(size):
 		vertices.append(vertices[i] - Vector3(0.0, skirt, 0.0))
 		normals.append(normals[i])
@@ -75,17 +110,21 @@ static func compute(sampler: TerrainSampler, origin: Vector2, size: int, spacing
 	arrays[Mesh.ARRAY_INDEX] = _indices(size, 1)
 	return {
 		"arrays": arrays, "lods": {0.35 * spacing: _indices(size, 2), 1.1 * spacing: _indices(size, 4), 3.0 * spacing: _indices(size, 8)},
-		"heights": heights, "above": above, "covers": covers, "dryness": dryness, "samples": samples, "wide": wide,
+		"heights": heights, "above": above, "covers": covers, "dryness": dryness, "samples": land["samples"], "wide": wide, "bare": bare, "rises": rises,
 	}
 
 
 static func make(data: Dictionary, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = make_mesh(data, material)
+	return instance
+
+
+static func make_mesh(data: Dictionary, material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data["arrays"], [], data["lods"])
 	mesh.surface_set_material(0, material)
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	return instance
+	return mesh
 
 
 ## Every `step`-th sample without the extra outer row, for WaterBuilder.

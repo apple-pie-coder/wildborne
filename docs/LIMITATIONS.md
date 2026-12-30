@@ -1,4 +1,4 @@
-# Known limitations of version 1.1.0
+# Known limitations of version 1.2.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. The macOS build of 1.0.1 passed on a Mac with an Intel chip; GitHub had none with an Apple chip free. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.0.1 passed on a Mac with an Intel chip and 1.1.0 on one with an Apple chip; 1.2.0 has not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -30,7 +30,10 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
 - Songbirds, owls, crickets and insects are only heard. The animals that live here are hare, deer, boar, fox, wolf, duck and pike.
 - Felled trees, boulders and loose stones never come back. Bushes, nettles, reeds and fallen branches do, after 3 to 6 days.
-- The land cannot be raised or flattened. Only garden beds can be dug.
+- A spade levels the ground, and that is all it does: no pits, tunnels, ditches or walls of earth. The ground goes at most 3 m up or down from how it once was, in steps of a metre along the
+  land, so every edge is a bank and never upright.
+- Nothing can be dug beside trees, boulders, furniture, camps and other places, over a cave, or close to water. Soil is not carried anywhere: what is cut away is gone, and what is filled up comes from nowhere.
+- The map and the land far away show the ground as it once was.
 - Games begun in version 0.1.0 stay in their old 512 m valley. They do not move to an island.
 
 ## Survival
@@ -85,9 +88,12 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Building and storage
 
-- Nineteen parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
-- Each building has its own grid. Two buildings cannot be joined, and there are no curved or slanted walls.
-- A foundation can stand at most 1.8 m above falling ground. On steeper slopes nothing can be built.
+- Twenty-two parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
+- Each building has its own grid. A bridge joins two of them, but no wall or roof reaches from one to the other, and there are no curved or slanted walls.
+- A foundation can stand at most 1.8 m above falling ground, a platform on posts 6 m, and in water about up to the hip. Over deeper drops only a bridge leads.
+- A bridge is one straight piece of at most 9.6 m that rises at most half as much as it is long. It has no posts in the middle, needs a floor at its beginning, and nothing can stand on it.
+- Animals do not walk over bridges or up stairs.
+- An open fire cannot be laid on a platform. A hearth can.
 - A roof follows the walls of the whole house, and all of it is one shape. Parts of a house with different heights each get a roof of their own. Two roofs cannot share a cell.
 - Buildings never wear out. Hungry wolves push a plain door open, but no animal breaks a wall, a shutter or a barred door.
 - Wells, chests, beds, fires and other furniture cannot be climbed or used as a step, not even with a jump.

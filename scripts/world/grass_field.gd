@@ -88,7 +88,7 @@ func _plant(coordinates: Vector2i) -> MultiMeshInstance3D:
 		var turn := random.randf_range(0.0, TAU)
 		var size := random.randf_range(0.65, 1.35)
 		var above := chunk.above_water_at(local.x, local.y)
-		if above < 0.45 or not world.sampler.is_inside(x, z) or luck > chunk.cover_at(local.x, local.y).a * smoothstep(0.45, 1.5, above):
+		if above < 0.45 or not world.sampler.is_inside(x, z) or luck > chunk.cover_at(local.x, local.y).a * (1.0 - chunk.bare_at(local.x, local.y)) * smoothstep(0.45, 1.5, above):
 			continue
 		if not built.is_empty() and built.any(func(patch: GroundCover.Patch) -> bool: return patch.covers(Vector2(x, z))):
 			continue

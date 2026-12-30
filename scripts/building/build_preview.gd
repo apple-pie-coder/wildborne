@@ -11,7 +11,8 @@ const BLOCKED := Color(0.62, 0.12, 0.07, 0.36)
 
 @export var player: Player
 
-var _part := MeshInstance3D.new()
+## The part itself, in as many pieces as it has, with its posts.
+var _parts: Array[MeshInstance3D] = []
 var _look := StandardMaterial3D.new()
 var _marks: Array[MeshInstance3D] = []
 var _mark_look := StandardMaterial3D.new()
@@ -31,25 +32,22 @@ func _ready() -> void:
 	_mark_look.grow_amount = 0.012
 	_mark_look.albedo_color = DOOMED
 	_rest_look.albedo_color = REST
-	_part.material_override = _look
-	_part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_part)
 	player.builder.view_changed.connect(_refresh)
-	_part.visible = false
 
 
 func _refresh() -> void:
 	var builder := player.builder
-	_part.visible = builder.plan != null and builder.doomed.is_empty()
-	if _part.visible:
+	var is_planning := builder.plan != null and builder.doomed.is_empty()
+	var planned: Array[Array] = []
+	if is_planning:
 		var placed := builder.plan.placed
-		_part.mesh = placed.visual().get_mesh()
-		_part.global_transform = builder.plan.place() * _hung(placed) * placed.visual().local_transform()
+		planned = _models_of(placed, builder.plan.building.frame if builder.plan.building != null else builder.plan.frame, true)
 		var fits := builder.plan.problem.is_empty() and builder.missing().is_empty()
 		_look.albedo_color = FITS if fits else BLOCKED
 		# Over a part that would be exchanged a hint is enough.
 		if builder.plan.building != null and builder.plan.building.find(placed.part.layer, placed.at) != null:
 			_look.albedo_color.a *= 0.55
+	_mark(_parts, _look, planned)
 	var falling := _in_place(builder.doomed, builder.doomed_building)
 	var removal := builder.removal
 	if builder.is_removing and falling.is_empty() and removal != null and removal.is_there(builder.buildings):
@@ -60,7 +58,7 @@ func _refresh() -> void:
 			falling = _in_place(removal.falling, removal.building)
 	_mark(_marks, _mark_look, falling)
 	var others: Array[Array] = []
-	if _part.visible:
+	if is_planning:
 		others = _in_place(builder.plan.others, builder.plan.building)
 	_mark(_rest, _rest_look, others)
 
@@ -69,7 +67,20 @@ func _refresh() -> void:
 func _in_place(parts: Array[PlacedPart], building: Building) -> Array[Array]:
 	var found: Array[Array] = []
 	for placed in parts:
-		found.append([placed.visual().get_mesh(), building.frame * placed.transform() * _hung(placed) * placed.visual().local_transform()])
+		found.append_array(_models_of(placed, building.frame, false))
+	return found
+
+
+func _models_of(placed: PlacedPart, frame: Transform3D, with_posts: bool) -> Array[Array]:
+	var found: Array[Array] = []
+	for place in placed.models():
+		found.append([placed.visual().get_mesh(), frame * place * _hung(placed) * placed.visual().local_transform()])
+	if placed.part.end != null:
+		found.append([placed.part.end.get_mesh(), frame * placed.end_place() * placed.part.end.local_transform()])
+	# Stairs inside a house stand on its floor.
+	if with_posts and placed.part.leg != null and placed.part.layer != BuildingPart.Layer.STAIRS:
+		for at in placed.legs():
+			found.append([placed.part.leg.get_mesh(), frame * at * placed.part.leg.local_transform()])
 	return found
 
 

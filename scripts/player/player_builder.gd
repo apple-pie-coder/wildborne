@@ -109,7 +109,9 @@ func tick(delta: float) -> void:
 		_plan_wait = PLAN_INTERVAL
 	if not is_active():
 		_build_was_held = _player.input.use_held
-		_player.input.turn_pressed = false
+		# The spade has a use for that button as well.
+		if not _player.digger.is_active():
+			_player.input.turn_pressed = false
 		_forget()
 		if not is_free:
 			_player.input.take_down_pressed = false

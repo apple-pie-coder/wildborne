@@ -22,6 +22,7 @@ const GROUPS: Array[Dictionary] = [
 	{"title": "Hands", "rows": [
 		["Gather, chop, drink, open", ["@interact"], ["@interact"]],
 		["Use what you hold", ["@use_item"], ["@use_item"]],
+		["Level the ground with a spade", ["{Hold}", "@use_item"], ["{Hold}", "@use_item"]],
 		["Choose what to hold", ["@quick_1", "–", "@quick_8"], ["@quick_next"]],
 		["The one before", ["@quick_previous"], ["@quick_previous"]],
 		["Lie down to sleep", ["@lie_down"], ["Start, Lie down"]],
@@ -65,7 +66,7 @@ const TOUCH_GROUPS: Array[Dictionary] = [
 		["Jump", ["@jump"]], ["Crouch", ["@crouch"]],
 	]},
 	{"title": "Hands", "rows": [
-		["Gather, chop, drink, open", ["Hold", "@interact"]], ["Use what you hold", ["@use_item"]],
+		["Gather, chop, drink, open", ["Hold", "@interact"]], ["Use what you hold", ["@use_item"]], ["Level the ground with a spade", ["Hold", "@use_item"]],
 		["Aim, let go to shoot", ["Hold", "@use_item", "and move"]], ["Choose what to hold", ["Quick bar"]],
 		["Pack up what you set down", ["@take_down"]], ["Lie down to sleep", ["@pause", "Lie down"]],
 	]},

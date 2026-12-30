@@ -104,6 +104,13 @@ const CHAPTERS: Array[Dictionary] = [
 		{"id": &"sail", "title": "Paddle", "how": "Look at the raft and press {interact} to climb aboard, and {interact} again to take the paddle. Then steer with {steer}.", "keys": ["@interact", "@move_forward"], "pad": ["@interact", "@move_forward"], "seek": "station:raft", "done": ["did:paddled"]},
 		{"id": &"moor", "title": "Tie up at your jetty", "how": "Come alongside and press {interact} to put the paddle away. Anywhere else you drop an anchor stone, so the raft never drifts off.", "keys": ["@interact"], "pad": ["@interact"], "done": ["did:moored"]},
 	]},
+	{"id": &"hill", "title": "Build on a slope", "about": "Level the ground, or let your house stand on tall posts.", "steps": [
+		{"id": &"spade", "title": "Make a spade", "how": "It cuts soil away and fills hollows up.", "keys": ["@crafting"], "pad": ["@crafting"], "make": &"spade", "done": ["did:made:spade", "has:spade", "did:levelled"]},
+		{"id": &"level", "title": "Level the ground", "how": "Stand at the height you want and keep {use_item} pressed. Yellow ground is cut away, green ground is filled up. When you stand somewhere else, {turn_part} takes the height from there.", "keys": ["@use_item"], "pad": ["@use_item"], "done": ["did:levelled"]},
+		{"id": &"platform", "title": "Build out over a slope", "how": "Take a mallet, choose Platform on Posts and look over the edge of your floor. The posts reach up to six metres down, and into shallow water too.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"platform": 1}, "done": ["built:platform:1"]},
+		{"id": &"steps_down", "title": "Lead stairs down to the ground", "how": "Choose Stairs and look down over the edge of the floor. Stand on them to go on: up to six flights hang below each other.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"stairs": 1}, "done": ["built:stairs:1"]},
+		{"id": &"bridge", "title": "Put up a bridge", "how": "Stand at the edge of a floor or a jetty and look at another floor, or at the ground on the other side. It reaches ten metres and joins houses that stand at odd angles.", "keys": ["@build_menu", "@use_item"], "pad": ["@build_menu", "@use_item"], "parts": {&"bridge": 1}, "done": ["built:bridge:1"]},
+	]},
 ]
 ## Plants and stones that give an item.
 const SOURCES: Dictionary[StringName, Array] = {

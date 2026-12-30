@@ -1,6 +1,6 @@
 extends Node3D
 ## Development aid: models of places on bare ground, each seen from its front and its back.
-## tools/wb shot --fixed-fps 12 res://tests/support/place_studio.tscn -- FOLDER tent,cairn [res://file.glb]
+## tools/wb shot --fixed-fps 12 res://tests/support/place_studio.tscn -- FOLDER tent,cairn [res://file.glb [height of the ground]]
 
 
 func _ready() -> void:
@@ -28,6 +28,7 @@ func _ready() -> void:
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.24, 0.23, 0.15)
 	ground.material_override = soil
+	ground.position.y = float(args[3]) if args.size() > 3 else 0.0
 	add_child(ground)
 	var eye := Camera3D.new()
 	eye.fov = 42.0
@@ -40,7 +41,7 @@ func _ready() -> void:
 			if show.mesh.surface_get_material(i).resource_name == "cave_rock":
 				show.set_surface_override_material(i, PlaceView.CAVE_ROCK)
 		var box := show.mesh.get_aabb()
-		var middle := Vector3(box.get_center().x, box.end.y * 0.48, box.get_center().z)
+		var middle := Vector3(box.get_center().x, lerpf(maxf(box.position.y, ground.position.y), box.end.y, 0.48), box.get_center().z)
 		var far := maxf(box.size.length(), 0.3) * 1.35
 		for i in 2:
 			eye.look_at_from_position(middle + Vector3(0.62, 0.34, 1.0 if i == 0 else -1.0).normalized() * far, middle)

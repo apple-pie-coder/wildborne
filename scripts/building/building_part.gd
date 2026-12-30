@@ -3,7 +3,7 @@ extends Resource
 ## One kind of wall, floor or roof: where it goes, what it costs and what it does.
 
 ## What a place in the grid can hold. Two parts of the same layer cannot share a place.
-enum Layer { FLOOR, EDGE, DOOR, ROOF, STAIRS }
+enum Layer { FLOOR, EDGE, DOOR, ROOF, STAIRS, BRIDGE }
 enum Group { BASE, WALLS }
 
 @export var id: StringName
@@ -23,6 +23,8 @@ enum Group { BASE, WALLS }
 @export var on_ground: bool = false
 ## Stands on posts in the water, a little above it. The ground below may be deep.
 @export var over_water: bool = false
+## Stands on long posts, so the ground below it may fall away.
+@export var on_posts: bool = false
 ## Each end follows the ground, like a fence does.
 @export var follows_ground: bool = false
 ## Others may rest on it.
@@ -53,6 +55,11 @@ enum Group { BASE, WALLS }
 @export var post: VisualSource
 ## No post where one wall runs straight on into the next.
 @export var post_ends_only: bool = false
+## Goes down into the ground from every corner of a floor, and from the middle of stairs or the
+## far end of a bridge. Longer than any gap below, so nobody has to know how deep that is.
+@export var leg: VisualSource
+## Closes a bridge at its far end.
+@export var end: VisualSource
 ## Drawn at the sides of a roof that no other roof continues.
 @export var side_trim: VisualSource
 ## Drawn at the top of a roof that goes no higher.
@@ -72,6 +79,8 @@ enum Group { BASE, WALLS }
 @export_group("Collision")
 ## Boxes as pairs of centre and size, in the part's own space.
 @export var solids: PackedVector3Array = []
+## The same for its leg, in the space of that.
+@export var leg_solids: PackedVector3Array = []
 ## A ramp or roof that rises one step from its low edge at +Z to its high edge at -Z.
 @export var is_slope: bool = false
 @export var slope_thickness: float = 0.12
@@ -87,10 +96,12 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s has no model" % id)
 	if solids.is_empty() and not is_slope:
 		errors.append("%s is not solid" % id)
-	if solids.size() % 2 != 0:
+	if solids.size() % 2 != 0 or leg_solids.size() % 2 != 0:
 		errors.append("%s has half a box" % id)
 	if is_shutter != (leaf != null) or (is_shutter and layer != Layer.DOOR):
 		errors.append("%s are no whole shutters" % id)
+	if (on_posts or layer == Layer.BRIDGE) and leg == null:
+		errors.append("%s has nothing to stand on" % id)
 	if turns not in [1, 2, 4]:
 		errors.append("%s cannot turn %d ways" % [id, turns])
 	return errors

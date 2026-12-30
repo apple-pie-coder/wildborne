@@ -12,6 +12,7 @@
 
 [ext_resource type="Script" path="res://scripts/building/building_field.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/building/build_preview.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/building/dig_preview.gd" id="dig"]
 [ext_resource type="Script" path="res://scripts/survival/sleeper.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/wildlife/wildlife.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/hunting/missile_field.gd" id="14"]
@@ -119,6 +120,10 @@ script = ExtResource("15")
 
 [node name="BuildPreview" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("11")
+player = NodePath("../Player")
+
+[node name="DigPreview" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("dig")
 player = NodePath("../Player")
 
 [node name="Sleeper" type="Node" parent="."]

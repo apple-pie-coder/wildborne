@@ -314,12 +314,12 @@ func _scene_assemble() -> void:
 	for moment: float in [0.25, 0.5, 0.75, 1.0]:
 		for placed in made:
 			view.assemble(placed)
-			view._rising[placed].set_process(false)
-			view._rising[placed].set_instance_shader_parameter(&"share", moment)
+			(view._rising[placed][0] as Assembling).set_process(false)
+			(view._rising[placed][0] as Assembling).set_instance_shader_parameter(&"share", moment)
 		await _frames(2)
 		await _snap("assemble_%d" % roundi(moment * 100.0))
 		for placed in made:
-			view._rising[placed].queue_free()
+			(view._rising[placed][0] as Assembling).queue_free()
 			view._rising.erase(placed)
 	# The hands, from the front.
 	_player.crafting.add_plan(CraftingPlan.of(Session.recipes.find(&"stone_axe"), 1, _player.inventory, Session.recipes), _player.inventory)

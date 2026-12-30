@@ -78,6 +78,8 @@ void fragment() {
 	float height = detail.x;
 	float forest = cover.r;
 	float w_rock = smoothstep(0.83, 0.70, world_normal.y + (patches - 0.5) * 0.10);
+	// Dug soil shows no rock, however steep its banks are.
+	w_rock *= 1.0 - smoothstep(0.90, 1.0, cover.b);
 	float w_shore = smoothstep(1.05, 0.45, height + (patches - 0.5) * 0.7);
 	float w_forest = smoothstep(0.30, 0.75, forest + (patches - 0.5) * 0.55);
 	vec4 w = vec4((1.0 - w_forest) * (1.0 - w_shore), w_forest * (1.0 - w_shore), w_rock * 3.0, w_shore) + 0.0001;

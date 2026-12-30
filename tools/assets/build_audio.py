@@ -146,3 +146,7 @@ for i in range(3):
     n = sec(1.1); t = np.arange(n)/SR; dip = band(noise(n), 350, 2600)*env(n, .012, .07); pull = band(noise(n), 160, 900)*np.exp(-((t-.34-.03*i)/.16)**2)*slow(n, .03, .5, 1); save(f"paddle_{i+1}", dip*.9+pull*1.1+np.roll(drops(n, 7, 520, 1700, .3), sec(.62))*.16, .5)
 n = sec(.9); save("raft_bump", knock(n, 128)*1.2+tone(61, n, .11)*.8+np.roll(knock(n, 176)*.45, sec(.07))+.25*creak(n, 70, 120)*np.hanning(n)+.2*band(noise(n), 300, 1600)*env(n, .02, .16), .7)
 n = sec(1.3); t = np.arange(n)/SR; save("climb_out", band(noise(n), 300, 3200)*np.exp(-((t-.16)/.13)**2)+np.roll(drops(n, 22, 500, 2100, .5), sec(.28))*.30+np.roll(knock(n, 150)*.5, sec(.62)), .55)
+# ---- added in version 1.2: a spade goes into the ground, and the soil comes off it
+for i in range(3):
+    n = sec(1.05); cut = band(noise(n), 260, 2300)*np.exp(-((np.arange(n)/SR-.07-.01*i)/.045)**2)*1.1+grains(n, 26, 900, 4200, .006, .02, .16, 1.)*.7; drop = np.roll(thud_like(n, i)*1.3+.8*grains(n, 60, 500, 3600, .010, .0, .30, 1.6), sec(.44+.03*i))
+    save(f"dig_{i+1}", cut+thud_like(n, i)*.6+drop, .55)

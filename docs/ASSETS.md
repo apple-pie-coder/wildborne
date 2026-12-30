@@ -70,7 +70,7 @@ Fetched by `tools/assets/fetch_motion.py`, put onto the survivor by `tools/asset
 
 | Source | Terms | Used for |
 | --- | --- | --- |
-| [Carnegie Mellon Motion Capture Database](http://mocap.cs.cmu.edu), BVH conversion by Bruce Hahne, [copy at commit `09a07f54`](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) | "Free for use in research and commercial projects worldwide" | Walk (`08_03`), run (`09_09`), sprint (`127_06`), leap (`127_25`), jump and landing (`16_01`), chopping (`79_01`), breaking stone (`80_71`), gathering and drinking (`111_18`), picking (`80_08`), eating (`79_15`), hammering (`62_07`), swimming (`126_03`), lying down and getting up (`113_08`). All were changed: hands put on handles, feet on the ground, ends joined |
+| [Carnegie Mellon Motion Capture Database](http://mocap.cs.cmu.edu), BVH conversion by Bruce Hahne, [copy at commit `09a07f54`](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) | "Free for use in research and commercial projects worldwide" | Walk (`08_03`), run (`09_09`), sprint (`127_06`), leap (`127_25`), jump and landing (`16_01`), chopping (`79_01`), digging (`79_04`), breaking stone (`80_71`), gathering and drinking (`111_18`), picking (`80_08`), eating (`79_15`), hammering (`62_07`), swimming (`126_03`), lying down and getting up (`113_08`). All were changed: hands put on handles, feet on the ground, ends joined |
 | [100STYLE](https://zenodo.org/records/8127870) by Ian Mason, Sebastian Starke and Taku Komura | CC BY 4.0, changes were made | Standing (`Neutral_ID`), crouched walk (`Crouched_FW`) |
 
 Text for the credits: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
@@ -97,6 +97,7 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Walls, floors, roofs, stairs, fences, doors and furniture | `tools/assets/build_building.py`, dressed with the sources above |
 | Torch holder, lamp, hearth, chimney, barred door, shutters, smoke rack, sand filter, salted, smoked and burnt food | `tools/assets/build_home.py`, dressed with the sources above |
 | Driftwood, mussels, seaweed, resin, bucket, paddle, shell knife, jetty and raft | `tools/assets/build_shore.py`, dressed with the sources above; the seaweed is painted by the same script |
+| Spade, platform, posts, bridge | `tools/assets/build_hillside.py`, dressed with the sources above |
 | Rain barrel, well, waterskin, splint, poultice, spoiled food | `tools/assets/build_water.py` and `build_care.py`, dressed with the sources above |
 | Duck, spear, bow, arrows, rod, traps, hide, meat, bone, feather | `tools/assets/build_animals.py` and `build_hunt.py` |
 | Caves and mines | Shapes by `tools/assets/build_caves.py`, dressed with the sources above |

@@ -33,11 +33,10 @@ func holds(cell: Vector3i) -> bool:
 
 
 static func cell_of(building: Building, point: Vector3) -> Vector3i:
-	var height := building.surface_below(point)
-	if height == -INF or point.y - height > BuildingGrid.STEP * 1.5:
+	var under := building.floor_below(point)
+	if under == null or point.y - under.at.y * BuildingGrid.STEP > BuildingGrid.STEP * 1.5 or building.bridge_below(point) != null:
 		return Vector3i.MAX
-	var where := BuildingGrid.cell_at(point)
-	return Vector3i(where.x, roundi(height / BuildingGrid.STEP), where.y)
+	return under.cell()
 
 
 ## `point` is in the building's own grid.

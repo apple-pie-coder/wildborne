@@ -90,6 +90,9 @@ newer version while the game runs. The main menu starts it, so tests and tools n
 | `Music` | Which piece fits, when it plays and when it stays silent |
 | `Ambience` | Nature around the listener, and how rooms and caves change it |
 | `CaptionList`, `Comfort`, `WildTheme` | Sounds in words; colours; sizes and contrast of text |
+| `Earthwork`, `LandShaper` | Which points of the land were dug, how high and how long ago; making the land anew there |
+| `Levelling`, `PlayerDigger`, `DigPreview` | What one stroke of the spade would change and why not; the spade in the hand; the ground as it will be |
+| `BridgePlanner` | From which edge to which other edge or piece of ground a bridge leads, and why not |
 | `FootPlant` | Puts the feet of the finished pose onto slopes and stairs |
 | `GameUpdate`: `SourceUpdate`, `DownloadUpdate` | The two ways of getting a new version ready: a push through Git, a release from GitHub |
 | `PackPieces` | A game file as a list of pieces with checksums, so that an update only downloads the missing ones |
@@ -258,6 +261,12 @@ add a test with an old save.
 | 59 | A raft is moved by hand, with a box that must be free and ground that must be deep enough, not by the physics engine | It cannot tip, sink, push people through walls or behave differently at another frame rate | No collisions with weight; waves would have to be drawn, not felt |
 | 60 | Whoever paddles is carried by `PlayerSailor` and keeps the mode of somebody on foot | Nothing else had to learn a new mode | Everything that uses the hands asks `can_work()` |
 | 61 | What lies on the shores since 1.1.0 is placed last (`placement_order`), and built spots of older saves are kept free | Older worlds get it, and everything else in them stays where it was | A save remembers a few more spots |
+| 62 | Dug ground is a height for each point of the one-metre grid that was touched (`Earthwork`), on top of the land that follows from the seed | A save holds only what was dug, and untouched land costs nothing | Nothing finer than a metre, no overhangs |
+| 63 | The new shape of a piece of land is worked out beside the game and put in place for all touched tiles at once (`LandShaper`) | No stutter with each stroke, and no gap between two tiles | The ground follows the spade a moment later; tests wait with `finish_digging()` |
+| 64 | Whoever needs the ground asks `GameWorld` (`height_at`, `normal_at`, `sample_at`, `surface_at`), never the sampler | Animals, plants, stations and tracks agree about dug ground | The map and the land far away still use the sampler and show the old shape |
+| 65 | The spade knows one thing, level ground at the height where one stood | One button, and no way to spoil the land by accident; the preview says what will happen | No slopes or ditches on purpose |
+| 66 | Posts are drawn and made solid by the view (`_find_legs`), not saved as parts | A platform is one part to build and take down. Posts are as long as they can ever have to be and end in the ground | Under a platform nobody may dig deeper than its posts reach |
+| 67 | A bridge is a part of the house it begins at, with its span as a vector (`PlacedPart.span`) | It can point anywhere, although a house has a grid | The other end does not know of it: take that house down, and the bridge stays |
 
 ## Adding things
 

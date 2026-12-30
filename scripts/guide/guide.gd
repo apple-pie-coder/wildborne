@@ -273,6 +273,7 @@ func _listen() -> void:
 	actions.searched.connect(func(_placed: PlacedFind, _is_empty: bool) -> void: note(&"searched"))
 	_game.places.place_found.connect(func(_place: Place) -> void: note(&"found_place"))
 	_game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: note(&"read_page"))
+	_player.digger.dug.connect(func(_at: Vector3, _moved: Vector2) -> void: note(&"levelled"))
 	actions.mended.connect(func(_item: ItemDefinition) -> void: note(&"mended"))
 	_player.sailor.dipped.connect(func(_at: Vector3) -> void: note(&"paddled"))
 	_player.climbed_out.connect(func(_at: Vector3) -> void: note(&"climbed_out"))

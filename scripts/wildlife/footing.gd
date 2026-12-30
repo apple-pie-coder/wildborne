@@ -42,7 +42,7 @@ func look_around(around: Around, at: Vector3, kind: SpeciesDefinition) -> void:
 	around.has_water = false
 	for i in 9:
 		var spot := Vector2(at.x, at.z) + (Vector2.from_angle(i * TAU / 8.0) * KEPT_WITHIN * 0.8 if i < 8 else Vector2.ZERO)
-		var here := world.sampler.sample(spot.x, spot.y)
+		var here := world.sample_at(spot.x, spot.y)
 		if here.y > here.x:
 			around.has_water = true
 			around.water_level = here.y

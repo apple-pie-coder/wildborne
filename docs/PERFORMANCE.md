@@ -15,15 +15,15 @@ and draws in software. Processor costs below are real measurements; frame rate t
 
 A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
 visits a start, a forest, a wetland, a river, a height, the seashore and a home with fire, deer and wolves, looks into all four directions, and fails when
-a level draws or stores more than its budget. Measured for 1.1.0, Ultra for 1.0:
+a level draws or stores more than its budget. Measured for 1.2.0, Ultra only at a river and at a house:
 
 | Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
 | --- | --- | --- | --- | --- |
-| Low, phone, 1200×540 | 1149 of 1500 | 0.79 of 1.0 | 379 of 400 MB | 15 of 20 MB |
-| Medium, phone, 1200×540 | 1299 of 2200 | 1.26 of 2.0 | 384 of 470 MB | 15 of 20 MB |
-| Medium, computer, 1080p | 1724 of 2200 | 1.57 of 2.0 | 453 of 470 MB | 92 of 120 MB |
-| High, computer, 1080p | 2149 of 2800 | 2.19 of 3.0 | 504 of 560 MB | 109 of 120 MB |
-| Ultra, computer, 1080p | 2769 of 3800 | 3.41 of 4.5 | 613 of 760 MB | 110 of 120 MB |
+| Low, phone, 1200×540 | 1152 of 1500 | 0.79 of 1.0 | 380 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1298 of 2200 | 1.24 of 2.0 | 386 of 470 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1721 of 2200 | 1.43 of 2.0 | 455 of 470 MB | 92 of 120 MB |
+| High, computer, 1080p | 2148 of 2800 | 2.15 of 3.0 | 505 of 560 MB | 109 of 120 MB |
+| Ultra, computer, 1080p | 2894 of 3800 | 3.46 of 4.5 | 548 of 760 MB | 109 of 120 MB |
 
 Shared pictures, smaller coats for wolf and fox and a smaller shadow sheet for fires took 68 MB from Low. Of what is left there, about
 165 MB are pictures (`tests/support/memory_profile.tscn` lists them), 36 MB are models, and most of the rest belongs to the engine.
@@ -51,6 +51,7 @@ On a server with 4 processor cores and no graphics card, 28 and 29 December 2026
 | **Thirty animals,** calm or all running, bones and drawing data included | 0.8–1.0 ms per frame, against 0.15–0.23 ms without any; 99 of 100 frames cost 2.0 ms or less |
 | Finding homes for all animals of an island, on another thread | about half a second, once per start |
 | Measuring a new island for the map, on other threads | 3.4 s, once per world; 2.5 MB on disk, then 5 ms |
+| A stroke with the spade, High, measured for 1.2.0 | planning it 2.3 ms, longest 3.2 ms; putting the new ground in place 3.3 ms, longest 6.3 ms, one frame later |
 | One physics step, player included | about 1.0–1.2 ms, longest 4.1 ms |
 | Grass while standing still | under 0.01 ms per frame |
 | Grass, planting one new tile | about 1 ms |

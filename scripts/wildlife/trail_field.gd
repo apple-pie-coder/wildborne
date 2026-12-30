@@ -96,6 +96,14 @@ func advance() -> void:
 			_color(_checked, left)
 
 
+## Ground that was dug over keeps no tracks.
+func wipe(middle: Vector3, reach: float) -> void:
+	for i in MOST:
+		if _strength[i] > 0.0 and Vector2(_places[i].x - middle.x, _places[i].z - middle.z).length() < reach:
+			_strength[i] = 0.0
+			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+
+
 ## How much faster than on a dry day marks fade at a place under this sky.
 func weathering(sky: SkyState, at: Vector3) -> float:
 	var warmth := world.weather.warmth_of(at)
@@ -120,7 +128,7 @@ func _holds(at: Vector3) -> float:
 		return 0.0
 	if world.water_depth(at.x, at.z) > 0.02:
 		return -1.0
-	return HOLDS.get(String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)]), 0.6)
+	return HOLDS.get(String(TerrainSampler.SURFACE_NAMES[world.surface_at(at.x, at.z)]), 0.6)
 
 
 func _put(kind: int, at: Vector3, yaw: float, size: float, strength: float, age: float) -> void:
@@ -130,7 +138,7 @@ func _put(kind: int, at: Vector3, yaw: float, size: float, strength: float, age:
 	_strength[i] = strength
 	_kind[i] = kind
 	_places[i] = at
-	var up := world.sampler.normal(at.x, at.z)
+	var up := world.normal_at(at.x, at.z)
 	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	ahead = (ahead - up * ahead.dot(up)).normalized()
 	multimesh.set_instance_transform(i, Transform3D(Basis(up.cross(ahead * -1.0), up, -ahead).scaled_local(Vector3.ONE * size), Vector3(at.x, world.height_at(at.x, at.z) + LIFT, at.z)))

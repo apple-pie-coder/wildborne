@@ -38,6 +38,38 @@ func _go_to_open_ground() -> Vector3:
 	return start
 
 
+## The top of a slope where the ground falls by about as much within 7 m, looking down.
+## Returns the way down. Trees and rocks are cleared away.
+func _go_to_a_slope(drop: float) -> Vector3:
+	var land := game.world.sampler
+	var start := land.spawn_point
+	for i in 9000:
+		var at := Vector2(start.x, start.z) + Vector2.from_angle(i * 2.4) * sqrt(i) * 14.0
+		var here := land.height(at.x, at.y)
+		if game.world.water_depth(at.x, at.y) > 0.0 or game.world.water_level_at(at.x, at.y) > here - 1.0 or game.world.is_underground(Vector3(at.x, here, at.y)):
+			continue
+		var fall := land.normal(at.x, at.y)
+		var way := Vector2(fall.x, fall.z).normalized()
+		var heights := PackedFloat32Array()
+		for k in 9:
+			heights.append(land.height(at.x + way.x * k, at.y + way.y * k) - here)
+		var is_dry := game.world.water_depth(at.x + way.x * 8.0, at.y + way.y * 8.0) <= 0.0
+		if not is_dry or heights[1] < -0.6 or heights[7] > 0.4 - drop or heights[7] < -drop - 1.2 or heights[8] > heights[7]:
+			continue
+		if absf(land.height(at.x + way.y * 3.0, at.y - way.x * 3.0) - land.height(at.x - way.y * 3.0, at.y + way.x * 3.0)) > 1.6 or game.world.places.taken_by(at, 14.0) != null:
+			continue
+		player.place_at(Vector3(at.x, here + 0.1, at.y), atan2(-way.x, -way.y))
+		game.world.focus_on(player.global_position)
+		await wait_until(func() -> bool: return game.world.is_solid_at(at.x, at.y), 20.0)
+		for thing in game.world.solid_resources_near(player.global_position, 22.0):
+			game.world.mark_harvested(thing)
+		player.place_at(Vector3(at.x, game.world.height_at(at.x, at.y) + 0.1, at.y), atan2(-way.x, -way.y))
+		await seconds(0.3)
+		return Vector3(way.x, 0.0, way.y)
+	check(false, "there is a slope of %.1f m" % drop)
+	return Vector3.FORWARD
+
+
 ## Puts up a finished hut around the player's place, without paying.
 func _raise_hut(kind: String = "") -> Building:
 	var at := await _go_to_open_ground()

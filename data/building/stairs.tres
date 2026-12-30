@@ -4,6 +4,12 @@
 [ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/part_stairs.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/items/hillside.glb" id="5"]
+
+[sub_resource type="Resource" id="leg"]
+script = ExtResource("3")
+scene = ExtResource("5")
+mesh_name = "stair_posts"
 
 [sub_resource type="Resource" id="v"]
 script = ExtResource("3")
@@ -14,14 +20,16 @@ mesh_name = "stairs"
 script = ExtResource("1")
 id = &"stairs"
 display_name = "Stairs"
-description = "Leads up half a storey. Leads down to the ground as well when it is set against a floor."
+description = "Leads up half a storey. Set against a floor it leads down to the ground, and up to six flights go on from each other, on posts of their own."
 group = 0
 order = 4
 icon = ExtResource("4")
 cost = Dictionary[StringName, int]({&"boards": 4, &"log": 1})
 layer = 4
-reach = 1
+reach = 5
 turns = 4
 is_slope = true
 slope_thickness = 0.1
 visual = SubResource("v")
+leg = SubResource("leg")
+leg_solids = PackedVector3Array(-0.98, -6.8, 0, 0.15, 14.4, 0.15, 0.98, -6.8, 0, 0.15, 14.4, 0.15)

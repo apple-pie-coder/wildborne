@@ -13,7 +13,7 @@ const RICH: Dictionary[TerrainSampler.Surface, float] = {
 
 ## Why no bed can be dug here, or nothing.
 static func problem_at(world: GameWorld, at: Vector3) -> String:
-	if not RICH.has(world.sampler.surface(at.x, at.z)):
+	if not RICH.has(world.surface_at(at.x, at.z)):
 		return "Nothing grows in this ground"
 	if world.weather.ground.snow_at(world.weather.warmth_of(at)) > DEEP_SNOW:
 		return "The ground lies under snow"
@@ -23,7 +23,7 @@ static func problem_at(world: GameWorld, at: Vector3) -> String:
 
 
 static func fertility_at(world: GameWorld, at: Vector3) -> float:
-	var base: float = RICH.get(world.sampler.surface(at.x, at.z), 0.4)
+	var base: float = RICH.get(world.surface_at(at.x, at.z), 0.4)
 	return clampf(base - 0.25 * world.sampler.dryness(at.x, at.z), 0.2, 1.0)
 
 

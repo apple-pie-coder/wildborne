@@ -102,6 +102,7 @@ func _ready() -> void:
 	player.actions.places = places
 	player.setup(world, Session.rules())
 	player.builder.setup(player, buildings, stations, pickups)
+	player.digger.setup(player, buildings, stations)
 	player.weapons.setup(player, missiles, wildlife)
 	player.angler.setup(player, wildlife)
 	sleeper.setup(player.survival, world.clock)
@@ -128,6 +129,7 @@ func _ready() -> void:
 	day_night.show_sky(world.clock, world.weather.now)
 	grass.update_around(player.global_position, true)
 	world.cover.changed.connect(grass.replant)
+	world.ground_changed.connect(_on_ground_changed)
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	_feel_climate()
@@ -422,6 +424,17 @@ func _watch_region(passed: float) -> void:
 		region_entered.emit(here)
 
 
+## Everything that lies or stands on dug ground goes up and down with it.
+func _on_ground_changed(area: Rect2) -> void:
+	grass.replant(area)
+	var middle := area.get_center()
+	pickups.settle_around(Vector3(middle.x, player.global_position.y, middle.y), area.size.length() * 0.5 + 4.0, Earthwork.MOST)
+	var at := player.global_position
+	var ground := world.height_at(at.x, at.z)
+	if ground > at.y and ground < at.y + 1.0 and not world.is_underground(at):
+		player.global_position.y = ground + 0.01
+
+
 func _connect_feedback() -> void:
 	var actions := player.actions
 	actions.resource_hit.connect(func(resource: PlacedResource) -> void:
@@ -454,6 +467,10 @@ func _connect_feedback() -> void:
 	buildings.taken_down.connect(func(fallen: Array[PlacedPart], at: Vector3) -> void:
 		Sounds.play_at(&"take_down" if fallen.size() < 3 else &"collapse", at)
 		_feel_climate())
+	player.digger.dug.connect(func(at: Vector3, _moved: Vector2) -> void:
+		Sounds.play_at(&"dig", at)
+		effects.show_soil(at)
+		wildlife.trails.wipe(at, Levelling.REACH))
 	sleeper.began.connect(func() -> void:
 		player.lie_down(_bed)
 		wildlife.start_afresh())
@@ -607,7 +624,7 @@ func _on_footstep() -> void:
 	var at := player.global_position
 	var wading := at.y < world.water_level_around(at) - 0.06
 	var base := buildings.part_below(at)
-	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.sampler.surface(at.x, at.z)])))
+	var surface := base.part.step_sound if base != null else StringName("step_%s" % ("water" if wading else String(TerrainSampler.SURFACE_NAMES[world.surface_at(at.x, at.z)])))
 	if stations.raft_under(at) != null:
 		surface = &"step_wood"
 	elif base == null and not wading and world.places.cave_at(at) != null:

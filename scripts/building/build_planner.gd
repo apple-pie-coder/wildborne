@@ -26,6 +26,13 @@ const LEAST_OVER_WATER := 0.16
 const MOST_OVER_WATER := 1.7
 ## How deep the bed may be below the deck, a little less than its posts are long.
 const POSTS := 4.9
+## The same for a platform, whose posts are longer. In water it stands only near the shore.
+const LONG_POSTS := 6.0
+const DEEPEST_WATER := 1.1
+## A new floor this close to a house lies on the same grid, unless the player turns it.
+const IN_LINE_WITHIN := 12.0
+## So far above the ground it still does, on one of the levels of that house.
+const MOST_ABOVE := 0.75
 ## The first piece of a jetty reaches back to a shore that is no further than this.
 const SHORE_WITHIN := 4.2
 ## Turning a new building, in steps of this.
@@ -40,21 +47,30 @@ var _seen: Removal
 ## The roofs that were worked out for one state of one building: a look around asks for the
 ## same ones again and again.
 var _roofs := RoofSurvey.new()
+var _bridges: BridgePlanner
 
 
 func _init(field: BuildingField, stations: StationField) -> void:
 	_field = field
 	_stations = stations
+	_bridges = BridgePlanner.new(field)
 
 
 ## `turns` counts how often the player pressed the turn button.
 func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns: int) -> BuildPlan:
+	if part.layer == BuildingPart.Layer.BRIDGE:
+		return _bridges.plan(part, eye, view, body)
 	var aim := _aim_point(eye, view, body)
 	if part.over_water:
 		aim = _on_the_water(aim, eye)
 	var best: BuildPlan
 	var tries: Array[Dictionary] = []
-	for building in _field.near(aim, 3.0):
+	# Over a drop the look ends far beyond the house one stands on.
+	var close := _field.near(aim, 3.0)
+	for building in _field.near(body, 1.5):
+		if building not in close:
+			close.append(building)
+	for building in close:
 		tries.append_array(_roofs_on(building, part, eye, view, aim, body, turns) if part.layer == BuildingPart.Layer.ROOF else _places_on(building, part, eye, view, aim, body))
 	var top := _place_on_top(part, eye, body)
 	if not top.is_empty():
@@ -78,6 +94,14 @@ func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns:
 		if best == null:
 			best = option
 	if part.on_ground:
+		if turns == 0 and not part.follows_ground:
+			var beside := _in_line(part, aim, view)
+			if beside != null:
+				beside.problem = beside.building.problem_with(beside.placed) if beside.building != null else ""
+				if beside.problem.is_empty():
+					beside.problem = _problem_in_world(beside, body)
+				if beside.problem.is_empty():
+					return beside
 		var fresh := _free_place(part, aim, view, turns)
 		fresh.problem = _problem_in_world(fresh, body)
 		# Close to a building the player means that one, not a new one beside it.
@@ -187,6 +211,9 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 						if part.layer == BuildingPart.Layer.EDGE and not part.on_ground and building.is_sunk(at) and _stands_above(building, at, body):
 							score += SUNK
 						if part.layer == BuildingPart.Layer.FLOOR and _continues_floor(building, Vector3i(x, y, z)):
+							# Who looks past the edge of a platform sees ground far below it.
+							score -= LEVEL_BONUS * (2.5 if part.on_posts else 1.0)
+						if part.layer == BuildingPart.Layer.STAIRS and _continues_stairs(building, Vector3i(x, y, z)):
 							score -= LEVEL_BONUS
 						found.append({"building": building, "at": at, "score": score})
 	return found
@@ -246,6 +273,19 @@ func _continues_floor(building: Building, cell: Vector3i) -> bool:
 	return false
 
 
+## Stairs mostly go on from a flight above or below.
+func _continues_stairs(building: Building, cell: Vector3i) -> bool:
+	for turn in 4:
+		if _is_flight(building, BuildingGrid.ahead(cell, turn, 1), turn) or _is_flight(building, BuildingGrid.ahead(cell, turn + 2, -1), turn):
+			return true
+	return false
+
+
+func _is_flight(building: Building, cell: Vector3i, turn: int) -> bool:
+	var other := building.find(BuildingPart.Layer.STAIRS, Vector4i(cell.x, cell.y, cell.z, 0))
+	return other != null and other.turn == posmod(turn, 4)
+
+
 ## A part turned the way that suits its neighbours, and then as often as asked.
 func _fitted(building: Building, part: BuildingPart, at: Vector4i, view: Vector3, turns: int) -> PlacedPart:
 	var way := building.frame.basis.inverse() * view
@@ -300,6 +340,8 @@ func _natural_turn(building: Building, part: BuildingPart, at: Vector4i, way: Ve
 					score += _roof_liking(building, cell, turn)
 				elif building.floor_at(BuildingGrid.ahead(cell, turn, 1)) != null:
 					score += 2.0
+				elif _is_flight(building, BuildingGrid.ahead(cell, turn, 1), turn) or _is_flight(building, BuildingGrid.ahead(cell, turn + 2, -1), turn):
+					score += 2.5
 				if score > best_score:
 					best_score = score
 					best = turn
@@ -373,6 +415,61 @@ func _roof_liking(building: Building, cell: Vector3i, turn: int) -> float:
 	return score
 
 
+## A floor near a house, but not beside it, on the grid of that house. Where none of its
+## levels suits the ground, only as straight as the house. Null without a house.
+func _in_line(part: BuildingPart, aim: Vector3, view: Vector3) -> BuildPlan:
+	var nearest: Building = null
+	var least := IN_LINE_WITHIN
+	for building in _field.near(aim, IN_LINE_WITHIN):
+		for placed in building.parts():
+			if placed.part.layer == BuildingPart.Layer.FLOOR:
+				var at := building.frame * placed.transform().origin
+				var gap := Vector2(at.x - aim.x, at.z - aim.z).length()
+				if gap < least:
+					least = gap
+					nearest = building
+	if nearest == null:
+		return null
+	var inside := nearest.frame.affine_inverse() * aim
+	var cell := BuildingGrid.cell_at(inside)
+	var here := BuildPlan.new()
+	here.building = nearest
+	here.placed = PlacedPart.new(part, Vector4i(cell.x, 0, cell.y, 0), _natural_turn(nearest, part, Vector4i(cell.x, 0, cell.y, 0), nearest.frame.basis.inverse() * view))
+	var place := here.place()
+	var lowest := _lowest_deck(part, place)
+	var level := ceili((lowest - nearest.frame.origin.y) / BuildingGrid.STEP - 0.01)
+	var deck := nearest.frame.origin.y + level * BuildingGrid.STEP
+	here.way = "In line with your house"
+	if deck - lowest < MOST_ABOVE or part.on_posts:
+		here.placed.at.y = level
+		return here
+	here.building = null
+	here.frame = Transform3D(nearest.frame.basis, nearest.frame * BuildingGrid.corner(Vector3i(cell.x, 0, cell.y)))
+	here.frame.origin.y = lowest + 0.05
+	here.placed.at = Vector4i.ZERO
+	here.way = "In line with your house, at its own height"
+	return here
+
+
+## As low as a floor could lie at a place, whatever its height.
+func _lowest_deck(part: BuildingPart, place: Transform3D) -> float:
+	if part.over_water:
+		return _water_under(place).y + LEAST_OVER_WATER
+	var lowest := _ground_under(place).y + CLEARANCE
+	return maxf(lowest, _wet_level(place) + OVER_WATER) if part.on_posts else lowest
+
+
+## The water around a cell that stands above the ground, or -INF on dry land.
+func _wet_level(place: Transform3D) -> float:
+	var level := -INF
+	for corner: Vector3 in [Vector3.ZERO, Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(0.5, 0, 0.5)]:
+		var spot := place * (corner * BuildingGrid.CELL)
+		var water := _field.world.water_level_at(spot.x, spot.z)
+		if water > _field.world.height_at(spot.x, spot.z) - 0.05:
+			level = maxf(level, water)
+	return level
+
+
 ## The beginning of a new building.
 func _free_place(part: BuildingPart, aim: Vector3, view: Vector3, turns: int) -> BuildPlan:
 	var fresh := BuildPlan.new()
@@ -392,6 +489,8 @@ func _free_place(part: BuildingPart, aim: Vector3, view: Vector3, turns: int) ->
 		var own := _ground_under(fresh.place()).y
 		var around := _ground_under(fresh.place(), 3.0).y
 		fresh.frame.origin.y = maxf(own, minf(around, own + MOST_LIFT)) + CLEARANCE + 0.05
+		if part.on_posts:
+			fresh.frame.origin.y = maxf(fresh.frame.origin.y, _wet_level(fresh.place()) + OVER_WATER)
 	return fresh
 
 
@@ -457,6 +556,26 @@ func _problem_over_water(option: BuildPlan) -> String:
 	return ""
 
 
+## Why a platform cannot stand here, or nothing.
+func _problem_on_posts(option: BuildPlan, body: Vector3) -> String:
+	var place := option.place()
+	var deck := place.origin.y
+	var ground := _ground_under(place)
+	if ground.y > deck - CLEARANCE + 0.02:
+		return "The ground is too high here"
+	if ground.x < deck - LONG_POSTS:
+		return "The ground is too far below for posts"
+	var water := _wet_level(place)
+	if water > deck - LEAST_OVER_WATER:
+		return "The water is too high here"
+	if water - ground.x > DEEPEST_WATER:
+		return "The water is too deep here. A jetty goes further out"
+	# Beside it one is lifted onto the deck, below it there has to be room.
+	if deck - body.y > 0.9 and _stands_in(PartShapes.bounds(option.placed.part), place.affine_inverse() * body, 0.24, 1.75):
+		return "You are standing in the way"
+	return ""
+
+
 func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	var part := option.placed.part
 	var place := option.place()
@@ -471,6 +590,10 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 		var problem := _problem_over_water(option)
 		if not problem.is_empty():
 			return problem
+	elif part.on_posts:
+		var problem := _problem_on_posts(option, body)
+		if not problem.is_empty():
+			return problem
 	elif part.on_ground:
 		if world.water_level_at(middle.x, middle.z) > world.height_at(middle.x, middle.z) - 0.05:
 			return "The ground is too wet"
@@ -483,6 +606,13 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 				return "The ground is too high here"
 			if ground.x < place.origin.y - DEEPEST:
 				return "The ground falls away too far"
+	elif part.layer == BuildingPart.Layer.STAIRS:
+		var is_buried := true
+		for along: float in [0.5, 0.0, -0.5]:
+			var spot := place * Vector3(0.0, (0.5 - along) * BuildingGrid.STEP, along * BuildingGrid.CELL)
+			is_buried = is_buried and world.height_at(spot.x, spot.z) > spot.y
+		if is_buried:
+			return "The ground is too high here"
 	var old := option.building.find(part.layer, option.placed.at) if option.building != null else null
 	var light := _stations.standing_on(option.building, old) if old != null and part.layer == BuildingPart.Layer.EDGE else null
 	if light != null:
@@ -494,7 +624,7 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 			var definition := resource.definition
 			var width := definition.footprint * resource.scale * 0.8 if definition.collides_as_mesh else definition.collider_radius * resource.scale
 			var foot := inside * resource.transform.origin
-			if _is_over(space, foot, width) and foot.y < space.end.y and foot.y > space.position.y - (0.3 if part.on_ground else 7.0):
+			if _is_over(space, foot, width) and foot.y < space.end.y and foot.y > space.position.y - (0.3 if part.on_ground and not part.on_posts else 7.0):
 				return "%s is in the way" % definition.display_name
 		if _stands_in(space, inside * (body + Vector3.UP * 0.1), 0.24, 1.7) and part.layer != BuildingPart.Layer.FLOOR:
 			return "You are standing in the way"
@@ -504,7 +634,13 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 	for other in _field.near(middle, 1.0):
 		if other == option.building:
 			continue
+		for bridge in other.bridges():
+			var over := other.frame.affine_inverse() * middle
+			if absf(bridge.deck_at(over) - over.y) < BuildingGrid.STEP:
+				return "A bridge is in the way"
 		for placed in other.parts():
+			if placed.part.layer == BuildingPart.Layer.BRIDGE:
+				continue
 			var gap := inside * (other.frame * placed.transform().origin)
 			var limit := BuildingGrid.CELL * (0.98 if not placed.is_on_edge() and not option.placed.is_on_edge() else 0.45)
 			if Vector2(gap.x, gap.z).length() < limit and absf(gap.y) < BuildingGrid.STEP:

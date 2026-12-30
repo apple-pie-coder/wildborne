@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/hillside.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_platform.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "platform"
+
+[sub_resource type="Resource" id="leg"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "post"
+
+[resource]
+script = ExtResource("1")
+id = &"platform"
+display_name = "Platform on Posts"
+description = "A floor on tall posts. It stays level where the ground falls away, up to six metres below, and stands in shallow water too. Everything that stands on a foundation stands on it."
+group = 0
+order = 6
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"log": 4, &"boards": 4, &"cord": 2})
+layer = 0
+on_ground = true
+on_posts = true
+reach = 0
+covers = true
+visual = SubResource("v")
+leg = SubResource("leg")
+solids = PackedVector3Array(0, -0.17, 0, 2.4, 0.34, 2.4)
+leg_solids = PackedVector3Array(0, -3.4, 0, 0.2, 6.4, 0.2)

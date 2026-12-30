@@ -13,11 +13,13 @@ const RING_SECONDS := 1.5
 const FOAM := Color(0.86, 0.93, 0.95)
 
 var _drops := GPUParticles3D.new()
+var _soil := GPUParticles3D.new()
 var _ring_mesh: ArrayMesh
 
 
 func _ready() -> void:
 	_make_drops()
+	_make_soil()
 	_ring_mesh = _ring()
 
 
@@ -50,6 +52,42 @@ func show_splash(at: Vector3) -> void:
 	tween.tween_property(ring, "scale", Vector3.ONE * 1.1, RING_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(look, "albedo_color:a", 0.0, RING_SECONDS).from(0.5)
 	tween.chain().tween_callback(ring.queue_free)
+
+
+## Crumbs that fly off a spade.
+func show_soil(at: Vector3) -> void:
+	_soil.global_position = at + Vector3.UP * 0.12
+	_soil.restart()
+
+
+func _make_soil() -> void:
+	var way := ParticleProcessMaterial.new()
+	way.direction = Vector3.UP
+	way.spread = 55.0
+	way.initial_velocity_min = 1.0
+	way.initial_velocity_max = 2.9
+	way.gravity = Vector3(0.0, -9.8, 0.0)
+	way.angle_min = -180.0
+	way.angle_max = 180.0
+	way.scale_min = 0.35
+	way.scale_max = 1.4
+	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	way.emission_sphere_radius = 0.22
+	var crumb := BoxMesh.new()
+	crumb.size = Vector3(0.035, 0.028, 0.032)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color(0.105, 0.075, 0.048)
+	look.roughness = 1.0
+	crumb.material = look
+	_soil.process_material = way
+	_soil.draw_pass_1 = crumb
+	_soil.amount = 44
+	_soil.lifetime = 0.62
+	_soil.one_shot = true
+	_soil.explosiveness = 0.92
+	_soil.emitting = false
+	_soil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_soil)
 
 
 func _make_drops() -> void:

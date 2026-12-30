@@ -93,7 +93,7 @@ func chance(id: StringName, at: Vector3, hour: int) -> float:
 	if index < 0 or _wildlife.population.numbers[index][square] < 1.0:
 		return 0.0
 	var kind := habitat.species[index]
-	var here := _wildlife.world.sampler.sample(at.x, at.z)
+	var here := _wildlife.world.sample_at(at.x, at.z)
 	# A fish trap lies at the edge of the deep, where the numbers were not counted.
 	var fits := 1.0
 	if not kind.lives_in_water():

@@ -151,7 +151,8 @@ func test_random_building_never_loses_doubles_or_floats() -> void:
 			# Most random places are impossible, so several are tried.
 			for attempt in 25:
 				var part := Huts.part(ids[random.randi() % ids.size()])
-				var placed := PlacedPart.new(part, Vector4i(random.randi_range(0, 3), random.randi_range(0, 5), random.randi_range(0, 3), random.randi() % 2 if part.layer in [BuildingPart.Layer.EDGE, BuildingPart.Layer.DOOR] else 0), random.randi() % 4)
+				var placed := PlacedPart.new(part, Vector4i(random.randi_range(0, 3), random.randi_range(0, 5), random.randi_range(0, 3), random.randi() % 2 if part.layer in [BuildingPart.Layer.EDGE, BuildingPart.Layer.DOOR, BuildingPart.Layer.BRIDGE] else 0), random.randi() % 4)
+				placed.span = Vector3(random.randf_range(-6.0, 6.0), random.randf_range(-3.0, 3.0), random.randf_range(-6.0, 6.0))
 				if part.on_ground:
 					placed.at.y = 0
 				if not building.problem_with(placed).is_empty():

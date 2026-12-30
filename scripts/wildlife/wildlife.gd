@@ -605,7 +605,7 @@ func _is_good_place(kind: SpeciesDefinition, at: Vector3) -> bool:
 	var depth := world.water_level_at(at.x, at.z) - world.height_at(at.x, at.z)
 	if kind.lives_in_water():
 		return depth > (0.7 if kind.medium == SpeciesDefinition.Medium.UNDERWATER else 0.3)
-	if depth > 0.0 or world.sampler.normal(at.x, at.z, 1.0).y < 0.75:
+	if depth > 0.0 or world.normal_at(at.x, at.z, 1.0).y < 0.75:
 		return false
 	for resource in world.solid_resources_near(at, 2.5):
 		var gap := Vector2(resource.transform.origin.x - at.x, resource.transform.origin.z - at.z).length()
@@ -618,13 +618,13 @@ func _water_near(at: Vector3) -> Variant:
 	for far: float in [18.0, 40.0, 70.0, 110.0]:
 		for i in 10:
 			var way := Vector2.from_angle(i * TAU / 10.0) * far
-			var here := world.sampler.sample(at.x + way.x, at.z + way.y)
+			var here := world.sample_at(at.x + way.x, at.z + way.y)
 			if here.y - here.x > 0.1 and not world.sampler.is_salt_water(at.x + way.x, at.z + way.y):
 				# Up to the edge, not into the middle.
 				var wet := 1.0
 				for step in 10:
 					var share := 1.0 - (step + 1) / 10.0
-					var spot := world.sampler.sample(at.x + way.x * share, at.z + way.y * share)
+					var spot := world.sample_at(at.x + way.x * share, at.z + way.y * share)
 					if spot.y - spot.x < 0.03:
 						break
 					wet = share

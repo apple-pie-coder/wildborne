@@ -13,7 +13,8 @@
 | 8 | Art, animation, audio, interface, accessibility | Done, 29 December 2026, with the open points below |
 | – | Home, tools and food, and a cheat console, version 0.10.0, asked for before milestone 9 | Done, 29 December 2026 |
 | 9 | Android, performance, exports, regression, packaging, version 1.0 | Done, 29 December 2026, with the open points below |
-| 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done here, 30 December 2026 |
+| 10 | On the water: driftwood, mussels, seaweed, resin, bucket, jetty and raft, version 1.1.0 | Done, 30 December 2026 |
+| 11 | Building on uneven ground: platform on posts, long stairs, bridge, spade, houses in line, version 1.2.0 | Done here, 30 December 2026 |
 
 ## Milestone 0
 
@@ -226,3 +227,18 @@ Needs the owner: a phone to try it on, a Windows computer, a decision about paid
 | [x] The guide, the controls, the mini map and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |
 
 Offered for a second round, not decided: a fishing net with new kinds of fish, a still that makes sea water drinkable, and diving.
+
+## Milestone 11: building on uneven ground, version 1.2.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] A house stands level on a slope that falls up to six metres, and in shallow water | `unit/test_hillside`, `integration/test_hillside`, pictures |
+| [x] Stairs lead from it down to the ground, and one can walk them | `integration/test_hillside`, pictures |
+| [x] A bridge leads to a floor at any angle and to the ground, and carries whoever crosses it | `integration/test_hillside`, `unit/test_hillside`, pictures |
+| [x] A new floor beside a house joins its grid by itself | `integration/test_hillside` |
+| [x] A slope can be levelled with the spade until a house of foundations stands on it | `integration/test_digging`, pictures |
+| [x] Nothing that stands is buried or undermined, no lake is filled up and nobody digs into water | `integration/test_digging`, `unit/test_earthwork` |
+| [x] Plants, things, carcasses and people stay on top of changed ground, and tracks there are gone | `integration/test_digging` |
+| [x] Changed ground is the same after walking away, coming back and loading | `integration/test_digging`, `unit/test_earthwork` |
+| [x] Saves of version 1.1.0 open and can be dug in | `integration/test_hillside`, with a save made by 1.1.0 |
+| [x] The guide, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_controls`, pictures |

@@ -106,7 +106,7 @@ func _wanted_buttons() -> Array[StringName]:
 		wanted.append(&"take_down")
 	if builder.plan != null or builder.is_removing:
 		wanted.append(&"build_menu")
-	if builder.plan != null:
+	if builder.plan != null or _player.digger.plan != null:
 		wanted.append(&"turn_part")
 	return wanted
 

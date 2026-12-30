@@ -1,5 +1,28 @@
 # Development log
 
+## 30 December 2026: building on uneven ground, version 1.2.0
+
+**Built.** A platform on posts for slopes and shallow water. Stairs that go down up to six flights on posts of their own. A plank bridge between floors at any angle, or from a floor to the ground. Floors that line up with
+the house beside them. A spade, with a digging movement recorded from a person, that levels the ground, and land that keeps its new shape. A chapter in the guide and a line in the controls.
+
+**Decided.** The land still follows from the seed; what was dug is kept as heights on top of it, one for each metre that was touched. So a save grows only with the work done, and every older world can be dug in. The spade has a
+single purpose, level ground at the height where one stood, because one button that always does the same is easier to understand than a set of tools for shaping land.
+
+**Found on the way.**
+
+- Animals, plants, tracks and furniture each asked the original land for its height. They ask the changed land now, or they would have stood in the air or in the soil.
+- With a view from behind, the spot in the middle of the picture is often far away, and the spade only complained. It now works on the ground in front of the player, in the direction one looks.
+- The preview of the new ground covered the person who stood in it. It lies on the ground now, with a grid and pegs.
+- Seen from behind, the blade of the spade had holes, because some of its faces pointed inwards. That showed only on a picture made for something else, the icon.
+- In a house, the spade offered to fill up soil under the floor one stood on.
+- Stairs could be buried by filling up the ground around them, or left hanging by digging it away. The first cure did not work: the rule that keeps banks from getting too steep pulled the ground up against
+  them all the same. What stands on a spot now comes before the shape of the bank.
+
+**Last test run, `tools/test.sh`:** 521 tests in 74 parts, 61,732 checks. One failed: it still expected save version 11 instead of 12. That number was corrected and its file passed when run again. All measured
+levels keep to their budgets, Ultra at the two heaviest places only.
+The exported Linux build of 1.2.0 passed its check with a picture, and so did the Windows build under Wine. The macOS build was made, and has not been started on a Mac.
+
+
 ## 30 December 2026: on the water, version 1.1.0
 
 **Built.** Driftwood, mussel beds and seaweed along the shores, resin from firs. A bucket. A jetty that is built with the mallet like any other part. A raft with a chest, a paddle to move it, a rope

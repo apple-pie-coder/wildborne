@@ -161,3 +161,71 @@ func _scene_raft() -> void:
 		number += 1
 	_player.input.clear()
 	eye.queue_free()
+
+
+## A house on posts in the hillside, with stairs down to the ground and a bridge to a lookout.
+func _scene_hill() -> void:
+	await _clean()
+	_game.world.clock.total_minutes = 17.2 * 60.0
+	var spot := Vector2(431.8, -88.0)
+	var fall := _game.world.sampler.normal(spot.x, spot.y)
+	var way := Vector3(fall.x, 0.0, fall.z).normalized()
+	var top := Vector3(spot.x, _game.world.height_at(spot.x, spot.y) + 0.1, spot.y)
+	_player.place_at(top, atan2(-way.x, -way.z))
+	_game.world.focus_on(top)
+	while not _game.world.is_settled():
+		await get_tree().process_frame
+	for thing in _game.world.solid_resources_near(top + way * 5.0, 15.0):
+		_game.world.mark_harvested(thing)
+	var house := Building.new(top + Vector3.UP * 0.35 + way * 1.5, atan2(-way.x, -way.z))
+	for z in 4:
+		for x in 2:
+			Huts.add(house, &"platform", x, 0, -z)
+	for x in 2:
+		Huts.add(house, &"doorway" if x == 0 else &"window_wall", x, 0, 0, 0, 0)
+		Huts.add(house, &"window_wall" if x == 0 else &"doorway", x, 0, -2, 0, 1)
+	for z: int in [-1, -2]:
+		Huts.add(house, &"window_wall", 0, 0, z, 1, 1)
+		Huts.add(house, &"wall" if z == -1 else &"window_wall", 2, 0, z, 1, 0)
+	for z: int in [-1, -2]:
+		for x in 2:
+			Huts.add(house, &"roof", x, 2, z, 0, 0 if z == -1 else 2)
+	for side: int in [0, 2]:
+		for z: int in [-1, -2]:
+			Huts.add(house, &"gable", side, 2, z, 1, 1 if z == -1 else 0)
+	Huts.add(house, &"door", 0, 0, 0, 0, 0)
+	for x in 2:
+		Huts.add(house, &"fence", x, 0, -3, 0, 0)
+	Huts.add(house, &"fence", 0, 0, -3, 1, 0)
+	Huts.add(house, &"platform", 2, 0, -3)
+	for flight in 5:
+		Huts.add(house, &"stairs", 2, -1 - flight, -4 - flight, 0, 2)
+	var right := house.frame.basis.x
+	var lookout := Building.new(house.frame * Vector3(12.0, 0.6, -5.0), house.frame.basis.get_euler().y - 0.3)
+	Huts.add(lookout, &"platform", 0, 0, 0)
+	for place: Array in [[0, 0, 0, 0], [1, 0, 0, 1]]:
+		Huts.add(lookout, &"fence", place[0], place[1], place[2], place[3])
+	var bridge := PlacedPart.new(Huts.part(&"bridge"), BuildingGrid.edge(Vector3i(2, 0, -3), 3), 1)
+	bridge.span = house.frame.affine_inverse() * (lookout.frame * BuildingGrid.edge_centre(BuildingGrid.edge(Vector3i.ZERO, 1))) - BuildingGrid.edge_centre(bridge.at)
+	bridge.ends = Vector2(0.2, 0.3)
+	print("NOTE bridge ", house.problem_with(bridge), " ", bridge.span)
+	if house.problem_with(bridge).is_empty():
+		house.put(bridge)
+	_game.buildings.add(house)
+	_game.buildings.add(lookout)
+	_player.place_at(house.frame * Vector3(5.6, 0.1, -6.2), house.frame.basis.get_euler().y)
+	_game.buildings.focus_on(top)
+	await _renew_sky()
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.fov = 48.0
+	eye.current = true
+	var number := 0
+	for view: Array in [[Vector3(15.0, -1.8, -19.0), Vector3(4.0, 0.2, -5.0)], [Vector3(19.0, 3.2, -13.0), Vector3(3.6, 0.2, -4.0)]]:
+		eye.global_position = house.frame * view[0]
+		eye.global_position.y = maxf(eye.global_position.y, _game.world.height_at(eye.global_position.x, eye.global_position.z) + 1.1)
+		eye.look_at(house.frame * view[1])
+		await _frames(8)
+		await _snap("promo_hill_%d" % number)
+		number += 1
+	eye.queue_free()

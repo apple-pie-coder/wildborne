@@ -26,12 +26,18 @@ A fire does more: it warms you and cooks your supper, as long as you keep feedin
 Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Build a stone hearth, and its chimney grows through the thatch
 by itself. Hang lamps and torches on the walls, close the shutters and bar the door: hungry wolves push at one that is only shut. When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
 
+## Even where the ground falls away
+
+![A house on tall posts in a hillside](docs/pictures/promo_hill.jpg)
+
+Set your house on tall posts above the valley, lead stairs down the hill and throw a bridge across the stream. Or take a spade and level the ground.
+
 ## Hunt, fish, farm, cook
 
 ![Deer at the edge of the forest](docs/pictures/promo_deer.jpg)
 
 Read tracks and come in against the wind, because deer smell you long before they see you. Set snares and fish the lakes. Dig a garden, save
-seeds, and dry, salt or smoke meat for the winter. There are 94 things to make, from a stone knife to copper tools.
+seeds, and dry, salt or smoke meat for the winter. There are 95 things to make, from a stone knife to copper tools.
 
 ## Take to the water
 

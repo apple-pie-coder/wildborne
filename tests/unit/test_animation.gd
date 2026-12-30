@@ -54,7 +54,9 @@ func test_both_hands_hold_the_handle() -> void:
 	tree.root.add_child(model)
 	var player := model.find_child("AnimationPlayer") as AnimationPlayer
 	var skeleton := model.find_child("Skeleton3D") as Skeleton3D
-	for clip in PlayerAnimator.TWO_HANDED:
+	# How far below the right hand the left one is. A spade is held at its end.
+	var apart := {&"dig": -0.46}
+	for clip: StringName in PlayerAnimator.TWO_HANDED + ([&"dig"] as Array[StringName]):
 		player.play(clip)
 		var furthest := 0.0
 		var lowest := INF
@@ -63,7 +65,7 @@ func test_both_hands_hold_the_handle() -> void:
 			var right := skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
 			var left := skeleton.get_bone_global_pose(skeleton.find_bone("LeftHand"))
 			var above := right * PlayerAnimator.GRIP_POINT
-			var below := above - (right.basis.orthonormalized() * PlayerAnimator.GRIP_HANDLE).normalized() * PlayerAnimator.HANDS_APART
+			var below := above - (right.basis.orthonormalized() * PlayerAnimator.GRIP_HANDLE).normalized() * (apart.get(clip, PlayerAnimator.HANDS_APART) as float)
 			furthest = maxf(furthest, (left * (PlayerAnimator.GRIP_POINT * Vector3(-1, 1, 1))).distance_to(below))
 			lowest = minf(lowest, skeleton.get_bone_global_pose(skeleton.find_bone("LeftFoot")).origin.y)
 		check(furthest < 0.05, "%s: the left hand is at most %.3f m off the handle" % [clip, furthest])

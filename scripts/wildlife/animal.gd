@@ -442,6 +442,10 @@ func _move(delta: float, distance: float) -> void:
 		field.leave_mark(self, _left_foot, distance)
 
 
+func _ground_at(at: Vector3) -> float:
+	return field.world.height_at(at.x, at.z) if around.walls.is_empty() else field.buildings.ground_at(at + Vector3.UP * 0.3)
+
+
 ## Water dwellers may not leave the water, whatever else happens.
 func _may_stand(next: Vector3) -> bool:
 	return not kind.lives_in_water() or field.footing.can_stand(around, Vector2(next.x, next.z), next.y, 1.0, kind, false)
@@ -451,7 +455,7 @@ func _settle_height(at: Vector3, delta: float, distance: float) -> void:
 	var world := field.world
 	match kind.medium:
 		SpeciesDefinition.Medium.LAND:
-			var ground := world.height_at(at.x, at.z) if around.walls.is_empty() else field.buildings.ground_at(at + Vector3.UP * 0.3)
+			var ground := _ground_at(at)
 			_height = ground if absf(ground - _height) > 1.5 else lerpf(_height, ground, 1.0 - exp(-16.0 * delta))
 			if distance < 45.0:
 				var step := ahead() * kind.length_m * 0.3
@@ -480,7 +484,7 @@ func _fly(delta: float) -> void:
 	_steer_wait -= delta
 	if _steer_wait <= 0.0:
 		_steer_wait = 0.4
-		var here := field.world.sampler.sample(at.x, at.z)
+		var here := field.world.sample_at(at.x, at.z)
 		around.water_level = here.y if here.y - here.x > 0.3 else here.x
 		around.has_water = here.y - here.x > 0.3
 	var lands := state != AnimalMind.State.FLEE and around.has_water
@@ -515,11 +519,15 @@ func _show(delta: float, distance: float, is_seen: bool) -> void:
 	view.update(delta, distance, is_seen)
 
 
-## A bird shot on the water is carried to the shore.
+## What lies on the ground stays on it when that is dug over. A bird shot on the water is
+## carried to the shore.
 func _drift(delta: float) -> void:
+	var at := global_position
+	if kind.medium == SpeciesDefinition.Medium.LAND:
+		global_position.y = move_toward(at.y, _ground_at(at), 7.0 * delta)
+		return
 	if kind.medium != SpeciesDefinition.Medium.SURFACE:
 		return
-	var at := global_position
 	if around.has_water and field.world.water_depth(at.x, at.z) > 0.12:
 		_shore_wait -= delta
 		if _shore_wait <= 0.0:

@@ -40,6 +40,7 @@ const FEET_TURN_SPEED := 4.2
 
 var input := PlayerInput.new()
 var sailor := PlayerSailor.new()
+var digger := PlayerDigger.new()
 ## The edge one is pulling oneself up on right now, or null.
 var ledge: Ledge
 var inventory := Inventory.new(SLOTS)
@@ -211,6 +212,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		actions.tick(delta)
 		builder.tick(delta)
+		digger.tick(delta)
 		weapons.tick(delta)
 		angler.tick(delta)
 	if can_fly and not survival.is_dead:

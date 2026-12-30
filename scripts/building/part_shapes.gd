@@ -29,10 +29,10 @@ static func of(part: BuildingPart, form: int = -1) -> Array:
 
 
 ## The same for a part in its place, with the places inside the building. What follows the
-## ground is skewed, which boxes cannot be, so it gets an outline of its own.
+## ground or leads across it is skewed, which boxes cannot be, so it gets an outline of its own.
 static func at_place(placed: PlacedPart) -> Array:
 	var where := placed.transform()
-	if not placed.part.follows_ground:
+	if not placed.part.follows_ground and placed.part.layer != BuildingPart.Layer.BRIDGE:
 		return of(placed.part, placed.shape).map(func(shape: Array) -> Array: return [shape[0], where * (shape[1] as Transform3D)])
 	var shapes := []
 	for i in range(0, placed.part.solids.size(), 2):
@@ -44,6 +44,19 @@ static func at_place(placed: PlacedPart) -> Array:
 		shape.points = points
 		shapes.append([shape, Transform3D.IDENTITY])
 	return shapes
+
+
+## The posts under a part, in their own space.
+static func of_leg(part: BuildingPart) -> Array:
+	var key := StringName("%s/leg" % part.id)
+	if not _made.has(key):
+		var shapes := []
+		for i in range(0, part.leg_solids.size(), 2):
+			var box := BoxShape3D.new()
+			box.size = part.leg_solids[i + 1]
+			shapes.append([box, Transform3D(Basis.IDENTITY, part.leg_solids[i])])
+		_made[key] = shapes
+	return _made[key]
 
 
 static func _roof(part: BuildingPart, form: int) -> Array:

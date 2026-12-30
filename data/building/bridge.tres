@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/items/hillside.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_bridge.png" id="4"]
+
+[sub_resource type="Resource" id="v"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bridge"
+
+[sub_resource type="Resource" id="leg"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bridge_posts"
+
+[sub_resource type="Resource" id="end"]
+script = ExtResource("3")
+scene = ExtResource("2")
+mesh_name = "bridge_end"
+
+[resource]
+script = ExtResource("1")
+id = &"bridge"
+display_name = "Plank Bridge"
+description = "Leads from the edge of the floor you stand on to another floor, whichever way that one is turned, or to the ground on the other side. Up to ten metres long, with ropes to hold on to."
+group = 0
+order = 7
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"log": 2, &"boards": 6, &"cord": 3})
+layer = 5
+carries = false
+turns = 2
+visual = SubResource("v")
+leg = SubResource("leg")
+end = SubResource("end")
+solids = PackedVector3Array(0, -0.1, 0, 1.36, 0.2, 1, -0.64, 0.45, 0, 0.08, 1.1, 1, 0.64, 0.45, 0, 0.08, 1.1, 1)
+leg_solids = PackedVector3Array(-0.5, -3.4, 0, 0.17, 6.4, 0.17, 0.5, -3.4, 0, 0.17, 6.4, 0.17)

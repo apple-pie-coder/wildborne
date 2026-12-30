@@ -15,7 +15,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		# As text, because JSON numbers cannot hold every 64-bit seed.
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"], "tuning": facts.get("tuning", {}), "cheats": facts.get("cheats", {}),
-			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "pickups": pickups.to_data(),
+			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "earth": world.earth.to_data(), "pickups": pickups.to_data(),
 			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
 		},
 		"player": {
@@ -28,9 +28,12 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 	}
 
 
-## Before the land is there: which places stay away because something was built there.
+## Before the land is there: where it was dug, and which places stay away because something was
+## built there.
 static func make_room(data: Dictionary, world: GameWorld) -> void:
 	var world_data := Saved.table(data, "world")
+	world.earth.load_data(world_data.get("earth"))
+	world.earth.now = Saved.number(world_data, "minutes", 0.0, 0.0, WorldClock.LATEST) + Saved.number(world_data, "ahead", 0.0, 0.0, WorldClock.LATEST)
 	var places := Saved.table(world_data, "places")
 	if not places.has("closed"):
 		var spots := Discoveries.built_spots(world_data)

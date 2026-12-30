@@ -19,7 +19,10 @@ var _body: StaticBody3D
 var _owners: Dictionary[PlacedPart, PackedInt32Array] = {}
 var _parts_by_owner: Dictionary[int, PlacedPart] = {}
 ## Parts whose logs and boards are still flying in.
-var _rising: Dictionary[PlacedPart, Assembling] = {}
+var _rising: Dictionary[PlacedPart, Array] = {}
+## Posts that go down into the ground, with what each of them carries.
+var _legs: Dictionary[Transform3D, PlacedPart] = {}
+var _leg_owners: Dictionary[Transform3D, PackedInt32Array] = {}
 
 
 func setup(p_building: Building) -> void:
@@ -47,6 +50,7 @@ func set_solid(solid: bool) -> void:
 		_body.queue_free()
 		_body = null
 		_owners.clear()
+		_leg_owners.clear()
 		_parts_by_owner.clear()
 	for door in _doors:
 		_doors[door].set_solid(solid)
@@ -70,10 +74,12 @@ func leaf_of(door: PlacedPart) -> DoorLeaf:
 func assemble(placed: PlacedPart) -> void:
 	if DisplayServer.get_name() == "headless" or placed.part.visual == null or placed.part.layer == BuildingPart.Layer.DOOR:
 		return
-	var rising := Assembling.create(placed.visual().get_matt_mesh(), placed.transform() * placed.visual().local_transform())
-	_rising[placed] = rising
-	add_child(rising)
-	rising.done.connect(func() -> void:
+	_rising[placed] = []
+	for place in placed.models():
+		var rising := Assembling.create(placed.visual().get_matt_mesh(), place * placed.visual().local_transform())
+		_rising[placed].append(rising)
+		add_child(rising)
+	(_rising[placed][0] as Assembling).done.connect(func() -> void:
 		_rising.erase(placed)
 		refresh())
 	refresh()
@@ -84,8 +90,10 @@ func refresh() -> void:
 		var standing := building.parts()
 		for placed: PlacedPart in _rising.keys():
 			if placed not in standing:
-				_rising[placed].queue_free()
+				for rising: Assembling in _rising[placed]:
+					rising.queue_free()
 				_rising.erase(placed)
+	_legs = _find_legs()
 	if DisplayServer.get_name() != "headless":
 		var wanted := _wanted_models()
 		var roofing: Dictionary[VisualSource, bool] = {}
@@ -116,9 +124,11 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 		var part := placed.part
 		if part.layer == BuildingPart.Layer.DOOR:
 			continue
-		var at := placed.transform()
 		if not _rising.has(placed):
-			_want(wanted, placed.visual(), at)
+			for place in placed.models():
+				_want(wanted, placed.visual(), place)
+			if part.end != null:
+				_want(wanted, part.end, placed.end_place())
 		if part.post != null:
 			for i in 2:
 				var end := BuildingGrid.corner(BuildingGrid.ends(placed.at)[i]) + Vector3.UP * (placed.ends[i] if part.follows_ground else 0.0)
@@ -132,7 +142,32 @@ func _wanted_models() -> Dictionary[VisualSource, Array]:
 						_want(wanted, part.post, Transform3D(Basis.IDENTITY, spot))
 		if part.layer == BuildingPart.Layer.ROOF:
 			_want_trims(wanted, placed)
+	for at in _legs:
+		if not _rising.has(_legs[at]):
+			_want(wanted, _legs[at].part.leg, at)
 	return wanted
+
+
+## Where posts go down to the ground: once for corners that floors share, from the highest of
+## them, and not from stairs that stand on a floor.
+func _find_legs() -> Dictionary[Transform3D, PlacedPart]:
+	var found: Dictionary[Transform3D, PlacedPart] = {}
+	var tops: Dictionary[Vector2i, Transform3D] = {}
+	for placed in building.parts():
+		if placed.part.leg == null:
+			continue
+		if placed.part.layer == BuildingPart.Layer.STAIRS and building.floor_below(placed.transform().origin) != null:
+			continue
+		for at in placed.legs():
+			if placed.part.layer == BuildingPart.Layer.FLOOR:
+				var corner := Vector2i(roundi(at.origin.x / BuildingGrid.CELL), roundi(at.origin.z / BuildingGrid.CELL))
+				if tops.has(corner):
+					if tops[corner].origin.y >= at.origin.y:
+						continue
+					found.erase(tops[corner])
+				tops[corner] = at
+			found[at] = placed
+	return found
 
 
 ## Finishes a roof wherever no other one goes on: at its sides and along its top.
@@ -223,6 +258,23 @@ func _match_solids() -> void:
 				_body.remove_shape_owner(id)
 				_parts_by_owner.erase(id)
 			_owners.erase(placed)
+	for at in _legs:
+		if not _leg_owners.has(at):
+			var ids := PackedInt32Array()
+			for shape: Array in PartShapes.of_leg(_legs[at].part):
+				var id := _body.create_shape_owner(_body)
+				_body.shape_owner_set_transform(id, at * (shape[1] as Transform3D))
+				_body.shape_owner_add_shape(id, shape[0])
+				ids.append(id)
+			_leg_owners[at] = ids
+		for id in _leg_owners[at]:
+			_parts_by_owner[id] = _legs[at]
+	for at: Transform3D in _leg_owners.keys():
+		if not _legs.has(at):
+			for id in _leg_owners[at]:
+				_body.remove_shape_owner(id)
+				_parts_by_owner.erase(id)
+			_leg_owners.erase(at)
 
 
 func _match_doors() -> void:

@@ -23,6 +23,8 @@ var _parts: Dictionary[Vector4i, PlacedPart] = {}
 var _costs: Dictionary[Vector4i, int] = {}
 ## The same parts by the column of cells they belong to.
 var _columns: Dictionary[Vector2i, Array] = {}
+## They reach over many cells, so they are looked through one by one.
+var _bridges: Array[PlacedPart] = []
 
 
 func _init(at: Vector3 = Vector3.ZERO, turn: float = 0.0) -> void:
@@ -63,6 +65,9 @@ func problem_with(wanted: PlacedPart) -> String:
 			return "Another wall is in the way"
 		if overlap != null and falls_with(overlap).size() > 1:
 			return "Take down the sunken wall here first"
+	var crossed := _bridge_across(wanted)
+	if not crossed.is_empty():
+		return crossed
 	if not _holds(wanted):
 		return "Put a low wall under it first" if wanted.part.is_gable else "It needs something to rest on"
 	if wanted.part.layer == BuildingPart.Layer.ROOF:
@@ -72,12 +77,34 @@ func problem_with(wanted: PlacedPart) -> String:
 	return ""
 
 
+## What keeps a bridge from beginning at an edge, or something else from closing the way onto one.
+func _bridge_across(wanted: PlacedPart) -> String:
+	match wanted.part.layer:
+		BuildingPart.Layer.BRIDGE:
+			if not BridgePlanner.is_possible(wanted.span):
+				return "A bridge has to lead somewhere"
+			var wall := find(BuildingPart.Layer.EDGE, wanted.at)
+			if wall != null and not wall.part.has_opening:
+				return "A wall is in the way"
+			if floor_at(BuildingGrid.cells_beside(wanted.at)[1 - wanted.turn]) != null:
+				return "The floor goes on here"
+		BuildingPart.Layer.EDGE:
+			if not wanted.part.has_opening and find(BuildingPart.Layer.BRIDGE, wanted.at) != null:
+				return "A bridge begins here"
+		BuildingPart.Layer.FLOOR:
+			for way in 4:
+				var bridge := find(BuildingPart.Layer.BRIDGE, BuildingGrid.edge(wanted.cell(), way))
+				if bridge != null and BuildingGrid.cells_beside(bridge.at)[1 - bridge.turn] == wanted.cell():
+					return "A bridge is in the way"
+	return ""
+
+
 ## Whether a wall at an edge would stand with its lower half in the side of a foundation that
 ## is one step higher.
 func is_sunk(at: Vector4i) -> bool:
 	return BuildingGrid.cells_beside(at).any(func(cell: Vector3i) -> bool:
 		var higher := floor_at(cell + Vector3i.UP)
-		return higher != null and higher.part.on_ground and not higher.part.over_water)
+		return higher != null and higher.part.on_ground and not higher.part.over_water and not higher.part.on_posts)
 
 
 ## The sunken wall that makes way for one on the foundation it hides in, or null.
@@ -130,6 +157,7 @@ func put(new: PlacedPart) -> PlacedPart:
 	_add(new)
 	if old != null:
 		_column_of(old).erase(old)
+		_bridges.erase(old)
 		_settle(key, false)
 	else:
 		_relax([new])
@@ -177,12 +205,15 @@ func _add(part: PlacedPart) -> void:
 	if not _columns.has(column):
 		_columns[column] = []
 	_columns[column].append(part)
+	if part.part.layer == BuildingPart.Layer.BRIDGE:
+		_bridges.append(part)
 
 
 func _remove(part: PlacedPart) -> void:
 	_parts.erase(part.key())
 	_costs.erase(part.key())
 	_column_of(part).erase(part)
+	_bridges.erase(part)
 
 
 func _column_of(part: PlacedPart) -> Array:
@@ -283,6 +314,10 @@ func _best_support(wanted: PlacedPart) -> int:
 			best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP, wanted.turn)))
 			var below := BuildingGrid.ahead(cell, wanted.turn + 2, -1)
 			best = mini(best, _turned_cost(BuildingPart.Layer.STAIRS, below, wanted.turn) + 1)
+			# A flight goes on downwards from the one above, on posts of its own.
+			best = mini(best, _turned_cost(BuildingPart.Layer.STAIRS, top, wanted.turn) + 1)
+		BuildingPart.Layer.BRIDGE:
+			best = _cost_of(floor_at(BuildingGrid.cells_beside(wanted.at)[wanted.turn]))
 	return best
 
 
@@ -351,16 +386,41 @@ func _cost_of(other: PlacedPart) -> int:
 	return _costs.get(other.key(), FALLS) if other != null and other.part.carries else FALLS
 
 
-## The highest walkable surface under a point of the grid, or -INF. A little above the
-## feet still counts.
-func surface_below(point: Vector3) -> float:
-	var where := BuildingGrid.cell_at(point)
-	var best := -INF
-	for y in range(floori((point.y + 0.3) / BuildingGrid.STEP), -8, -1):
-		if floor_at(Vector3i(where.x, y, where.y)) != null:
-			best = y * BuildingGrid.STEP
-			break
+## The highest floor under a point of the grid, or null. A little above the feet still counts.
+func floor_below(point: Vector3) -> PlacedPart:
+	var best: PlacedPart = null
+	for placed: PlacedPart in _columns.get(BuildingGrid.cell_at(point), []):
+		if placed.part.layer == BuildingPart.Layer.FLOOR and placed.at.y * BuildingGrid.STEP <= point.y + 0.3 and (best == null or placed.at.y > best.at.y):
+			best = placed
 	return best
+
+
+## The bridge under a point, or null when a floor or nothing is nearer.
+func bridge_below(point: Vector3) -> PlacedPart:
+	if _bridges.is_empty():
+		return null
+	var under := floor_below(point)
+	var top := under.at.y * BuildingGrid.STEP if under != null else -INF
+	var best: PlacedPart = null
+	for bridge in _bridges:
+		var deck := bridge.deck_at(point)
+		if deck > top and deck <= point.y + 0.3:
+			top = deck
+			best = bridge
+	return best
+
+
+## The highest walkable surface under a point of the grid, or -INF.
+func surface_below(point: Vector3) -> float:
+	var bridge := bridge_below(point)
+	if bridge != null:
+		return bridge.deck_at(point)
+	var under := floor_below(point)
+	return under.at.y * BuildingGrid.STEP if under != null else -INF
+
+
+func bridges() -> Array[PlacedPart]:
+	return _bridges
 
 
 ## The highest point of any ceiling or roof over a point of the grid, or -INF.
@@ -410,6 +470,10 @@ func stops(from: Vector3, to: Vector3, radius: float, tall: float) -> bool:
 					var top := placed.at.y * BuildingGrid.STEP
 					if top > from.y + STEP_UP and top < from.y + tall and BuildingGrid.cell_at(to) == Vector2i(x, z) and part.layer == BuildingPart.Layer.FLOOR:
 						return true
+	for bridge in _bridges:
+		var deck := bridge.deck_at(to)
+		if deck > from.y + STEP_UP and deck < from.y + tall:
+			return true
 	return false
 
 
@@ -428,6 +492,9 @@ func radius() -> float:
 	var most := 0.0
 	for key in _parts:
 		most = maxf(most, Vector2((key.x + 0.5) * BuildingGrid.CELL, (key.z + 0.5) * BuildingGrid.CELL).length())
+	for bridge in _bridges:
+		var far := BuildingGrid.edge_centre(bridge.at) + bridge.span
+		most = maxf(most, Vector2(far.x, far.z).length())
 	return most + BuildingGrid.CELL
 
 
@@ -441,6 +508,7 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 	_parts.clear()
 	_costs.clear()
 	_columns.clear()
+	_bridges.clear()
 	var returned: Array[Dictionary] = []
 	if data is Array:
 		for entry: Variant in data:
@@ -464,6 +532,13 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 			var ends := Saved.numbers(entry.get("ends"), 2)
 			if not ends.is_empty():
 				part.ends = Vector2(ends[0], ends[1]).clampf(-FARTHEST_GROUND, FARTHEST_GROUND)
+			if kind.layer == BuildingPart.Layer.BRIDGE:
+				var span := Saved.numbers(entry.get("span"), 3)
+				if span.is_empty() or not BridgePlanner.is_possible(Vector3(span[0], span[1], span[2])):
+					returned.append(paid)
+					continue
+				part.span = Vector3(span[0], span[1], span[2])
+				part.ends = part.ends.clampf(0.0, 1.0)
 			if _parts.has(part.key()):
 				returned.append(paid)
 			else:

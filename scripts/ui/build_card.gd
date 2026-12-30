@@ -66,8 +66,11 @@ func refresh() -> void:
 	_show_costs(part)
 	_say(_warning(builder) if not builder.doomed.is_empty() else builder.plan.problem, WildTheme.EMBER)
 	var turn := "Turn"
-	if not builder.plan.way.is_empty():
+	if part.layer == BuildingPart.Layer.ROOF and not builder.plan.way.is_empty():
 		turn = "Other roof (now %s)" % builder.plan.way
+	elif not builder.plan.way.is_empty() and builder.plan.problem.is_empty() and builder.doomed.is_empty():
+		turn = "Turn it freely"
+		_say(builder.plan.way, WildTheme.MUTED)
 	_show_keys([[&"use_item", "Build"], [&"turn_part", turn], [&"build_menu", "Choose a part"], [&"take_down", "Take down what you look at"]])
 
 

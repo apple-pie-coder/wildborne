@@ -20,7 +20,7 @@ const CLIP_SPEEDS: Dictionary[StringName, float] = {
 const STEP_MOMENTS: PackedFloat32Array = [0.09, 0.58]
 ## When a one-off action takes effect.
 const HIT_MOMENTS: Dictionary[StringName, float] = {
-	&"chop": 0.53, &"mine": 0.57, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
+	&"chop": 0.53, &"mine": 0.57, &"dig": 0.33, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
 }
 ## Faster than this, a jump is a leap from one leg.
 const LEAPS_FROM := 3.2
@@ -38,6 +38,8 @@ const TWO_HANDED: Array[StringName] = [&"chop", &"mine"]
 const HANDS_APART := 0.24
 ## From the middle of a paddle, where it is carried, to its upper end.
 const PADDLE_TOP := -1.09
+## A spade is carried by its middle, and dug with by its end.
+const SPADE_MIDDLE := 0.50
 ## Share of pulling oneself up after which the hands let go of the edge.
 const LETS_GO := 0.72
 ## While these play, the feet are nowhere near the ground, or the body lies on it.
@@ -94,6 +96,7 @@ var _door_seconds: float = 0.0
 var _feet := FootPlant.new()
 ## 1 while both hands hold the tool.
 var _both_hands: float = 0.0
+var _carries_long: float = 0.0
 var _left_hand := BoneAttachment3D.new()
 var _bow: BowView
 ## What is being made in the hands, and how many knocks it has had.
@@ -228,6 +231,7 @@ func show_movement(body: Player) -> void:
 	_raised.wanted = _held_item != null and _held_item.light_range > 0.0 and _one_shot == &"" and not _dead and body.mode != PlayerMovement.Mode.SWIMMING and not body.camera_rig.is_own_view()
 	_feet.wanted = body.mode == PlayerMovement.Mode.GROUND and not _dead and _one_shot not in OFF_THE_FEET
 	_both_hands = move_toward(_both_hands, 1.0 if _one_shot in TWO_HANDED else 0.0, get_physics_process_delta_time() / REGRIP)
+	_carries_long = move_toward(_carries_long, 1.0 if _held_item != null and _held_item.tool_tag == PlayerDigger.TOOL and _one_shot != &"dig" else 0.0, get_physics_process_delta_time() / REGRIP)
 	_pick_pose(body)
 	_watch_one_shot()
 	# In the air there is nothing to walk on.
@@ -507,8 +511,8 @@ func _turn_held() -> void:
 		var at := hand.global_transform * GRIP_POINT
 		_held_model.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), at + Vector3.DOWN * (_held_model.mesh.get_aabb().end.y - 0.012))
 	elif _held_model != null:
-		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, pose.turned if _bow == null else 0.0))
-		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * (HANDS_APART * smoothstep(0.0, 1.0, _both_hands) + PADDLE_TOP * smoothstep(0.0, 1.0, pose.slid))))
+		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, maxf(pose.turned, _carries_long if _headless.visible else 0.0) if _bow == null else 0.0))
+		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * (HANDS_APART * smoothstep(0.0, 1.0, _both_hands) + PADDLE_TOP * smoothstep(0.0, 1.0, pose.slid) + SPADE_MIDDLE * smoothstep(0.0, 1.0, _carries_long))))
 
 
 ## Pulls the string to the fingers once the arms stand where they belong.

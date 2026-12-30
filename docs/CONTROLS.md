@@ -31,6 +31,8 @@ already taken swaps places, so nothing is ever left without one.
 | Choose a building part | B | D-pad left |
 | Build (with a mallet in the hand) | Left mouse button | Right trigger |
 | Turn the part | R | D-pad right |
+| Level the ground (with a spade in the hand) | Hold the left mouse button | Hold the right trigger |
+| Take the height where you stand now | R | D-pad right |
 | Take down or pack up what you made: walls, roofs, furniture, traps, cold fires | X | Press right stick |
 | Drop the held item | G | D-pad down |
 | Quick slots | 1–8 or mouse wheel | Shoulder buttons |
@@ -74,6 +76,12 @@ ashore.
 
 For a jetty: choose it with the mallet and look at the edge of the water. The next pieces go wherever you look from the one you stand on.
 
+For a house on a slope: choose *Platform on Posts* and look over the edge of the floor. For stairs down, choose *Stairs* and look down over the edge; from the lowest step you go on with the next
+flight. For a bridge: stand at the edge of a floor and look at the other floor, or at the ground on the other side. A new floor beside your house lines up with it; R turns it freely.
+
+To level the ground: stand at the height you want, take a spade in the hand and hold the button. Yellow is cut away, green is filled up. The height stays the same while you walk about; R takes a new
+one.
+
 For a roof: stand inside, choose the roof and look up. The whole roof of the house shows, and every click lays one piece. R changes its shape: with gables,
 sloping to all sides, or to one side. The gables at its ends are closed with the part *Gable*.
 
@@ -95,6 +103,7 @@ On a phone or tablet the controls lie on the screen as soon as you touch it. The
 | Quick slots | Tap the bar at the bottom |
 | Backpack, crafting, map, menu | Upper right corner |
 | Build | With a mallet in the hand: choose a part, *Use* sets it, *Turn* turns it |
+| Level the ground | With a spade in the hand: hold *Use*; *Turn* takes the height where you stand |
 | Take something down | A button that shows when you look at something of your own |
 | Mini map, guide | Tap them to open the map and all chapters |
 

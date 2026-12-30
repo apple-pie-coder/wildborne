@@ -14,6 +14,8 @@ const DRAWN_WITHIN := 320.0
 const SOLID_WITHIN := 60.0
 ## A fire warms its whole room, but less than whoever sits beside it.
 const ROOM_FIRE_C := 13.0
+## Grass grows under a platform that is higher than this.
+const GRASS_UNDER := 1.1
 
 var world: GameWorld
 var buildings: Array[Building] = []
@@ -82,14 +84,14 @@ func ground_at(at: Vector3) -> float:
 	return best
 
 
-## The floor right under a point, or null where there is only ground.
+## The floor or bridge right under a point, or null where there is only ground.
 func part_below(at: Vector3) -> PlacedPart:
 	for building in near(at, 0.5):
 		var local := building.frame.affine_inverse() * at
 		var height := building.surface_below(local)
 		if height > -INF and local.y - height < 0.35:
-			var cell := BuildingGrid.cell_at(local)
-			return building.floor_at(Vector3i(cell.x, roundi(height / BuildingGrid.STEP), cell.y))
+			var bridge := building.bridge_below(local)
+			return bridge if bridge != null else building.floor_below(local)
 	return null
 
 
@@ -298,7 +300,10 @@ func _on_changed(building: Building) -> void:
 	var cells: Dictionary[Vector2i, bool] = {}
 	for placed in building.parts():
 		if placed.part.on_ground and placed.part.layer == BuildingPart.Layer.FLOOR:
-			cells[Vector2i(placed.at.x, placed.at.z)] = true
+			# High above the ground the grass goes on growing.
+			var middle := building.frame * placed.transform().origin
+			if not placed.part.on_posts or world.height_at(middle.x, middle.z) > middle.y - GRASS_UNDER:
+				cells[Vector2i(placed.at.x, placed.at.z)] = true
 	var x := building.frame.basis.x
 	var z := building.frame.basis.z
 	var place := Transform2D(Vector2(x.x, x.z), Vector2(z.x, z.z), Vector2(building.frame.origin.x, building.frame.origin.z))
