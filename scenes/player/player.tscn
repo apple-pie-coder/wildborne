@@ -5,7 +5,6 @@
 [ext_resource type="Script" path="res://scripts/player/player_camera.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/player/player_actions.gd" id="5"]
-[ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="6"]
 
 [ext_resource type="Script" path="res://scripts/player/player_builder.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/player/player_weapons.gd" id="8"]
@@ -35,15 +34,8 @@ angler = NodePath("Angler")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
 shape = SubResource("capsule")
 
-[node name="Visual" type="Node3D" parent="." node_paths=PackedStringArray("model", "hand")]
+[node name="Visual" type="Node3D" parent="."]
 script = ExtResource("4")
-model = NodePath("Survivor")
-hand = NodePath("Hand")
-
-[node name="Survivor" parent="Visual" instance=ExtResource("6")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
-
-[node name="Hand" type="BoneAttachment3D" parent="Visual"]
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("camera")]
 script = ExtResource("3")

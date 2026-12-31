@@ -2,7 +2,7 @@ class_name GameUI
 extends CanvasLayer
 ## Decides which screen is open during play and who gets the input.
 
-enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL, DIFFICULTY, ANIMAL }
+enum Screen { LOADING, NONE, INVENTORY, PAUSE, SETTINGS, SLOTS, DEAD, CONSOLE, CRAFTING, BUILDING, STORAGE, RESTING, ASLEEP, TRAP, MAP, CONTROLS, GARDEN, GUIDE, WATER, JOURNAL, DIFFICULTY, ANIMAL, LOOKS }
 
 ## Open while the world goes on. Opening another one of them closes the first.
 const AT_HAND: Array[Screen] = [Screen.INVENTORY, Screen.CRAFTING, Screen.BUILDING, Screen.STORAGE, Screen.RESTING, Screen.TRAP, Screen.MAP, Screen.GARDEN, Screen.WATER, Screen.JOURNAL, Screen.ANIMAL]
@@ -36,6 +36,7 @@ var _pause := PanelContainer.new()
 var _update := UpdateCard.new()
 var _settings := SettingsPanel.new()
 var _difficulty := DifficultyPanel.new()
+var _looks := LooksPanel.new()
 var _controls := ControlsPanel.new()
 var _guide := GuidePanel.new()
 var _journal := JournalPanel.new()
@@ -93,12 +94,13 @@ func _ready() -> void:
 	_inventory.crafting_wanted.connect(func() -> void: open_crafting(null))
 	_inventory.closed.connect(func() -> void: open(Screen.NONE))
 	_build_pause()
-	for panel: Control in [_pause, _settings, _difficulty, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal, _animal]:
+	for panel: Control in [_pause, _settings, _difficulty, _looks, _controls, _guide, _slots, _dead, _rest, _trap, _garden, _water, _journal, _animal]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		_root.add_child(centre)
 	_settings.closed.connect(func() -> void: open(Screen.PAUSE))
 	_difficulty.closed.connect(func() -> void: open(Screen.PAUSE))
+	_looks.closed.connect(_close_looks)
 	_difficulty.changed.connect(func() -> void: game.change_rules(_difficulty.rules_id, _difficulty.tuning))
 	_controls.closed.connect(func() -> void: open(_before_controls))
 	_controls.change_wanted.connect(func() -> void:
@@ -138,6 +140,7 @@ func open(wanted: Screen) -> void:
 	_dead.visible = screen == Screen.DEAD
 	_settings.visible = false
 	_difficulty.visible = false
+	_looks.visible = false
 	_controls.visible = false
 	_guide.visible = false
 	_inventory.visible = false
@@ -190,6 +193,8 @@ func open(wanted: Screen) -> void:
 			_settings.open()
 		Screen.DIFFICULTY:
 			_difficulty.open(Session.rules_id, Session.tuning)
+		Screen.LOOKS:
+			_looks.open(game.player.looks)
 		Screen.CONTROLS:
 			_controls.open(_hud.uses_gamepad())
 		Screen.GUIDE:
@@ -401,11 +406,20 @@ func _go_back() -> void:
 		Screen.CONTROLS, Screen.GUIDE:
 			Sounds.play_flat(&"ui_back")
 			open(_before_controls)
+		Screen.LOOKS:
+			Sounds.play_flat(&"ui_back")
+			_close_looks()
 		Screen.SETTINGS when _settings.step_back():
 			Sounds.play_flat(&"ui_back")
 		Screen.SETTINGS, Screen.SLOTS, Screen.DIFFICULTY:
 			Sounds.play_flat(&"ui_back")
 			open(Screen.PAUSE)
+
+
+func _close_looks() -> void:
+	if _looks.has_changed():
+		game.player.become(_looks.looks)
+	open(Screen.PAUSE)
 
 
 func _on_ready_to_play() -> void:
@@ -523,6 +537,7 @@ func _build_pause() -> void:
 	column.add_child(WildTheme.button("Controls", open_controls))
 	column.add_child(WildTheme.button("Settings", func() -> void: open(Screen.SETTINGS)))
 	column.add_child(WildTheme.button("Difficulty", func() -> void: open(Screen.DIFFICULTY)))
+	column.add_child(WildTheme.button("Appearance", func() -> void: open(Screen.LOOKS)))
 	column.add_child(WildTheme.button("Cheats", func() -> void: open(Screen.CONSOLE)))
 	column.add_child(WildTheme.button("Save and return to menu", _save_and_leave))
 

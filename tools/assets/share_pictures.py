@@ -7,10 +7,11 @@ new models were built, before texture_formats.py:
     docker run --rm -v "$PWD:/game" wildborne-dev python3 tools/assets/share_pictures.py
 
 A picture is named after what is in it, so a changed one gets a new name, and pictures that
-no model uses any more are deleted. Animals and people do not share anything and stay as they are.
+no model uses any more are deleted. Animals do not share anything and stay as they are.
 """
 import hashlib
 import json
+import os
 import re
 import struct
 import sys
@@ -19,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 SHARED = ASSETS / "shared"
-FOLDERS = ("building", "items", "nature", "places")
+FOLDERS = ("building", "characters", "items", "nature", "places")
 ENDINGS = {"image/jpeg": ".jpg", "image/png": ".png"}
 # With small versions for the distance. Godot fills in the rest, texture_formats.py the format.
 NOTE = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\nsource_file="res://%s"\n\n[params]\n\n%s'
@@ -65,7 +66,7 @@ def share(path: Path) -> int:
             note.write_text(NOTE % (target.relative_to(ROOT), params))
         gone.add(image.pop("bufferView"))
         image.pop("mimeType")
-        image["uri"] = f"../shared/{name}"
+        image["uri"] = os.path.relpath(target, path.parent)
         # What Godot unpacked for this model alone.
         for left in (own, own.with_name(own.name + ".import")):
             left.unlink(missing_ok=True)
@@ -89,7 +90,7 @@ def share(path: Path) -> int:
 
 
 def main() -> None:
-    models = [path for folder in FOLDERS for path in sorted((ASSETS / folder).glob("*.glb"))]
+    models = [path for folder in FOLDERS for path in sorted((ASSETS / folder).rglob("*.glb"))]
     if "--check" in sys.argv:
         inside = {path.name: sum("bufferView" in image for image in read(path)[0].get("images", [])) for path in models}
         used = {image["uri"].rsplit("/", 1)[-1] for path in models for image in read(path)[0].get("images", []) if "uri" in image}

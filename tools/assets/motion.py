@@ -70,9 +70,9 @@ def loop(rec, first, last, count, home=False):
         P[b] = P[b][:-1]; R[b] = R[b][:-1]
     return P, R, stride
 
-def retarget(rec, first, last, length, head, bones, shoe, stretch=1., home=False, look=0., grip=22, sink=0., width=0., lean=0., rate=60):
+def retarget(rec, first, last, length, head, bones, shoe, stretch=1., home=False, look=0., grip=22, sink=0., width=0., lean=0., clear=0., rate=60):
     """Returns ([bone -> local rotation], [hip position]) per frame, the speed the clip was made for,
-    and the moments at which the left and right foot come down."""
+    and the moments at which the left and right foot come down. clear: least height of a swinging foot."""
     count = int(round(length*rate)); P, R, stride = loop(rec, first, last, count, home); B = rec.bone; n = count
     mean_leg = lambda get: np.mean([np.linalg.norm(get(S, "LowerLeg"))+np.linalg.norm(get(S, "Foot")) for S in ("Left", "Right")])
     ours = np.mean([np.linalg.norm(head[S+"LowerLeg"]-head[S+"UpperLeg"])+np.linalg.norm(head[S+"Foot"]-head[S+"LowerLeg"]) for S in ("Left", "Right")])
@@ -109,9 +109,9 @@ def retarget(rec, first, last, length, head, bones, shoe, stretch=1., home=False
         a = ankle.copy(); order = np.array(best); since = np.arange(len(order))/rate
         lowest, stands = ground(a); fix = np.zeros((n, 3)); goal = np.stack([np.full(len(order), stands[order, 0].mean()), np.zeros(len(order)), -speed*since], 1); goal[:, 2] += (stands[order, 2]+speed*since).mean()
         want = goal-stands[order]; want[:, 1] = -lowest[order]; fix[order] = want
-        free = n-len(order)
-        for j in range(free): s = (j+1)/(free+1); s = s*s*(3-2*s); fix[(order[-1]+1+j) % n] = want[-1]*(1-s)+want[0]*s
-        a += fix; a[:, 0] += sg*width; lowest, _ = ground(a); lift = np.maximum(-lowest, 0)
+        free = n-len(order); over_ground = np.zeros(n)
+        for j in range(free): s = (j+1)/(free+1); over_ground[(order[-1]+1+j) % n] = clear*np.sin(np.pi*s)**.5; s = s*s*(3-2*s); fix[(order[-1]+1+j) % n] = want[-1]*(1-s)+want[0]*s
+        a += fix; a[:, 0] += sg*width; lowest, _ = ground(a); lift = np.maximum(over_ground-lowest, 0)
         a[:, 1] += np.where(holds, -lowest, np.maximum(lift, smoothed(lift, 1.5)))
         legs[S] = (a, foot, pitch, ahead, holds)
     offset = np.array([0, -sink, 0]); mid = mid+offset
@@ -174,15 +174,23 @@ def places(G, hip, head, bones):
         if b in G: P[b] = hip if up is None else P[up]+(G[up] @ (head[b]-head[up])[None, :, None])[..., 0]
     return P
 
-def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=None, grip=26, arms=None, legs_up=0., height=None, close=False, base=0., rate=30, hands_calm=.5, prone=False, depth=1., floor_hands=False):
+LIES = .135                        # how high the middle of a lying body is
+def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=None, grip=26, arms=None, legs_up=0., height=None, close=False, base=0., rate=30, hands_calm=.5, prone=False, depth=1., floor_hands=False, upright=0., sway=False, stands=None, stance=0.):
     """An action. keys: (second, frame). feet: pinned (stand on the spot), air (a jump, whose
     height comes from the game) or free (swim, lie). height: that of the hips in the middle of a free one.
     prone: the head points ahead, not the chest. depth: share of a squat that is followed.
-    facing: frame whose hips look ahead. arms(G, P, t, head): changes the arms at the end."""
-    count = int(round((keys[-1][0]-keys[0][0])*rate)); T = warp(keys, count); n = count+1; t = np.linspace(keys[0][0], keys[-1][0], n); i0 = np.clip(T.astype(int), 0, len(rec.P["Hips"])-2); f = T-i0; B = rec.bone
+    facing: frame whose hips look ahead. arms(G, P, t, head): changes the arms at the end.
+    upright: a swimmer is tipped up by so many degrees, while the arms go on as they did.
+    stance: share of standing as at rest, with the weight on both legs, instead of as recorded.
+    stands: a frame with both feet on the ground, where a recording has its floor elsewhere.
+    sway: goes softly from the first of two frames to the second and back again."""
+    count = int(round((keys[-1][0]-keys[0][0])*rate)); T = warp(keys, count) if not sway else keys[0][1]+(keys[1][1]-keys[0][1])*(.5-.5*np.cos(np.linspace(0, 2*np.pi, count+1))); n = count+1; t = np.linspace(keys[0][0], keys[-1][0], n); i0 = np.clip(T.astype(int), 0, len(rec.P["Hips"])-2); f = T-i0; B = rec.bone
     P = {b: p[i0]*(1-f[:, None])+p[i0+1]*f[:, None] for b, p in rec.P.items()}; R = {b: r[i0] @ exp(log(np.swapaxes(r[i0], 1, 2) @ r[i0+1])*f[:, None]) for b, r in rec.R.items()}
     q = rec.R["Hips"][int(keys[0][1] if facing is None else facing)][:, 1 if prone else 2]; H = about(Y, -np.arctan2(q[0], q[2])+np.radians(yaw)); start = P["Hips"][0]*[1, 0, 1]
     for b in P: P[b] = (P[b]-start) @ H.T; R[b] = H @ R[b]
+    if upright:
+        U_ = about(X, np.radians(-upright)); pull = {B(part, S) for part in ("UpperArm", "LowerArm", "Hand") for S in ("Left", "Right")}; hub = P["Hips"].copy()
+        for b in P: P[b] = hub+(P[b]-hub) @ U_.T; R[b] = R[b] if b in pull else U_ @ R[b]
     ours = np.mean([np.linalg.norm(head[S+"LowerLeg"]-head[S+"UpperLeg"])+np.linalg.norm(head[S+"Foot"]-head[S+"LowerLeg"]) for S in ("Left", "Right")])
     k = ours/np.mean([np.linalg.norm(rec.off[B("LowerLeg", S)])+np.linalg.norm(rec.off[B("Foot", S)]) for S in ("Left", "Right")]); G = {"Hips": R["Hips"]}
     if close:  # the end runs into the beginning
@@ -191,9 +199,12 @@ def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=N
     mid = (P[B("UpperLeg", "Left")]+P[B("UpperLeg", "Right")])/2*k
     for part in ("Spine", "Chest", "UpperChest"): G[part] = R[B(part)]
     G["Head"] = R[B("Head")]
+    if upright: G["Head"] = part_way(G["Head"], np.tile(np.eye(3), (n, 1, 1)), np.full(n, .75))
     if look is not None: down = np.degrees(np.arcsin(np.clip(-G["Head"][:, 1, 2], -1, 1))); G["Head"] = exp(np.radians(look-down)[:, None]*G["Head"][:, :, 0]*.7) @ G["Head"]
     G["Neck"] = part_way(G["UpperChest"], G["Head"], np.full(n, .45)); rest_mid = (head["LeftUpperLeg"]+head["RightUpperLeg"])/2
-    floor = np.mean([np.percentile(rec.P[B("Toes", S)][30:, 1], 30) for S in ("Left", "Right")])*k-np.mean([head[S+"Toes"][1] for S in ("Left", "Right")]); mid = mid-floor*Y; mid[:, 1] = rest_mid[1]-(rest_mid[1]-mid[:, 1])*depth; legs = {}
+    floor = np.mean([np.percentile(rec.P[B("Toes", S)][30:, 1], 30) for S in ("Left", "Right")])*k-np.mean([head[S+"Toes"][1] for S in ("Left", "Right")])
+    if stands is not None: floor = np.mean([rec.P[B("Toes", S)][stands, 1]*k-head[S+"Toes"][1] for S in ("Left", "Right")])
+    mid = mid-floor*Y; mid[:, 1] = rest_mid[1]-(rest_mid[1]-mid[:, 1])*depth; legs = {}
     for S, sg in (("Left", 1), ("Right", -1)):
         r = head[S+"Toes"]-head[S+"Foot"]; r_rec = rec.off[B("Toes", S)]; flat = np.arctan2(r_rec[0], r_rec[2])-np.arctan2(r[0], r[2])
         # The recorded foot at rest points down to the toes. Ours stands flat with the same heading.
@@ -201,14 +212,15 @@ def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=N
         ankle = P[B("Foot", S)]*k-floor*Y
         if feet == "pinned":
             # Toes stay where they are, the lowest part of the sole touches the ground.
-            pitch = np.degrees(np.arcsin(np.clip(-foot[:, 1, 2], -1, 1))); ahead = np.arctan2(foot[:, 0, 2], foot[:, 2, 2]); ahead = np.full(n, ahead.mean()); up = smoothed_open(np.clip(pitch-6, 0, 62), 1.5); foot = about(Y, ahead) @ about(X, np.radians(up))
-            toe = ankle+(foot @ r[None, :, None])[..., 0]; spot = np.median(toe, 0); ankle = np.stack([np.full(n, spot[0]), np.full(n, head[S+"Toes"][1]), np.full(n, spot[2])], 1)-(foot @ r[None, :, None])[..., 0]
+            pitch = np.degrees(np.arcsin(np.clip(-foot[:, 1, 2], -1, 1))); ahead = np.arctan2(foot[:, 0, 2], foot[:, 2, 2]); ahead = np.full(n, ahead.mean()*(1-stance)+stance*sg*.10); up = smoothed_open(np.clip(pitch-6, 0, 62), 1.5); foot = about(Y, ahead) @ about(X, np.radians(up))
+            toe = ankle+(foot @ r[None, :, None])[..., 0]; spot = np.median(toe, 0)*(1-stance)+stance*(mid.mean(0)*[1, 0, 1]+head[S+"Toes"]-rest_mid+[sg*.012, 0, -sg*.035]); ankle = np.stack([np.full(n, spot[0]), np.full(n, head[S+"Toes"][1]), np.full(n, spot[2])], 1)-(foot @ r[None, :, None])[..., 0]
         else: pitch = np.zeros(n); ahead = None
         legs[S] = (ankle, foot, pitch, ahead)
     move = np.zeros((n, 3))
     if feet == "pinned": move = np.tile([0, base, 0]-(legs["Left"][0][0]+legs["Right"][0][0])/2*[1, 0, 1], (n, 1))
     elif feet == "air":
         low = np.minimum(*[P[B("Toes", S)][:, 1]*k-floor-head[S+"Toes"][1] for S in ("Left", "Right")]); up = np.flatnonzero(low > .025); g = np.setdiff1d(np.arange(n), up); move[:, 1] = np.interp(np.arange(n), g, mid[g, 1])-mid[:, 1] if len(g) else base+rest_mid[1]-mid[:, 1]; move[:, [0, 2]] = -mid[:, [0, 2]]
+    elif stands is not None: move[:, 1] = smoothed_open(np.maximum(0, np.maximum(LIES-mid[:, 1], LIES-.015-(P[B("UpperChest")][:, 1]*k-floor))), 1.)  # nobody lies in the ground
     elif height is not None: move[:, 1] = height-mid[:, 1].mean(); move[:, [0, 2]] = -mid[:, [0, 2]]
     mid = mid+move
     for S in legs: legs[S] = (legs[S][0]+(move*[1, 0, 1] if feet == "pinned" else move),)+legs[S][1:]
@@ -222,7 +234,7 @@ def act(rec, keys, head, bones, shoe, feet="pinned", facing=None, yaw=0., look=N
         over = smoothed_open(np.maximum(over, 0), 2.); mid[:, 1] -= over; joints = {S: joints[S]-over[:, None]*Y for S in joints}
     for S, sg in (("Left", 1), ("Right", -1)):
         a, foot, pitch, ahead = legs[S]; r0 = head[S+"LowerLeg"]-head[S+"UpperLeg"]; r1 = head[S+"Foot"]-head[S+"LowerLeg"]; L1, L2 = np.linalg.norm(r0), np.linalg.norm(r1); d = a-joints[S]; l = np.linalg.norm(d, axis=1, keepdims=True); u = d/l; l = np.minimum(l, (L1+L2)*.9985)
-        rest = rec.off[B("LowerLeg", S)]; z = unit(Z-unit(rest)*(unit(rest)@Z)); pole = (R[B("UpperLeg", S)] @ z[None, :, None])[..., 0]; knee_off = P[B("LowerLeg", S)]-(P[B("UpperLeg", S)]+P[B("Foot", S)])/2; pole = pole*.12+knee_off*k; pole = (U @ pole[..., None])[..., 0] if legs_up else pole
+        rest = rec.off[B("LowerLeg", S)]; z = unit(Z-unit(rest)*(unit(rest)@Z)); pole = (R[B("UpperLeg", S)] @ z[None, :, None])[..., 0]; knee_off = P[B("LowerLeg", S)]-(P[B("UpperLeg", S)]+P[B("Foot", S)])/2; pole = pole*.12+knee_off*k; pole = (U @ pole[..., None])[..., 0] if legs_up else pole+stance*.4*Z
         c = np.clip((L1**2+l**2-L2**2)/(2*L1*l), -1, 1); pr = unit(pole-u*(pole*u).sum(1, keepdims=True)); knee = u*L1*c+pr*L1*np.sqrt(1-c*c); G[S+"UpperLeg"] = aim(r0, Z, knee, pr); G[S+"LowerLeg"] = aim(r1, Z, u*l-knee, pr); G[S+"Foot"] = foot
         G[S+"Toes"] = about(Y, ahead) if feet == "pinned" else part_way(foot, foot, np.zeros(n))
         thumb = unit(head[S+"Index1"]-head[S+"Little1"]); G[S+"Shoulder"] = exp(log(R[B("Shoulder", S)] @ np.swapaxes(R[B("UpperChest")], 1, 2))*.6) @ G["UpperChest"]

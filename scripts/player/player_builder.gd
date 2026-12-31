@@ -173,7 +173,7 @@ func build() -> bool:
 	if not problem.is_empty():
 		_player.actions.notified.emit(problem)
 		return false
-	return swing(plan.place() * Vector3(0.0, 0.6, 0.0), _finish.bind(plan))
+	return swing(_nearest_on(plan.place(), plan.placed.part), _finish.bind(plan))
 
 
 ## Begins to take down what is aimed at. Asks first when more would come down with it.
@@ -210,13 +210,13 @@ func _take_away(station: Station) -> bool:
 		_player.actions.notified.emit(problem)
 		return false
 	_player.face_towards(station.focus_point())
-	return _player.actions.perform(&"gather", func() -> void: stations.pack_up(station, _player))
+	return _player.actions.perform(&"gather", func() -> void: stations.pack_up(station, _player), station.nearest_to(_player.global_position) + Vector3.UP * 0.2)
 
 
 ## Something that is not finished. All of its material comes back.
 func _give_up(site: BuildSite) -> bool:
 	_player.face_towards(site.focus_point())
-	return _player.actions.perform(&"gather", func() -> void: stations.give_up(site, _player))
+	return _player.actions.perform(&"gather", func() -> void: stations.give_up(site, _player), site.nearest_to(_player.global_position) + Vector3.UP * 0.2)
 
 
 ## Without a mallet in the hand. The one in the pack comes out when it is needed.
@@ -238,13 +238,19 @@ func _take_down_by_hand() -> void:
 		take_down()
 
 
+## The spot on a part that is nearest to the chest.
+func _nearest_on(place: Transform3D, part: BuildingPart) -> Vector3:
+	var box := PartShapes.bounds(part)
+	return place * (place.affine_inverse() * (_player.global_position + Vector3.UP * 1.1)).clamp(box.position, box.end)
+
+
 ## One blow with the mallet towards a place. The effect comes with it.
 func swing(at: Vector3, effect: Callable) -> bool:
 	if not _player.survival.spend_stamina(STAMINA_COST * _player.skills.effort(&"building") * _player.equipment.effort_share()):
 		_player.actions.notified.emit("You need to catch your breath")
 		return false
 	_player.face_towards(at)
-	return _player.actions.perform(&"hammer", effect)
+	return _player.actions.perform(&"hammer", effect, at)
 
 
 func _finish(agreed: BuildPlan) -> void:

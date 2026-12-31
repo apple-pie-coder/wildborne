@@ -45,7 +45,7 @@ code is AGPL; it is neither used nor shipped.
 | Source | Used for |
 | --- | --- |
 | [makehuman](https://github.com/makehumancommunity/makehuman), commit `a8bc2d54` | Base body, body shapes, skeleton and skin weights |
-| [System asset pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), SHA-256 `b542127a…` | Skin, eyes, eyebrows, `male_casualsuit05`, `shoes01`, `short02` |
+| [System asset pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip), SHA-256 `b542127a…` | Skins of three ages, eyeballs, `male_casualsuit05`, `shoes01`. Of the eyebrows and lashes only where they grow |
 
 ## Animals, OpenGameArt, CC0 1.0
 
@@ -71,11 +71,24 @@ Fetched by `tools/assets/fetch_motion.py`, put onto the survivor by `tools/asset
 
 | Source | Terms | Used for |
 | --- | --- | --- |
-| [Carnegie Mellon Motion Capture Database](http://mocap.cs.cmu.edu), BVH conversion by Bruce Hahne, [copy at commit `09a07f54`](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) | "Free for use in research and commercial projects worldwide" | Walk (`08_03`), run (`09_09`), sprint (`127_06`), leap (`127_25`), jump and landing (`16_01`), chopping (`79_01`), digging (`79_04`), breaking stone (`80_71`), gathering and drinking (`111_18`), picking (`80_08`), eating (`79_15`), hammering (`62_07`), swimming (`126_03`), lying down and getting up (`113_08`), stepping aside, ahead and back (`83_13`, `83_16`, `83_49`), standing on guard (`76_04`). All were changed: hands put on handles, feet on the ground, ends joined |
-| [100STYLE](https://zenodo.org/records/8127870) by Ian Mason, Sebastian Starke and Taku Komura | CC BY 4.0, changes were made | Standing (`Neutral_ID`), crouched walk (`Crouched_FW`) |
+| [Carnegie Mellon Motion Capture Database](http://mocap.cs.cmu.edu), BVH conversion by Bruce Hahne, [copy at commit `09a07f54`](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) | "Free for use in research and commercial projects worldwide" | Walk (`08_03`), run (`09_09`), sprint (`127_06`), leap (`127_25`), jump and landing (`16_01`), chopping (`79_01`), digging (`79_04`), breaking stone (`80_71`), gathering and drinking (`111_18`), picking (`80_08`), eating (`79_15`), hammering (`62_07`), swimming (`126_03`), lying down and getting up (`113_08`), stepping aside, ahead and back (`83_13`, `83_16`, `83_49`), standing on guard (`76_04`), falling (`127_25`), dying (`140_04`, `90_18`, `139_16`). Eating from a bowl, drinking and bandaging build on `79_15`, treading water and picking up in it on `126_03`. All were changed: hands put on handles, feet on the ground, ends joined |
+| [100STYLE](https://zenodo.org/records/8127870) by Ian Mason, Sebastian Starke and Taku Komura | CC BY 4.0, changes were made | Standing (`Neutral_ID`), crouching (`Crouched_ID`), crouched walk (`Crouched_FW`) |
 
 Text for the credits: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
 funding from NSF EIA-0196217." and "100STYLE dataset, Ian Mason, Sebastian Starke, Taku Komura, CC BY 4.0, adapted."
+
+## Voices, CC0 1.0
+
+Fetched by `tools/assets/fetch_voice.py`, made readable by `decode_voice.py` (in Blender) and cut, cleaned and brought to one loudness by `build_voice.py`.
+
+| Source | By | Used for |
+| --- | --- | --- |
+| [15 vocal male strain, hurt, pain and jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | Man: effort, jumps, pain |
+| Clips of the collection [FSD50K](https://zenodo.org/records/4060432), from Freesound; only those released as CC0 | SoundsForHim, Drkvixn91, Artmasterrich, georgisound, ckvoiceover, qubodup | Man: gasping, panting, coughing, sneezing, yawning, sighing, dying |
+| [Female RPG voice starter pack](https://opengameart.org/content/female-rpg-voice-starter-pack) | cicifyre | Woman: effort, jumps, pain |
+| Clips of FSD50K, from Freesound, CC0 | Reitanna | Woman: everything else |
+
+The numbers of the clips are in `fetch_voice.py`.
 
 ## Fonts, SIL Open Font License 1.1
 
@@ -90,9 +103,12 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 
 | What | Made by |
 | --- | --- |
-| Every sound: wind, water, crickets, birds, owl, steps, tools, mending, building, doors, bars, shutters, fire, blows on shield and wood, boar and wolf, goats, hens, horses and their hooves, milking, shearing, interface | Synthesised by `tools/assets/build_audio.py`. No recordings are used |
+| Every sound but the voices: wind, water, crickets, birds, owl, steps, tools, mending, building, doors, bars, shutters, fire, blows on shield and wood, boar and wolf, goats, hens, horses and their hooves, milking, shearing, interface | Synthesised by `tools/assets/build_audio.py`. No recordings are used |
 | Ten pieces of music and their theme | Composed and played by `tools/assets/build_music.py`, packed with `oggenc` (vorbis-tools). No recordings or samples are used |
-| Animations of falling, treading water, dying and standing crouched | Generated by `tools/assets/build_character.py` |
+| All hair, beards, eyebrows and lashes, with the pictures of hairs, of the iris and of pores (`strands.png`, `eye.png`, `pores.png`) | Grown and painted by `tools/assets/grow.py`. `shaders/hair.gdshader`, `fine_hair.gdshader`, `skin.gdshader` and `eye.gdshader` colour and light them |
+| Tones between the skins | Mixed by `tools/assets/build_character.py` from the sources above |
+| Worn, stained and torn clothes | `shaders/worn_cloth.gdshader` |
+| Spoon | `tools/assets/build_garden.py`, dressed with the sources above |
 | Reed cape, straps of the basket | Made by `tools/assets/build_character.py` |
 | Hide shield, tusk helmet, copper spear, tusks | `tools/assets/build_fighting.py`, dressed with the sources above |
 | Bone vest | `tools/assets/build_character.py` |

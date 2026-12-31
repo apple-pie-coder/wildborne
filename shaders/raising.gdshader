@@ -14,6 +14,8 @@ uniform float roughness = 1.0;
 uniform float specular = 0.3;
 instance uniform float share : hint_range(0.0, 1.0) = 1.0;
 instance uniform float lifts = 0.55;
+// Where the hands are that bring the next piece, in the axes of the model. Far away for none.
+instance uniform vec3 hands = vec3(0.0, -1000.0, 0.0);
 
 varying float over;
 
@@ -27,7 +29,11 @@ void vertex() {
 	} else {
 		float gap = (1.0 - mine) * (1.0 - mine);
 		VERTEX = CUSTOM0.xyz + (VERTEX - CUSTOM0.xyz) * smoothstep(0.0, 0.25, mine);
-		VERTEX.y += lifts * gap;
+		vec3 from = hands.y > -900.0 ? hands - CUSTOM0.xyz : vec3(0.0, lifts, 0.0);
+		// Out of the hands and a little over the top, never from far away.
+		from *= min(1.0, 1.4 / max(length(from), 0.001));
+		VERTEX += from * gap;
+		VERTEX.y += 0.12 * sin(gap * 3.1416);
 	}
 }
 

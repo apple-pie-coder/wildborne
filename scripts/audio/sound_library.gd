@@ -5,11 +5,11 @@ extends Node
 ## Something begins to sound. `has_place` is false for what sounds everywhere.
 signal heard(sound: StringName, at: Vector3, has_place: bool)
 
-const FOLDER := "res://assets/audio"
+const FOLDERS: PackedStringArray = ["res://assets/audio", "res://assets/audio/voice"]
 const POOL_3D := 14
 const POOL_FLAT := 6
 ## Outside is all of nature that walls keep out, and goes on into Ambience.
-const BUSES: Dictionary[StringName, StringName] = {&"Music": &"Master", &"Ambience": &"Master", &"Effects": &"Master", &"Outside": &"Ambience"}
+const BUSES: Dictionary[StringName, StringName] = {&"Music": &"Master", &"Ambience": &"Master", &"Effects": &"Master", &"Outside": &"Ambience", &"Voice": &"Effects"}
 ## What a wall lets through of the outside, in hertz.
 const BEHIND_WALLS := 620.0
 const OPEN_AIR := 20000.0
@@ -38,16 +38,8 @@ func _ready() -> void:
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(&"Effects"), _water)
 	_water.cutoff_hz = UNDER_WATER
 	set_space(0.0, 0.0)
-	for file in ResourceLoader.list_directory(FOLDER):
-		if not file.ends_with(".wav"):
-			continue
-		# "chop_1", "chop_2" and so on become variations of "chop".
-		var title := file.get_basename()
-		var ending := title.get_slice("_", title.get_slice_count("_") - 1)
-		var group := StringName(title.trim_suffix("_" + ending) if ending.is_valid_int() else title)
-		if not _streams.has(group):
-			_streams[group] = []
-		_streams[group].append(load(FOLDER.path_join(file)))
+	for folder in FOLDERS:
+		_load_all(folder)
 	for i in POOL_3D:
 		var player := AudioStreamPlayer3D.new()
 		player.bus = &"Effects"
@@ -60,6 +52,19 @@ func _ready() -> void:
 		player.bus = &"Effects"
 		add_child(player)
 		_pool_flat.append(player)
+
+
+func _load_all(folder: String) -> void:
+	for file in ResourceLoader.list_directory(folder):
+		if not file.ends_with(".wav"):
+			continue
+		# "chop_1", "chop_2" and so on become variations of "chop".
+		var title := file.get_basename()
+		var ending := title.get_slice("_", title.get_slice_count("_") - 1)
+		var group := StringName(title.trim_suffix("_" + ending) if ending.is_valid_int() else title)
+		if not _streams.has(group):
+			_streams[group] = []
+		_streams[group].append(load(folder.path_join(file)))
 
 
 ## How the surroundings sound, both from 0 to 1. Rock throws everything back for long. A
@@ -77,6 +82,11 @@ func set_space(rock: float, room: float, is_under_water: bool = false) -> void:
 
 func has_sound(sound: StringName) -> bool:
 	return _streams.has(sound)
+
+
+## All variations of a sound, or none.
+func variants(sound: StringName) -> Array:
+	return _streams.get(sound, [])
 
 
 func play_at(sound: StringName, at: Vector3, volume_db: float = 0.0, spread: float = 0.08, bus: StringName = &"Effects") -> void:

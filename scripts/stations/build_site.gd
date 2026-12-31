@@ -127,10 +127,23 @@ func add_work(minutes: float) -> bool:
 	return progress >= recipe.minutes - 0.0001
 
 
-## Sets the next pieces, as many as belong to the work that was done.
-func show_progress() -> void:
+## Where a hand takes hold of the piece that goes in next, for somebody who stands somewhere.
+func next_piece(from: Vector3) -> Vector3:
+	var source := _source if _source != null else definition.visual.get_matt_mesh()
+	var place := global_transform * definition.visual.local_transform()
+	var box := Assembling.piece_at(source, share())
+	var near := place.affine_inverse() * from
+	# Not its far end, and not quite its surface, or fingers would go through.
+	return place * near.clamp(box.position, box.end).lerp(box.get_center(), 0.25)
+
+
+## Sets the next pieces, as many as belong to the work that was done. They come out of the hands
+## that are at a place in the world.
+func show_progress(hands: Vector3 = Vector3.INF) -> void:
 	if _growing == null:
 		return
+	if hands.is_finite():
+		_growing.set_instance_shader_parameter(&"hands", _growing.global_transform.affine_inverse() * hands)
 	_wanted = Assembling.standing(_source, share())
 	_pace = maxf(_wanted - _shown, 0.0001) / PIECE_SECONDS
 	set_process(true)

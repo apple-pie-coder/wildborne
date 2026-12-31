@@ -245,7 +245,7 @@ add a test with an old save.
 | 16 | Walking and running from motion capture, legs solved again so feet stay planted | Formulas looked like a robot | Two sources to credit |
 | 17 | Ingredients are paid when a job starts | Nothing can be spent twice, and a queue can be saved | Material is locked while a job waits |
 | 18 | Stations run on the clock, hands on the player | Fires and pots behave the same near and far | Two ways of advancing one queue class |
-| 19 | Clothes are parts of the survivor's model, shown and hidden | They bend with the body without extra skeletons | Each new garment needs the character script |
+| 19 | Clothes hang on the bones of the survivor's model (files of their own since 1.9.0, see 114) | They bend with the body without extra skeletons | Each new garment needs the character script |
 | 20 | Building parts on a grid per building, support as a sum | Exact, testable without a scene, the same on every computer. Physics would let houses wobble | No free placing or slanted walls |
 | 21 | Taking down gives everything back | Trying things out should cost only time | Material is never lost, so balance must come from gathering |
 | 22 | Chests, beds and benches are stations | Placing, saving, packing up and reach exist once | `StationDefinition` has fields many stations leave empty |
@@ -341,6 +341,18 @@ add a test with an old save.
 | 111 | Android packages are made from a copy of Godot's template whose manifest names the mobile network, touch screen and colour mode as well | Android reopens the window for every change that is not named, and a game of Godot ends then | One value of the template is changed before each export |
 | 112 | A wall or post under the lower edge of a roof is told by its instance data where to end, and the part shader presses what is higher down to there | Thick walls stood out through thin roofs, and a second model of every wall would cost memory | Only the drawing changes; the collider keeps its height, hidden under the roof |
 | 113 | Models of house parts are imported without shadow meshes | The engine cannot use them for materials that discard pixels, and they took 7 MB | Set in the import settings of each file in `assets/building`; a new file there needs the same |
+| 114 | Two bodies with one skeleton. Hair, beards, clothes and skins are files of their own, put on when needed | Any mix works, and only what is seen takes memory: less than the one body with everything in it did | A new garment is built once for each body |
+| 115 | Faces and moods are shapes of the head, mixed by weight | Six faces and blinking cost no extra models | Hair and beards carry the same shapes |
+| 116 | Looks are part of the player in a save, not a setting | Each world has its own person | Save version 17 |
+| 117 | Clothes count hours of being worn and end as rags instead of vanishing | Nobody should freeze to death because a jacket disappeared in the night | A shield still breaks, like a tool |
+| 118 | Wear of clothes is drawn by one shader over the garment's own picture | No second set of pictures; new clothes keep their plain material | Cords and bones only get dull |
+| 119 | Hands are led to their goal by a last step after the recording (`HandTouch`): back leans, knees bend, the arm is solved | One recording serves every height and distance | Beyond an arm, a lean and a lunge the hand only points there |
+| 120 | Before an action the feet go to where the hands can reach, and the action waits | A longer arm cannot replace two steps | Picking something up takes up to 0.8 s longer from far away |
+| 121 | A door waits for the hand that comes to it | Otherwise it would open by itself | |
+| 122 | Voices are recordings under CC0, cut by a script | A computer's groan sounds like a computer | The only sounds that are not made by scripts |
+| 123 | Hair is grown by a script (`grow.py`) as narrow strips along the paths of its strands, all with one picture of hairs. The game gives the colour | Ready-made hair looked like caps, and one picture serves every style, beard and brow | Up to 20,000 triangles for a head of hair, and one more megabyte of download for each |
+| 124 | Skin, eyes and hair have shaders of their own with their own light | Skin without light in it looks like clay, and hair shines across its strands and not like a surface | Each has to be looked at on the renderer for phones too |
+| 125 | Stubble and a shaved head are shades of the skin, not whiskers | Single short whiskers fall apart into dots from a few metres away | |
 
 ## Adding things
 
@@ -349,6 +361,8 @@ add a test with an old save.
 - **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
 - **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`, `build_roofs.py` or `build_openings.py`. `lasts_days` and `holds` say how it stands the weather.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
+- **Clothes:** an item with `wear_slot`, `max_durability` in hours and `mends_with`; its model for both bodies in `tools/assets/build_character.py`, or a `worn_visual` for what only hangs on the body.
+- **Hair:** a method of `Head` in `tools/assets/grow.py` that grows it, its name in `HAIR` in `tools/assets/build_character.py` and in `Looks`. `build_character.py man hair:NAME` builds only that one. A beard is a row in `beard()` there.
 - **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`. With `likes`, `feedings` and `products` it can be kept, with a `seat` ridden.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.
 - **A place:** a new `PlaceDefinition` in `data/places/`, its models in `tools/assets/build_places.py`. After a release this moves places in existing worlds.

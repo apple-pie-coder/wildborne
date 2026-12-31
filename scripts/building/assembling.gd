@@ -21,6 +21,8 @@ static var _meshes: Dictionary[Mesh, Mesh] = {}
 ## When the work on each piece begins and ends, as shares of all of it, from the ground up. The
 ## third number is 1 for a large one.
 static var _turns: Dictionary[Mesh, PackedVector3Array] = {}
+## The box around each piece, in the same order.
+static var _boxes: Dictionary[Mesh, Array] = {}
 static var _skins: Dictionary[Array, ShaderMaterial] = {}
 
 var _share: float = 0.0
@@ -71,6 +73,20 @@ static func standing(source: Mesh, share: float) -> float:
 	return 1.0
 
 
+## The box of the piece that goes in after a share of the work. Of a large one only the edge that
+## has been reached.
+static func piece_at(source: Mesh, share: float) -> AABB:
+	var turns := turns_of(source)
+	for i in turns.size():
+		if share <= turns[i].y or i == turns.size() - 1:
+			var box: AABB = _boxes[source][i]
+			if turns[i].z > 0.0:
+				var up := box.size.y * clampf((share - turns[i].x) / maxf(turns[i].y - turns[i].x, 0.00001), 0.0, 1.0)
+				return AABB(box.position + Vector3.UP * up, Vector3(box.size.x, 0.02, box.size.z))
+			return box
+	return source.get_aabb()
+
+
 ## The materials of the model, drawn by another shader that knows the marks.
 static func skins_of(source: Mesh, shader: Shader) -> Array[Material]:
 	var found: Array[Material] = []
@@ -105,6 +121,7 @@ static func _mark(source: Mesh) -> Mesh:
 		work[id] = pow(size.x * size.y * size.z, SIZE_COUNTS)
 		all_work += work[id]
 	var turns := PackedVector3Array()
+	var boxes: Array[AABB] = []
 	var spans: Dictionary[int, Vector4] = {}
 	var done_ := 0.0
 	for id: int in order:
@@ -112,8 +129,10 @@ static func _mark(source: Mesh) -> Mesh:
 		var is_large := part >= LARGE
 		turns.append(Vector3(done_, done_ + part, 1.0 if is_large else 0.0))
 		spans[id] = Vector4(done_, done_ + part, low[id].y if is_large else 0.0, high[id].y if is_large else 0.0)
+		boxes.append(AABB(low[id], high[id] - low[id]))
 		done_ += part
 	_turns[source] = turns
+	_boxes[source] = boxes
 	var turn: Dictionary[int, float] = {}
 	for i in order.size():
 		turn[order[i]] = float(i) / maxi(order.size() - 1, 1)

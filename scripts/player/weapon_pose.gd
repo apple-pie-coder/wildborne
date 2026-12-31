@@ -21,6 +21,8 @@ const PULL := 0.56
 const HANDS_ON_PADDLE := 0.52
 const BACK: Array[String] = ["Spine", "Chest", "UpperChest"]
 
+## Whose arms these are.
+var body: BodyDefinition
 var style := Style.NONE
 ## Where the player aims, seen from the way the hips face.
 var aim_yaw: float = 0.0
@@ -73,8 +75,8 @@ class Arm:
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
 	if _left == null:
-		_left = _arm(skeleton, "Left", 1.0)
-		_right = _arm(skeleton, "Right", -1.0)
+		_left = arm_of(skeleton, "Left", 1.0)
+		_right = arm_of(skeleton, "Right", -1.0)
 		for bone in BACK + ["Neck", "Head"]:
 			_bones.append(skeleton.find_bone(bone))
 		_bones.append_array([_left.upper, _left.lower, _left.hand, _right.upper, _right.lower, _right.hand])
@@ -158,7 +160,7 @@ func _draw_bow(skeleton: Skeleton3D, weight: float) -> void:
 	var grip := shoulder + way * (_left.length.x + _left.length.y + 0.045) * lerpf(0.86, 0.96, share) + Vector3.UP * 0.05
 	_place(skeleton, _left, grip, up, way, weight)
 	var pull := lerpf(STRING_REST, STRING_DRAWN, share)
-	string_at = _palm(skeleton, _left, PlayerAnimator.GRIP_POINT * Vector3(-1, 1, 1)) - way * pull
+	string_at = _palm(skeleton, _left, body.grip_point * Vector3(-1, 1, 1)) - way * pull
 	# The fingers hook the string with the back of the hand outwards.
 	_place(skeleton, _right, string_at, up, way, weight * clampf(share * 6.0, 0.0, 1.0), Vector3(-0.7, 0.35, -0.6))
 
@@ -237,6 +239,7 @@ func _reach(skeleton: Skeleton3D, weight: float) -> void:
 	var shoulder := skeleton.get_bone_global_pose(arm.upper).origin
 	var way := (reach_at - shoulder) * Vector3(1.0, 0.0, 1.0)
 	way = way.normalized() if way.length() > 0.05 else Vector3.BACK
+	HandTouch.lean(skeleton, arm, reach_at - way * body.grip_point.length(), 0.5)
 	_place(skeleton, arm, reach_at, Vector3(0.12 * arm.side, 1.0, 0.0), way, weight)
 
 
@@ -337,7 +340,7 @@ func _lean_back(skeleton: Skeleton3D, lean: Vector2, twist: float) -> void:
 	for bone in BACK:
 		var i := skeleton.find_bone(bone)
 		var turn := Basis(Vector3.UP, twist / BACK.size()) * Basis(Vector3.RIGHT, lean.x / BACK.size()) * Basis(Vector3.BACK, -lean.y / BACK.size())
-		_set_basis(skeleton, i, turn * skeleton.get_bone_global_pose(i).basis.orthonormalized(), 1.0)
+		turn_bone(skeleton, i, turn * skeleton.get_bone_global_pose(i).basis.orthonormalized(), 1.0)
 
 
 ## Turns the back so that the shoulders stand right for the aim, and keeps the eyes on it.
@@ -347,10 +350,10 @@ func _turn_back(skeleton: Skeleton3D, weight: float, twist: float = TWIST[_shown
 	for bone in BACK:
 		var i := skeleton.find_bone(bone)
 		var turn := Basis(Vector3.UP, (aim_yaw + twist) * weight / BACK.size()) * Basis(across, (lean - aim_pitch * 0.6) * weight / BACK.size())
-		_set_basis(skeleton, i, turn * skeleton.get_bone_global_pose(i).basis.orthonormalized(), 1.0)
+		turn_bone(skeleton, i, turn * skeleton.get_bone_global_pose(i).basis.orthonormalized(), 1.0)
 	var eyes := Basis(Vector3.UP, aim_yaw) * Basis(Vector3.LEFT, aim_pitch * 0.8)
-	_set_basis(skeleton, skeleton.find_bone("Neck"), eyes, weight * 0.55)
-	_set_basis(skeleton, skeleton.find_bone("Head"), eyes, weight * 0.9)
+	turn_bone(skeleton, skeleton.find_bone("Neck"), eyes, weight * 0.55)
+	turn_bone(skeleton, skeleton.find_bone("Head"), eyes, weight * 0.9)
 
 
 ## Puts the palm at a point with the held thing standing along `handle`, edge towards `blade`.
@@ -358,14 +361,14 @@ func _place(skeleton: Skeleton3D, arm: Arm, palm: Vector3, handle: Vector3, blad
 	if weight <= 0.0:
 		return
 	var mirror := Vector3(-arm.side, 1.0, 1.0)
-	var hand := _frame(handle, blade) * _frame(PlayerAnimator.GRIP_HANDLE * mirror, PlayerAnimator.GRIP_BLADE * mirror).inverse()
-	var wrist := palm - hand * (PlayerAnimator.GRIP_POINT * mirror)
+	var hand := _frame(handle, blade) * _frame(body.grip_handle * mirror, body.grip_blade * mirror).inverse()
+	var wrist := palm - hand * (body.grip_point * mirror)
 	var shoulder := skeleton.get_bone_global_pose(arm.upper).origin
 	var bend := joint_between(shoulder, wrist, arm.length, Vector3(elbow.x * (1.0 if arm.side < 0.0 or elbow != Vector3(-0.35, -1.0, -0.45) else -1.0), elbow.y, elbow.z))
-	_set_basis(skeleton, arm.upper, _towards(skeleton.get_bone_rest(arm.lower).origin, bend - shoulder), weight)
+	turn_bone(skeleton, arm.upper, towards(skeleton.get_bone_rest(arm.lower).origin, bend - shoulder), weight)
 	var joint := skeleton.get_bone_global_pose(arm.lower).origin
-	_set_basis(skeleton, arm.lower, _towards(skeleton.get_bone_rest(arm.hand).origin, wrist - joint), weight)
-	_set_basis(skeleton, arm.hand, hand, weight)
+	turn_bone(skeleton, arm.lower, towards(skeleton.get_bone_rest(arm.hand).origin, wrist - joint), weight)
+	turn_bone(skeleton, arm.hand, hand, weight)
 
 
 func _palm(skeleton: Skeleton3D, arm: Arm, point: Vector3) -> Vector3:
@@ -390,12 +393,12 @@ static func joint_between(from: Vector3, to: Vector3, length: Vector2, pole: Vec
 
 
 ## Gives a bone an orientation in the space of the skeleton.
-func _set_basis(skeleton: Skeleton3D, bone: int, target: Basis, weight: float) -> void:
+static func turn_bone(skeleton: Skeleton3D, bone: int, target: Basis, weight: float) -> void:
 	var parent := skeleton.get_bone_global_pose(skeleton.get_bone_parent(bone)).basis.orthonormalized()
 	skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp((parent.inverse() * target).get_rotation_quaternion(), clampf(weight, 0.0, 1.0)))
 
 
-static func _towards(from: Vector3, to: Vector3) -> Basis:
+static func towards(from: Vector3, to: Vector3) -> Basis:
 	return Basis(Quaternion(from.normalized(), to.normalized()))
 
 
@@ -405,7 +408,7 @@ static func _frame(handle: Vector3, blade: Vector3) -> Basis:
 	return Basis(up.cross(ahead), up, ahead)
 
 
-static func _arm(skeleton: Skeleton3D, side: String, sign_: float) -> Arm:
+static func arm_of(skeleton: Skeleton3D, side: String, sign_: float) -> Arm:
 	var arm := Arm.new()
 	arm.upper = skeleton.find_bone(side + "UpperArm")
 	arm.lower = skeleton.find_bone(side + "LowerArm")

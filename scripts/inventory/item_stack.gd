@@ -7,6 +7,9 @@ enum Freshness { FRESH, OLD, TURNING }
 ## From here on food shows its age, and from here on it upsets the stomach.
 const OLD_FROM := 0.5
 const TURNING_FROM := 0.8
+## Clothes keep all their worth down to this share, and this much of it as rags.
+const SOUND_FROM := 0.5
+const WORTH_AS_RAGS := 0.35
 
 var item: ItemDefinition
 var count: int
@@ -55,6 +58,16 @@ func put_on(amount: int, their_staleness: float) -> void:
 		return
 	staleness = (staleness * count + their_staleness * amount) / (count + amount) if item.can_spoil() else 0.0
 	count += amount
+
+
+## How much of what it does it still does. Only clothes do less with the time.
+func worth() -> float:
+	return lerpf(WORTH_AS_RAGS, 1.0, minf(soundness() / SOUND_FROM, 1.0)) if item.wears_thin() else 1.0
+
+
+## 1 is new, 0 is worn out.
+func soundness() -> float:
+	return clampf(float(durability) / item.max_durability, 0.0, 1.0) if item.max_durability > 0 else 1.0
 
 
 func duplicate_stack() -> ItemStack:

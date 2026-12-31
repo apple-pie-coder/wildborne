@@ -22,6 +22,9 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `unit/test_clock` | Time, days and hour signals |
 | `unit/test_world_generation` | Same seed, same world; the old valley unchanged; rivers, lakes, coast, biomes, chunk edges, fair starts |
 | `unit/test_animation` | Feet that stand do not slide, clips repeat without a jump, hands stay on the handle, every action has a clip and a moment |
+| `unit/test_looks`, `integration/test_survivor` | Every body, face, hair and skin can be shown, damaged looks fall back, version 16 saves; changing looks while playing and after loading; the voice, meals in the hands, clothes that wear and are mended |
+| `unit/test_clothes` | Hours of wear in rain, sleep and effort, what thin clothes still do, bites, rags in saves |
+| `integration/test_hands` | Centimetres between the hand and what it works on: doors from many sides, plants, every piece of a campfire, a workbench and a kiln |
 | `unit/test_controls` | Own keys and buttons: swapping, keeping, never losing one in 400 random changes, damaged settings, keys in sentences |
 | `unit/test_difficulty` | Every dial changes its numbers and nothing else, needs switched off, wear, version 8 saves |
 | `unit/test_music` | Which piece fits, pauses, danger, sleep, and how rooms sound |
@@ -108,6 +111,7 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 - `SHOT=keep_shot tools/photos.sh SCENE` photographs animals of one's own. Scenes: yard, ride, slope, window, map, store, meadow.
 - `SHOT=sea_shot tools/photos.sh SCENE` photographs what milestone 15 brought. Scenes: under_sea, under_lake, sunken_ship, castaway, sea_fish, ice, net_and_still, outer_island, touch_dive.
 - `SHOT=look_shot tools/photos.sh SCENE` photographs what milestone 16 brought. Scenes: fir, step, rock, clouds, night, room, hall.
+- `SHOT=survivor_shot tools/photos.sh SCENE` photographs what milestone 18 brought. Scenes: looks, pieces, picking, handle, small, wardrobe, meals, promo.
 - `SHOT=place_shot tools/photos.sh SCENE` photographs places. Scenes: den, den_torch, hall, fork, mine, painted, tour_a, tour_b, journal, journal_full, unknown, clay, heights, docs.
 - `tests/support/place_studio.tscn` shows models of places on bare ground, `cave_studio.tscn` caves from inside.
 - `tests/support/update_play.tscn -- FOLDER looks` photographs every state of the update card, wide and narrow.
@@ -119,4 +123,4 @@ The result of each milestone's last run is in [DEVLOG.md](DEVLOG.md).
 - `tests/support/island_map.tscn` draws whole islands as maps.
 - `tests/support/frame_profile.tscn` measures script and physics cost, `build_profile.tscn` world generation.
 - `tests/support/fire_studio.tscn` shows a fire alone, `icon_studio.tscn` renders the item icons.
-- `tests/support/pose_sheet.tscn` shows the animations as poses, `motion_film.tscn` films them, `world_shot.tscn` the empty wilderness.
+- `tests/support/pose_sheet.tscn` shows the animations as poses, `people.tscn` survivors side by side with chosen looks and worn clothes, `motion_film.tscn` films them, `world_shot.tscn` the empty wilderness.

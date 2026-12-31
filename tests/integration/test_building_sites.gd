@@ -85,7 +85,7 @@ func test_a_campfire_is_put_together_on_the_ground() -> void:
 	check(player.skills.points(&"crafting") > practice, "that is practice")
 	check(game.guide.has_done(&"placed:campfire") and game.guide.has_done(&"made:campfire_kit"), "and the guide has seen it")
 	await wait_until(func() -> bool: return not player.actions.is_busy(), 2.0)
-	check(player.can_work() and player.global_position.distance_to(began_at) < 2.0, "free to go")
+	check(player.can_work() and player.global_position.distance_to(began_at) < 3.0, "free to go")
 
 
 func test_walking_away_and_going_on() -> void:
@@ -217,7 +217,7 @@ func test_all_of_them_can_be_built() -> void:
 		equal(made.size(), 1, "%s stands" % BIG[i])
 		if made.is_empty():
 			continue
-		check(player.global_position.distance_to(open) < 2.0, "%s: only the steps up to it" % BIG[i])
+		check(player.global_position.distance_to(open) < 3.2 and made[0].outline_gap(player.global_position) < 1.0, "%s: beside it, and not far from where it began: %.1f m" % [BIG[i], player.global_position.distance_to(open)])
 		_empty_pack()
 		await wait_until(func() -> bool: return not player.actions.is_busy(), 3.0)
 		check(player.builder._take_away(made[0]), "%s goes again" % BIG[i])

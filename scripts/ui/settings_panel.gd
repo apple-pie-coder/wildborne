@@ -73,6 +73,7 @@ func _fill(page: Page) -> void:
 			_slider("Music", &"music", 0.0, 1.0, 0.05, true)
 			_slider("Nature", &"ambience", 0.0, 1.0, 0.05, true)
 			_slider("Effects", &"effects", 0.0, 1.0, 0.05, true)
+			_slider("Voice of the survivor", &"voice", 0.0, 1.0, 0.05, true)
 			_toggle("Describe sounds in words", &"captions", "Shows what can be heard and where it comes from, such as a wolf behind you.")
 		Page.PICTURE:
 			_choice("Quality", &"quality", ["Low", "Medium", "High", "Ultra"], "For everything that has no choice of its own below.")

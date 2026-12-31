@@ -1,5 +1,38 @@
 # Development log
 
+## 31 December 2026: the survivor, version 1.9.0
+
+**Built.** Two bodies with faces, ages, skins, hair, beards and eyes to choose from, and a screen to do it in, for new worlds and while playing. A voice. Recorded movements for crouching, falling, treading water, picking up in the water and three
+ways to die, so that no movement is made by hand any more. Food, drink and bandages that are seen in the hands. Hands that go to what they work on: handles, plants, and every piece of what is built. Clothes that wear out, show it and can be mended.
+
+**The heads were made twice.** The first ones had the hair, brows and lashes of the MakeHuman packs, and up close they looked like caps with a parting painted on. Other packs were looked through and were no better. Now `tools/assets/grow.py` grows the hair: a few thousand
+narrow bundles leave the skin, lie over each other, fall, are gathered in locks and cut. Beards, brows and lashes are grown the same way, ponytail and braid are tied. Shaders of their own give hair its two bands of light, let light into the skin, and make eyes with depth. Faces got wider open eyes and clearer cheeks and jaws.
+
+**Decided.** Clothes end as rags and never disappear. Looks belong to a world, not to the settings. Whoever is too far away walks up before the hand reaches out. See decisions 114 to 122 in ARCHITECTURE.md.
+
+**Found on the way.**
+
+- Garments had been drawn in up to 75 pieces each, one for every bone, peg and lace. They are 1 to 4 now. With that, and with only what is seen being loaded, 1.9.0 needed 5 MB less graphics memory than 1.8.0 on every level (2 MB less since the new hair), and at most a dozen draw calls more.
+- The download grew by a fifth, to 261 MB for a Mac, before the new hair. Most of it was 36 skins: six tones at three ages for two bodies. They could be packed tighter, at the price of blocks on the faces.
+- Fingertips had been painted black. The script darkens the inside of the mouth, chose it by its place in the picture of the skin, and some fingertips lie in the same corner. Nobody had seen it before hands were held before the eyes.
+- Seen through one's own eyes, a meal took place below the picture, and the hatchet stayed in the fist that held the spoon.
+- Stones for a fireplace were laid with the hand that held the axe. The free hand does it now.
+- With hands that touch, the distances of old no longer fit: people stood 82 cm from what they built, further than an arm reaches down. And a wild goat ran away from somebody who stepped up to feed it. Animals are not walked up to.
+- The door swung open 0.2 seconds after the key, wherever the hand was. It waits for whoever comes to it.
+- The picture for the README showed what the wardrobe had not: white hair above a dark beard, and stubble that fell apart into five black dots from four metres away. Stubble is a shade on the skin now.
+- Skin called golden was lighter than the one called fair on one of the bodies. All tones are measured on the cheeks now and brought to six even steps, the same at every age.
+- Long hair met in one point on each side of the neck, like curtains that are tied, and the fringe fell over one eye. Each strand keeps its own place now, and a fringe is cut above the brows.
+- One suite, runs against walls and furniture, had grown to the edge of its time limit and was cut off in the full run. It and the caves run in smaller parts now, all tests as before.
+- The recorded swing of a foot in a crouched walk came within 8 mm of the ground for the smaller body, and the test for sliding feet took it for a step.
+
+**Last test run, `tools/test.sh`:** 720 tests, 93,108 checks, no failures, with the new heads. An earlier full run had two: a test about the pack basket still used a function that is gone, and one part was cut off by its time limit. All levels are within their budgets. The Linux build passed its check with
+a picture, the Windows build under Wine twice. The macOS and Android builds were made here and have not been started: GitHub tries both.
+
+**The Windows build** failed its drawing check under Wine in two different ways, which were first taken for one. With the mouse captured, the game was closed at the moment it let go of it: `BadWindow, X_UnmapWindow`, a message of the X library, in 3 of 5 runs, and in 1 of 3 with 1.8.0 as published. The check uses the controls for fingers now, which never
+capture it. And twice the game stood still while it drew the second world, both times in a container limited to 4.4 GB, never in one with 5.6 GB or more, of which it used up to 4.9. The check has 5.6 GB now and passed twice. That memory was the reason is likely and not proven.
+
+**The download** is 324 MB for a Mac. The grown hair, 26 files with every shape of the head in them, adds about 60 MB to the 261 MB from before it. It could be packed much tighter.
+
 ## 31 December 2026: building, version 1.8.0
 
 **Built.** Roofs of shingles and stone slabs beside thatch, each flat or steep, with gables to match. Small and wide windows, panes of thin hide, windows in the roof. Open frames, with or without a railing, for porches, and railings for

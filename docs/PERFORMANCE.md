@@ -15,18 +15,18 @@ and draws in software. Processor costs below are real measurements; frame rate t
 
 A frame rate cannot be measured without a graphics card, but what the card is asked to do can. `tests/support/budget_profile.tscn`
 visits a start, a forest, a wetland, a river, a height, the seashore, a forest of kelp under water and a home with fire, deer and wolves, looks into all four directions, and fails when
-a level draws or stores more than its budget. Measured for 1.8.0, every level at all eight places:
+a level draws or stores more than its budget. Measured for 1.9.0, every level at all eight places:
 
 | Level | Draw calls | Million triangles | Graphics memory for the world | For the picture itself |
 | --- | --- | --- | --- | --- |
-| Low, phone, 1200×540 | 1164 of 1500 | 0.81 of 1.0 | 397 of 400 MB | 15 of 20 MB |
-| Medium, phone, 1200×540 | 1326 of 2200 | 1.39 of 2.0 | 404 of 500 MB | 15 of 20 MB |
-| Medium, computer, 1080p | 1803 of 2200 | 1.63 of 2.0 | 493 of 500 MB | 92 of 120 MB |
-| High, computer, 1080p | 2273 of 2800 | 2.47 of 3.0 | 543 of 560 MB | 109 of 120 MB |
-| Ultra, computer, 1080p | 2979 of 3800 | 3.67 of 4.5 | 654 of 760 MB | 109 of 120 MB |
+| Low, phone, 1200×540 | 1168 of 1500 | 0.82 of 1.0 | 395 of 400 MB | 15 of 20 MB |
+| Medium, phone, 1200×540 | 1331 of 2200 | 1.42 of 2.0 | 402 of 500 MB | 15 of 20 MB |
+| Medium, computer, 1080p | 1806 of 2200 | 1.68 of 2.0 | 491 of 500 MB | 92 of 120 MB |
+| High, computer, 1080p | 2278 of 2800 | 2.51 of 3.0 | 542 of 560 MB | 109 of 120 MB |
+| Ultra, computer, 1080p | 2978 of 3800 | 3.52 of 4.5 | 653 of 760 MB | 109 of 120 MB |
 
 The budget for Medium was 470 MB until 1.6.0. It was only ever measured at some of the places, and a tour of wetland, river, height and kelp on a computer already took 476 MB there. The new look adds 9 MB to that. The roofs and windows of 1.8.0 add 8 MB on every level, after the shadow meshes of all parts of houses, which
-the engine never used, were left out (7 MB). An interface enlarged to 130 % takes 45 MB more on a computer; these figures are for the usual size.
+the engine never used, were left out (7 MB). The people of 1.9.0 need 2 MB less than the one before, because only the skin, hair and clothes that are seen are loaded. An interface enlarged to 130 % takes 45 MB more on a computer; these figures are for the usual size.
 
 Twenty-four animals of one's own beside thirty wild ones cost 0.98 ms per frame of script instead of 0.85 without them, and an hour of their life 1.9 ms (`wildlife_profile`).
 
@@ -95,10 +95,10 @@ player, pooled grass and sounds, and four quality levels (`scripts/platform/grap
 
 | Platform | Exported | Started | Smoke test |
 | --- | --- | --- | --- |
-| Linux x86-64 | Yes, 239 MB | Yes, with software graphics | **Passed** |
-| Windows x86-64 | Yes, 267 MB | Under Wine only, with software graphics | **Passed** under Wine |
-| macOS, Intel and Apple silicon | Yes, 190 MB zip | Not here | Not run |
-| Android arm64 | Yes, 190 MB, for tests | No | Not run |
+| Linux x86-64 | Yes, 412 MB | Yes, with software graphics | **Passed** |
+| Windows x86-64 | Yes, 440 MB | Under Wine with software graphics; on a Windows computer of GitHub without a graphics card | **Passed** under Wine with finger controls, see LIMITATIONS.md; 1.8.0 passed on GitHub |
+| macOS, Intel and Apple silicon | Yes, 324 MB zip | Not here, but on Macs of GitHub | 1.8.0 **passed** there, 1.9.0 not run yet |
+| Android arm64 | Yes, 360 MB, for tests | Not here, but in an emulator of GitHub | 1.8.0 **passed** there, 1.9.0 not run yet |
 | iPhone and iPad | As an Xcode project, 228 MB zip | Not here; needs a Mac with Xcode | Its game file passed on Linux, without a screen |
 
 Only Linux counts as working today; Windows is close. To check another computer, run the exported game with `-- --smoke-test`

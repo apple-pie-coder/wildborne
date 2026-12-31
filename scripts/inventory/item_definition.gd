@@ -23,6 +23,7 @@ enum Category { MATERIAL, FOOD, MEDICAL, TOOL, WEAPON, CLOTHING, SEED, FURNITURE
 @export var tool_tag: StringName = &""
 @export_range(0.0, 20.0, 0.1) var tool_power: float = 1.0
 ## Uses before the tool breaks. Zero means it never wears out.
+## Clothes count the hours in which they are worn.
 @export_range(0, 10000) var max_durability: int = 0
 ## What it takes to mend it once. Empty cannot be mended.
 @export var mends_with: Dictionary[StringName, int] = {}
@@ -127,6 +128,11 @@ static func a_tool(tag: StringName) -> String:
 func is_consumable() -> bool:
 	return restores_health > 0.0 or restores_hunger > 0.0 \
 		or restores_thirst > 0.0 or restores_stamina > 0.0 or restores_warmth > 0.0 or treats > 0
+
+
+## Clothes wear out slowly and stay, as rags. A shield is hit, and breaks like a tool.
+func wears_thin() -> bool:
+	return is_clothing() and wear_slot != WearSlot.ARM and max_durability > 0
 
 
 func can_spoil() -> bool:

@@ -124,6 +124,12 @@ def build():
         for i in range(n): rr = spread*np.sqrt((i+.5)/n); pp, nn, uu, tt = lump(r, V(1, squash, .7)*size*r.uniform(.8, 1.2), 7, .15, 8); k = rot([0, 1, 0], r.random()*6.28); m.add(pp@k.T+[np.cos(i*2.4)*rr, y+size*.1, np.sin(i*2.4)*rr], nn@k.T, uu, tt)
         return m
     b.mesh("barley_porridge", [prim(b, bowl, carved), prim(b, liquid(.0672, .053), b.material("porridge", broth(8, (.42, .31, .16), (.66, .54, .34)), rough=.55)), prim(b, bits(7, 90, .0048, .053, .060), b.material("cooked_grain", rough=.5, factor=(.60, .45, .24, 1)))]); b.mesh("bean_stew", [prim(b, bowl, carved), prim(b, liquid(.0672, .053), b.material("bean_broth", broth(6, (.17, .07, .03), (.38, .18, .08)), rough=.2)), prim(b, bits(8, 26, .0095, .053, .056), b.material("cooked_bean", rough=.3, factor=(.36, .13, .07, 1))), prim(b, bits(10, 7, .0125, .053, .048, .7), b.material("cooked_turnip", rough=.4, factor=(.66, .56, .34, 1)))])
+    # A spoon as it lies in the right hand: the palm is where it begins, the bowl is up, hollow towards -X.
+    dip_ = [(.0, -1.), (.50, -.86), (.86, -.48), (1., 0.)]; hollow = [(1., 0.), (.90, .03), (.76, -.38), (.44, -.68), (.0, -.78)]; spoon = Mesh()
+    for line in (dip_, hollow): P_, N_, U_, T_, *_c = lathe(line, 20, (1, 1), 0., 3).out(); S_ = V(.0185, .0105, .0265); P_, N_ = P_*S_, unit(N_/S_); spoon.add(np.stack([-P_[:, 1], P_[:, 2]+.125, P_[:, 0]], 1), np.stack([-N_[:, 1], N_[:, 2], N_[:, 0]], 1), U_, T_[:, ::-1])
+    stem = [V(.001, .103, 0), V(.0045, .085, 0), V(.0035, .04, .001), V(.0, -.01, .001), V(-.002, -.058, 0)]; spoon.tube(stem, [.0042, .0044, .0042, .0050, .0058], 9, (1, .5)); spoon.disc(stem[-1], V(0, -1, 0), .0058, 9)
+    b.mesh("spoon", [prim(b, spoon, carved)]); P_, N_, U_, T_, *_c = lathe([(0., .16), (.45, .12), (.88, -.08)], 14, (1, 1), 0., 3).out(); full = Mesh(); full.add(np.stack([-P_[:, 1]*.011, P_[:, 2]*.0265+.125, P_[:, 0]*.0185], 1), unit(np.stack([-N_[:, 1], N_[:, 2]*.4, N_[:, 0]*.4], 1)), U_, T_[:, ::-1])
+    b.mesh("spoonful", [prim(b, full, b.material("spoonful", rough=.5, factor=(.5, .4, .25, 1)))])
     b.save(OUT+"items/garden.glb")
 
 def turnip_skin():

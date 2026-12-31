@@ -3,6 +3,11 @@ extends RefCounted
 ## What is worn on the body: one thing per place.
 
 signal changed
+## Something is a little more worn, or was mended.
+signal condition_changed
+## Something is so worn that it does less than it did, and so worn that it is only rags.
+signal worn_thin(item: ItemDefinition)
+signal worn_out(item: ItemDefinition)
 
 const SLOTS: Array[ItemDefinition.WearSlot] = [ItemDefinition.WearSlot.HEAD, ItemDefinition.WearSlot.BODY, ItemDefinition.WearSlot.HANDS, ItemDefinition.WearSlot.FEET, ItemDefinition.WearSlot.BACK, ItemDefinition.WearSlot.ARM]
 const SLOT_NAMES: Dictionary[ItemDefinition.WearSlot, String] = {
@@ -11,8 +16,23 @@ const SLOT_NAMES: Dictionary[ItemDefinition.WearSlot, String] = {
 }
 
 const LEAST_HARM := 0.4
+## How much faster clothes wear in rain, in the water and with effort, and how much slower at
+## rest and asleep.
+const IN_RAIN := 1.6
+const IN_WATER := 2.2
+const ASLEEP := 0.12
+const PACES: Dictionary[SurvivalState.Exertion, float] = {
+	SurvivalState.Exertion.RESTING: 0.7, SurvivalState.Exertion.WALKING: 1.0, SurvivalState.Exertion.RUNNING: 1.3, SurvivalState.Exertion.SPRINTING: 1.6, SurvivalState.Exertion.SWIMMING: IN_WATER, SurvivalState.Exertion.SLEEPING: ASLEEP, SurvivalState.Exertion.DIVING: IN_WATER,
+}
+## Hours of wear for each point of harm that armour keeps off, and that anything else takes.
+const HOURS_PER_HARM := 5.0
+const TORN_PER_HARM := 0.35
+## Hours of wear that one heavy blow with a tool costs gloves.
+const HOURS_PER_BLOW := 0.15
 
 var _worn: Dictionary[ItemDefinition.WearSlot, ItemStack] = {}
+## Parts of an hour that are not taken off yet.
+var _due: Dictionary[ItemDefinition.WearSlot, float] = {}
 
 
 func worn_at(place: ItemDefinition.WearSlot) -> ItemStack:
@@ -52,14 +72,14 @@ func total_weight() -> float:
 
 
 func insulation_c() -> float:
-	return _sum(func(stack: ItemStack) -> float: return stack.item.insulation_c)
+	return _sum(func(stack: ItemStack) -> float: return stack.item.insulation_c * stack.worth())
 
 
 ## Share of the rain that still gets through.
 func rain_share() -> float:
 	var through := 1.0
 	for stack: ItemStack in _worn.values():
-		through *= 1.0 - stack.item.rain_cover
+		through *= 1.0 - stack.item.rain_cover * stack.worth()
 	return through
 
 
@@ -67,7 +87,7 @@ func rain_share() -> float:
 func harm_share() -> float:
 	var through := 1.0
 	for stack: ItemStack in _worn.values():
-		through *= 1.0 - stack.item.armour
+		through *= 1.0 - stack.item.armour * stack.worth()
 	return maxf(through, LEAST_HARM)
 
 
@@ -85,18 +105,62 @@ func wear(place: ItemDefinition.WearSlot, amount: int, factor: float = 1.0) -> b
 	return broke
 
 
+## Clothes that are worn for some hours. `rain` is what falls on them, 0 to 1.
+func pass_time(hours: float, exertion: SurvivalState.Exertion, rain: float, factor: float) -> void:
+	var pace := PACES[exertion] * lerpf(1.0, IN_RAIN, clampf(rain, 0.0, 1.0))
+	for place: ItemDefinition.WearSlot in _worn.keys():
+		wear_down(place, hours * pace * factor)
+
+
+## Teeth and tusks. What has armour takes most of it.
+func take_blow(harm: float, factor: float) -> void:
+	for place: ItemDefinition.WearSlot in _worn.keys():
+		var kept_off := _worn[place].item.armour
+		wear_down(place, harm * maxf(kept_off * HOURS_PER_HARM, TORN_PER_HARM if place != ItemDefinition.WearSlot.HEAD else 0.0) * factor)
+
+
+## Takes some hours off what is worn there. Rags stay rags.
+func wear_down(place: ItemDefinition.WearSlot, hours: float) -> void:
+	var stack := worn_at(place)
+	if stack == null or not stack.item.wears_thin() or hours <= 0.0:
+		return
+	_due[place] = _due.get(place, 0.0) + hours
+	var whole := floori(_due[place])
+	if whole < 1:
+		return
+	_due[place] -= whole
+	var before := stack.durability
+	stack.durability = maxi(before - whole, 0)
+	if stack.durability == before:
+		return
+	var thin := stack.item.max_durability * ItemStack.SOUND_FROM
+	if stack.durability == 0:
+		worn_out.emit(stack.item)
+	elif before >= thin and stack.durability < thin:
+		worn_thin.emit(stack.item)
+	condition_changed.emit()
+
+
+## Gives something worn hours back.
+func mend(place: ItemDefinition.WearSlot, uses: int) -> void:
+	var stack := worn_at(place)
+	if stack != null and stack.durability >= 0:
+		stack.durability = clampi(uses, stack.durability, stack.item.max_durability)
+		condition_changed.emit()
+
+
 func carry_bonus_kg() -> float:
-	return _sum(func(stack: ItemStack) -> float: return stack.item.carry_bonus_kg)
+	return _sum(func(stack: ItemStack) -> float: return stack.item.carry_bonus_kg * stack.worth())
 
 
 ## Share of the effort that work still takes.
 func effort_share() -> float:
-	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.work_ease)
+	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.work_ease * stack.worth())
 
 
 ## Share by which snow still slows.
 func snow_share() -> float:
-	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.sure_footed)
+	return 1.0 - _sum(func(stack: ItemStack) -> float: return stack.item.sure_footed * stack.worth())
 
 
 func to_data() -> Array:

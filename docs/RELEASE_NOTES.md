@@ -1,4 +1,22 @@
-# Wildborne 1.8.0
+# Wildborne 1.9.0
+
+**Choose who you are.** Man or woman, six faces, three ages, six tones of skin, eleven ways to wear your hair in eight colours, three beards and five colours of eyes. Look at yourself from all sides while you choose, or let chance decide. In a world you already play, you find it in
+the pause menu under *Appearance*.
+
+**You have a voice.** You groan under a heavy blow, gasp when you come up for air, cough when you are ill, sneeze in the cold and yawn when you are tired. It comes in three pitches, has its own volume in the settings, and can be left out.
+
+**You move like a person in every moment.** Crouching, falling, treading water and dying come from recordings of real people now, as walking and working did before. How you fall depends on what hit you.
+
+**Your hands touch things.** They take the handle of a door, pick the berry itself, and set every stone of a fireplace and every board of a bench where it belongs. You step up to what you reach for, bend down or stretch, and walk round to the other side when you have to.
+
+**Eat with a spoon.** The bowl empties, the waterskin tips, the berries go bite by bite, and a bandage winds round your arm. You see it through your own eyes too.
+
+**Clothes wear out.** Rain, water, work and teeth wear them thin, and you see it: they fade, get stained and tear. Down to the half they are as good as ever, below that they warm and protect less. Nothing you wear is ever simply gone, rags stay rags. Mend them in your pack, by
+hand or as good as new at a workbench, even while you wear them. What you own in worlds you already play is as good as new.
+
+**If that is not for you:** *Clothes wearing out*, among the difficulty settings, makes it slower or switches it off, at any time.
+
+## New since 1.7.0
 
 **Roofs that last.** Shingles of split wood and slabs of stone, besides thatch. Look up with the mallet and lay them piece by piece, also right in the place of the old roof.
 
@@ -222,9 +240,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.8.0-windows.zip` |
-| macOS | `Wildborne-1.8.0-macos.zip` |
-| Linux | `Wildborne-1.8.0-linux.tar.gz` |
+| Windows | `Wildborne-1.9.0-windows.zip` |
+| macOS | `Wildborne-1.9.0-macos.zip` |
+| Linux | `Wildborne-1.9.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BodyDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/survivor/body_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"woman"
+height_m = 1.681
+grip_point = Vector3(-0.0122, -0.0654, 0.0585)
+grip_handle = Vector3(0.5025, 0.5225, 0.6888)
+grip_blade = Vector3(-0.4368, -0.5342, 0.7238)
+lying_hips = Vector3(0.5368, 0.0000, 0.0568)
+rising_hips = Vector3(-0.0269, 0.0000, -0.0164)
+clip_speeds = {&"walk": 1.524, &"run": 3.259, &"sprint": 5.407, &"crouch_walk": 0.945, &"swim": 1.7}
+skull_middle = Vector3(0.0000, 0.1097, 0.0062)
+skull_size = Vector3(0.1447, 0.0784, 0.1842)
+back_at = -0.1188

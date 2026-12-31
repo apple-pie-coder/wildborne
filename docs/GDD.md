@@ -254,6 +254,18 @@ and then timber walls had a quarter left and slabs two thirds. What has a roof o
 - **Mending** takes the mallet and one swing for each part, and of its main material as much as is lost, times 0.6, at least one piece. Whoever takes a worn part down gets back that much less.
 - Nothing falls down through wear, and nobody is hurt by it. Whoever was away for long finds at most the last 40 days.
 
+### The survivor
+
+Looks are chosen when a world begins and can be changed from the pause menu at any time: body, face, age, skin, hair and its colour, beard, eyes, voice. None of it changes a rule.
+
+The voice answers effort, jumps, pain, surfacing, breathlessness, illness, cold, tiredness and death. What matters more cuts short what matters less. Animals do not hear it.
+
+**Clothes wear out.** Each lasts a number of hours of being worn: reed hat 90, reed cape 110, leather gloves 450, wool cap and pack basket 500, leather boots 600, bone vest 700, tusk helmet 800, leather jacket 900. An hour of rest counts 0.7, of
+running 1.3, of sprinting 1.6, in water 2.2, asleep 0.12; rain makes it up to 1.6 times as much. Every point of harm that armour keeps off costs it five hours, and a heavy blow with a tool costs gloves nine minutes. Down to half of its hours a garment does
+all it can, below that less and less, and as rags 35 %. It never disappears. A shield is different: it breaks. Mending works as with tools, takes a little of the main material and can be done while the thing is worn.
+
+**Hands.** Whoever picks, opens or builds something goes up to it if it is too far away, at most two steps, and the hand touches it. While something big is built on the spot, its builder walks round to the next piece, but not so far that the work leaves the view.
+
 ### Levelling the ground
 
 A stroke with the spade brings everything within about 2.3 m nearer to the height where the player stood at the first stroke, by up to 35 cm. Yellow in the preview is cut away, green is filled up.
@@ -581,7 +593,7 @@ Birds and crickets fall silent when a wolf is near, and birds also a few minutes
 
 ### Difficulty in detail
 
-Eleven dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, tools wearing out, houses wearing out. Most go from *off* to
+Twelve dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, tools wearing out, clothes wearing out, houses wearing out. Most go from *off* to
 *double*. They can be set when a world begins and at any time from the pause menu, and belong to that world. A dial at *usual* means what the level says.
 
 ### Cheats

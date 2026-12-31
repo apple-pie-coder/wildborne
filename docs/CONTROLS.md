@@ -87,7 +87,9 @@ drops its bar when it is shut from inside; from outside it cannot be opened then
 For light on a wall: take a torch holder or a tallow lamp in the hand, look at the wall and use it. Then press E at it to put in a torch or tallow, to light it and to put it out. A
 hearth moves against the wall by itself and shows where its chimney will be.
 
-To mend a tool: choose it in the backpack and press *Mend*. Beside a workbench it is as good as new. To name a chest: open it and press *Name it*.
+To mend a tool or something you wear: choose it in the backpack and press *Mend*. Beside a workbench it is as good as new. To name a chest: open it and press *Name it*.
+
+To look different: *Appearance* in the pause menu. Drag the picture to turn it.
 
 Inside a house you look through the eyes of the survivor. *Settings* has a switch to keep the view from behind.
 
@@ -202,7 +204,7 @@ These happen once:
 | `find fir`, `find snow` | To the nearest plant, stone or kind of country |
 | `map` | The whole land and every place on it is known |
 | `time 18:30`, `time morning`, `season winter`, `weather rain` | Goes on to that hour or season; holds that weather until `weather off` |
-| `mend`, `grow`, `fires` | Tools and the houses near you as good as new; the garden is ripe; all fires and lamps burn |
+| `mend`, `grow`, `fires` | Tools, clothes and the houses near you as good as new; the garden is ripe; all fires and lamps burn |
 | `age 0.5`, `strike`, `strike house` | Takes half of what holds from the houses near you; lightning hits a tree in sight, or the roof of the nearest house |
 | `fire`, `build hut`, `build stone_hut`, `build hall` | A burning campfire; a finished house in front of you |
 | `bring wolf 3`, `tame`, `kill`, `animals` | Animals in front of you; goats, hens and horses near you become yours; all within 80 m die; counts them |

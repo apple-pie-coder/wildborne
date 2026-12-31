@@ -11,6 +11,8 @@ const HANDLE := Vector3(-0.10, 0.96, 0.26)
 const BLADE := Vector3(0.25, -0.24, 0.94)
 
 var wanted: bool = false
+## Whose arm it is.
+var body: BodyDefinition
 
 var _amount: float = 0.0
 
@@ -27,7 +29,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var hand := skeleton.find_bone("RightHand")
 	_turn(skeleton, upper, chest * _towards(skeleton.get_bone_rest(lower).origin, UPPER), share)
 	_turn(skeleton, lower, chest * _towards(skeleton.get_bone_rest(hand).origin, LOWER), share)
-	var held := _frame(PlayerAnimator.GRIP_HANDLE, PlayerAnimator.GRIP_BLADE)
+	var held := _frame(body.grip_handle, body.grip_blade)
 	_turn(skeleton, hand, chest * _frame(HANDLE, BLADE) * held.inverse(), share)
 
 

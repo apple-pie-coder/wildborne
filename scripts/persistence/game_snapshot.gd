@@ -25,6 +25,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 			"held_slot": player.held_slot, "needs": player.survival.to_data(), "inventory": player.inventory.to_data(),
 			"worn": player.equipment.to_data(), "crafting": player.crafting.to_data(),
 			"guide": facts.get("guide", {}), "notes": facts.get("notes", ""), "skills": player.skills.to_data(), "learned": player.knowledge.to_data(),
+			"looks": facts.get("looks", {}),
 		},
 	}
 

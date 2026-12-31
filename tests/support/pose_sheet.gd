@@ -1,7 +1,9 @@
 extends Node3D
 ## Development aid: renders animation poses side by side and saves a picture.
 ## tools/wb shot res://tests/support/pose_sheet.tscn -- OUT.png YAW clip@t clip@t / clip@t ...
-## An entry like %stone_axe puts that tool into the hand of everything after it.
+## An entry like %stone_axe puts that tool into the hand of everything after it, one like
+## body=woman changes who is shown, and one like +LeatherJacket what they wear.
+## With an item like ~bean_stew somebody eats it, at the time after the @ alone.
 
 
 func _ready() -> void:
@@ -10,32 +12,48 @@ func _ready() -> void:
 	var column := 0
 	var row := 0
 	var widest := 0
-	var shown: PackedStringArray = ["Survivor"]
+	var worn: Array[StringName] = []
+	var looks := Looks.new()
 	var tool: ItemDefinition
+	var meal: ItemDefinition
 	for entry in arguments.slice(2):
 		if entry.begins_with("+"):
-			shown.append(entry.trim_prefix("+"))
+			worn.append(StringName(entry.trim_prefix("+")))
 			continue
 		if entry.begins_with("%"):
 			tool = Session.catalogue.find(StringName(entry.trim_prefix("%")))
+			continue
+		if entry.begins_with("~"):
+			meal = Session.catalogue.find(StringName(entry.trim_prefix("~")))
+			continue
+		if entry.contains("="):
+			looks.set(entry.get_slice("=", 0), StringName(entry.get_slice("=", 1)))
 			continue
 		if entry == "/":
 			row += 1
 			column = 0
 			continue
-		var model := (load("res://assets/characters/survivor.glb") as PackedScene).instantiate() as Node3D
+		var model := Figure.of(looks)
 		add_child(model)
 		model.position = Vector3(column * 1.5, -row * 2.15, 0.0)
 		model.rotation_degrees.y = yaw
-		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-			part.visible = String(part.name) in shown
-		var player := model.find_child("AnimationPlayer") as AnimationPlayer
+		model.wear(worn)
+		var player := model.player
 		var parts := entry.split("@")
+		var eaten: MealView
+		if meal != null:
+			eaten = MealView.new(meal, func(clip: StringName) -> float: return player.get_animation(clip).length)
+			parts[0] = String(eaten.clip)
+			add_child(eaten)
 		player.play(parts[0])
 		player.seek(float(parts[1]) * player.current_animation_length, true)
 		player.pause()
+		if eaten != null:
+			var bone := func(title: String) -> Transform3D: return model.skeleton.global_transform * model.skeleton.get_bone_global_pose(model.skeleton.find_bone(title))
+			var fore: Array[Vector3] = [(bone.call("LeftLowerArm") as Transform3D).origin, (bone.call("LeftHand") as Transform3D).origin]
+			eaten.follow((bone.call("LeftHand") as Transform3D) * model.body.grip(true), (bone.call("RightHand") as Transform3D) * model.body.grip(false), fore, model.global_basis.orthonormalized(), player.current_animation_position)
 		if tool != null:
-			_give(model.find_child("Skeleton3D") as Skeleton3D, tool, parts[0])
+			_give(model, tool, parts[0])
 		var floor_line := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = Vector3(1.4, 0.02, 1.4)
@@ -58,12 +76,12 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _give(skeleton: Skeleton3D, tool: ItemDefinition, clip: StringName) -> void:
+func _give(figure: Figure, tool: ItemDefinition, clip: StringName) -> void:
 	var hand := BoneAttachment3D.new()
-	skeleton.add_child(hand)
+	figure.skeleton.add_child(hand)
 	hand.bone_name = "RightHand"
 	var held := MeshInstance3D.new()
 	held.mesh = tool.visual.get_mesh()
-	var grip := Basis(PlayerAnimator.GRIP_HANDLE.cross(PlayerAnimator.GRIP_BLADE), PlayerAnimator.GRIP_HANDLE, PlayerAnimator.GRIP_BLADE)
-	held.transform = Transform3D(grip, PlayerAnimator.GRIP_POINT - grip * PlayerAnimator.hold_point(clip))
+	var grip := Basis(figure.body.grip_handle.cross(figure.body.grip_blade), figure.body.grip_handle, figure.body.grip_blade)
+	held.transform = Transform3D(grip, figure.body.grip_point - grip * PlayerAnimator.hold_point(clip))
 	hand.add_child(held)

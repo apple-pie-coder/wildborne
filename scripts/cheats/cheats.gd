@@ -128,6 +128,7 @@ func bend(rules: SurvivalRules) -> SurvivalRules:
 		rules.are_hunters_peaceful = true
 	if is_on(&"nowear"):
 		rules.wear_factor = 0.0
+		rules.clothes_factor = 0.0
 		rules.weathering_factor = 0.0
 	if is_on(&"nospoil"):
 		rules.spoiling_factor = 0.0

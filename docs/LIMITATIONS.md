@@ -1,4 +1,4 @@
-# Known limitations of version 1.8.0
+# Known limitations of version 1.9.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,9 +6,11 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.7.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip; 1.8.0 has not been started on a Mac yet. The Android build last passed its check in an emulator with 1.4.0. 1.5.0 and 1.7.0 were closed there right after they had been opened; 1.8.0 has a fix for the likely cause, which is not proven yet. It has never run on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS and Android, 1.8.0 passed its checks on GitHub: on Macs with an Intel and with an Apple chip, and in an emulated phone. 1.9.0 has not been there yet.
+- Under Wine 10 on Linux, the Windows build is now and then closed when it draws and lets go of the captured mouse, as it does when a save is loaded: 1.9.0 in 3 of 5 runs, 1.8.0 in 1 of 3. The message comes from the X library, which the game does not use, so the fault is taken to be Wine's. With controls for fingers, which leave the mouse alone, it has not happened. With less than 5 GB of memory the game stood still twice while it drew a world with software graphics. Real Windows with a graphics card has not been tried.
+- The Android build has never run on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
-- Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
+- Nobody has listened to the music, the sounds, the voices or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
 - Text size, contrast, colour help, captions and names for screen readers have not been tried by people who need them.
 - Feel, pace and difficulty need more real play. The year of needs was worked out by a test, not lived by a person.
@@ -92,8 +94,9 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Three weapons: spear, bow and whatever blade is in the hand.
 - Small things are made in the hands, fifteen big ones where they stand. Mats, bedrolls, baskets, jars, snares, traps, nets and lights for walls are made in the hands and set up from there.
 - While something is built on the spot, what was being made in the hands waits.
-- Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and clothes, torches and arrows cannot be mended.
-- Clothes do not wear out. They go on head, body, hands, feet and back. There is nothing for the legs.
+- Tools can be mended, but one that broke is gone. Mending costs the same at every state of wear, and torches and arrows cannot be mended.
+- Clothes go on head, body, hands, feet and back. There is nothing for the legs, and the jacket, shirt and trousers one starts in never wear out.
+- Clothes lose their worth evenly. A hole in one place lets in no more cold than one in another, and a mended garment looks as new, without a patch.
 - Fifteen recipes have to be learnt, from a page or by practice. All others are open from the start.
 - Six skills with ten levels each. They only grow, cannot be reset without a cheat, and no choice between them is asked for. How fast they grow is a guess that needs play.
 - Cooked food is either good or burnt, with nothing between, and hides how old its parts were.
@@ -106,7 +109,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Big things are built by one person in one go or in several. One place is built on at a time, and nobody helps.
 - All that a big thing takes has to be in the backpack before the work begins. Parts cannot be brought one by one, as they can to a house.
 - A big thing cannot be moved. It has to be taken apart and built again, which takes the whole time once more. Clay that was fired and wood that burnt do not come back.
-- Whoever builds has three movements for it: with a hammer, with an axe and with bare hands. The hands do not touch every single piece.
+- Whoever builds has three movements for it: kneeling, bent over and with a hammer. The hand reaches for every piece, but one on the far side of something wide stays out of reach by up to a third of a metre.
 - Thirty-seven parts in two materials, timber and stone, with roofs of thatch, shingles and stone slabs, each flat or steep. Doors, floors and stairs exist in one kind only.
 - Each building has its own grid. A bridge joins two of them, but no wall or roof reaches from one to the other, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground, a platform on posts 6 m, and in water about up to the hip. Over deeper drops only a bridge leads.
@@ -165,12 +168,15 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 
 ## Look and animation
 
-- One survivor. Looks, body and voice cannot be chosen.
-- Most movements are recorded from people. Standing crouched, falling, treading water and dying are made by hand and look plainer.
+- Two bodies, both slim and young in their build; age only shows in the skin. Height, weight and the clothes underneath cannot be chosen, and the clothes are the same for both.
+- Hair does not swing in the wind or while running. Under a hat it is pressed flat, and long hair can show through a cape or a basket. Very close up one sees that it is made of narrow strips.
+- A face knows how to blink, gasp and strain. It shows no other feelings, and the eyes do not follow what is looked at.
+- All movements are recorded from people, but one recording serves for both bodies and for many tasks: whatever is built with a hammer looks alike.
 - What is made in the hands has one movement for everything, and only while standing still.
-- Garden beds and what is taken down appear and vanish without an animation. The hand does not touch the handle of a door in every position.
+- Garden beds and what is taken down appear and vanish without an animation. Somebody who shuts a door that stands open on the other side takes its handle only when it comes round.
 - The survivor lies down on top of a bed, not under a blanket. On a slope the body lies level.
-- Bowls are eaten from without a spoon or a visible change of what is inside.
+- What is eaten by hand is brought to the mouth with both hands and gets smaller; nobody chews.
+- Whoever holds a torch keeps it while eating.
 - Only firs have twigs with single needles close up. Leafy trees and bushes keep their pictures of leaves.
 - How far twigs are seen depends on the quality: 7 m on Low, 24 m on Ultra.
 - Rivers narrower than about 16 m cannot be seen from afar. They appear when the land around them loads.
@@ -185,7 +191,8 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Sound
 
 - Ten pieces of music, made by the computer like all sounds. Weather and seasons do not change them.
-- There are no recordings. The survivor has no voice.
+- Only the voices are recordings: one man and one woman, each in three pitches. They make sounds and speak no words, and the pitch goes up and down as with a tape. Age does not change them.
+- The man does not hum over a good meal, as the woman does; there was no free recording of it.
 - In a house, wind, rain, water, birds and thunder are muffled. Animals nearby are not. All houses sound alike, whether of timber or stone.
 
 ## Controls and interface

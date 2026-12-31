@@ -13,14 +13,16 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".cache", "mocap")
 URL = "https://zenodo.org/api/records/8127870/files/100STYLE.zip/content"
 SIZE = 1468515354
-WANTED = ("Neutral/Neutral_ID.bvh", "Crouched/Crouched_FW.bvh")
+WANTED = ("Neutral/Neutral_ID.bvh", "Crouched/Crouched_FW.bvh", "Crouched/Crouched_ID.bvh")
 CMU = "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871/"
 CMU_WANTED = ("READMEFIRST.txt", "data/008/08_03.bvh", "data/009/09_09.bvh", "data/127/127_06.bvh",
     # Work and rest: chopping, picking up, drinking, eating, hammering, swimming, jumping, lying down.
     "data/079/79_01.bvh", "data/079/79_04.bvh", "data/080/80_71.bvh", "data/111/111_18.bvh", "data/080/80_08.bvh", "data/079/79_15.bvh", "data/062/62_07.bvh",
     "data/126/126_03.bvh", "data/016/16_01.bvh", "data/127/127_25.bvh", "data/113/113_08.bvh",
     # Getting out of the way, and standing ready.
-    "data/083/83_13.bvh", "data/083/83_16.bvh", "data/083/83_49.bvh", "data/076/76_04.bvh")
+    "data/083/83_13.bvh", "data/083/83_16.bvh", "data/083/83_49.bvh", "data/076/76_04.bvh",
+    # Three ways to go down.
+    "data/140/140_04.bvh", "data/090/90_18.bvh", "data/139/139_16.bvh")
 
 class Remote(io.RawIOBase):
     """A file on a server, read piece by piece."""

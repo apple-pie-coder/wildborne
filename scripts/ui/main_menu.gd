@@ -16,6 +16,10 @@ var _seed := LineEdit.new()
 var _rules := OptionButton.new()
 var _difficulty := DifficultyPanel.new()
 var _tuning: Dictionary[StringName, float] = {}
+var _looks := LooksPanel.new()
+## Whoever will live in the next world.
+var _chosen := Looks.new()
+var _survivor: Button
 var _rules_text := WildTheme.label("", 19, WildTheme.MUTED)
 var _seasons := OptionButton.new()
 var _seasons_text := WildTheme.label("", 19, WildTheme.MUTED)
@@ -37,7 +41,7 @@ func _ready() -> void:
 	_build_backdrop()
 	_build_menu()
 	_build_new_game()
-	for panel: Control in [_new_game, _difficulty, _settings, _slots, _controls, _credits]:
+	for panel: Control in [_new_game, _difficulty, _looks, _settings, _slots, _controls, _credits]:
 		var centre := ScreenCentre.new()
 		centre.add_child(panel)
 		add_child(centre)
@@ -50,6 +54,7 @@ func _ready() -> void:
 		_rules.selected = Session.rule_ids().find(_difficulty.rules_id)
 		_describe_rules(_rules.selected)
 		_rules.grab_focus())
+	_looks.closed.connect(_close_looks)
 	_controls.closed.connect(show_menu)
 	_controls.change_wanted.connect(func() -> void:
 		_open_settings()
@@ -80,6 +85,7 @@ func show_menu() -> void:
 	_new_game.visible = false
 	_settings.visible = false
 	_difficulty.visible = false
+	_looks.visible = false
 	_slots.visible = false
 	_controls.visible = false
 	_credits.visible = false
@@ -110,7 +116,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _step_back() -> void:
 	Sounds.play_flat(&"ui_back")
-	if not _settings.step_back():
+	if _looks.visible:
+		_close_looks()
+	elif not _settings.step_back():
 		show_menu()
 
 
@@ -186,6 +194,12 @@ func _build_new_game() -> void:
 	_name.max_length = 28
 	_name.placeholder_text = "New World"
 	column.add_child(_name)
+	column.add_child(WildTheme.label("Who lives in it", 19, WildTheme.MUTED))
+	_survivor = WildTheme.button("", func() -> void:
+		_new_game.visible = false
+		_looks.open(_chosen))
+	_survivor.text = _chosen.describe()
+	column.add_child(_survivor)
 	column.add_child(WildTheme.label("World seed", 19, WildTheme.MUTED))
 	_seed.max_length = 40
 	_seed.placeholder_text = "Leave empty for a surprise"
@@ -215,6 +229,14 @@ func _build_new_game() -> void:
 	_describe_rules(_rules.selected)
 	_seasons.selected = Calendar.LENGTHS.find(Calendar.USUAL_SEASON_DAYS)
 	_describe_seasons(_seasons.selected)
+
+
+func _close_looks() -> void:
+	_chosen = _looks.looks.copy()
+	_survivor.text = _chosen.describe()
+	_looks.visible = false
+	_new_game.visible = true
+	_survivor.grab_focus()
 
 
 func _describe_seasons(index: int) -> void:
@@ -256,4 +278,4 @@ func _load(slot: int) -> void:
 
 
 func _begin() -> void:
-	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected], Calendar.LENGTHS[_seasons.selected], _tuning)
+	Session.start_new(_new_slot, _name.text, Session.seed_from_text(_seed.text), Session.rule_ids()[_rules.selected], Calendar.LENGTHS[_seasons.selected], _tuning, _chosen)

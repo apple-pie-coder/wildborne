@@ -62,6 +62,10 @@ func handle_from(at: Vector3) -> Vector3:
 	return to_global(Vector3(0.06, _middle - 0.12, 0.05 * (side if side != 0.0 else 1.0)))
 
 
+func shut_handle_from(at: Vector3) -> Vector3:
+	return handle_from(at)
+
+
 func _shape_body() -> void:
 	for i in 2:
 		var outline := CollisionShape3D.new()

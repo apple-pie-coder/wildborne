@@ -20,6 +20,9 @@ const HARD_LANDING := 7.5
 ## Metres to the surface that a swing with both hands needs, and how fast one steps back.
 const SWING_ROOM := 0.85
 const STEP_BACK_SPEED := 1.5
+## Going up to something, and the room that is left before what is in the way.
+const WALKS_UP_SPEED := 2.4
+const ELBOW_ROOM := 0.42
 ## How fast one is shoved aside by an animal.
 const SHOVED_SPEED := 2.5
 const FLY_SPEED := 9.0
@@ -47,6 +50,9 @@ var rider := PlayerRider.new()
 var digger := PlayerDigger.new()
 var sites := PlayerSites.new()
 var guard := PlayerGuard.new()
+var voice := Voice.new()
+## Who this is.
+var looks: Looks = Session.looks
 ## The edge one is pulling oneself up on right now, or null.
 var ledge: Ledge
 var inventory := Inventory.new(SLOTS)
@@ -82,6 +88,8 @@ var can_fly: bool = false:
 		can_fly = wanted
 var _facing: float = 0.0
 var _jump_was_held: bool = false
+## True only while a landing hurts.
+var _has_fallen: bool = false
 var _step_back: float = 0.0
 var _back_way := Vector3.ZERO
 var _back_speed: float = STEP_BACK_SPEED
@@ -99,6 +107,7 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	_use_skills()
 	inventory.changed.connect(_refresh_held_item)
 	equipment.changed.connect(func() -> void: animator.show_worn(equipment))
+	equipment.condition_changed.connect(func() -> void: animator.show_condition(equipment))
 	diver.setup(self)
 	sailor.setup(self)
 	sailor.took_paddle.connect(func(_raft: Raft) -> void: _refresh_held_item())
@@ -108,6 +117,8 @@ func setup(p_world: GameWorld, rules: SurvivalRules) -> void:
 	rider.dismounted.connect(func(_animal: Animal) -> void: _refresh_held_item())
 	actions.setup(self)
 	guard.setup(self)
+	add_child(voice)
+	voice.setup(self)
 	camera_rig.setup(self)
 	_refresh_held_item()
 
@@ -347,6 +358,7 @@ func _move_on_land(delta: float, depth: float) -> void:
 				and survival.spend_stamina(survival.rules.jump_cost):
 			velocity.y = movement.jump_velocity * sqrt(Session.cheats.number(&"jump"))
 			animator.play_jump(flat.length())
+			voice.say(&"jump", Voice.NOW_AND_THEN)
 	else:
 		velocity.y -= movement.gravity * delta
 	_jump_was_held = input.jump
@@ -457,6 +469,7 @@ func climb(onto: Ledge) -> bool:
 	ledge = onto
 	velocity = Vector3.ZERO
 	face_towards(onto.edge)
+	voice.say(&"effort", Voice.OFTEN)
 	return true
 
 
@@ -619,6 +632,20 @@ func _pick_speed(wish: Vector3) -> float:
 	return movement.run_speed
 
 
+## Goes a few steps straight ahead to get at something. Returns whether there is a way.
+func walk_up(way: Vector3, length: float) -> bool:
+	var from := global_position + Vector3.UP * 0.45
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * (length + ELBOW_ROOM), GameLayers.SOLID, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		length = from.distance_to(hit["position"]) - ELBOW_ROOM
+	var to := global_position + way * length
+	if length < 0.08 or absf(world.height_at(to.x, to.z) - world.height_at(global_position.x, global_position.z)) > length * 0.8:
+		return false
+	step_aside(way, length, WALKS_UP_SPEED)
+	return true
+
+
 ## Steps back from something big, so that there is room for a swing.
 func make_room(from: Vector3) -> void:
 	var way := (from - global_position) * Vector3(1, 0, 1)
@@ -672,7 +699,9 @@ func _land(impact_speed: float) -> void:
 		animator.play_landing()
 	else:
 		animator.stop_jump()
+	_has_fallen = true
 	survival.fall(impact_speed)
+	_has_fallen = false
 
 
 func _stay_in_world() -> void:
@@ -684,6 +713,13 @@ func _stay_in_world() -> void:
 	if global_position.y < ground - 2.0:
 		global_position.y = ground + 0.1
 		velocity = Vector3.ZERO
+
+
+## Looks like somebody else from now on, with everything that is worn and held.
+func become(whoever: Looks) -> void:
+	looks = whoever.copy()
+	Session.looks = looks
+	animator.dress(looks)
 
 
 func _use_skills() -> void:
@@ -708,5 +744,5 @@ func _on_died(cause: String) -> void:
 	weapons.cancel()
 	guard.drop()
 	angler.stop()
-	animator.play_death()
+	animator.play_death(_has_fallen)
 	died.emit(cause)

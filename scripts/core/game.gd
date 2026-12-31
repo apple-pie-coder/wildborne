@@ -195,6 +195,7 @@ func _process(delta: float) -> void:
 	buildings.weathering.advance()
 	larder.advance()
 	player.survival.advance_needs(hours, _exertion(), felt_c, rain_on_skin, lived)
+	player.equipment.pass_time(hours, _exertion(), world.weather.now.falling * (1.0 - _roofed), player.survival.rules.clothes_factor)
 	if sleeper.is_asleep:
 		_feel_climate()
 		sleeper.watch(hours)
@@ -313,7 +314,7 @@ func save_game(slot: int = Session.slot) -> String:
 	if not is_running or player.survival.is_dead or traveller.is_travelling:
 		return "The game cannot be saved right now"
 	var data := GameSnapshot.capture(world, player, pickups, stations, buildings, wildlife, atlas, places, {
-		"name": Session.world_name, "rules": Session.rules_id, "tuning": Session.tuning, "cheats": Session.cheats.to_data(), "played_seconds": played_seconds, "guide": guide.to_data(), "notes": notes})
+		"name": Session.world_name, "rules": Session.rules_id, "tuning": Session.tuning, "cheats": Session.cheats.to_data(), "played_seconds": played_seconds, "guide": guide.to_data(), "notes": notes, "looks": player.looks.to_data()})
 	var problem := Session.store.write(slot, data)
 	if problem.is_empty():
 		Session.slot = slot
@@ -456,6 +457,7 @@ func _watch_flames(delta: float) -> void:
 			_burn_wait = BURN_EVERY
 			player.survival.damage(BURN_DAMAGE * player.survival.rules.bite_factor, "You burned in your own fire")
 			Sounds.play_flat(&"hurt", -2.0)
+			player.voice.say(&"hurt")
 			notified.emit("The fire burns you")
 			return
 
@@ -500,12 +502,12 @@ func _connect_feedback() -> void:
 	actions.station_placed.connect(func(station: Station) -> void:
 		station.assemble()
 		Sounds.play_at(&"place", station.global_position))
-	actions.door_used.connect(func(door: PlacedPart, at: Vector3) -> void:
+	actions.door_used.connect(func(door: PlacedPart, at: Vector3, wait: float) -> void:
 		var sound := &"shutter" if door.part.is_shutter else (&"door_open" if door.is_open else &"door_close")
 		if door.is_barred:
-			get_tree().create_timer(DoorLeaf.REACH_SECONDS + DoorLeaf.SHUT_SECONDS + 0.16, false, true).timeout.connect(func() -> void: Sounds.play_at(&"door_bar", at))
+			get_tree().create_timer(wait + DoorLeaf.REACH_SECONDS + DoorLeaf.SHUT_SECONDS + 0.16, false, true).timeout.connect(func() -> void: Sounds.play_at(&"door_bar", at))
 		# With the door, not with the hand.
-		get_tree().create_timer(DoorLeaf.REACH_SECONDS, false, true).timeout.connect(func() -> void: Sounds.play_at(sound, at)))
+		get_tree().create_timer(wait + DoorLeaf.REACH_SECONDS, false, true).timeout.connect(func() -> void: Sounds.play_at(sound, at)))
 	buildings.built.connect(func(placed: PlacedPart, at: Vector3) -> void:
 		Sounds.play_at(placed.part.sound, at)
 		_feel_climate())
@@ -551,6 +553,11 @@ func _connect_feedback() -> void:
 		_feel_climate())
 	Practice.follow(self)
 	player.equipment.changed.connect(func() -> void: Sounds.play_flat(&"cloth"))
+	player.actions.resource_hit.connect(func(resource: PlacedResource) -> void:
+		if resource.definition.animation in Voice.HEAVY:
+			player.equipment.wear_down(ItemDefinition.WearSlot.HANDS, Equipment.HOURS_PER_BLOW * player.survival.rules.clothes_factor))
+	player.equipment.worn_thin.connect(func(item: ItemDefinition) -> void: notified.emit("Your %s wears thin and does less. Mend it in your pack" % item.display_name.to_lower()))
+	player.equipment.worn_out.connect(func(item: ItemDefinition) -> void: notified.emit("Your %s: nothing but rags" % item.display_name.to_lower()))
 	player.crafting.finished.connect(func(_recipe: RecipeDefinition) -> void: Sounds.play_flat(&"craft_done", -4.0))
 	player.crafting.tool_broke.connect(func(item: ItemDefinition) -> void: actions.tool_broke.emit(item))
 	stations.work_finished.connect(func(station: Station, recipe: RecipeDefinition) -> void:
@@ -602,7 +609,10 @@ func _connect_feedback() -> void:
 		Sounds.play_at(&"dive", at)
 		effects.show_splash(at + Vector3.UP * PlayerDiver.FLOATS_AT))
 	player.diver.surfaced.connect(func(at: Vector3, is_gasping: bool) -> void:
-		Sounds.play_at(&"gasp" if is_gasping else &"surface", at)
+		if not is_gasping:
+			Sounds.play_at(&"surface", at)
+		elif not player.voice.say(&"gasp"):
+			Sounds.play_at(&"gasp", at)
 		effects.show_splash(Vector3(at.x, world.water_level_around(at), at.z)))
 	player.diver.runs_low.connect(func() -> void:
 		notified.emit("You are running out of air. Press %s to go up" % InputActions.prompt(&"jump", false)))
@@ -726,7 +736,9 @@ func _on_bitten(bite: Bite) -> void:
 	player.angler.stop()
 	if sleeper.is_asleep:
 		sleeper.end("Pain wakes you")
+	player.equipment.take_blow(bite.harm, player.survival.rules.clothes_factor)
 	player.survival.be_bitten(bite.harm, cause)
+	player.voice.say(&"hurt")
 
 
 func _on_injury(injury: Injury) -> void:

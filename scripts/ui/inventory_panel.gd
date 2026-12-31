@@ -7,7 +7,7 @@ signal closed
 
 const COLUMNS := 8
 ## Slots from here on are places on the body.
-const WORN := 100
+const WORN := PlayerActions.WORN
 
 var _player: Player
 var _slots: Array[ItemSlot] = []
@@ -29,6 +29,7 @@ func setup(player: Player) -> void:
 	_player = player
 	_player.inventory.changed.connect(_refresh)
 	_player.equipment.changed.connect(_refresh)
+	_player.equipment.condition_changed.connect(_refresh)
 	_build()
 	_refresh()
 
@@ -96,7 +97,7 @@ func _mend_picked() -> void:
 
 ## What mending takes, what is missing, and how good the tool will be.
 func _show_mending(stack: ItemStack) -> void:
-	_mend.visible = stack != null and _picked < WORN and not stack.item.mends_with.is_empty() and stack.durability < stack.item.max_durability
+	_mend.visible = stack != null and not stack.item.mends_with.is_empty() and stack.durability < stack.item.max_durability
 	if not _mend.visible:
 		return
 	var needs: PackedStringArray = []
@@ -104,7 +105,9 @@ func _show_mending(stack: ItemStack) -> void:
 		needs.append("%d %s" % [stack.item.mends_with[id], Session.catalogue.find(id).display_name.to_lower()])
 	_mend.text = "Mend"
 	_mend.disabled = not _player.actions.mending_problem(_picked).is_empty()
-	_text.text += "\n\nMending takes %s and brings it to %d uses%s" % [" and ".join(needs), _player.actions.uses_after_mending(stack), "." if _player.actions.is_at_bench() else ". At a workbench it would be as good as new."]
+	var after := _player.actions.uses_after_mending(stack)
+	var result := "%d uses" % after if not stack.item.wears_thin() else "%d %%" % roundi(after * 100.0 / stack.item.max_durability)
+	_text.text += "\n\nMending takes %s and brings it to %s%s" % [" and ".join(needs), result, "." if _player.actions.is_at_bench() else ". At a workbench it would be as good as new."]
 	if _mend.disabled:
 		_text.text += " " + _player.actions.mending_problem(_picked) + "."
 
@@ -141,7 +144,7 @@ func _make_worn_row() -> HBoxContainer:
 
 
 func _stack_in(slot: int) -> ItemStack:
-	return _player.equipment.worn_at(slot - WORN) if slot >= WORN else _player.inventory.stack_at(slot)
+	return _player.actions.stack_in(slot)
 
 
 ## Eats, puts on, takes off or sets up what lies in a slot.

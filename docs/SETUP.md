@@ -60,6 +60,7 @@ The finished assets are part of the project, so this is only needed to change th
 tools/wb py tools/assets/fetch.py               Poly Haven sources, each checked by MD5
 tools/wb py tools/assets/fetch_character.py     MakeHuman sources, pinned
 tools/wb py tools/assets/fetch_motion.py        motion capture, pinned
+python3 tools/assets/fetch_voice.py             recorded voices, all CC0
 tools/wb py tools/assets/fetch_animals.py       animal sources, each checked by SHA-256
 tools/wb py tools/assets/build_nature.py        trees, plants, rocks, ground
 tools/wb py tools/assets/build_crafted.py       tools, fire, bowls and meals
@@ -76,7 +77,10 @@ tools/wb py tools/assets/build_finds.py         clay, copper, leather
 tools/wb py tools/assets/build_places.py        camps, cottages, tower, wreck
 tools/wb py tools/assets/build_caves.py         caves
 tools/wb py tools/assets/build_paintings.py     cave paintings
-tools/wb py tools/assets/build_character.py     the survivor and all animations
+tools/wb py tools/assets/build_character.py man     one of the two bodies with its clothes, hair, skins and all movements; then woman
+tools/wb py tools/assets/build_character.py man hair:long01     only one part of it: body, hair, clothes, skins or strands, or a single style
+docker run --rm --network none -v "$PWD:/game" --entrypoint blender wildborne-blender -b --disable-autoexec --python /game/tools/assets/decode_voice.py
+tools/wb py tools/assets/build_voice.py         the voices, out of the recordings
 tools/wb py tools/assets/build_audio.py         every sound
 tools/wb py tools/assets/build_music.py         every piece of music
 docker build -t wildborne-blender tools/docker/blender

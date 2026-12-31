@@ -11,7 +11,7 @@ const KEYS_SECTION := "controls"
 ## The first one is as many as the screen shows.
 const FRAME_RATES: PackedInt32Array = [0, 30, 60, 120]
 const DEFAULTS: Dictionary[StringName, Variant] = {
-	&"master": 0.9, &"music": 0.7, &"ambience": 0.8, &"effects": 0.9,
+	&"master": 0.9, &"music": 0.7, &"ambience": 0.8, &"effects": 0.9, &"voice": 0.9,
 	&"sensitivity": 1.0, &"invert_y": false, &"field_of_view": 65.0, &"own_eyes": true,
 	&"quality": Quality.HIGH, &"render_scale": 1.0, &"fullscreen": false, &"vsync": true,
 	# Parts of the quality: 0 follows it, 1 to 4 are low to ultra. Shadows know 5 as none.
@@ -119,7 +119,7 @@ func save() -> void:
 
 
 func apply() -> void:
-	for pair: Array in [[&"Master", &"master"], [&"Music", &"music"], [&"Ambience", &"ambience"], [&"Effects", &"effects"]]:
+	for pair: Array in [[&"Master", &"master"], [&"Music", &"music"], [&"Ambience", &"ambience"], [&"Effects", &"effects"], [&"Voice", &"voice"]]:
 		if AudioServer.get_bus_index(pair[0]) >= 0:
 			Sounds.set_volume(pair[0], clampf(_values[pair[1]], 0.0, 1.0))
 	get_viewport().scaling_3d_scale = clampf(_values[&"render_scale"], 0.5, 1.0)

@@ -185,7 +185,7 @@ func test_a_basket_carries_and_a_torch_burns_down() -> void:
 	var before := player.burden_kg()
 	player.actions.use_slot(_slot_of(&"pack_basket"))
 	near(player.burden_kg(), before - 12.0, "twelve kilos lighter")
-	check(player.animator._clothes().any(func(part: MeshInstance3D) -> bool: return part.name == &"PackStraps" and part.visible), "the straps are on")
+	check(player.animator.figure.worn_meshes(&"PackStraps").any(func(part: MeshInstance3D) -> bool: return part.is_visible_in_tree()), "the straps are on")
 	_have(&"torch")
 	var slot := _slot_of(&"torch")
 	player.select_slot(slot)

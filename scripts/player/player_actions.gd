@@ -17,7 +17,8 @@ signal station_opened(station: Station)
 signal station_placed(station: Station)
 ## A bed was dug, sown, watered, fed or harvested.
 signal gardened(what: StringName, crop: CropDefinition)
-signal door_used(door: PlacedPart, at: Vector3)
+## The door moves after `wait` seconds and the time that a hand takes to its handle.
+signal door_used(door: PlacedPart, at: Vector3, wait: float)
 signal searched(placed: PlacedFind, is_empty: bool)
 ## Somebody wants to know how an animal is.
 signal animal_opened(animal: KeptAnimal)
@@ -46,9 +47,8 @@ const ICE_A_BLOW: Dictionary[StringName, float] = {&"pickaxe": 0.075, &"axe": 0.
 const ICE_HOLE := 0.5
 ## Metres of ice for each block that is worth taking.
 const ICE_A_BLOCK := 0.05
-## Room that a door needs to swing past somebody, and the length of an arm to its handle.
+## Room that a door needs to swing past somebody.
 const DOOR_SWEEP := 1.2
-const DOOR_ARM := 0.72
 ## The same for a gate, which is wider.
 const GATE_SWEEP := 2.3
 const LOOK_INTERVAL := 0.08
@@ -71,6 +71,18 @@ const BENCH_REACH := 3.0
 const BENCH := &"workbench"
 const MENDS_AT_BENCH := 1.0
 const MENDS_BY_HAND := 0.5
+## How far before the middle of the body the hands are in a clip, in metres. Whoever stands
+## further away walks up to a thing first.
+const HANDS_AHEAD: Dictionary[StringName, float] = {&"gather": 0.60, &"pick": 0.76}
+const NEAR_ENOUGH := 0.16
+## Before the handle of a door, and the most steps to it.
+const AT_HANDLE := 0.50
+const BESIDE_HANDLE := 0.18
+const MOST_TO_HANDLE := 1.6
+## Whoever is closer to the middle of a doorway than this stands in it.
+const THRESHOLD := 0.38
+## Slots from here on are places on the body.
+const WORN := 100
 
 var target: ActionTarget
 var pickups: PickupField
@@ -93,6 +105,8 @@ var _placing: StationDefinition
 var _placing_at: StationSpot
 ## Something else that happens when the animation lands, for example building.
 var _effect := Callable()
+## What follows once the feet are where they should be.
+var _after_steps := Callable()
 ## Where a hole is being cut, and how much of the ice is gone there.
 var _ice_at := Vector2.INF
 var _ice_done: float = 0.0
@@ -106,7 +120,7 @@ func setup(player: Player) -> void:
 
 
 func is_busy() -> bool:
-	return _player.animator.is_playing_action()
+	return _after_steps.is_valid() or _player.animator.is_playing_action()
 
 
 ## Whether holding on would do any good: for players who press once instead. Opening and
@@ -124,6 +138,7 @@ func cancel() -> void:
 	_using = null
 	_placing = null
 	_effect = Callable()
+	_after_steps = Callable()
 	_player.animator.cancel_action()
 	_set_target(null)
 
@@ -139,6 +154,10 @@ func tick(delta: float) -> void:
 		_set_target(worn if worn != null else found)
 	if _player.ledge != null:
 		return
+	if _after_steps.is_valid() and (not _player.is_stepping() or _player.mode != PlayerMovement.Mode.GROUND):
+		var next := _after_steps
+		_after_steps = Callable()
+		next.call()
 	var can_start := not is_busy() and _player.mode == PlayerMovement.Mode.GROUND
 	if (can_start or (target != null and _player.mode == PlayerMovement.Mode.SWIMMING and not is_busy())) and _player.input.interact_held and target != null:
 		start(target)
@@ -148,8 +167,21 @@ func tick(delta: float) -> void:
 	_interact_was_held = _player.input.interact_held
 
 
-## Plays an animation and calls `effect` when it lands.
-func perform(clip: StringName, effect: Callable) -> bool:
+## Goes to a thing if it is out of reach, and then plays a clip with the hands on it. `broad` is
+## how far it comes towards whoever stands before it.
+func _begin(clip: StringName, at: Vector3, broad: float = 0.0) -> void:
+	if _player.mode == PlayerMovement.Mode.GROUND and at.is_finite() and HANDS_AHEAD.has(clip):
+		var way := (at - _player.global_position) * Vector3(1, 0, 1)
+		var missing := way.length() - broad - HANDS_AHEAD[clip]
+		if missing > NEAR_ENOUGH and _player.walk_up(way.normalized(), missing):
+			_after_steps = _player.animator.play_action.bind(clip, at)
+			return
+	_player.animator.play_action(clip, at)
+
+
+## Plays an animation and calls `effect` when it lands. The hands go to `at`, and the feet too if
+## it is far and they may.
+func perform(clip: StringName, effect: Callable, at: Vector3 = Vector3.INF, may_walk: bool = true) -> bool:
 	if is_busy() or _player.mode == PlayerMovement.Mode.AIR:
 		return false
 	if _player.mode == PlayerMovement.Mode.SWIMMING:
@@ -158,7 +190,10 @@ func perform(clip: StringName, effect: Callable) -> bool:
 	_using = null
 	_placing = null
 	_effect = effect
-	_player.animator.play_action(clip)
+	if may_walk:
+		_begin(clip, at)
+	else:
+		_player.animator.play_action(clip, at)
 	return true
 
 
@@ -183,11 +218,11 @@ func start(on: ActionTarget) -> bool:
 		if not _interact_was_held:
 			_player.face_towards(on.point)
 			if on.task == &"pour":
-				perform(&"gather", _pour_out.bind(on.station))
+				perform(&"gather", _pour_out.bind(on.station), on.point + Vector3.UP * on.station.state.definition.collider_height)
 			elif on.station.has_catch():
 				_empty_trap(on.station)
 			elif on.station.is_ripe():
-				perform(&"gather", _harvest.bind(on.station))
+				perform(&"gather", _harvest.bind(on.station), on.point + Vector3.UP * 0.25)
 			elif on.station.state.definition.hangs_on_wall:
 				_tend_light(on.station)
 			else:
@@ -198,7 +233,7 @@ func start(on: ActionTarget) -> bool:
 	if on.kind == ActionTarget.Kind.GRASS:
 		if not _player.survival.spend_stamina(1.5):
 			return false
-		return perform(&"gather", _cut_grass.bind(on.point))
+		return perform(&"gather", _cut_grass.bind(on.point), on.point)
 	if on.kind == ActionTarget.Kind.ICE:
 		return _cut_ice(on)
 	if on.kind == ActionTarget.Kind.MEND:
@@ -230,8 +265,16 @@ func start(on: ActionTarget) -> bool:
 		clip = &"reach_under" if _player.diver.is_under else &"reach_in_water"
 	elif clip in PlayerAnimator.TWO_HANDED:
 		_player.make_room(on.point)
-	_player.animator.play_action(clip)
+	_begin(clip, _touching(on), on.resource.bulk() if on.resource != null else 0.0)
 	return true
+
+
+## Where the hands take hold. A bush is picked from the side that is near.
+func _touching(on: ActionTarget) -> Vector3:
+	if on.kind == ActionTarget.Kind.RESOURCE and on.resource.definition.animation == &"pick":
+		var way := (_player.global_position - on.point) * Vector3(1, 0, 1)
+		return on.point + way.limit_length(on.resource.definition.footprint * on.resource.scale * 0.5)
+	return on.point
 
 
 ## One blow. The hole comes with the last one.
@@ -298,7 +341,7 @@ func _tend_animal(on: ActionTarget) -> bool:
 			return true
 		&"ride":
 			return _player.rider.mount(animal)
-	return perform(&"gather", _finish_tending.bind(animal, on.task))
+	return perform(&"gather", _finish_tending.bind(animal, on.task), on.point, false)
 
 
 ## The moment the hand is there. Until then either of them may have gone.
@@ -429,7 +472,7 @@ func use_slot(slot: int) -> bool:
 	_current = null
 	_placing = null
 	_current_slot = slot
-	_player.animator.play_action(&"eat")
+	_player.animator.consume(_using)
 	return true
 
 
@@ -606,43 +649,47 @@ func _on_action_hit() -> void:
 	_look_wait = 0.0
 
 
-## Takes the handle. A closing door swings through a quarter of a circle, so whoever stands
-## in it steps back first, and whoever is far from the handle comes closer.
+## Takes the handle. Whoever stands too far away or in the way of a closing door goes where the
+## handle is before them, and the door waits for the hand.
 func _use_door(on: ActionTarget) -> bool:
 	var frame := on.building.frame * on.door.transform()
 	var doorway := frame.origin
-	if on.door.is_open and Vector2(doorway.x - _player.global_position.x, doorway.z - _player.global_position.z).length() < 0.6:
+	if on.door.is_open and not on.door.part.is_shutter and Vector2(doorway.x - _player.global_position.x, doorway.z - _player.global_position.z).length() < THRESHOLD:
 		notified.emit("You are standing in the doorway")
 		return false
+	var view := buildings.view_of(on.building)
+	var leaf := view.leaf_of(on.door) if view != null else null
+	var wait := 0.0
+	if leaf != null:
+		wait = _go_to_handle(on.door, frame, leaf)
+		leaf.waits = wait
+	_player.face_towards(on.point)
+	buildings.toggle_door(on.building, on.door, _player.global_position)
+	if leaf != null and is_instance_valid(leaf):
+		_player.animator.reach_for(leaf, wait)
+	door_used.emit(on.door, doorway, wait)
+	_look_wait = 0.0
+	return true
+
+
+## Steps to where a handle can be taken. Returns for how long the door has to wait.
+func _go_to_handle(door: PlacedPart, frame: Transform3D, leaf: DoorLeaf) -> float:
 	var here := frame.affine_inverse() * _player.global_position
-	if on.door.part.is_shutter:
-		return _use_shutters(on, frame)
-	var out := frame.basis.z.normalized() * signf(here.z)
-	var sweep := GATE_SWEEP if on.door.part.is_gate else DOOR_SWEEP
-	if on.door.is_open:
-		if BuildingField.leaf_side(on.door) == signf(here.z) and absf(here.x) < sweep and absf(here.z) < sweep:
-			_player.step_aside(out, minf(sweep - absf(here.z), 1.4))
-	elif absf(here.z) > DOOR_ARM:
-		_player.step_aside(-out, minf(absf(here.z) - DOOR_ARM, 0.7))
-	_player.face_towards(on.point)
-	buildings.toggle_door(on.building, on.door, _player.global_position)
-	var view := buildings.view_of(on.building)
-	if view != null and view.leaf_of(on.door) != null:
-		_player.animator.reach_for(view.leaf_of(on.door))
-	door_used.emit(on.door, doorway)
-	_look_wait = 0.0
-	return true
-
-
-func _use_shutters(on: ActionTarget, frame: Transform3D) -> bool:
-	_player.face_towards(on.point)
-	buildings.toggle_door(on.building, on.door, _player.global_position)
-	var view := buildings.view_of(on.building)
-	if view != null and view.leaf_of(on.door) != null:
-		_player.animator.reach_for(view.leaf_of(on.door))
-	door_used.emit(on.door, frame.origin)
-	_look_wait = 0.0
-	return true
+	var side := signf(here.z) if here.z != 0.0 else 1.0
+	# When it stands open on the other side, the hand takes it as it comes round.
+	var is_near := door.is_open and not door.part.is_shutter and BuildingField.leaf_side(door) == side
+	var chest := _player.global_position + Vector3.UP
+	var handle := frame.affine_inverse() * (leaf.handle_from(chest) if is_near else leaf.shut_handle_from(chest))
+	var to := Vector3(clampf(here.x, handle.x - BESIDE_HANDLE, handle.x + BESIDE_HANDLE), here.y, handle.z + AT_HANDLE * side)
+	if is_near:
+		var sweep := GATE_SWEEP if door.part.is_gate else DOOR_SWEEP
+		to.z = maxf(absf(to.z), sweep) * side
+	var way := (to - here) * Vector3(1, 0, 1)
+	if way.length() < NEAR_ENOUGH:
+		return 0.0
+	var length := minf(way.length(), MOST_TO_HANDLE)
+	_player.step_aside(frame.basis.orthonormalized() * way, length, Player.WALKS_UP_SPEED)
+	return maxf(length / Player.WALKS_UP_SPEED - DoorLeaf.REACH_SECONDS, 0.0)
 
 
 ## One press for a light on the wall: puts in what it burns, lights it, or puts it out.
@@ -683,9 +730,14 @@ func is_at_bench() -> bool:
 	return stations.near(_player.global_position, BENCH_REACH).any(func(station: Station) -> bool: return station.state.definition.id == BENCH)
 
 
-## Why a tool cannot be mended now, or nothing.
+## What lies in a slot of the pack, or is worn.
+func stack_in(slot: int) -> ItemStack:
+	return _player.equipment.worn_at(slot - WORN) if slot >= WORN else _player.inventory.stack_at(slot)
+
+
+## Why a tool or a garment cannot be mended now, or nothing.
 func mending_problem(slot: int) -> String:
-	var stack := _player.inventory.stack_at(slot)
+	var stack := stack_in(slot)
 	if stack == null or stack.item.mends_with.is_empty():
 		return "That cannot be mended"
 	if stack.durability >= stack.item.max_durability:
@@ -707,15 +759,18 @@ func mend_slot(slot: int) -> bool:
 	if not problem.is_empty():
 		notified.emit(problem)
 		return false
-	var item := _player.inventory.stack_at(slot).item
+	var item := stack_in(slot).item
 	return perform(&"gather", func() -> void:
-		var stack := _player.inventory.stack_at(slot)
+		var stack := stack_in(slot)
 		# The slot may have been rearranged meanwhile.
 		if stack == null or stack.item != item or not mending_problem(slot).is_empty():
 			return
 		for id in item.mends_with:
 			_player.inventory.remove(id, item.mends_with[id])
-		_player.inventory.mend(slot, uses_after_mending(stack))
+		if slot >= WORN:
+			_player.equipment.mend(slot - WORN, uses_after_mending(stack))
+		else:
+			_player.inventory.mend(slot, uses_after_mending(stack))
 		mended.emit(item))
 
 

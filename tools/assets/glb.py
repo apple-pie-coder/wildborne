@@ -81,15 +81,18 @@ class Builder:
         if double: m["doubleSided"] = True
         self.j["materials"].append(m); return len(self.j["materials"])-1
 
-    def prim(self, pos, nrm, uv, tris, mat, joints=None, weights=None, color=None, second=None):
+    def prim(self, pos, nrm, uv, tris, mat, joints=None, weights=None, color=None, second=None, shapes=()):
+        """shapes: how far every point and its normal move, one pair per shape the mesh can take."""
         a = {"POSITION": self.acc(pos.astype(np.float32), "VEC3", 34962, True), "NORMAL": self.acc(nrm.astype(np.float32), "VEC3", 34962), "TEXCOORD_0": self.acc(uv.astype(np.float32), "VEC2", 34962)}
         if color is not None: a["COLOR_0"] = self.acc(color.astype(np.float32), "VEC4", 34962)
         if second is not None: a["TEXCOORD_1"] = self.acc(second.astype(np.float32), "VEC2", 34962)
         if joints is not None: a["JOINTS_0"] = self.acc(joints.astype(np.uint16), "VEC4", 34962); a["WEIGHTS_0"] = self.acc(weights.astype(np.float32), "VEC4", 34962)
-        return {"attributes": a, "indices": self.acc(tris.reshape(-1).astype(np.uint16 if len(pos) < 65535 else np.uint32), "SCALAR", 34963), "material": mat}
+        p = {"attributes": a, "indices": self.acc(tris.reshape(-1).astype(np.uint16 if len(pos) < 65535 else np.uint32), "SCALAR", 34963), "material": mat}
+        if len(shapes): p["targets"] = [{"POSITION": self.acc(d.astype(np.float32), "VEC3", 34962, True), **({"NORMAL": self.acc(m.astype(np.float32), "VEC3", 34962)} if m.any() else {})} for d, m in shapes]
+        return p
 
-    def mesh(self, name, prims, **node):
-        self.j["meshes"].append({"name": name, "primitives": prims}); return self.node(name, mesh=len(self.j["meshes"])-1, **node)
+    def mesh(self, name, prims, shapes=(), **node):
+        self.j["meshes"].append({"name": name, "primitives": prims, **({"weights": [0.]*len(shapes), "extras": {"targetNames": list(shapes)}} if len(shapes) else {})}); return self.node(name, mesh=len(self.j["meshes"])-1, **node)
 
     def node(self, name, root=True, **kw):
         self.j["nodes"].append({"name": name, **kw}); i = len(self.j["nodes"])-1

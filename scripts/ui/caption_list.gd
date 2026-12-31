@@ -19,6 +19,7 @@ const WORDS: Dictionary[StringName, String] = {
 	&"collapse": "Something collapses", &"tree_fall": "A tree falls", &"tool_break": "Your tool breaks",
 	&"ice_crack": "The ice cracks", &"ice_break": "The ice breaks", &"gasp": "You gasp for air",
 	&"splash": "A splash", &"craft_done": "Something is finished", &"hurt": "You are hurt",
+	&"voice_gasp": "You gasp for air", &"voice_pant": "You are out of breath", &"voice_cough": "You cough", &"voice_sneeze": "You sneeze", &"voice_yawn": "You yawn",
 }
 const DANGERS: Array[StringName] = [&"wolf_howl", &"wolf_growl", &"boar_grunt", &"boar_squeal", &"boar_charge", &"wolf_snarl", &"thunder_near", &"hurt", &"ice_crack", &"ice_break"]
 

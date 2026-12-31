@@ -18,6 +18,8 @@ const BAR_THROW := 0.22
 const HANDLE := Vector3(0.88, 1.02, 0.07)
 
 var placed: PlacedPart
+## Seconds until somebody who comes to it is there. Counts once.
+var waits: float = 0.0
 
 var _leaf := MeshInstance3D.new()
 var _body: StaticBody3D
@@ -93,6 +95,9 @@ func refresh() -> void:
 	if _move != null:
 		_move.kill()
 	_move = create_tween()
+	if waits > 0.0:
+		_move.tween_interval(waits)
+		waits = 0.0
 	if _bar != null and _bar.position.x > BAR_REST.x + 0.01:
 		_move.tween_method(_slide_bar, 1.0, 0.0, REACH_SECONDS)
 	else:
@@ -123,6 +128,12 @@ func is_moving() -> bool:
 func handle_from(at: Vector3) -> Vector3:
 	var side := signf((_leaf.global_transform.affine_inverse() * at).z)
 	return _leaf.global_transform * (handle() * Vector3(1.0, 1.0, side if side != 0.0 else 1.0))
+
+
+## The same once it is shut.
+func shut_handle_from(at: Vector3) -> Vector3:
+	var side := signf((global_transform.affine_inverse() * at).z)
+	return global_transform * (handle() * Vector3(1.0, 1.0, side if side != 0.0 else 1.0))
 
 
 func set_solid(solid: bool) -> void:

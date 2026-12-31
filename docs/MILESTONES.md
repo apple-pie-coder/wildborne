@@ -21,7 +21,7 @@
 | 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island, version 1.6.0 | Done, 30 December 2026 |
 | 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms, version 1.7.0 | Done on 30 December 2026 |
 | 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm, version 1.8.0 | Done, 31 December 2026 |
-| 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon | Planned |
+| 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon, version 1.9.0 | Done, 31 December 2026, with the open point below |
 | 19 | Health: broken bones, burns, colds, poisonous plants, and their cures | Planned |
 | 20 | Crafting: cloth, bronze and iron | Planned |
 | 21 | The world: trees that grow back and can be planted, chests and copper that return, animals in caves | Planned |
@@ -281,6 +281,22 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
 | [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
 | [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |
+
+## Milestone 18: the survivor, version 1.9.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Body, face, age, skin, hair, beard, eyes and voice can be chosen for a new world and changed later, with the person in view | `unit/test_looks`, `integration/test_survivor`, pictures on a computer, a small phone and with large text |
+| [x] Whoever was chosen wears, holds and does everything, and is there again after loading; older worlds keep their survivor | `unit/test_animation` with both bodies, `unit/test_looks`, `integration/test_survivor`, pictures |
+| [x] Crouching, falling, treading water, picking up in water and dying are recorded from people; no movement is made by hand any more | `unit/test_animation`, pictures of every clip |
+| [x] The survivor has a voice for effort, pain, breath, illness, cold and tiredness, with its own volume, a caption for each sound that tells something, and a choice to be silent | `integration/test_survivor`, `integration/test_comfort` |
+| [ ] It sounds right | Open: measured for loudness and length only, nobody has listened to it |
+| [x] The hand is on the handle of a door from every side, and doors wait for it | `integration/test_hands`: less than 6 cm, pictures from inside and outside |
+| [x] Fingers or the head of the tool touch what is picked and the pieces that are built | `integration/test_hands`: a stone, a branch, berries and fern within 6 cm, and so are at least six in ten pieces of a campfire, a workbench and a kiln; none is further away than 35 cm |
+| [x] Stew is eaten with a spoon, bowls and waterskins empty, bandages are wound, seen from outside and through one's own eyes | `integration/test_survivor`, pictures |
+| [x] Clothes wear out by time, rain, work and bites, show it, do less and can be mended while they are worn | `unit/test_clothes`, `integration/test_survivor`, pictures from new to rags |
+| [x] It can be made gentler or switched off, and old clothes are as good as new | `unit/test_difficulty`, `unit/test_clothes` |
+| [x] Every quality level stays within its budget | `budget_profile`: less memory than 1.8.0 |
 
 ## Milestone 17: building, version 1.8.0
 

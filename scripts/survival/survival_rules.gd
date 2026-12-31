@@ -64,6 +64,8 @@ extends Resource
 ## How fast food goes bad and tools wear out.
 @export var spoiling_factor: float = 1.0
 @export var wear_factor: float = 1.0
+## How fast clothes wear out.
+@export var clothes_factor: float = 1.0
 ## How fast weather wears out houses, and what storms do to beds of soil.
 @export var weathering_factor: float = 1.0
 

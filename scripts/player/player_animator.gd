@@ -15,26 +15,30 @@ const LEAN := 0.4
 const MOST_LEAN := 0.15
 ## The body rises this far to lie flat on the water.
 const SWIM_LIFT := 0.42
-## Speed each clip was recorded at, printed by tools/assets/build_character.py.
-## Playback follows the real speed, so feet stay put.
-const CLIP_SPEEDS: Dictionary[StringName, float] = {
-	&"walk": 1.64, &"run": 3.51, &"sprint": 5.81, &"crouch_walk": 1.02, &"swim": 1.7,
-}
 ## Moments in the clip, from 0 to 1, when a foot comes down.
 const STEP_MOMENTS: PackedFloat32Array = [0.09, 0.58]
 ## When a one-off action takes effect.
 const HIT_MOMENTS: Dictionary[StringName, float] = {
 	&"reach_under": 0.45, &"reach_in_water": 0.47, &"chop": 0.53, &"mine": 0.57, &"dig": 0.33, &"hammer": 0.55, &"gather": 0.5, &"pick": 0.54, &"drink": 0.55, &"eat": 0.5,
+	&"eat_soup": 0.70, &"sip": 0.62, &"sip_big": 0.62, &"tend": 0.80,
 }
+## When hands leave a recording for the thing itself, touch it, let go and are back, in shares
+## of the clip before and after its moment.
+const LEADS: Dictionary[StringName, Vector4] = {
+	&"gather": Vector4(-0.34, -0.08, 0.06, 0.34), &"pick": Vector4(-0.40, -0.10, 0.06, 0.34), &"hammer": Vector4(-0.42, -0.03, 0.03, 0.40),
+	&"reach_in_water": Vector4(-0.30, -0.06, 0.06, 0.30), &"reach_under": Vector4(-0.30, -0.06, 0.06, 0.30),
+}
+## In front of their own eyes people see what they eat.
+const INTO_SIGHT: Dictionary[MealView.Way, Vector3] = {
+	MealView.Way.SPOON: Vector3(0.0, 0.25, 0.20), MealView.Way.BITE: Vector3(0.0, 0.03, 0.17), MealView.Way.SIP: Vector3(0.0, -0.02, 0.14), MealView.Way.TEND: Vector3(0.0, 0.18, 0.16),
+}
+## How far beside the piece that is struck the other hand holds it.
+const HOLDS_BESIDE := 0.19
 ## Faster than this, a jump is a leap from one leg.
 const LEAPS_FROM := 3.2
 ## The seconds until the second hand has the handle, or has let go.
 const REGRIP := 0.16
 
-## How a tool lies in the right hand, printed by tools/assets/build_character.py.
-const GRIP_POINT := Vector3(-0.019, -0.068, 0.077)
-const GRIP_HANDLE := Vector3(0.506, 0.579, 0.639)
-const GRIP_BLADE := Vector3(-0.43, -0.473, 0.769)
 ## Tool models stand upright, blade towards +Z. This spot goes into the palm.
 const TOOL_HOLD_POINT := Vector3(0.0, 0.11, -0.044)
 ## With both hands on the handle, the right one holds this much further up.
@@ -52,29 +56,30 @@ const DODGES: Array[StringName] = [&"dodge_left", &"dodge_right", &"dodge_ahead"
 ## Seconds that a shield takes from the back to the arm, and that a blow is felt.
 const SHIELD_SECONDS := 0.16
 const JOLT_SECONDS := 0.42
+## A blow this many seconds ago still decides which way somebody falls.
+const BLOW_COUNTS := 0.6
+## Eyes take so long to fall shut, lying down or for ever.
+const EYES_SHUT := 1.4
 ## A shield hangs over a basket, not in it.
 const OVER_THE_BASKET := Vector3(0.0, 0.0, -0.25)
 
-## Where the hips are at the end of lying down and at the start of getting up, printed by
-## tools/assets/build_character.py, seen from this node. The head then points to +X.
-const LYING_HIPS := Vector3(0.574, 0.0, 0.06)
-const RISING_HIPS := Vector3(-0.032, 0.0, -0.019)
 const RISING_PACE := 1.45
-
-## Surfaces of the body that belong to the head alone, and the bones that move the rest of it.
-const OF_THE_HEAD: PackedStringArray = ["hair", "eyes", "brows"]
-const HEAD_BONES: PackedStringArray = ["Head", "HeadTop_End", "Jaw", "LeftEye", "RightEye"]
 ## A torch burns as high as an arm is long. Right before the eyes that is too much.
 const OWN_FLAME := 0.6
 ## Seconds that the hand stays at the handle of a door once it moves.
 const HOLDS_HANDLE := 0.36
+## The same once it is shut.
+const LETS_GO_OF_IT := 0.20
 
 ## Longest side of a thing that is being made, in metres.
 const MADE_SIZE := 0.34
 
-@export var model: Node3D
-@export var hand: BoneAttachment3D
-
+## The body as it was chosen, with what it wears.
+var figure: Figure
+var _hand: BoneAttachment3D
+## Hats, baskets and shields were made for this one.
+var _measured_on := load("res://data/looks/man.tres") as BodyDefinition
+var _equipment: Equipment
 var _player: AnimationPlayer
 var _one_shot: StringName = &""
 var _hit_sent: bool = false
@@ -87,15 +92,15 @@ var _dead: bool = false
 ## Walks backwards while aiming the other way.
 var is_backing: bool = false
 ## How the arms hold a bow, a spear or a rod.
-var pose := WeaponPose.new()
+var pose: WeaponPose
 var _skeleton: Skeleton3D
 var _worn_models: Array[Node3D] = []
-var _raised := RaisedArm.new()
-var _gaze := Gaze.new()
-var _head := BoneAttachment3D.new()
-## The body with its head, and the one that is drawn for its own eyes.
-var _whole: MeshInstance3D
-var _headless := MeshInstance3D.new()
+## What hangs on the body for each place, and the garment of the body that is shown for it.
+var _hung: Dictionary[ItemDefinition.WearSlot, MeshInstance3D] = {}
+var _garments: Dictionary[ItemDefinition.WearSlot, StringName] = {}
+var _raised: RaisedArm
+var _gaze: Gaze
+var _head: BoneAttachment3D
 ## The middle between the eyes in the space of the head.
 var _between_eyes := Vector3(0.0, 0.07, 0.09)
 var _flame: FireView
@@ -103,18 +108,26 @@ var _flame: FireView
 ## A door, shutters or a light on the wall: anything that says where a hand goes.
 var _door: Node3D
 var _door_seconds: float = 0.0
-var _feet := FootPlant.new()
-var _legs := RidePose.new()
+var _feet: FootPlant
+var _legs: RidePose
+## Leads the hands to what they work on, and where that is.
+var touch: HandTouch
+var _touch_at := Vector3.INF
 ## 1 while both hands hold the tool.
 var _both_hands: float = 0.0
 var _carries_long: float = 0.0
-var _left_hand := BoneAttachment3D.new()
+var _left_hand: BoneAttachment3D
 var _bow: BowView
 ## What is being made in the hands, and how many knocks it has had.
 var _made: MeshInstance3D
 var _made_item: ItemDefinition
 var _knocks: float = 0.0
 var _last_turn: float = 0.0
+## Where the last blow pushed, seen from the body, and how long ago.
+var _blow := Vector3.ZERO
+var _since_blow: float = INF
+## What is eaten or drunk right now.
+var _meal: MealView
 var _is_lying: bool = false
 ## Beside the player's own place while in a bed: from, to and the share of the way.
 var _shift: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -127,32 +140,64 @@ var _on_arm: float = 0.0
 
 
 func _ready() -> void:
-	_player = model.find_child("AnimationPlayer") as AnimationPlayer
+	dress(Session.looks)
+
+
+## Becomes somebody. What was held and worn is held and worn by the new body.
+func dress(looks: Looks) -> void:
+	var held := _held_item
+	show_held_item(null)
+	_show_made(null)
+	_end_meal()
+	_worn_models.clear()
+	_shield = null
+	if figure != null:
+		remove_child(figure)
+		figure.queue_free()
+	figure = Figure.of(looks)
+	# Models look along +Z, players along -Z.
+	figure.rotation.y = PI
+	add_child(figure)
+	_player = figure.player
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	_player.playback_default_blend_time = BLEND
 	_player.animation_finished.connect(_on_finished)
-	var skeleton := model.find_child("Skeleton3D") as Skeleton3D
-	_skeleton = skeleton
-	for part in _clothes():
-		part.visible = false
+	_skeleton = figure.skeleton
+	_feet = FootPlant.new()
+	_legs = RidePose.new()
+	_gaze = Gaze.new()
+	_raised = RaisedArm.new()
+	_raised.body = figure.body
+	pose = WeaponPose.new()
+	pose.body = figure.body
+	touch = HandTouch.new()
+	touch.body = figure.body
+	touch.feet = _feet
 	# The feet first, because they lower the whole body.
-	skeleton.add_child(_feet)
-	skeleton.add_child(_legs)
-	skeleton.add_child(_gaze)
-	skeleton.add_child(_raised)
-	skeleton.add_child(pose)
-	skeleton.add_child(_left_hand)
-	_left_hand.bone_name = "LeftHand"
-	skeleton.add_child(_head)
-	_head.bone_name = "Head"
-	_make_headless(skeleton)
-	skeleton.skeleton_updated.connect(_draw_bow)
-	skeleton.skeleton_updated.connect(_turn_held)
-	skeleton.skeleton_updated.connect(_move_shield)
-	skeleton.skeleton_updated.connect(func() -> void: posed.emit())
-	hand.reparent(skeleton, false)
-	hand.bone_name = "RightHand"
+	for change: SkeletonModifier3D in [_feet, _legs, _gaze, _raised, pose, touch]:
+		_skeleton.add_child(change)
+	_left_hand = _on_bone(&"LeftHand")
+	_hand = _on_bone(&"RightHand")
+	_head = _on_bone(&"Head")
+	_between_eyes = figure.between_eyes()
+	_skeleton.skeleton_updated.connect(_draw_bow)
+	_skeleton.skeleton_updated.connect(_turn_held)
+	_skeleton.skeleton_updated.connect(_move_shield)
+	_skeleton.skeleton_updated.connect(_move_meal)
+	_skeleton.skeleton_updated.connect(func() -> void: posed.emit())
+	_one_shot = &""
 	_player.play(&"idle")
+	if held != null:
+		show_held_item(held)
+	if _equipment != null:
+		show_worn(_equipment)
+
+
+func _on_bone(bone: StringName) -> BoneAttachment3D:
+	var holder := BoneAttachment3D.new()
+	_skeleton.add_child(holder)
+	holder.bone_name = bone
+	return holder
 
 
 ## Where the eyes are drawn, seen from the player's place.
@@ -162,73 +207,18 @@ func eyes() -> Vector3:
 
 ## Seen through its own eyes the body is drawn without the head, which still casts its shadow.
 func leave_out_head(leave: bool) -> void:
-	if leave == _headless.visible:
+	if leave == figure.is_head_left_out():
 		return
-	_headless.visible = leave
-	var way := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if leave else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_whole.cast_shadow = way
-	for hat: Node in _skeleton.find_children("*", "GeometryInstance3D", true, false):
-		if hat.get_parent() is BoneAttachment3D and (hat.get_parent() as BoneAttachment3D).bone_name == "Head":
-			(hat as GeometryInstance3D).cast_shadow = way
+	figure.leave_out_head(leave)
+	_show_hat()
 
 
-## A second body that ends at the neck, and where the eyes are.
-func _make_headless(skeleton: Skeleton3D) -> void:
-	_whole = skeleton.get_node("Survivor") as MeshInstance3D
-	var mesh := ArrayMesh.new()
-	for i in _whole.mesh.get_surface_count():
-		var material := _whole.mesh.surface_get_material(i)
-		var title := material.resource_name if material != null else ""
-		var arrays := _whole.mesh.surface_get_arrays(i)
-		if title == "eyes":
-			var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-			var box := AABB(points[0], Vector3.ZERO)
-			for point in points:
-				box = box.expand(point)
-			_between_eyes = skeleton.get_bone_global_rest(skeleton.find_bone("Head")).affine_inverse() * box.get_center()
-		if title in OF_THE_HEAD:
-			continue
-		if title == "skin":
-			arrays[Mesh.ARRAY_INDEX] = _below_head(arrays)
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _whole.mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
-	_headless.mesh = mesh
-	_headless.skin = _whole.skin
-	_headless.visible = false
-	_headless.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	skeleton.add_child(_headless)
-	_headless.skeleton = _headless.get_path_to(skeleton)
-
-
-## The triangles that do not move with the head.
-func _below_head(arrays: Array) -> PackedInt32Array:
-	var triangles := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-	var bones := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
-	var weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
-	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	@warning_ignore("integer_division")
-	var each := bones.size() / count
-	var binds := PackedInt32Array()
-	for i in _whole.skin.get_bind_count():
-		if _whole.skin.get_bind_name(i) in HEAD_BONES or (_whole.skin.get_bind_bone(i) >= 0 and _skeleton_name(_whole.skin.get_bind_bone(i)) in HEAD_BONES):
-			binds.append(i)
-	var is_head := PackedByteArray()
-	is_head.resize(count)
-	for i in count:
-		var share := 0.0
-		for k in each:
-			if bones[i * each + k] in binds:
-				share += weights[i * each + k]
-		is_head[i] = int(share > 0.3)
-	var kept := PackedInt32Array()
-	for i in range(0, triangles.size(), 3):
-		if is_head[triangles[i]] + is_head[triangles[i + 1]] + is_head[triangles[i + 2]] == 0:
-			kept.append_array(triangles.slice(i, i + 3))
-	return kept
-
-
-func _skeleton_name(bone: int) -> String:
-	return (_whole.get_parent() as Skeleton3D).get_bone_name(bone)
+func _show_hat() -> void:
+	var way := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if figure.is_head_left_out() else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for bone in _worn_models:
+		if bone is BoneAttachment3D and (bone as BoneAttachment3D).bone_name == "Head":
+			for hat: GeometryInstance3D in bone.find_children("*", "GeometryInstance3D", true, false):
+				hat.cast_shadow = way
 
 
 func is_at_a_door() -> bool:
@@ -236,15 +226,15 @@ func is_at_a_door() -> bool:
 
 
 ## Puts a hand on the handle of a door while it begins to move.
-func reach_for(what: Node3D) -> void:
+func reach_for(what: Node3D, wait: float = 0.0) -> void:
 	_door = what
 	var door := what as DoorLeaf
-	_door_seconds = DoorLeaf.REACH_SECONDS + (HOLDS_HANDLE if door == null or door.placed.is_open else DoorLeaf.SHUT_SECONDS)
+	_door_seconds = wait + DoorLeaf.REACH_SECONDS + (HOLDS_HANDLE if door == null or door.placed.is_open else DoorLeaf.SHUT_SECONDS + LETS_GO_OF_IT)
 
 
 ## The body stays where it is seen while the point it is measured from moves.
 func shift_model(up: float) -> void:
-	model.position.y += up
+	figure.position.y += up
 
 
 func show_movement(body: Player) -> void:
@@ -260,9 +250,12 @@ func show_movement(body: Player) -> void:
 	_carries_long = move_toward(_carries_long, 1.0 if _held_item != null and _held_item.tool_tag == PlayerDigger.TOOL and _one_shot != &"dig" else 0.0, get_physics_process_delta_time() / REGRIP)
 	_pick_pose(body)
 	_watch_one_shot()
+	_lead_hands()
 	# In the air there is nothing to walk on.
 	var is_carried := body.can_fly or body.ledge != null or body.sailor.is_steering() or body.rider.is_riding()
 	var speed := 0.0 if is_carried else Vector2(body.velocity.x, body.velocity.z).length()
+	_since_blow += get_physics_process_delta_time()
+	figure.eyes_shut = move_toward(figure.eyes_shut, 1.0 if _dead or _is_lying else 0.0, get_physics_process_delta_time() / EYES_SHUT)
 	_lean_into_turn(speed if body.mode == PlayerMovement.Mode.GROUND else 0.0)
 	_shift_to_bed()
 	if _held_model != null and (_is_lying or is_rising()):
@@ -291,22 +284,78 @@ func show_movement(body: Player) -> void:
 	if clip == &"":
 		clip = &"idle"
 	_switch(clip)
-	_player.speed_scale = clampf(speed / CLIP_SPEEDS[clip], 0.5, 1.6) if CLIP_SPEEDS.has(clip) else 1.0
+	_player.speed_scale = clampf(speed / figure.body.clip_speeds[clip], 0.5, 1.6) if figure.body.clip_speeds.has(clip) else 1.0
 	if body.diver.is_under:
 		# Slow strokes keep somebody in place who only looks around.
-		_player.speed_scale = clampf(body.velocity.length() / CLIP_SPEEDS[&"swim"], 0.38, 1.4)
+		_player.speed_scale = clampf(body.velocity.length() / figure.body.clip_speeds[&"swim"], 0.38, 1.4)
 	if is_backing and speed > 0.25:
 		_player.speed_scale *= -1.0
 	# The body rises to lie flat on the water while swimming.
 	var lift := SWIM_LIFT - (PlayerDiver.ORIGIN_SHIFT if body.diver.is_under else 0.0) if clip == &"swim" else 0.0
-	model.position.y = lerpf(model.position.y, lift, 0.12)
+	figure.position.y = lerpf(figure.position.y, lift, 0.12)
 	if _held_model != null:
-		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and body.ledge == null and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))
+		_held_model.visible = body.mode != PlayerMovement.Mode.SWIMMING and _meal == null and body.ledge == null and (_made_item == null or not (PlayerWeapons.handles(_held_item) or PlayerAngler.handles(_held_item)))
 	_watch_steps(clip)
 
 
-func play_action(clip: StringName) -> void:
+## With a place in the world, the hands go there.
+func play_action(clip: StringName, at: Vector3 = Vector3.INF) -> void:
 	_play_once(clip)
+	_touch_at = at
+
+
+func _lead_hands() -> void:
+	touch.share = 0.0
+	touch.lifted = Vector3.ZERO
+	if _meal != null and pose.is_own_view and _player.current_animation == _meal.clip:
+		var at := _player.current_animation_position
+		touch.lifted = INTO_SIGHT[_meal.way] * smoothstep(0.1, 0.5, at) * (1.0 - smoothstep(_player.current_animation_length - 0.45, _player.current_animation_length - 0.1, at))
+	if LEADS.has(_one_shot) and _touch_at.is_finite() and _player.current_animation == _one_shot:
+		var lead := LEADS[_one_shot]
+		var at := _player.current_animation_position / _player.current_animation_length - HIT_MOMENTS[_one_shot]
+		touch.share = smoothstep(lead.x, lead.y, at) * (1.0 - smoothstep(lead.z, lead.w, at))
+	touch.goal_at = _touch_at
+	touch.other_at = Vector3.INF
+	touch.is_left = _one_shot != &"hammer" and _held_model != null
+	touch.tool_at = Vector3.INF
+	touch.follows = 0.7 if _one_shot in [&"gather", &"pick"] and not touch.is_left else 0.0
+	if _one_shot == &"hammer":
+		touch.other_at = _touch_at + figure.global_basis.x.normalized() * HOLDS_BESIDE
+		if _held_model != null:
+			var box := _held_model.mesh.get_aabb()
+			touch.tool_at = _held_model.transform * Vector3(0.0, box.end.y - 0.055, box.end.z)
+
+
+## Eats, drinks or bandages with something that is seen in the hands meanwhile.
+func consume(item: ItemDefinition) -> void:
+	_end_meal()
+	_meal = MealView.new(item, func(clip: StringName) -> float: return _player.get_animation(clip).length)
+	add_child(_meal)
+	_meal.visible = false
+	_play_once(_meal.clip)
+
+
+func _move_meal() -> void:
+	if _meal == null:
+		return
+	if _one_shot != _meal.clip:
+		_end_meal()
+	elif _player.current_animation == _meal.clip:
+		var joints: Array[Vector3] = []
+		for bone: String in ["LeftLowerArm", "LeftHand"]:
+			joints.append(_skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin)
+		if _held_model != null and _held_item.light_range <= 0.0:
+			# Both hands are needed. What gives light stays.
+			_held_model.visible = not _meal.visible
+		_meal.follow(_fist(true), _fist(false), joints, figure.global_basis.orthonormalized(), _player.current_animation_position)
+
+
+func _end_meal() -> void:
+	if _held_model != null:
+		_held_model.visible = true
+	if _meal != null:
+		_meal.queue_free()
+		_meal = null
 
 
 func is_playing_action() -> bool:
@@ -335,6 +384,8 @@ func play_dodge(way: Vector3) -> void:
 func feel_blow(way: Vector3, strength: float) -> void:
 	pose.jolt = clampf(strength, 0.0, 1.0)
 	pose.jolt_way = (_skeleton.global_basis.orthonormalized().inverse() * way * Vector3(1, 0, 1)).normalized()
+	_blow = pose.jolt_way
+	_since_blow = 0.0
 
 
 func play_landing() -> void:
@@ -344,7 +395,7 @@ func play_landing() -> void:
 ## Lies down, on a bed when there is one. `at` is where the hips should rest, in the space
 ## of the player, for a body that has turned to `yaw`.
 func lie_down(at: Vector3 = Vector3.ZERO, yaw: float = 0.0, has_bed: bool = false) -> void:
-	_shift = [position, at - Basis(Vector3.UP, yaw) * LYING_HIPS if has_bed else Vector3.ZERO]
+	_shift = [position, at - Basis(Vector3.UP, yaw) * figure.body.lying_hips if has_bed else Vector3.ZERO]
 	_shifted = 0.0
 	_is_lying = true
 	_play_once(&"lie_down")
@@ -355,7 +406,7 @@ func get_up() -> void:
 		return
 	_is_lying = false
 	# The two recordings begin and end at different spots. The body stays where it is.
-	_shift = [position + basis * (LYING_HIPS - RISING_HIPS), Vector3.ZERO]
+	_shift = [position + basis * (figure.body.lying_hips - figure.body.rising_hips), Vector3.ZERO]
 	_shifted = 0.0
 	position = _shift[0]
 	_play_once(&"get_up")
@@ -374,7 +425,8 @@ func _shift_to_bed() -> void:
 	position = _shift[0].lerp(_shift[1], smoothstep(0.1, 0.85, _shifted))
 
 
-func play_death() -> void:
+## Thrown back by a blow, ahead by one from behind or by a fall, and otherwise down on the spot.
+func play_death(has_fallen: bool = false) -> void:
 	# Whoever dies asleep stays where they lie.
 	if _is_lying:
 		_dead = true
@@ -382,7 +434,12 @@ func play_death() -> void:
 	_dead = true
 	_one_shot = &""
 	_player.speed_scale = 1.0
-	_player.play(&"die", 0.25)
+	var clip := &"die"
+	if has_fallen or (_since_blow < BLOW_COUNTS and _blow.z > 0.25):
+		clip = &"die_ahead"
+	elif _since_blow < BLOW_COUNTS and _blow.z < -0.25:
+		clip = &"die_back"
+	_player.play(clip, 0.2)
 
 
 func revive() -> void:
@@ -416,11 +473,11 @@ func show_held_item(item: ItemDefinition) -> void:
 	# A bow lies in the left hand, because the right one draws it.
 	var is_bow := item.shoots != &""
 	var mirror := Vector3(-1, 1, 1) if is_bow else Vector3.ONE
-	(_left_hand if is_bow else hand).add_child(_held_model)
-	var handle := GRIP_HANDLE * mirror
-	var blade := GRIP_BLADE * mirror
+	(_left_hand if is_bow else _hand).add_child(_held_model)
+	var handle := figure.body.grip_handle * mirror
+	var blade := figure.body.grip_blade * mirror
 	var grip := Basis(handle.cross(blade), handle, blade)
-	_grip = Transform3D(grip, GRIP_POINT * mirror)
+	_grip = Transform3D(grip, figure.body.grip_point * mirror)
 	_turn_held()
 	if is_bow:
 		_bow = BowView.new()
@@ -453,7 +510,7 @@ func missile_point() -> Vector3:
 	if _bow != null and pose.style == WeaponPose.Style.BOW:
 		return _skeleton.global_transform * (pose.string_at + pose.aim_way * 0.45)
 	# The hand as it is drawn. The skeleton itself only knows the arm without the pose.
-	return hand.global_transform * GRIP_POINT
+	return _hand.global_transform * figure.body.grip_point
 
 
 ## A point of the held thing in the world, for example the tip of a rod.
@@ -538,21 +595,22 @@ func _guard_style(body: Player) -> WeaponPose.Style:
 	return WeaponPose.Style.GUARD_SPEAR if pose.has_spear else WeaponPose.Style.GUARD_TOOL
 
 
-## The shield goes from the back to the left arm and back again.
 ## The middle of the left and of the right fist. Only right while `posed` is told.
 func fists() -> PackedVector3Array:
-	return [_left_hand.global_transform * (GRIP_POINT * Vector3(-1, 1, 1)), hand.global_transform * GRIP_POINT]
+	return [_left_hand.global_transform * (figure.body.grip_point * Vector3(-1, 1, 1)), _hand.global_transform * figure.body.grip_point]
 
 
+## Where a fist is in the world, with y along a handle in it and z towards the edge of a blade.
+func _fist(is_left: bool) -> Transform3D:
+	return (_left_hand if is_left else _hand).global_transform * figure.body.grip(is_left)
+
+
+## The shield goes from the back to the left arm and back again.
 func _move_shield() -> void:
 	if _shield == null:
 		return
 	var chest := _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("UpperChest"))
-	var mirror := Vector3(-1, 1, 1)
-	var handle := (GRIP_HANDLE * mirror).normalized()
-	var ahead := (GRIP_BLADE * mirror - handle * (GRIP_BLADE * mirror).dot(handle)).normalized()
-	var fist := _left_hand.global_transform * Transform3D(Basis(handle.cross(ahead), handle, ahead), GRIP_POINT * mirror)
-	_shield.global_transform = (chest * _on_back).interpolate_with(fist, smoothstep(0.0, 1.0, _on_arm))
+	_shield.global_transform = (chest * _on_back).interpolate_with(_fist(true), smoothstep(0.0, 1.0, _on_arm))
 
 
 ## What the hands are making right now. Only somebody who stands still has both free.
@@ -581,20 +639,20 @@ func _show_made(recipe: RecipeDefinition) -> void:
 	var box := _made.mesh.get_aabb()
 	var size := minf(MADE_SIZE / maxf(box.get_longest_axis_size(), 0.01), 1.0)
 	var mirror := Vector3(-1, 1, 1)
-	var handle := GRIP_HANDLE * mirror
-	var blade := GRIP_BLADE * mirror
+	var handle := figure.body.grip_handle * mirror
+	var blade := figure.body.grip_blade * mirror
 	var grip := Basis(handle.cross(blade), handle, blade).scaled(Vector3.ONE * size)
-	_made.transform = Transform3D(grip, GRIP_POINT * mirror + handle * 0.02 - grip * box.get_center())
+	_made.transform = Transform3D(grip, figure.body.grip_point * mirror + handle * 0.02 - grip * box.get_center())
 	_left_hand.add_child(_made)
 
 
 ## Lays the held thing into the palm, turned round for a throw.
 func _turn_held() -> void:
 	if _held_model != null and _held_item.hangs:
-		var at := hand.global_transform * GRIP_POINT
+		var at := _hand.global_transform * figure.body.grip_point
 		_held_model.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), at + Vector3.DOWN * (_held_model.mesh.get_aabb().end.y - 0.012))
 	elif _held_model != null:
-		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, maxf(pose.turned, _carries_long if _headless.visible else 0.0) if _bow == null else 0.0))
+		var basis_ := _grip.basis * Basis(Vector3.BACK, PI * smoothstep(0.0, 1.0, maxf(pose.turned, _carries_long if figure.is_head_left_out() else 0.0) if _bow == null else 0.0))
 		_held_model.transform = Transform3D(basis_, _grip.origin - basis_ * (TOOL_HOLD_POINT + Vector3.UP * (HANDS_APART * smoothstep(0.0, 1.0, _both_hands) + PADDLE_TOP * smoothstep(0.0, 1.0, pose.slid) + SPADE_MIDDLE * smoothstep(0.0, 1.0, _carries_long))))
 
 
@@ -608,50 +666,62 @@ func _draw_bow() -> void:
 	_bow.show_draw(_skeleton.global_transform * pose.string_at, _skeleton.global_basis.orthonormalized() * pose.aim_way)
 
 
-## Puts hats and baskets on the body and shows the clothes that belong to the model.
+## Puts hats and baskets on the body and shows the clothes that belong to it.
 func show_worn(equipment: Equipment) -> void:
+	_equipment = equipment
 	for node in _worn_models:
 		node.queue_free()
 	_worn_models.clear()
 	_shield = null
-	# Straps run over a cape, not under it.
-	var ending := "Over" if equipment.worn_at(ItemDefinition.WearSlot.BODY) != null else ""
-	for part in _clothes():
-		part.visible = Equipment.SLOTS.any(func(place: ItemDefinition.WearSlot) -> bool:
-			var stack := equipment.worn_at(place)
-			return stack != null and part.name == String(stack.item.worn_model_part) + (ending if place == ItemDefinition.WearSlot.BACK else ""))
+	_hung.clear()
+	_garments.clear()
 	for place in Equipment.SLOTS:
 		var stack := equipment.worn_at(place)
-		if stack == null or stack.item.worn_visual == null:
+		if stack == null:
+			continue
+		if stack.item.worn_model_part != &"":
+			# Straps run over a cape, not under it.
+			var is_over := place == ItemDefinition.WearSlot.BACK and equipment.worn_at(ItemDefinition.WearSlot.BODY) != null
+			_garments[place] = StringName(stack.item.worn_model_part + ("Over" if is_over else ""))
+		if stack.item.worn_visual == null:
 			continue
 		if place == ItemDefinition.WearSlot.ARM:
 			_shield = MeshInstance3D.new()
 			_shield.mesh = stack.item.worn_visual.get_mesh()
 			_shield.top_level = true
-			_on_back = stack.item.worn_visual.local_transform()
+			_on_back = figure.body.back_fit(_measured_on) * stack.item.worn_visual.local_transform()
 			if equipment.worn_at(ItemDefinition.WearSlot.BACK) != null:
 				_on_back.origin += OVER_THE_BASKET
 			_skeleton.add_child(_shield)
 			_worn_models.append(_shield)
 			_move_shield()
 			continue
-		var bone := BoneAttachment3D.new()
-		_skeleton.add_child(bone)
-		bone.bone_name = "Head" if place == ItemDefinition.WearSlot.HEAD else "UpperChest"
+		var is_hat := place == ItemDefinition.WearSlot.HEAD
+		var bone := _on_bone(&"Head" if is_hat else &"UpperChest")
 		var model_part := MeshInstance3D.new()
 		model_part.mesh = stack.item.worn_visual.get_mesh()
-		model_part.transform = stack.item.worn_visual.local_transform()
+		model_part.transform = (figure.body.head_fit(_measured_on) if is_hat else figure.body.back_fit(_measured_on)) * stack.item.worn_visual.local_transform()
 		bone.add_child(model_part)
+		_hung[place] = model_part
 		_worn_models.append(bone)
+	var parts: Array[StringName] = []
+	parts.assign(_garments.values())
+	figure.wear(parts)
+	figure.press_hair(equipment.worn_at(ItemDefinition.WearSlot.HEAD) != null, equipment.worn_at(ItemDefinition.WearSlot.BACK) != null)
+	_show_hat()
+	show_condition(equipment)
 
 
-## Clothes are separate meshes next to the body.
-func _clothes() -> Array[MeshInstance3D]:
-	var found: Array[MeshInstance3D] = []
-	for child in _skeleton.get_children():
-		if child is MeshInstance3D and child.name != &"Survivor":
-			found.append(child as MeshInstance3D)
-	return found
+## Clothes show how worn they are.
+func show_condition(equipment: Equipment) -> void:
+	for place in Equipment.SLOTS:
+		var stack := equipment.worn_at(place)
+		if stack == null or not stack.item.wears_thin():
+			continue
+		var wear := 1.0 - stack.soundness()
+		if _garments.has(place):
+			figure.show_wear(_garments[place], wear)
+		WornCloth.show(_hung.get(place), wear)
 
 
 func _play_once(clip: StringName) -> void:
@@ -667,9 +737,9 @@ func _switch(clip: StringName) -> void:
 	if current == clip:
 		return
 	var phase := 0.0
-	if CLIP_SPEEDS.has(clip) and CLIP_SPEEDS.has(current):
+	if figure.body.clip_speeds.has(clip) and figure.body.clip_speeds.has(current):
 		phase = _player.current_animation_position / _player.current_animation_length
-	_player.play(clip, PACE_BLEND if CLIP_SPEEDS.has(clip) or CLIP_SPEEDS.has(current) or clip == &"fall" else BLEND)
+	_player.play(clip, PACE_BLEND if figure.body.clip_speeds.has(clip) or figure.body.clip_speeds.has(current) or clip == &"fall" else BLEND)
 	# Changing pace keeps the same foot in front.
 	if phase > 0.0:
 		_player.seek(phase * _player.current_animation_length)
@@ -683,11 +753,11 @@ func _lean_into_turn(speed: float) -> void:
 	var wanted := clampf(turning * speed / 9.8 * LEAN, -MOST_LEAN, MOST_LEAN)
 	_lean = lerpf(_lean, 0.0 if _dead else wanted, 1.0 - exp(-7.0 * delta))
 	# The model looks the other way than this node, so its lean is mirrored.
-	model.rotation.z = -_lean
+	figure.rotation.z = -_lean
 
 
 func _watch_steps(clip: StringName) -> void:
-	if not CLIP_SPEEDS.has(clip) or clip == &"swim":
+	if not figure.body.clip_speeds.has(clip) or clip == &"swim":
 		return
 	var phase := _player.current_animation_position / _player.current_animation_length
 	for moment in STEP_MOMENTS:

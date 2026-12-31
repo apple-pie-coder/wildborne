@@ -3,7 +3,7 @@ extends RefCounted
 ## Brings saves from older schema versions up to date, one version at a time.
 
 ## Raise this whenever the shape of the payload changes, and add the step below.
-const CURRENT_VERSION := 16
+const CURRENT_VERSION := 17
 
 ## Maps a version to the Callable(Dictionary) -> Dictionary that leads to the next.
 var steps: Dictionary[int, Callable] = {}
@@ -26,6 +26,7 @@ func _init() -> void:
 	steps[13] = _add_livestock
 	steps[14] = _add_ice
 	steps[15] = _add_wear
+	steps[16] = _add_looks
 
 
 ## Returns {"payload"} or {"error"}. The input is never modified.
@@ -43,6 +44,15 @@ func migrate(payload: Dictionary, version: int) -> Dictionary:
 			return {"error": "updating the save from version %d failed" % from}
 		data = result
 	return {"payload": data}
+
+
+## Version 17 knows who the survivor is. Until then there was only one, who stays the same.
+static func _add_looks(data: Dictionary) -> Dictionary:
+	if data.get("player") is Dictionary:
+		data["player"]["looks"] = {
+			"body": "man", "face": "", "age": "young", "skin": "fair", "hair": "short02", "hair_colour": "brown", "beard": "", "eyes": "brown", "voice": "middle",
+		}
+	return data
 
 
 ## Version 16 knows how sound every part of a house is, and until which hour the weather has

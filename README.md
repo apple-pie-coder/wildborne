@@ -10,6 +10,12 @@
 Wildborne is a quiet, realistic survival game for one player. You wake beside a mountain lake on an island seven kilometres wide.
 Gather, make a fire before dark, and build a life out of what grows there, or out of what you can catch.
 
+## Be somebody
+
+![Six survivors on the shore of the lake](docs/pictures/promo_people.jpg)
+
+Choose a face, an age, a skin, hair and a beard, eyes and a voice. Then wear your jacket until it is full of holes, and sew it up again.
+
 ## The first night is the hardest
 
 ![A campfire by the lake at night](docs/pictures/promo_night.jpg)
@@ -92,7 +98,7 @@ Rain puts out fires, fog hides the shore, and winter covers the island in snow. 
 ## Play it your way
 
 - **New to this kind of game?** A guide takes you from the first steps to your own house, a garden and your first cave.
-- **As gentle or as hard as you like.** Ten things can be set one by one, even during a game: hunger, cold, whether wolves attack and more.
+- **As gentle or as hard as you like.** Twelve things can be set one by one, even during a game: hunger, cold, whether wolves attack and more.
 - **Just want to play around?** Open the cheats: fly, build for free, or fill a row of chests with everything there is.
 - **Keyboard and mouse, or a controller.** Every key and button can be changed.
 - **Comfortable for more people.** Bigger text, strong contrast, help with colours, sounds described in words, and a calm camera.

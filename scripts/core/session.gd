@@ -20,6 +20,8 @@ var cheats := Cheats.new()
 var world_seed: int = 0
 ## The version of the world generator this game began with.
 var generator: int = LandGenerators.CURRENT
+## Whoever lives in this world.
+var looks := Looks.new()
 ## Days in each season of this world.
 var season_days: int = Calendar.USUAL_SEASON_DAYS
 ## Saved data waiting to be applied, empty for a new game.
@@ -45,7 +47,7 @@ func _notification(what: int) -> void:
 		Farewell.quit.call_deferred(get_tree())
 
 
-func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS, p_tuning: Dictionary[StringName, float] = {}) -> void:
+func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_season_days: int = Calendar.USUAL_SEASON_DAYS, p_tuning: Dictionary[StringName, float] = {}, p_looks: Looks = null) -> void:
 	slot = p_slot
 	world_name = p_name.strip_edges() if not p_name.strip_edges().is_empty() else "New World"
 	world_seed = p_seed
@@ -53,6 +55,7 @@ func start_new(p_slot: int, p_name: String, p_seed: int, p_rules: String, p_seas
 	season_days = p_season_days if p_season_days in Calendar.LENGTHS else Calendar.USUAL_SEASON_DAYS
 	rules_id = p_rules if p_rules in rule_ids() else DEFAULT_RULES
 	tuning = Difficulty.clean(p_tuning)
+	looks = p_looks.copy() if p_looks != null else Looks.new()
 	cheats.load_data(null)
 	pending = {}
 	notice = ""
@@ -92,6 +95,7 @@ func adopt(p_slot: int, payload: Dictionary) -> String:
 		rules_id = DEFAULT_RULES
 	tuning = Difficulty.clean(world.get("tuning"))
 	cheats.load_data(world.get("cheats"))
+	looks = Looks.from_data(Saved.table(payload, "player").get("looks"))
 	pending = payload
 	notice = ""
 	return ""

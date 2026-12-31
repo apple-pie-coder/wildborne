@@ -4,12 +4,12 @@
 Only data released as CC0 is fetched. MakeHuman's program code (AGPL) is not used.
 """
 import hashlib, io, os, sys, urllib.request, zipfile
-ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", ".cache"))
+ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", ".cache", "people"))
 COMMIT = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"
 SOURCE = f"https://codeload.github.com/makehumancommunity/makehuman/zip/{COMMIT}"
 PACK = "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip"
 PACK_SHA256 = "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107"
-WANTED = ("LICENSE.ASSETS.md", "makehuman/data/3dobjs/", "makehuman/data/rigs/", "makehuman/data/targets/macrodetails/")
+WANTED = ("LICENSE.ASSETS.md", "makehuman/data/3dobjs/", "makehuman/data/rigs/", *("makehuman/data/targets/%s/" % n for n in ("macrodetails", "head", "nose", "chin", "cheek", "mouth", "eyes", "forehead", "expression")))
 
 def get(url):
     request = urllib.request.Request(url, headers={"User-Agent": "game-asset-fetcher/1.0"})

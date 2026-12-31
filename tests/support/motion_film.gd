@@ -12,11 +12,11 @@ func _ready() -> void:
 	for i in clips.size() * 2:
 		@warning_ignore("integer_division")
 		var clip := clips[i / 2]
-		var model := (load("res://assets/characters/survivor.glb") as PackedScene).instantiate() as Node3D
+		var model := Figure.of(Looks.new())
 		add_child(model)
 		model.position.x = i * 1.75
 		model.rotation_degrees.y = 90.0 if i % 2 == 0 else 20.0
-		var player := model.find_child("AnimationPlayer") as AnimationPlayer
+		var player := model.player
 		player.play(clip)
 		player.speed_scale = 0.0
 		players.append(player)

@@ -15,7 +15,15 @@ const LOOK_INTERVAL := 0.08
 const BENCH_WITHIN := 14.0
 const TURN := PI * 0.25
 ## Where somebody stands to work, from the outline of the thing.
-const ARM := 0.82
+const ARM := 0.68
+## Over something low one can bend.
+const ARM_OVER_LOW := 0.52
+const LOW := 0.5
+## A piece this far away is out of reach. One goes round to it, so many metres at a time.
+const OUT_OF_REACH := 0.95
+const GOES_ROUND := 0.9
+## The work stays in view: so far round, in radians, from where it was begun.
+const MOST_ROUND := 1.25
 ## What lies further out in the water cannot be reached from here.
 const LAUNCH_REACH := 2.2
 ## A press while the hands finish something else counts for this many seconds.
@@ -23,6 +31,8 @@ const ASKS_FOR := 0.8
 ## Losing more than this at once is a bite, a fall or a burn.
 const PAIN := 1.5
 const HARD: Array[StringName] = [&"boards", &"log", &"stick"]
+## Up to this height above the feet one kneels down to lay something.
+const LAID_KNEELING := 0.42
 const HAMMERS: Array[StringName] = [&"mallet", &"axe"]
 
 ## What a place is looked for, or null.
@@ -44,6 +54,9 @@ var _asked: float = 0.0
 ## Whether the keys that began the work were let go since.
 var _is_settled: bool = false
 var _interact_was_held: bool = false
+## Whether a way was gone since the last blow.
+var _has_moved: bool = false
+var _began_from := Vector3.BACK
 ## Presses that were meant for this, by the names of PlayerInput. Nothing else sees them until
 ## they are let go.
 var _kept: Dictionary[StringName, bool] = {}
@@ -219,6 +232,7 @@ func work_on(wanted: BuildSite) -> bool:
 			_player.select_slot(mallet)
 	cancel()
 	site = wanted
+	_began_from = ((_player.global_position - site.global_position) * Vector3(1, 0, 1)).normalized()
 	_slot = _player.held_slot
 	_health = _player.survival.health
 	_is_settled = false
@@ -227,11 +241,16 @@ func work_on(wanted: BuildSite) -> bool:
 	var to := wanted.nearest_to(_player.global_position) - _player.global_position
 	var gap := Vector2(to.x, to.z).length()
 	# Up to it, or back, so that the head stays out of it when they kneel down.
-	if absf(gap - ARM) > 0.1:
+	var arm := _stands_off(wanted)
+	if absf(gap - arm) > 0.1:
 		var way := to if gap > 0.05 else wanted.global_position - _player.global_position
-		_player.step_aside(way * signf(gap - ARM), absf(gap - ARM))
+		_player.step_aside(way * signf(gap - arm), absf(gap - arm))
 	view_changed.emit()
 	return true
+
+
+static func _stands_off(at: BuildSite) -> float:
+	return ARM_OVER_LOW if at.definition.collider_height < LOW else ARM
 
 
 ## Why the work cannot go on, or nothing.
@@ -258,7 +277,7 @@ func _put_tool_away() -> void:
 
 ## Time passes for the work, as it does for that of the hands.
 func advance(minutes: float) -> void:
-	if site != null and _player.actions.is_busy():
+	if site != null and (_player.actions.is_busy() or _player.is_stepping()):
 		site.add_work(minutes * _player.crafting.pace)
 
 
@@ -282,14 +301,37 @@ func _work() -> void:
 		stop()
 		return
 	if not _player.actions.is_busy() and not _player.is_stepping():
-		_player.face_towards(site.nearest_to(_player.global_position).lerp(site.global_position, 0.35))
-		_player.actions.perform(_clip(), _knock.bind(site, material_of(site)))
+		var piece := site.next_piece(_player.global_position + Vector3.UP)
+		if not _has_moved and _go_round_to(piece):
+			_has_moved = true
+			return
+		_has_moved = false
+		_player.face_towards(piece.lerp(site.global_position, 0.3))
+		_player.actions.perform(_clip(piece.y - _player.global_position.y), _knock.bind(site, material_of(site)), piece, false)
 
 
-## Wood is knocked together, and everything else is laid by hand.
-func _clip() -> StringName:
+## Walks some way round to where a piece can be reached. Returns whether that is needed.
+func _go_round_to(piece: Vector3) -> bool:
+	var here := (_player.global_position - site.global_position) * Vector3(1, 0, 1)
+	var there := (piece - site.global_position) * Vector3(1, 0, 1)
+	var gap := Vector2(piece.x - _player.global_position.x, piece.z - _player.global_position.z).length()
+	if site.definition.floats or _player.camera_rig.is_own_view() or gap < OUT_OF_REACH or there.length() < 0.15 or here.length() < 0.2:
+		return false
+	var gone := _began_from.signed_angle_to(here, Vector3.UP)
+	var turn := clampf(gone + here.signed_angle_to(there, Vector3.UP), -MOST_ROUND, MOST_ROUND) - gone
+	turn = clampf(turn, -GOES_ROUND / here.length(), GOES_ROUND / here.length())
+	var out := here.normalized().rotated(Vector3.UP, turn)
+	var to := out * (site.definition.reach_along(out, site.rotation.y) + _stands_off(site))
+	var way := to - here
+	return way.length() > 0.25 and _player.walk_up(way.normalized(), minf(way.length(), GOES_ROUND))
+
+
+## Wood is knocked together, and everything else is laid by hand: kneeling, bent over or standing.
+func _clip(height: float) -> StringName:
 	var held := _player.held_stack()
-	return &"hammer" if material_of(site) in HARD and held != null and held.item.tool_tag in HAMMERS else &"gather"
+	if material_of(site) in HARD and held != null and held.item.tool_tag in HAMMERS:
+		return &"hammer"
+	return &"gather" if height < LAID_KNEELING else &"pick"
 
 
 ## What goes in next.
@@ -310,7 +352,7 @@ func _knock(on: BuildSite, material: StringName) -> void:
 		return
 	knocked.emit(on, material)
 	if not on.add_work(0.0):
-		on.show_progress()
+		on.show_progress(_player.animator.fists()[0 if _player.held_stack() != null else 1])
 		return
 	site = null
 	var made := on.recipe

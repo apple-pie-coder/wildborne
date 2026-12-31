@@ -155,7 +155,9 @@ func test_sounds_are_told_with_their_direction() -> void:
 	game.ambience.birds_fell_silent.emit(true)
 	check("Low drums: a hunter is close" in captions.texts() and "The birds fall silent" in captions.texts(), "what is not one sound is told as well: %s" % captions.texts())
 	for word in CaptionList.WORDS:
-		check(Sounds.has_sound(word), "there is a sound called %s" % word)
+		# A voice has its sounds for each body.
+		for sound: String in ([String(word)] if not word.begins_with("voice_") else ["man_" + word.trim_prefix("voice_"), "woman_" + word.trim_prefix("voice_")]):
+			check(Sounds.has_sound(StringName(sound)), "there is a sound called %s" % sound)
 	await seconds(6.0)
 	check(not Array(captions.texts()).any(func(text: String) -> bool: return "howls" in text), "gone again")
 

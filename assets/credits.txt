@@ -6,11 +6,13 @@ A survival game in a wild land that does not wait for you.
 
 Plants, rocks, wood, ground and stone surfaces: Poly Haven, CC0.
 
-The survivor: MakeHuman base body, skin and clothes, CC0.
+The survivor: MakeHuman base body, skins, eyes and clothes, CC0.
 
-Walking, running, sprinting, jumping, swimming, lying down and the work of the hands: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Adapted.
+The voice of a man: qubodup, SoundsForHim, Drkvixn91, Artmasterrich, georgisound, ckvoiceover, Freesound and OpenGameArt, CC0. The voice of a woman: Reitanna, Freesound, and cicifyre, OpenGameArt, CC0.
 
-Standing and crouched walking: 100STYLE dataset, Ian Mason, Sebastian Starke, Taku Komura, zenodo.org/records/8127870, licensed under CC BY 4.0, creativecommons.org/licenses/by/4.0, adapted to the survivor.
+Walking, running, sprinting, jumping, falling, swimming, dying, lying down and the work of the hands: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne. Adapted.
+
+Standing, crouching and crouched walking: 100STYLE dataset, Ian Mason, Sebastian Starke, Taku Komura, zenodo.org/records/8127870, licensed under CC BY 4.0, creativecommons.org/licenses/by/4.0, adapted to the survivor.
 
 Stag, doe, hare and pike: CDmir, OpenGameArt, CC0.
 
@@ -18,4 +20,4 @@ Boar: Teh_Bucket, OpenGameArt, CC0.
 
 Wolf and fox: Micket, OpenGameArt, CC0, adapted.
 
-Everything else, all music and every sound included, was made for this game.
+Everything else, all music and all other sounds included, was made for this game.

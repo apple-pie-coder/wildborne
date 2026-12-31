@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/characters/survivor.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/characters/man/bone_vest.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/bone_vest.png" id="4"]
 
@@ -22,6 +22,8 @@ weight_kg = 4.2
 visual = SubResource("r1")
 max_stack = 1
 wear_slot = 2
+max_durability = 700
+mends_with = Dictionary[StringName, int]({&"bone": 2, &"cord": 1})
 insulation_c = 4.5
 rain_cover = 0.2
 armour = 0.32

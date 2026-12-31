@@ -18,8 +18,8 @@ const COMMANDS: Array[Array] = [
 	["learn", "learn everything", "Teaches you a recipe, or all of them"],
 	["skill", "skill hunting 10", "Sets a skill, or \"skill everything 10\""],
 	["map", "map", "Shows the whole land and every place on it"],
-	["mend", "mend", "All your tools, and the houses around you, are as good as new"],
-	["age", "age 0.5", "Wears the houses around you down to this share, 0 is broken"],
+	["mend", "mend", "All your tools, your clothes, and the houses around you, are as good as new"],
+	["age", "age 0.5", "Wears your clothes and the houses around you down to this share, 0 is broken"],
 	["strike", "strike", "Lightning hits a tree near you, or \"strike house\""],
 	["grow", "grow", "Everything in your garden is ripe"],
 	["fires", "fires", "All your fires and lamps burn, with fuel to the brim"],
@@ -489,8 +489,13 @@ func _mend() -> String:
 	var count := 0
 	for slot in inventory.size():
 		var stack := inventory.stack_at(slot)
-		if stack != null and stack.item.tool_tag != &"" and stack.durability >= 0 and stack.durability < stack.item.max_durability:
+		if stack != null and (stack.item.tool_tag != &"" or stack.item.is_clothing()) and stack.durability >= 0 and stack.durability < stack.item.max_durability:
 			inventory.mend(slot, stack.item.max_durability)
+			count += 1
+	for place in Equipment.SLOTS:
+		var worn := _game.player.equipment.worn_at(place)
+		if worn != null and worn.soundness() < 1.0:
+			_game.player.equipment.mend(place, worn.item.max_durability)
 			count += 1
 	var houses := 0
 	for building in _game.buildings.near(_game.player.global_position, HOUSE_REACH):
@@ -499,7 +504,7 @@ func _mend() -> String:
 			for placed in building.parts():
 				placed.sound = 1.0
 			building.show_wear(true)
-	var said := "%d tools are as good as new" % count if count != 1 else "One tool is as good as new"
+	var said := "%d things are as good as new" % count if count != 1 else "One thing is as good as new"
 	return said if houses == 0 else "%s, and so is everything you built here" % said
 
 
@@ -513,6 +518,12 @@ func _age(words: PackedStringArray) -> String:
 			(one[0] as PlacedPart).sound = sound
 			count += 1
 		building.show_wear(true)
+	for place in Equipment.SLOTS:
+		var worn := _game.player.equipment.worn_at(place)
+		if worn != null and worn.item.wears_thin():
+			worn.durability = roundi(worn.item.max_durability * sound)
+			_game.player.equipment.condition_changed.emit()
+			count += 1
 	return "%d parts are %s now" % [count, Wear.words(sound)] if count > 0 else "You have built nothing here"
 
 
