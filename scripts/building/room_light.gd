@@ -37,6 +37,7 @@ func setup(building: Building) -> void:
 	mesh = BoxMesh.new()
 	visible = false
 	building.changed.connect(func() -> void: _is_old = true)
+	building.worn.connect(func(matters: bool) -> void: _is_old = _is_old or matters)
 
 
 func _exit_tree() -> void:
@@ -139,7 +140,7 @@ func _fit() -> void:
 	for storey in daylight.storeys:
 		floors.append(storey.level * BuildingGrid.STEP)
 		for at in storey.tops:
-			top = maxf(top, storey.level * BuildingGrid.STEP + storey.tops[at] + BuildingGrid.STEP)
+			top = maxf(top, (storey.level + storey.rises[at]) * BuildingGrid.STEP + storey.tops[at])
 	var foot := floors[0] - 0.3
 	(mesh as BoxMesh).size = Vector3(extent.x, top - foot + 0.3, extent.y)
 	position = Vector3(low.x + extent.x * 0.5, (top + 0.3 + foot) * 0.5, low.y + extent.y * 0.5)

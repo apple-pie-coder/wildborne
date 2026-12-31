@@ -780,7 +780,7 @@ func _scene_walls() -> void:
 		_player.place_at(house.frame * (view[1] as Vector3), 0.0)
 		await _frames(6)
 		for i in 3:
-			var away: Vector3 = house.frame * (view[2] as Vector3) - _player.builder._eye()
+			var away: Vector3 = house.frame * (view[2] as Vector3) - _player.builder.eye()
 			_player.camera_rig.yaw = atan2(-away.x, -away.z)
 			_player.camera_rig.pitch = atan2(away.y, Vector2(away.x, away.z).length())
 			await _frames(3)

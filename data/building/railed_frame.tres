@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_railed_frame.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="11"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "railed_frame"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("11")
+mesh_name = "timber_post"
+
+[resource]
+script = ExtResource("1")
+id = &"railed_frame"
+display_name = "Railed Frame"
+description = "An open frame with a railing below. Carries the roof of a porch, and nobody walks off its edge."
+group = 1
+order = 9
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"log": 2, &"stick": 6, &"boards": 1})
+layer = 1
+steps_high = 2
+turns = 2
+stands_open = true
+is_railed = true
+solids = PackedVector3Array(0, 0.5, 0, 2.4, 1, 0.1, 0, 2.325, 0, 2.4, 0.15, 0.13, -1.2, 1.2, 0, 0.15, 2.4, 0.15, 1.2, 1.2, 0, 0.15, 2.4, 0.15)
+visual = SubResource("s0")
+post = SubResource("s1")
+lasts_days = 180.0
+holds = 0.8

@@ -1,5 +1,37 @@
 # Development log
 
+## 31 December 2026: building, version 1.8.0
+
+**Built.** Roofs of shingles and stone slabs beside thatch, each flat or steep, with gables to match. Small and wide windows, panes of thin hide, windows in the roof. Open frames, with or without a railing, for porches, and railings for
+platforms, jetties and upper floors: 37 parts instead of 23. Houses that wear in the weather, show it, and let rain, wind and light through where they are worn out. Mending with the mallet. Storms that tear at roofs and flatten beds, lightning
+that fells trees and opens roofs. A chapter in the guide, a dial for the difficulty, three cheats.
+
+**Decided.** Nothing falls down through wear, so a long journey never ends in front of a heap of rubble. What the weather does to a part is worked out from the hour, the seed and the place, never from a running clock of its own, so it comes out the
+same whether somebody was there, slept or was away. See decisions 104 to 110 in ARCHITECTURE.md.
+
+**Found on the way.**
+
+- White specks on roofs and animals on phones: thousands of faces in 15 models had no width on their pictures, and the phone way of drawing shows that as white. They were in earlier versions too. `tools/assets/mend_uvs.py` gives such faces a little width.
+- Indoor light darkened the steps between rows of slabs, which looked like black lines from outside.
+- Light came through hairline cracks in the new ceilings. The boards overlap now.
+- An open frame and a railing want the same edge, so a porch could not have both. There is a frame with a railing now.
+- Lightning opened a roof, but the picture of it changed only with the next part that was built.
+- Messages on the screen showed the names of keys in raw form and ran under the small map when they were long.
+- While looking at a worn wall, the red outline of the next part to build covered what was to be mended.
+- 1.7.0 passed on Windows and on both kinds of Mac, but not on GitHub's emulated phone, so it was not published. The game had been closed a quarter of a second after it was opened. Most likely the phone had just found its network: Godot's
+  template does not say that the game sits that out. The package says so now, and the check tells what Android did. Whether that was all, only the next run on GitHub can show.
+- A last look at the picture for the front page showed five flaws at once. Dark gaps stood between the stones of every foundation, since the first version. Black spots lay on thin roofs beside a gable: shadows of the invisible boxes that keep the sun
+  out of its joints, which climbed in steps and had been hidden in thatch. A stray piece of ridge lay on the edge of each roof. Thick stone walls stood out through slabs at the lower edge. Slabs left narrow gaps beside the strip at a gable. All are
+  gone, and tests watch over the boxes and the walls.
+- One test of the guide failed by chance. It set a goat into a pen by hand, and the game only looks at the land around an animal again when it has walked there or something was built. So the test passed only if the goat had come from afar or
+  went for a walk in time. It says now that the goat was moved.
+- The new models put Low and Medium over their budgets of graphics memory. The engine had stored a simplified copy of every part of a house for its shadows, which it never uses for materials that leave out pieces. Without these copies 7 MB are free
+  again, and all levels fit without a higher limit. The first measurement had shown 45 MB too much besides: an interface enlarged for a picture was still set. The budget run sets the size itself now.
+- When the tests were to be listed for each criterion, it turned out that the new windows, frames and kinds of roof had been checked in pictures only. `unit/test_new_parts` was written for them.
+
+**Last test run, `tools/test.sh`:** 698 tests in 99 parts, 92,329 checks. One test failed in the full run, the one with the goat described above. It was corrected, repeated twenty times and its file run again, without a failure; After the full run only that test and the import settings of the parts of houses were changed; the tests of building, roofs, wear and storms were repeated for that, again without a failure.
+The Linux build passed its check with a picture, the Windows build under Wine as well, with and without a screen. The macOS and Android builds were made here and have not been started: GitHub tries both. All levels are within their budgets.
+
 ## 30 December 2026: the look, version 1.7.0
 
 **Built.** Firs with twigs and single needles, in three models that melt into each other. Rock that no slope stretches. Shadows of clouds that agree with the sky, and a sun that weakens under one. Moon, stars, fires and torches on the

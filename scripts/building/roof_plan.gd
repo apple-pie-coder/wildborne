@@ -78,7 +78,7 @@ func _work_out(cell: Vector2i) -> PlacedPart:
 		var usual := RoofForm.usual(made)
 		form = usual.x
 		turn = usual.y
-	var placed := PlacedPart.new(part, Vector4i(cell.x, base + rise, cell.y, 0), turn, form)
+	var placed := PlacedPart.new(part, Vector4i(cell.x, base + rise * part.rise, cell.y, 0), turn, form)
 	placed.style = style.x * 4 + style.y
 	return placed
 
@@ -95,7 +95,7 @@ func open_pieces(building: Building) -> Array[PlacedPart]:
 
 static func stands(building: Building, wanted: PlacedPart) -> bool:
 	var there := building.roof_at(wanted.cell())
-	return there != null and there.shape == wanted.shape and there.turn == wanted.turn
+	return there != null and there.part == wanted.part and there.shape == wanted.shape and there.turn == wanted.turn
 
 
 func title() -> String:
@@ -207,7 +207,7 @@ func _style_so_far(building: Building) -> int:
 	var votes: Dictionary[int, int] = {}
 	var unknown: Array[PlacedPart] = []
 	for cell in cells:
-		for up in HIGHEST:
+		for up in HIGHEST * 2:
 			var there := building.roof_at(Vector3i(cell.x, base + up, cell.y))
 			if there == null:
 				continue
@@ -224,7 +224,7 @@ func _style_so_far(building: Building) -> int:
 			_pieces.clear()
 			for there in unknown:
 				var wanted := piece(Vector2i(there.at.x, there.at.z))
-				votes[i] = votes.get(i, 0) + int(wanted.at == there.at and wanted.turn == there.turn and wanted.shape == there.shape)
+				votes[i] = votes.get(i, 0) + int((wanted.at == there.at or part.rise != there.part.rise) and wanted.turn == there.turn and wanted.shape == there.shape)
 	var best := 0
 	for i in styles.size():
 		if votes.get(i, 0) > votes.get(best, 0):

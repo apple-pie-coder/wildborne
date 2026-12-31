@@ -5,7 +5,8 @@ extends ScreenCentre
 signal closed
 
 const GROUP_NAMES: Dictionary[BuildingPart.Group, String] = {
-	BuildingPart.Group.BASE: "Floors and roof", BuildingPart.Group.WALLS: "Walls and fences",
+	BuildingPart.Group.BASE: "Floors and stairs", BuildingPart.Group.WALLS: "Walls and fences",
+	BuildingPart.Group.OPENINGS: "Doors and windows", BuildingPart.Group.ROOFS: "Roofs",
 }
 const TILE := Vector2(118, 126)
 const COLUMNS := 6

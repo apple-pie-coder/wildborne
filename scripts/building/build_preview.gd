@@ -33,11 +33,14 @@ func _ready() -> void:
 	_mark_look.albedo_color = DOOMED
 	_rest_look.albedo_color = REST
 	player.builder.view_changed.connect(_refresh)
+	player.actions.target_changed.connect(func(_target: ActionTarget) -> void: _refresh())
 
 
 func _refresh() -> void:
 	var builder := player.builder
-	var is_planning := builder.plan != null and builder.doomed.is_empty()
+	# Whoever looks at a worn part wants to mend it. What does not fit there is only in the way.
+	var is_mending := player.actions.target != null and player.actions.target.kind == ActionTarget.Kind.MEND
+	var is_planning := builder.plan != null and builder.doomed.is_empty() and not (is_mending and not (builder.plan.problem.is_empty() and builder.missing().is_empty()))
 	var planned: Array[Array] = []
 	if is_planning:
 		var placed := builder.plan.placed

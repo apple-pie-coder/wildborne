@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/icons/part_stone_gable.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="5"]
 
 [sub_resource type="Resource" id="v"]
 script = ExtResource("3")
@@ -15,13 +16,23 @@ script = ExtResource("3")
 scene = ExtResource("2")
 mesh_name = "stone_gable_peak"
 
+[sub_resource type="Resource" id="s"]
+script = ExtResource("3")
+scene = ExtResource("5")
+mesh_name = "stone_gable_steep"
+
+[sub_resource type="Resource" id="t"]
+script = ExtResource("3")
+scene = ExtResource("5")
+mesh_name = "stone_gable_steep_peak"
+
 [resource]
 script = ExtResource("1")
 id = &"stone_gable"
 display_name = "Stone Gable"
 description = "Closes the triangle under the side of a roof."
 group = 1
-order = 13
+order = 6
 icon = ExtResource("4")
 cost = Dictionary[StringName, int]({&"cut_stone": 3})
 layer = 1
@@ -31,7 +42,8 @@ is_gable = true
 carries = false
 steps_high = 1
 visual = SubResource("v")
-looks = Dictionary[int, ExtResource("3")]({1: SubResource("k")})
+looks = Dictionary[int, ExtResource("3")]({1: SubResource("k"), 2: SubResource("s"), 3: SubResource("t")})
 solids = PackedVector3Array(-0.9, 0.075, 0.0, 0.6, 0.15, 0.3, -0.3, 0.225, 0.0, 0.6, 0.45, 0.3, 0.3, 0.375, 0.0, 0.6, 0.75, 0.3, 0.9, 0.525, 0.0, 0.6, 1.05, 0.3)
 sound = &"build_stone"
 step_sound = &"step_stone"
+lasts_days = 500.0

@@ -16,7 +16,7 @@ static func capture(world: GameWorld, player: Player, pickups: PickupField, stat
 		"world": {
 			"name": facts["name"], "seed": str(world.sampler.world_seed), "rules": facts["rules"], "tuning": facts.get("tuning", {}), "cheats": facts.get("cheats", {}),
 			"generator": world.sampler.version, "minutes": world.clock.total_minutes, "ahead": world.clock.ahead_minutes, "season_days": world.clock.season_days, "weather": world.weather.to_data(), "changes": world.changes.to_data(), "earth": world.earth.to_data(), "pickups": pickups.to_data(),
-			"stations": stations.to_data(), "buildings": buildings.to_data(), "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
+			"stations": stations.to_data(), "buildings": buildings.to_data(), "weathered": buildings.weathering.hour, "wildlife": wildlife.to_data(), "map": atlas.to_data(), "places": places.discoveries.to_data(),
 			"livestock": wildlife.livestock.to_data() if wildlife.livestock != null else [], "meadow": world.meadow.to_data(), "ice": world.ice.to_data(),
 		},
 		"player": {
@@ -66,6 +66,7 @@ static func apply(data: Dictionary, world: GameWorld, player: Player, pickups: P
 	world.apply_changes()
 	# Floors come first, because other things stand on them.
 	var refunds := buildings.load_data(world_data.get("buildings"))
+	buildings.weathering.load_data(world_data.get("weathered"))
 	pickups.load_data(world_data.get("pickups"), catalogue)
 	for loose in stations.load_data(world_data.get("stations"), catalogue):
 		pickups.drop(loose["stack"], loose["at"] + Vector3(0.0, 0.0, 0.9))

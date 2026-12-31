@@ -1,7 +1,11 @@
-// See weathered.gdshader. With DISSOLVES it is for trunks, whose models change with the distance.
+// See weathered.gdshader. With DISSOLVES it is for trunks, whose models change with the distance,
+// with WEARS for roofs, which wear out.
 #include "res://shaders/weather.gdshaderinc"
 #ifdef DISSOLVES
 #include "res://shaders/step.gdshaderinc"
+#endif
+#ifdef WEARS
+#include "res://shaders/wear.gdshaderinc"
 #endif
 
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -20,6 +24,11 @@ varying flat vec2 share;
 void vertex() {
 	lying = weather_on((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	always = INSTANCE_CUSTOM.x;
+#ifdef WEARS
+	always = 0.0;
+	wear_spot = VERTEX;
+	wear = INSTANCE_CUSTOM.xyz;
+#endif
 #ifdef DISSOLVES
 	share = step_share(MODEL_MATRIX[3].xyz, INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, IN_SHADOW_PASS);
 	if (share.x >= share.y) {
@@ -34,8 +43,16 @@ void fragment() {
 		discard;
 	}
 #endif
+#ifdef WEARS
+	if (wear_is_gone(UV2)) {
+		discard;
+	}
+#endif
 	vec3 colour = albedo.rgb * texture(albedo_picture, UV).rgb;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+#ifdef WEARS
+	colour = wear_colour(colour, clamp(up, 0.0, 1.0));
+#endif
 	float grain = dot(texture(albedo_picture, UV * 1.7 + 0.31).rgb, vec3(0.4)) - 0.18;
 	float amount = max(lying.x, always * 0.55);
 	// A little snow stays on top only, a lot also clings to the sides.

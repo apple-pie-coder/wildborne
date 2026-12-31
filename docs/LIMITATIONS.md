@@ -1,4 +1,4 @@
-# Known limitations of version 1.7.0
+# Known limitations of version 1.8.0
 
 Everything that is limited, missing or unproven today. A number in brackets, such as (6), is the
 [milestone](MILESTONES.md) that is meant to change it. Points without a number have no date yet.
@@ -6,7 +6,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 ## Not proven yet
 
 - Frame rate on a real graphics card, on any platform. The development machine draws in software.
-- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.5.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip. 1.6.0 and 1.7.0 have not been started on a Mac yet. The Android build plays in an emulator, not yet on a real phone, and is for tests only (9).
+- The Windows build passes its check on one of GitHub's Windows computers, which has no graphics card; nobody has played it on Windows yet. On macOS, 1.7.0 passed the same check on GitHub's Macs with an Intel and with an Apple chip; 1.8.0 has not been started on a Mac yet. The Android build last passed its check in an emulator with 1.4.0. 1.5.0 and 1.7.0 were closed there right after they had been opened; 1.8.0 has a fix for the likely cause, which is not proven yet. It has never run on a real phone, and is for tests only (9).
 - Real controllers, high refresh rate screens and very wide screens.
 - Nobody has listened to the music, the sounds or their balance; the development machine has no speakers. The music was only measured: right notes, no
   clicks, even loudness.
@@ -27,7 +27,7 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - Two or three small islands lie off the coast. Only the largest has a camp, and none of them has fresh water. There is no land beyond them.
 - Three ships lie at the bottom of the sea, all of one kind. Their chests are emptied once, like all others.
 - There are no waves that lift or drive a raft, and wind does not move it. It only rocks a little.
-- Weather is the same for the whole island at a time. Fields and houses are not damaged by storms, and lightning strikes nothing.
+- Weather is the same for the whole island at a time. Lightning strikes trees within 85 m of the player and roofs, never the player, an animal or a raft, and sets nothing on fire. Storms do not blow over trees that stand.
 - Only lakes, ponds and slow rivers freeze. The sea and quick water never do, and neither do barrels, troughs, wells and what is carried in the pack.
 - Ice is one sheet that breaks only under the player. Animals step only on ice that carries them, and nothing can be set up or lit on it, except a jetty, whose posts go through. A hole closes again after seven hours.
 - A year lasts 40, 80 or 160 hours of play without sleep. That is chosen with a new game and cannot be changed later.
@@ -107,16 +107,22 @@ Everything that is limited, missing or unproven today. A number in brackets, suc
 - All that a big thing takes has to be in the backpack before the work begins. Parts cannot be brought one by one, as they can to a house.
 - A big thing cannot be moved. It has to be taken apart and built again, which takes the whole time once more. Clay that was fired and wood that burnt do not come back.
 - Whoever builds has three movements for it: with a hammer, with an axe and with bare hands. The hands do not touch every single piece.
-- Twenty-three parts in two materials, timber and stone, with one roof of thatch. Doors, floors, stairs and roofs exist in one kind only.
+- Thirty-seven parts in two materials, timber and stone, with roofs of thatch, shingles and stone slabs, each flat or steep. Doors, floors and stairs exist in one kind only.
 - Each building has its own grid. A bridge joins two of them, but no wall or roof reaches from one to the other, and there are no curved or slanted walls.
 - A foundation can stand at most 1.8 m above falling ground, a platform on posts 6 m, and in water about up to the hip. Over deeper drops only a bridge leads.
 - A bridge is one straight piece of at most 9.6 m that rises at most half as much as it is long. It has no posts in the middle, needs a floor at its beginning, and nothing can stand on it.
 - Animals do not walk over bridges or up stairs.
 - An open fire cannot be laid on a platform. A hearth can.
-- A roof follows the walls of the whole house, and all of it is one shape. Parts of a house with different heights each get a roof of their own. Two roofs cannot share a cell.
-- Buildings never wear out. Hungry wolves push a plain door open, but no animal breaks a wall, a shutter or a barred door.
+- A roof follows the walls of the whole house, and all of it is one shape. Parts of a house with different heights each get a roof of their own. Two roofs cannot share a cell, and a flat roof does not go on into a steep one.
+- A window fits into a piece of roof that slopes one way, not into a ridge or a corner. It cannot be opened.
+- Houses wear by the hour of the clock and by whether a roof covers them. Trees, hills or other houses do not keep the weather off them. Damage has five looks, the same for every part of one material, and worn floors, stairs and
+  fences only look old: they carry and hold as before. At most the last 40 days are caught up with.
+- Doors, gates, shutters and furniture do not show their wear. Furniture has none, and neither have the timber and stone below a house.
+- Mending makes a part as good as new at once, with one kind of material. There is no patching with something else, and nobody helps.
+- A storm presses plants down on open beds. It does not wash soil away or carry anything off.
+- Hungry wolves push a plain door open, but no animal breaks a wall, a shutter or a barred door, however worn.
 - Wells, chests, beds, fires and other furniture cannot be climbed or used as a step, not even with a jump.
-- A door is barred from inside only. There are no keys, so an empty house can be shut but not locked. Shutters have no bar, and only one kind of window exists in each material.
+- A door is barred from inside only. There are no keys, so an empty house can be shut but not locked. Shutters have no bar. Windows have three sizes, none of them in a corner or beside a door in the same piece of wall.
 - Shelter is one number for a room. A single hole matters little, and draughts have no direction.
 - Only rooms up to 80 cells, about 460 m², count as rooms.
 - Fires cannot spread, and a campfire on a timber floor does no harm. Its smoke passes through the roof; only a hearth has a chimney. A room never fills with smoke.

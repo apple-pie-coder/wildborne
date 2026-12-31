@@ -54,6 +54,7 @@ var is_running: bool = false
 var guide := Guide.new()
 var larder: Larder
 var weather_view := WeatherView.new()
+var storms := Storms.new()
 var played_seconds: float = 0.0
 ## Air temperature where the player is, and what it feels like.
 var air_c: float = 10.0
@@ -139,6 +140,10 @@ func _ready() -> void:
 		Session.pending = {}
 	weather_view.setup(world, buildings, day_night)
 	weather_view.thundered.connect(ambience.play_thunder)
+	storms.name = "Storms"
+	add_child(storms)
+	storms.setup(self)
+	storms.notified.connect(notified.emit)
 	ambience.world = world
 	ambience.listener = player
 	add_child(music)
@@ -187,6 +192,7 @@ func _process(delta: float) -> void:
 	lived = (world.clock.lived_minutes() - lived) / 60.0
 	world.weather.advance()
 	stations.advance()
+	buildings.weathering.advance()
 	larder.advance()
 	player.survival.advance_needs(hours, _exertion(), felt_c, rain_on_skin, lived)
 	if sleeper.is_asleep:
@@ -283,6 +289,12 @@ func change_rules(rules_id: String, tuning: Dictionary[StringName, float]) -> vo
 	Session.rules_id = rules_id
 	Session.tuning = tuning.duplicate()
 	player.take_rules(Session.rules())
+	_weather_the_houses()
+
+
+func _weather_the_houses() -> void:
+	buildings.weathering.factor = player.survival.rules.weathering_factor
+	stations.storm_factor = player.survival.rules.weathering_factor
 
 
 ## What the player typed into the console, or switched off again.
@@ -290,6 +302,7 @@ func _follow_cheats() -> void:
 	var cheats := Session.cheats
 	player.take_rules(Session.rules())
 	cheats.soothe(player.survival)
+	_weather_the_houses()
 	player.can_fly = cheats.is_on(&"fly")
 	world.clock.is_stopped = cheats.is_on(&"stoptime")
 	day_night.is_always_day = cheats.is_on(&"daylight")
@@ -496,6 +509,9 @@ func _connect_feedback() -> void:
 	buildings.built.connect(func(placed: PlacedPart, at: Vector3) -> void:
 		Sounds.play_at(placed.part.sound, at)
 		_feel_climate())
+	buildings.mended.connect(func(placed: PlacedPart, at: Vector3) -> void:
+		Sounds.play_at(placed.part.sound, at)
+		_feel_climate())
 	buildings.taken_down.connect(func(fallen: Array[PlacedPart], at: Vector3) -> void:
 		Sounds.play_at(&"take_down" if fallen.size() < 3 else &"collapse", at)
 		_feel_climate())
@@ -655,6 +671,7 @@ func _connect_wildlife() -> void:
 		if resource.definition.falls_over:
 			noise.call(90.0))
 	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: noise.call(45.0))
+	buildings.mended.connect(func(_placed: PlacedPart, _at: Vector3) -> void: noise.call(45.0))
 	wildlife.called.connect(func(sound: StringName, at: Vector3, volume_db: float) -> void: Sounds.play_at(sound, at, volume_db))
 	wildlife.person_bitten.connect(_on_bitten)
 	wildlife.sleeper_found.connect(func(kind: SpeciesDefinition) -> void: sleeper.end("Something moves in the dark: %s" % kind.display_name.to_lower()))

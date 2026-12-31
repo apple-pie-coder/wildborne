@@ -38,7 +38,55 @@ func _run(from: Vector3, yaw: float, time: float, jumps: bool, what: String) -> 
 	return player.global_position
 
 
-func test_every_wall_stops_a_runner_right_after_it_was_built() -> void:
+func test_every_wall_of_timber_stops_a_runner_right_after_it_was_built() -> void:
+	await _run_into(_edges().filter(func(part: BuildingPart) -> bool: return part.steps_high == 2 and not part.id.begins_with("stone") and not part.stands_open))
+
+
+func test_every_wall_of_stone_stops_a_runner_right_after_it_was_built() -> void:
+	await _run_into(_edges().filter(func(part: BuildingPart) -> bool: return part.id.begins_with("stone")))
+
+
+## Fences and gates follow the ground and have tests of their own.
+func test_low_walls_and_railings_stop_a_runner_too() -> void:
+	var rest := _edges().filter(func(part: BuildingPart) -> bool: return not part.id.begins_with("stone") and (part.steps_high != 2 or part.is_railed))
+	check(rest.any(func(part: BuildingPart) -> bool: return part.is_railed), "the frame with a railing is among them")
+	await _run_into(rest)
+
+
+## An open frame is two posts and a beam: the way through is free, the posts are not.
+func test_one_runs_through_an_open_frame_but_not_through_its_posts() -> void:
+	var at := await _go_to_open_ground()
+	var porch := Building.new(at + Vector3(-3.6, 0.4, -3.6), 0.3)
+	for x in 3:
+		for z in 4:
+			equal(Huts.add(porch, &"foundation", x, 0, z), "", "floor")
+	for side in 2:
+		equal(Huts.add(porch, &"open_frame", 1, 0, 2 - side, side), "", "a frame")
+	game.buildings.add(porch)
+	game.buildings.focus_on(at)
+	await seconds(0.1)
+	for side in 2:
+		var middle := BuildingGrid.edge_centre(Vector4i(1, 0, 2 - side, side))
+		var way := Vector3(0, 0, 1) if side == 0 else Vector3(1, 0, 0)
+		var along := Vector3(way.z, 0, way.x)
+		for from: float in [-1.0, 1.0]:
+			for offset: float in [0.0, 0.6, 1.2]:
+				var ahead: Vector3 = porch.frame.basis * (-way * from)
+				var end: Vector3 = porch.frame.affine_inverse() * await _run(porch.frame * (middle + along * offset + way * from * 1.2 + Vector3.UP * 0.03), atan2(-ahead.x, -ahead.z), 0.8, false, "open_frame %d" % side)
+				var beyond := (end - middle).dot(way) * -from
+				if offset < 1.0:
+					check(beyond > 0.5, "side %d from %d, %.1f beside the middle: %.2f m beyond the frame" % [side, from, offset, beyond])
+				else:
+					check(beyond < 0.0 or absf((end - middle).dot(along) - offset) > 0.15, "side %d from %d: not through the post, %s" % [side, from, end - middle])
+
+
+## Everything that stands on the edge of a floor.
+func _edges() -> Array[BuildingPart]:
+	return game.buildings.parts().filter(func(part: BuildingPart) -> bool: return part.layer == BuildingPart.Layer.EDGE and part.steps_high >= 1 and not part.is_gable)
+
+
+func _run_into(parts: Array[BuildingPart]) -> void:
+	check(parts.size() >= 3, "there are some: %d" % parts.size())
 	var at := await _go_to_open_ground()
 	await _hold_mallet()
 	var hall := Building.new(at + Vector3(-3.6, 0.4, -3.6), 0.3)
@@ -48,9 +96,7 @@ func test_every_wall_stops_a_runner_right_after_it_was_built() -> void:
 	game.buildings.add(hall)
 	game.buildings.focus_on(at)
 	await seconds(0.1)
-	for part in game.buildings.parts():
-		if part.layer != BuildingPart.Layer.EDGE or part.steps_high < 1 or part.is_gable:
-			continue
+	for part in parts:
 		for side in 2:
 			var edge := Vector4i(1, 0, 2, 0) if side == 0 else Vector4i(1, 0, 1, 1)
 			var plan := BuildPlan.new()

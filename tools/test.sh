@@ -6,7 +6,8 @@ logs="$(mktemp -d)"; trap 'rm -rf "$logs"' EXIT
 suites=(); for f in $(ls -S tests/integration/test_*.gd); do
   name="$(basename "$f" .gd)"; tests=$(grep -c '^func test_' "$f"); parts=$(((tests + 4) / 5))
   # Every test starts the whole game, so five of them are enough for one process.
-  case "$name" in test_updates|test_downloads) parts=1 ;; test_nonsense_saves) parts=$tests ;; esac
+  # These two take long for each test.
+  case "$name" in test_updates|test_downloads) parts=1 ;; test_nonsense_saves) parts=$tests ;; test_solid|test_caves) parts=$(((tests + 2) / 3)) ;; esac
   for i in $(seq "$parts"); do suites+=("integration $name $i/$parts"); done
 done
 suites+=("unit test_places 1/2" "unit test_places 2/2" "unit test_building" "unit !test_building,test_places")

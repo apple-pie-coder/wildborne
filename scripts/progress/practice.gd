@@ -25,6 +25,7 @@ static func follow(game: Game) -> void:
 	game.player.sites.finished.connect(func(recipe: RecipeDefinition, _station: Station) -> void: skills.practise(&"crafting", worth(recipe)))
 	game.stations.work_finished.connect(func(_station: Station, recipe: RecipeDefinition) -> void: skills.practise(&"crafting", worth(recipe) * 0.5))
 	game.buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: skills.practise(&"building", 2.5))
+	game.buildings.mended.connect(func(_placed: PlacedPart, _at: Vector3) -> void: skills.practise(&"building", 1.0))
 	game.player.digger.dug.connect(func(_at: Vector3, _moved: Vector2) -> void: skills.practise(&"building", 0.5))
 	game.places.place_found.connect(func(_place: Place) -> void: skills.practise(&"exploring", FIND_PLACE))
 	game.places.page_read.connect(func(_page: JournalPage, _about: Place) -> void: skills.practise(&"exploring", READ_PAGE))

@@ -319,6 +319,8 @@ func test_the_guide_leads_to_the_first_animal() -> void:
 	goat.at = ahead(9.0)
 	goat.home = goat.at
 	goat.body.be_at(goat.at)
+	# It did not walk here, and nothing was built since, so nobody would look around it again.
+	stock._measure_again(goat)
 	stock.measure_all()
 	check(await wait_until(func() -> bool: return guide.finished.has(&"gate") and guide.finished.has(&"lead_in"), 5.0), "the pen counts, and the goat in it: %s" % [guide.finished.keys()])
 

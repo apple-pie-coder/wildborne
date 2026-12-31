@@ -6,13 +6,16 @@ var part: BuildingPart
 ## x, height step, z and, for walls and doors, the side of the cell.
 var at: Vector4i
 var turn: int = 0
-## Which of its looks a part has: the form of a roof, see RoofForm, or 1 for a gable with its
-## top in the middle.
+## Which of its looks a part has: the form of a roof, see RoofForm. For a gable 1 with its top
+## in the middle, and 2 more under a steep roof. For shutters and panes the size of their
+## window, and for a window in a roof 1 where that is steep.
 var shape: int = 0
 ## The plan a roof was built by, see RoofPlan, or -1.
 var style: int = -1
 ## What was really paid. Costs may change between versions.
 var paid: Dictionary[StringName, int] = {}
+## 1 is as good as new, 0 worn out. See Wear.
+var sound: float = 1.0
 ## Which way a door stands open: 1, -1, or 0 when it is closed.
 var swing: int = 0
 ## Shut from inside, with a bar behind it.
@@ -56,7 +59,7 @@ func cell() -> Vector3i:
 
 
 func is_on_edge() -> bool:
-	return part.layer == BuildingPart.Layer.EDGE or part.layer == BuildingPart.Layer.DOOR
+	return part.layer in [BuildingPart.Layer.EDGE, BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE]
 
 
 ## Where it stands inside its building.
@@ -87,6 +90,8 @@ func _bridge() -> Transform3D:
 ## Where its model stands, more than once for a bridge.
 func models() -> Array[Transform3D]:
 	var place := transform()
+	if part.layer == BuildingPart.Layer.HATCH:
+		return [place * on_slope(shape + 1)]
 	if part.layer != BuildingPart.Layer.BRIDGE:
 		return [place]
 	var found: Array[Transform3D] = []
@@ -94,6 +99,12 @@ func models() -> Array[Transform3D]:
 	for i in count:
 		found.append(place * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 1.0 / (count * BRIDGE_PIECE))), Vector3(0.0, 0.0, (i + 0.5) / count - 0.5)))
 	return found
+
+
+## The middle of a roof that rises so many steps, lying in its slope.
+static func on_slope(rise: int) -> Transform3D:
+	var high := BuildingGrid.STEP * rise
+	return Transform3D(Basis(Vector3.RIGHT, atan2(high, BuildingGrid.CELL)), Vector3.UP * high * 0.5)
 
 
 ## Where the far end of a bridge is closed.
@@ -140,8 +151,19 @@ func form() -> int:
 	return RoofForm.turned(shape, turn)
 
 
+## Whether a roof goes on into another one over a side.
+func meets(way: int, other: PlacedPart) -> bool:
+	return other != null and other.part.rise == part.rise and RoofForm.meets(form(), way, other.form())
+
+
 func centre() -> Vector3:
-	return transform() * Vector3(0.0, maxf(part.steps_high, 1.0 if part.is_slope else 0.0) * BuildingGrid.STEP * 0.5, 0.0)
+	return transform() * Vector3(0.0, maxf(part.steps_high, float(part.rise) if part.is_slope else 0.0) * BuildingGrid.STEP * 0.5, 0.0)
+
+
+## The share of its work that it still does. Something worn does all of it, something broken
+## hardly any.
+func duty() -> float:
+	return Wear.duty(sound)
 
 
 func to_data() -> Dictionary:
@@ -157,6 +179,8 @@ func to_data() -> Dictionary:
 		data["shape"] = shape
 	if style >= 0:
 		data["style"] = style
+	if sound < 1.0:
+		data["sound"] = snappedf(sound, 0.0001)
 	if part.follows_ground or part.layer == BuildingPart.Layer.BRIDGE:
 		data["ends"] = [ends.x, ends.y]
 	if part.layer == BuildingPart.Layer.BRIDGE:

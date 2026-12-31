@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/part_shutters.png" id="2"]
 [ext_resource type="PackedScene" path="res://assets/items/home.glb" id="3"]
 [ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="5"]
 
 [sub_resource type="Resource" id="v1"]
 script = ExtResource("4")
@@ -15,13 +16,33 @@ script = ExtResource("4")
 scene = ExtResource("3")
 mesh_name = "shutter"
 
+[sub_resource type="Resource" id="w1"]
+script = ExtResource("4")
+scene = ExtResource("5")
+mesh_name = "shutters_wide"
+
+[sub_resource type="Resource" id="w2"]
+script = ExtResource("4")
+scene = ExtResource("5")
+mesh_name = "shutters_small"
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("4")
+scene = ExtResource("5")
+mesh_name = "shutter_wide"
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("4")
+scene = ExtResource("5")
+mesh_name = "shutter_small"
+
 [resource]
 script = ExtResource("1")
 id = &"shutters"
 display_name = "Shutters"
 description = "Two leaves for a window wall. Shut, they keep out the wind and the last of the light."
-group = 1
-order = 6
+group = 2
+order = 7
 icon = ExtResource("2")
 cost = Dictionary[StringName, int]({&"boards": 2, &"cord": 2})
 layer = 2
@@ -32,3 +53,7 @@ visual = SubResource("v1")
 leaf = SubResource("v2")
 is_shutter = true
 solids = PackedVector3Array(0.0, 1.4, 0.0, 0.9, 0.92, 0.05)
+lasts_days = 110.0
+holds = 0.68
+looks = Dictionary[int, ExtResource("4")]({1: SubResource("w1"), 2: SubResource("w2")})
+leaf_looks = Dictionary[int, ExtResource("4")]({1: SubResource("l1"), 2: SubResource("l2")})

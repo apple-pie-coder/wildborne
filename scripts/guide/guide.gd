@@ -262,6 +262,7 @@ func _choose_chapter() -> void:
 func _listen() -> void:
 	var actions := _player.actions
 	actions.drank.connect(note.bind(&"drank"))
+	_game.buildings.mended.connect(func(_placed: PlacedPart, _at: Vector3) -> void: note(&"mended_house"))
 	actions.collected.connect(func(item: ItemDefinition, _count: int) -> void:
 		note(&"gathered")
 		note(StringName("got:" + item.id)))

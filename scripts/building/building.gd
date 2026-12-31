@@ -4,6 +4,8 @@ extends RefCounted
 ## that nothing can float, double or vanish.
 
 signal changed
+## Parts have aged or were mended. `matters` when they do less or more than before.
+signal worn(matters: bool)
 
 ## Goes up with every change, so that others know when what they worked out is old.
 var revision: int = 0
@@ -39,6 +41,13 @@ func size() -> int:
 	return _parts.size()
 
 
+## Call after the soundness of parts has changed.
+func show_wear(matters: bool) -> void:
+	if matters:
+		revision += 1
+	worn.emit(matters)
+
+
 func find(layer: BuildingPart.Layer, at: Vector4i) -> PlacedPart:
 	return _parts.get(PlacedPart.key_of(layer, at))
 
@@ -59,6 +68,8 @@ func problem_with(wanted: PlacedPart) -> String:
 		return "That is already there"
 	if there != null and not can_replace(there, wanted):
 		return "Something else depends on what is there"
+	if there != null and wanted.part.layer == BuildingPart.Layer.ROOF and there.part.rise != wanted.part.rise and falls_with(there).size() > 1:
+		return "Take down the old roof here first"
 	if wanted.part.layer == BuildingPart.Layer.EDGE:
 		var overlap := _wall_across(wanted, there)
 		if overlap != null and overlap != sunk_under(wanted):
@@ -69,12 +80,26 @@ func problem_with(wanted: PlacedPart) -> String:
 	if not crossed.is_empty():
 		return crossed
 	if not _holds(wanted):
-		return "Put a low wall under it first" if wanted.part.is_gable else "It needs something to rest on"
+		return missing_below(wanted.part)
 	if wanted.part.layer == BuildingPart.Layer.ROOF:
 		for other in roofs_across(wanted):
 			if falls_with(other).size() > 1:
 				return "Take down the old roof here first"
 	return ""
+
+
+## What a part cannot do without.
+static func missing_below(part: BuildingPart) -> String:
+	if part.is_gable:
+		return "Put a low wall under it first"
+	match part.layer:
+		BuildingPart.Layer.DOOR:
+			return "It needs a window" if part.is_shutter else "It needs a doorway"
+		BuildingPart.Layer.PANE:
+			return "It needs a window"
+		BuildingPart.Layer.HATCH:
+			return "It needs a piece of roof that slopes one way"
+	return "It needs something to rest on"
 
 
 ## What keeps a bridge from beginning at an edge, or something else from closing the way onto one.
@@ -121,7 +146,7 @@ func sunk_under(wanted: PlacedPart) -> PlacedPart:
 func roofs_across(wanted: PlacedPart) -> Array[PlacedPart]:
 	var found: Array[PlacedPart] = []
 	for side: int in [-1, 1]:
-		for up in range(1, RoofPlan.HIGHEST):
+		for up in range(1, RoofPlan.HIGHEST * 2):
 			var cell := wanted.cell() + Vector3i.UP * up * side
 			if _is_floored_between(wanted.cell(), side, up):
 				break
@@ -201,12 +226,26 @@ func toggle_door(door: PlacedPart, way: int = 1, is_inside: bool = false) -> voi
 
 func _add(part: PlacedPart) -> void:
 	_parts[part.key()] = part
+	_match_windows(part.at)
 	var column := Vector2i(part.at.x, part.at.z)
 	if not _columns.has(column):
 		_columns[column] = []
 	_columns[column].append(part)
 	if part.part.layer == BuildingPart.Layer.BRIDGE:
 		_bridges.append(part)
+
+
+## Shutters and panes are as large as the window they belong to, also when that is exchanged.
+func _match_windows(at: Vector4i) -> void:
+	var wall := find(BuildingPart.Layer.EDGE, at)
+	if wall == null or not wall.part.has_window:
+		return
+	for layer: BuildingPart.Layer in [BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE]:
+		var inside := find(layer, at)
+		if inside != null and inside.part.looks.has(int(wall.part.window_size)):
+			inside.shape = wall.part.window_size
+		elif inside != null:
+			inside.shape = 0
 
 
 func _remove(part: PlacedPart) -> void:
@@ -279,7 +318,7 @@ func _around(cell: Vector3i) -> Array[PlacedPart]:
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			for part: PlacedPart in _columns.get(Vector2i(cell.x + dx, cell.z + dz), []):
-				if part.at.y >= cell.y - 1 and part.at.y <= cell.y + 2 and not part.part.on_ground:
+				if part.at.y >= cell.y - 2 and part.at.y <= cell.y + 2 and not part.part.on_ground:
 					found.append(part)
 	return found
 
@@ -301,6 +340,14 @@ func _best_support(wanted: PlacedPart) -> int:
 			var frame_part := find(BuildingPart.Layer.EDGE, wanted.at)
 			if frame_part != null and (frame_part.part.has_window if wanted.part.is_shutter else frame_part.part.has_opening):
 				best = _costs.get(frame_part.key(), FALLS)
+		BuildingPart.Layer.PANE:
+			var window := find(BuildingPart.Layer.EDGE, wanted.at)
+			if window != null and window.part.has_window:
+				best = _costs.get(window.key(), FALLS)
+		BuildingPart.Layer.HATCH:
+			var roof := roof_at(cell)
+			if roof != null and roof.part.covers and roof.shape == RoofForm.SLOPE and roof.turn == wanted.turn and roof.part.rise == wanted.shape + 1:
+				best = _costs.get(roof.key(), FALLS)
 		BuildingPart.Layer.FLOOR:
 			for way in 4:
 				best = mini(best, _wall_top(BuildingGrid.edge(cell, way)))
@@ -328,24 +375,21 @@ func _roof_support(wanted: PlacedPart) -> int:
 	for way in 4:
 		var is_high := RoofForm.edge(form, way) == RoofForm.Edge.HIGH
 		# Walls under the eaves and the sides, or a higher one at the top.
-		best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP * int(is_high), way)))
+		best = mini(best, _wall_top(BuildingGrid.edge(cell + Vector3i.UP * wanted.part.rise * int(is_high), way)))
 		# Other roofs: beside it or leaning against it, the course above, and the one below.
-		best = mini(best, _roof_cost(BuildingGrid.ahead(cell, way), form, way) + 1)
+		var beside := roof_at(BuildingGrid.ahead(cell, way))
+		if wanted.meets(way, beside):
+			best = mini(best, _cost_of(beside) + 1)
 		if is_high:
-			best = mini(best, _roof_cost_if(BuildingGrid.ahead(cell, way, 1), way + 2, RoofForm.Edge.LOW) + 1)
+			var above := roof_at(BuildingGrid.ahead(cell, way, wanted.part.rise))
+			if above != null and RoofForm.edge(above.form(), way + 2) == RoofForm.Edge.LOW:
+				best = mini(best, _cost_of(above) + 1)
 		elif RoofForm.edge(form, way) == RoofForm.Edge.LOW:
-			best = mini(best, _roof_cost_if(BuildingGrid.ahead(cell, way, -1), way + 2, RoofForm.Edge.HIGH) + 1)
+			for down: int in [1, 2]:
+				var below := roof_at(BuildingGrid.ahead(cell, way, -down))
+				if below != null and below.part.rise == down and RoofForm.edge(below.form(), way + 2) == RoofForm.Edge.HIGH:
+					best = mini(best, _cost_of(below) + 1)
 	return best
-
-
-func _roof_cost(cell: Vector3i, form: int, way: int) -> int:
-	var other := roof_at(cell)
-	return _cost_of(other) if other != null and RoofForm.meets(form, way, other.form()) else FALLS
-
-
-func _roof_cost_if(cell: Vector3i, way: int, wanted: RoofForm.Edge) -> int:
-	var other := roof_at(cell)
-	return _cost_of(other) if other != null and RoofForm.edge(other.form(), way) == wanted else FALLS
 
 
 ## A wall stands on a floor beside it or on the wall below.
@@ -435,7 +479,7 @@ func top_over(point: Vector3) -> float:
 		elif part.part.layer == BuildingPart.Layer.ROOF and base > point.y - 0.6:
 			var middle := BuildingGrid.cell_centre(part.cell())
 			var spot := Vector2(point.x - middle.x, point.z - middle.z) / (BuildingGrid.CELL * 0.5)
-			best = maxf(best, base + RoofForm.height(part.form(), spot) * BuildingGrid.STEP + ROOF_THICKNESS)
+			best = maxf(best, base + RoofForm.height(part.form(), spot) * part.part.rise * BuildingGrid.STEP + ROOF_THICKNESS)
 	return best
 
 
@@ -467,7 +511,7 @@ func stops(from: Vector3, to: Vector3, radius: float, tall: float, as_if_shut: b
 						var way := (right - left).normalized() * 0.5
 						if _comes_near(a, b, left, middle - way, radius * 0.6) or _comes_near(a, b, middle + way, right, radius * 0.6):
 							return true
-					elif part.is_gate and placed.is_open and not as_if_shut:
+					elif (part.stands_open and not part.is_railed) or (part.is_gate and placed.is_open and not as_if_shut):
 						# Only the posts are left.
 						if _comes_near(a, b, left, left, radius * 0.6) or _comes_near(a, b, right, right, radius * 0.6):
 							return true
@@ -533,6 +577,7 @@ func load_data(data: Variant, book: Dictionary[StringName, BuildingPart]) -> Arr
 			if entry.has("shape") and kind.looks.has(Saved.whole(entry, "shape", -1)):
 				part.shape = Saved.whole(entry, "shape")
 			part.style = Saved.whole(entry, "style", -1, -1, 11)
+			part.sound = Saved.number(entry, "sound", 1.0, 0.0, 1.0)
 			part.paid = paid
 			part.swing = Saved.whole(entry, "open", 0, -1, 1)
 			part.is_barred = Saved.flag(entry, "barred") and not part.is_open and kind.bar != null

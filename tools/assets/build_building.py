@@ -25,7 +25,8 @@ ROWS = plank_rows()
 FRESH = [1, 2, 3, 4, 7, 9, 12, 13, 14, 17, 18, 0, 16]
 
 def board(q, size, at=(0, 0, 0), axis=0, bevel=.006, turn=None, old=.2, face=None):
-    """A board with worn edges. `axis` is the way the grain runs, `face` the broad side."""
+    """A board with worn edges. `axis` is the way the grain runs, `face` the broad side. Each one gets
+    a number from 0 to 1, by which worn walls lose their boards (shaders/wear.gdshaderinc)."""
     L = size[axis]; o = [k for k in range(3) if k != axis]
     if face is None: face = o[0] if size[o[0]] < size[o[1]] else o[1]
     w = [k for k in o if k != face][0]; W, T = size[w], size[face]; b = min(bevel, T*.3, W*.3)
@@ -41,7 +42,7 @@ def board(q, size, at=(0, 0, 0), axis=0, bevel=.006, turn=None, old=.2, face=Non
     for s in (-1, 1):
         k = len(P); cap = np.zeros((8, 3)); cap[:, axis] = s*L/2; cap[:, w] = [r[0] for r in ring]; cap[:, face] = [r[1] for r in ring]; cn = np.zeros((8, 3)); cn[:, axis] = s; P = np.vstack([P, cap]); N = np.vstack([N, cn]); U = np.vstack([U, np.column_stack([u0+cap[:, w]*.12, row[0]+(row[1]-row[0])*(cap[:, face]/T*.3+.5)])]); t = np.vstack([t, [(k, k+i, k+i+1) for i in range(1, 7)]])
     if turn is not None: P, N = P@turn.T, N@turn.T
-    return m.add(P+np.array(at, float), N, U, wound(P, N, t))
+    return m.add(P+np.array(at, float), N, U, wound(P, N, t), np.tile([u0*7.13 % 1, 0, 1, 1.], (len(P), 1)))
 
 def block(size, at=(0, 0, 0), scale=STONE, shift=(0, 0), skip=()):
     """A box dressed in masonry. The picture runs on from wall to wall."""
@@ -82,6 +83,18 @@ def cladding(q, high, holes=(), top=None, end=None):
             if b-a > 1.9 and q.random() < .55: cut = [a, a+(b-a)*q.choice([.5, .25, .75]), b]
             for x0, x1 in zip(cut[:-1], cut[1:]): m = merge(m, board(q, (x1-x0-.003, p+.022, .026), ((x0+x1)/2, y0+p/2+.006, .030+q.normal(0, .0015)), 0, .004, rot([1, 0, 0], -.05), .22)) if m.k else board(q, (x1-x0-.003, p+.022, .026), ((x0+x1)/2, y0+p/2+.006, .030), 0, .004, rot([1, 0, 0], -.05), .22)
     return m
+
+def sawn(m, at, out):
+    """Cuts off everything on the far side of a plane, for boards under a slope."""
+    p, n, u, t, c = m.out(); out = unit(V(*out)); far = (p-V(*at))@out; made = Mesh()
+    whole = (far[t] <= 1e-6).all(1); made.add(p, n, u, t[whole], c)
+    for tri in t[~whole & (far[t] < -1e-6).any(1)]:
+        ring = []
+        for a, b in zip(tri, np.roll(tri, -1)):
+            if far[a] <= 0: ring.append([x[a] for x in (p, n, u, c)])
+            if (far[a] < 0) != (far[b] < 0) and far[a] != far[b]: s = far[a]/(far[a]-far[b]); ring.append([x[a]+(x[b]-x[a])*s for x in (p, n, u, c)])
+        if len(ring) > 2: P, N, U, K = [np.array(x) for x in zip(*ring)]; made.add(P, N, U, np.array([(0, i, i+1) for i in range(1, len(ring)-1)]), K)
+    return made
 
 def beam(q, size, at, axis): return board(q, size, at, axis, .010, None, .5)
 
@@ -238,10 +251,11 @@ def build():
          "pole": b.material("peeled_poles", graded(tex("bark_brown_02/diffuse.jpg", 512), (1.2, 1.0, .80), .45, 1.0), tex("bark_brown_02/nor_gl.jpg", 512), .85),
          "stone": b.material("masonry", graded(tex("rustic_stone_wall_02/diffuse.jpg", 1024), (.94, .97, 1.02), .55, .86), stone_nor, .92), "flag": b.material("flagstone", graded(tex("aerial_rocks_02/diffuse.jpg", 1024), (.92, .95, 1.), .3, .92), tex("aerial_rocks_02/nor_gl.jpg", 1024), .85),
          "thatch": b.material("thatch", straw, tex("thatch_roof_angled/nor_gl.jpg", 1024), .95), "straw": b.material("straw", reed_picture(q(31)), rough=.9), "cord": b.material("cord", rough=.95, factor=(.30, .225, .115, 1))}
-    P = lambda name, *parts: b.mesh(name, [prim(b, m, M[k]) for k, m in parts])
+    WALLS = ("wall", "window_wall", "doorway", "half_wall", "gable", "gable_peak")
+    P = lambda name, *parts: b.mesh(name, [prim(b, m, M[k], numbers=k == "plank" and name in WALLS) for k, m in parts])
     def deck(r, joists=True): return merge(*[board(r, (.2-.004, .042, C-.004), (-C/2+.1+i*.2, -.021+r.normal(0, .0012), 0), 2, .004) for i in range(12)])
     # ---- base
-    r = q(1); rim = merge(*[beam(r, (C-.004, .16, .14), (0, -.123, s*(C/2-.072)), 0) for s in (-1, 1)], *[beam(r, (.14, .16, C-.29), (s*(C/2-.072), -.123, 0), 2) for s in (-1, 1)]); skirt = block((C-.10, 1.75, C-.10), (0, -.20-.875, 0), skip=((1, 1), (1, -1)))
+    r = q(1); rim = merge(*[beam(r, (C-.004, .16, .14), (0, -.123, s*(C/2-.072)), 0) for s in (-1, 1)], *[beam(r, (.14, .16, C-.29), (s*(C/2-.072), -.123, 0), 2) for s in (-1, 1)]); skirt = block((C-.008, 1.75, C-.008), (0, -.20-.875, 0), skip=((1, 1), (1, -1)))
     P("foundation", ("plank", deck(r)), ("beam", rim), ("stone", skirt))
     P("stone_foundation", ("flag", flags(q(2))), # Reaches out under thick walls. Between two of them it lies hidden in the flagstones.
       ("stone", block((C+.30, 1.88, C+.30), (0, -.955, 0), skip=((1, -1),))))
@@ -253,7 +267,7 @@ def build():
     r = q(6); d = (-.50, .50, -1, 2.06); P("doorway", ("plank", cladding(r, 2*S, [d])), ("beam", merge(*[beam(r, (.68, .09, .10), (s*.85, .045, -.035), 0) for s in (-1, 1)], beam(r, (C-.02, .09, .10), (0, 2*S-.045, -.035), 0), *[beam(r, (.09, 2.10, .16), (s*.545, 1.05, .0), 1) for s in (-1, 1)], beam(r, (1.24, .10, .17), (0, 2.11, .002), 0))))
     r = q(7); P("half_wall", ("plank", cladding(r, S)), ("beam", merge(*frame(r, S), beam(r, (C-.02, .045, .17), (0, S-.012, .0), 0))))
     # The gable rises from -X to +X and is closed by a rafter along the slope.
-    r = q(8); lean = rot([0, 0, 1], np.arctan2(S, C)); L = np.hypot(S, C); raf = board(r, (L-.04, .09, .09), (0, S/2-.055, -.03), 0, .01, lean, .5); P("gable", ("plank", cladding(r, S, top=lambda y: -C/2+min(y/S, .99)*C)), ("beam", merge(raf, beam(r, (C-.12, .09, .09), (.03, .045, -.035), 0), beam(r, (.08, S*.70, .08), (.55, S*.42, -.035), 1))))
+    r = q(8); lean = rot([0, 0, 1], np.arctan2(S, C)); L = np.hypot(S, C); raf = board(r, (L-.04, .09, .09), (0, S/2-.055, -.03), 0, .01, lean, .5); P("gable", ("plank", sawn(cladding(r, S, top=lambda y: -C/2+max(y/S-.62/6, 0)*C), (0, S/2-.012, 0), (-S, C, 0))), ("beam", merge(raf, beam(r, (C-.12, .09, .09), (.03, .045, -.035), 0), beam(r, (.08, S*.70, .08), (.55, S*.42, -.035), 1))))
     # The door turns around X 0, at its left side.
     r = q(9); leaf = merge(*[board(r, (.196, 1.99, .036), (.105+i*.198, 1.015, 0), 1, .005) for i in range(5)]); bars = merge(*[board(r, (.92, .11, .03), (.50, y, -.032), 0, .005, None, .5) for y in (.32, 1.68)], board(r, (1.50, .10, .028), (.50, 1.0, -.031), 0, .005, rot([0, 0, 1], .98), .5)); grip = merge(*[rope([(.88, y+.09, z), (.88, y+.06, z*2.3), (.88, y-.06, z*2.3), (.88, y-.09, z)], .008) for y, z in ((1.02, .035), (1.02, -.045))]); P("door", ("plank", leaf), ("beam", bars), ("cord", grip))
     r = q(10); P("timber_post", ("beam", board(r, (.15, S, .15), (0, S/2, 0), 1, .014, None, .5)))
@@ -274,7 +288,7 @@ def build():
     for mask in roof_masks():
         if mask != SLOPE: P("roof_%d" % mask, *[x for x in zip(("thatch", "straw", "beam", "pole", "cord"), roof(q(100+mask), mask)) if x[1].k])
     # The gable under a ridge in the middle of a cell rises from both sides.
-    r = q(48); low = S/2; half = np.arctan2(low, C/2); L2 = np.hypot(low, C/2); P("gable_peak", ("plank", cladding(r, low, top=lambda y: -C/2+min(y/low, .99)*C/2, end=lambda y: C/2-min(y/low, .99)*C/2)), ("beam", merge(*[board(r, (L2-.03, .09, .09), (s_*C/4, low/2-.055, -.03), 0, .01, rot([0, 0, 1], -s_*half), .5) for s_ in (-1, 1)], beam(r, (C-.12, .09, .09), (0, .045, -.035), 0), beam(r, (.08, low*.8, .08), (0, low*.42, -.035), 1))))
+    r = q(48); low = S/2; half = np.arctan2(low, C/2); L2 = np.hypot(low, C/2); P("gable_peak", ("plank", sawn(sawn(cladding(r, low, top=lambda y: -C/2+max(y/low-.62/3, 0)*C/2, end=lambda y: C/2-max(y/low-.62/3, 0)*C/2), (0, low-.012, 0), (-low, C/2, 0)), (0, low-.012, 0), (low, C/2, 0))), ("beam", merge(*[board(r, (L2-.03, .09, .09), (s_*C/4, low/2-.055, -.03), 0, .01, rot([0, 0, 1], -s_*half), .5) for s_ in (-1, 1)], beam(r, (C-.12, .09, .09), (0, .045, -.035), 0), beam(r, (.08, low*.8, .08), (0, low*.42, -.035), 1))))
     tri = Mesh(); h = T/2
     for s_ in (-1, 1): p = V(*[(-C/2, 0, s_*h), (C/2, 0, s_*h), (0, low, s_*h)]); n = np.tile([0, 0, float(s_)], (3, 1)); tri.add(p, n, np.column_stack([p[:, 0], -p[:, 1]])/STONE, wound(p, n, np.array([(0, 1, 2)]))); p = V(*[(s_*C/2, 0, -h), (s_*C/2, 0, h), (0, low, h), (0, low, -h)]); n = np.tile(unit(V(s_*low, C/2, 0)), (4, 1)); tri.add(p, n, p[:, [0, 2]]/STONE, wound(p, n, np.array([(0, 1, 2), (0, 2, 3)])))
     P("stone_gable_peak", ("stone", tri))

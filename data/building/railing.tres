@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_railing.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "railing"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "railing_post"
+
+[resource]
+script = ExtResource("1")
+id = &"railing"
+display_name = "Railing"
+description = "Keeps feet on platforms, jetties and upper floors."
+group = 1
+order = 8
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"stick": 6, &"boards": 1})
+layer = 1
+steps_high = 1
+turns = 2
+carries = false
+solids = PackedVector3Array(0, 0.5, 0, 2.4, 1, 0.1)
+visual = SubResource("s0")
+post = SubResource("s1")
+lasts_days = 120.0
+holds = 0.76

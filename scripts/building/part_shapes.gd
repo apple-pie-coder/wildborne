@@ -14,8 +14,8 @@ static func of(part: BuildingPart, form: int = -1) -> Array:
 	if _made.has(key):
 		return _made[key]
 	var shapes := []
-	if part.looks.has(form):
-		shapes = _roof(part, form) if part.layer == BuildingPart.Layer.ROOF else _peak(part)
+	if part.looks.has(form) and part.layer in [BuildingPart.Layer.ROOF, BuildingPart.Layer.EDGE]:
+		shapes = _roof(part, form) if part.layer == BuildingPart.Layer.ROOF else _gable(part, form)
 		_made[key] = shapes
 		return shapes
 	for i in range(0, part.solids.size(), 2):
@@ -31,7 +31,7 @@ static func of(part: BuildingPart, form: int = -1) -> Array:
 ## The same for a part in its place, with the places inside the building. What follows the
 ## ground or leads across it is skewed, which boxes cannot be, so it gets an outline of its own.
 static func at_place(placed: PlacedPart) -> Array:
-	var where := placed.transform()
+	var where := placed.models()[0] if placed.part.layer == BuildingPart.Layer.HATCH else placed.transform()
 	if not placed.part.follows_ground and placed.part.layer != BuildingPart.Layer.BRIDGE:
 		return of(placed.part, placed.shape).map(func(shape: Array) -> Array: return [shape[0], where * (shape[1] as Transform3D)])
 	var shapes := []
@@ -64,7 +64,7 @@ static func _roof(part: BuildingPart, form: int) -> Array:
 	for facet in RoofForm.facets(form):
 		var points := PackedVector3Array()
 		for spot in facet:
-			var low := Vector3(spot.x * BuildingGrid.CELL * 0.5, RoofForm.height(form, spot) * BuildingGrid.STEP, spot.y * BuildingGrid.CELL * 0.5)
+			var low := Vector3(spot.x * BuildingGrid.CELL * 0.5, RoofForm.height(form, spot) * part.rise * BuildingGrid.STEP, spot.y * BuildingGrid.CELL * 0.5)
 			points.append(low)
 			points.append(low + Vector3.UP * part.slope_thickness)
 		var shape := ConvexPolygonShape3D.new()
@@ -73,12 +73,20 @@ static func _roof(part: BuildingPart, form: int) -> Array:
 	return shapes
 
 
-## A triangle with its top in the middle, as thick as the usual gable.
-static func _peak(part: BuildingPart) -> Array:
+## Where the outline of a gable is highest, and how high: at its side or in the middle, and
+## twice as much under a steep roof.
+static func gable_top(form: int) -> Vector2:
+	var high := BuildingGrid.STEP * (2.0 if form >= 2 else 1.0)
+	return Vector2(0.0, high * 0.5) if form % 2 == 1 else Vector2(BuildingGrid.CELL * 0.5, high)
+
+
+## A triangle as thick as the usual gable.
+static func _gable(part: BuildingPart, form: int) -> Array:
 	var thick := part.solids[1].z * 0.5
+	var top := gable_top(form)
 	var points := PackedVector3Array()
 	for z: float in [-thick, thick]:
-		points.append_array([Vector3(-BuildingGrid.CELL * 0.5, 0.0, z), Vector3(BuildingGrid.CELL * 0.5, 0.0, z), Vector3(0.0, BuildingGrid.STEP * 0.5, z)])
+		points.append_array([Vector3(-BuildingGrid.CELL * 0.5, 0.0, z), Vector3(BuildingGrid.CELL * 0.5, 0.0, z), Vector3(top.x, top.y, z)])
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = points
 	return [[shape, Transform3D.IDENTITY]]
@@ -92,7 +100,7 @@ static func _slope(part: BuildingPart) -> ConvexPolygonShape3D:
 	for x: float in [-half, half]:
 		for y: float in [low, low + part.slope_thickness]:
 			points.append(Vector3(x, y, half))
-			points.append(Vector3(x, BuildingGrid.STEP + y, -half))
+			points.append(Vector3(x, BuildingGrid.STEP * part.rise + y, -half))
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = points
 	if part.layer == BuildingPart.Layer.STAIRS:
@@ -119,7 +127,7 @@ static func tread_above(body: Object, shape_index: int, at: Vector3) -> float:
 static func bounds(part: BuildingPart) -> AABB:
 	var half := BuildingGrid.CELL * 0.5
 	if part.is_slope:
-		return AABB(Vector3(-half, 0.0, -half), Vector3(half * 2.0, BuildingGrid.STEP, half * 2.0))
+		return AABB(Vector3(-half, 0.0, -half), Vector3(half * 2.0, BuildingGrid.STEP * part.rise, half * 2.0))
 	var box := AABB(part.solids[0] - part.solids[1] * 0.5, part.solids[1])
 	for i in range(2, part.solids.size(), 2):
 		box = box.merge(AABB(part.solids[i] - part.solids[i + 1] * 0.5, part.solids[i + 1]))

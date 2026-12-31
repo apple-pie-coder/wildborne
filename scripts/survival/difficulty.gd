@@ -42,6 +42,7 @@ static func dials() -> Array[Dial]:
 			Dial.new(&"hunters", "Wolves and boars", "Whether they come for you", [["Never attack", 0.0], ["As usual", 1.0]]),
 			Dial.new(&"spoiling", "Food going bad", "How fast it does", FULL),
 			Dial.new(&"wear", "Tools wearing out", "How long a tool lasts", FULL),
+			Dial.new(&"weathering", "Houses wearing out", "What rain and storms do to them, and to your garden", FULL),
 		]
 	return _dials
 
@@ -73,6 +74,7 @@ static func applied(base: SurvivalRules, tuning: Dictionary[StringName, float]) 
 	rules.are_hunters_peaceful = is_zero_approx(of.call(&"hunters"))
 	rules.spoiling_factor *= of.call(&"spoiling")
 	rules.wear_factor *= of.call(&"wear")
+	rules.weathering_factor *= of.call(&"weathering")
 	return rules
 
 

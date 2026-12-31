@@ -33,3 +33,5 @@ slope_thickness = 0.1
 visual = SubResource("v")
 leg = SubResource("leg")
 leg_solids = PackedVector3Array(-0.98, -6.8, 0, 0.15, 14.4, 0.15, 0.98, -6.8, 0, 0.15, 14.4, 0.15)
+lasts_days = 140.0
+holds = 0.9

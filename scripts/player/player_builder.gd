@@ -33,6 +33,9 @@ var removal: Removal
 var doomed: Array[PlacedPart] = []
 var doomed_building: Building
 
+## Makes worn parts new again, with the same mallet.
+var mender: PlayerMender
+
 var _player: Player
 var _planner: BuildPlanner
 var _plan_wait: float = 0.0
@@ -47,6 +50,7 @@ func setup(player: Player, p_buildings: BuildingField, p_stations: StationField,
 	stations = p_stations
 	pickups = p_pickups
 	_planner = BuildPlanner.new(buildings, stations)
+	mender = PlayerMender.new(player, self)
 	chosen = buildings.parts()[0]
 
 
@@ -169,7 +173,7 @@ func build() -> bool:
 	if not problem.is_empty():
 		_player.actions.notified.emit(problem)
 		return false
-	return _swing(plan.place() * Vector3(0.0, 0.6, 0.0), _finish.bind(plan))
+	return swing(plan.place() * Vector3(0.0, 0.6, 0.0), _finish.bind(plan))
 
 
 ## Begins to take down what is aimed at. Asks first when more would come down with it.
@@ -196,7 +200,7 @@ func take_down() -> bool:
 		removal_changed.emit()
 		return false
 	_clear_doomed()
-	return _swing(removal.at, _finish_taking.bind(building, placed, falling.size()))
+	return swing(removal.at, _finish_taking.bind(building, placed, falling.size()))
 
 
 ## Furniture, fires, traps and beds of soil. That needs no tool.
@@ -234,7 +238,8 @@ func _take_down_by_hand() -> void:
 		take_down()
 
 
-func _swing(at: Vector3, effect: Callable) -> bool:
+## One blow with the mallet towards a place. The effect comes with it.
+func swing(at: Vector3, effect: Callable) -> bool:
 	if not _player.survival.spend_stamina(STAMINA_COST * _player.skills.effort(&"building") * _player.equipment.effort_share()):
 		_player.actions.notified.emit("You need to catch your breath")
 		return false
@@ -256,7 +261,7 @@ func _finish(agreed: BuildPlan) -> void:
 		turns = 0
 	if placed.part.on_ground and placed.part.layer == BuildingPart.Layer.FLOOR:
 		_lift_things(agreed.place().origin)
-	_wear()
+	wear_mallet()
 
 
 func _finish_taking(building: Building, placed: PlacedPart, expected: int) -> void:
@@ -266,14 +271,15 @@ func _finish_taking(building: Building, placed: PlacedPart, expected: int) -> vo
 	var at := building.frame * placed.centre()
 	_hand_back(buildings.take_down(building, placed))
 	pickups.settle_around(at, 14.0)
-	_wear()
+	wear_mallet()
 
 
 func _hand_back(parts: Array[PlacedPart]) -> void:
 	var total: Dictionary[StringName, int] = {}
 	for placed in parts:
-		for id in placed.paid:
-			total[id] = total.get(id, 0) + placed.paid[id]
+		var back := Wear.given_back(placed)
+		for id in back:
+			total[id] = total.get(id, 0) + back[id]
 	for id in total:
 		if total[id] > 0 and Session.catalogue.has(id):
 			_player.actions.give(Session.catalogue.find(id), total[id])
@@ -289,7 +295,8 @@ func _lift_things(at: Vector3) -> void:
 		_player.reset_physics_interpolation()
 
 
-func _wear() -> void:
+## Every piece of work takes a little of the mallet.
+func wear_mallet() -> void:
 	var stack := _player.held_stack()
 	if stack != null and stack.item.tool_tag == TOOL and _player.inventory.wear_tool(_player.held_slot, 1):
 		_player.actions.tool_broke.emit(stack.item)
@@ -297,11 +304,10 @@ func _wear() -> void:
 
 
 func _look() -> void:
-	var eye := _eye()
 	if is_removing:
 		plan = null
 	else:
-		plan = _planner.plan(chosen, eye, _player.camera_rig.forward(), _player.global_position, turns)
+		plan = _planner.plan(chosen, eye(), _player.camera_rig.forward(), _player.global_position, turns)
 	var found := _removal_in_view()
 	if found == null:
 		found = _removal_by_hand()
@@ -312,7 +318,7 @@ func _look() -> void:
 
 
 ## From behind the player, walls between them and the camera do not count.
-func _eye() -> Vector3:
+func eye() -> Vector3:
 	var eye := _player.camera_rig.camera.global_position
 	var view := _player.camera_rig.forward()
 	return eye + view * maxf((_player.global_position + Vector3.UP * 1.4 - eye).dot(view), 0.0)
@@ -320,8 +326,8 @@ func _eye() -> Vector3:
 
 ## What the middle of the view rests on.
 func _removal_in_view() -> Removal:
-	var eye := _eye()
-	var query := PhysicsRayQueryParameters3D.create(eye, eye + _player.camera_rig.forward() * (TAKE_REACH + 1.5), GameLayers.SOLID)
+	var from := eye()
+	var query := PhysicsRayQueryParameters3D.create(from, from + _player.camera_rig.forward() * (TAKE_REACH + 1.5), GameLayers.SOLID)
 	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or (hit["position"] as Vector3).distance_to(_player.global_position + Vector3.UP) > TAKE_REACH:
 		return null

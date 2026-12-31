@@ -12,9 +12,11 @@ const PLANKS := Vector3(0.0, 0.0, 0.031)
 const BOARDS := Vector3(0.0, -0.012, 0.0)
 const PLANKS_TO := 0.2
 const SHEET := 0.008
-## A gable is a triangle, its boxes are steps: the sheet stays this far under them.
-const GABLE_STEP := 0.16
+## A gable is cut into so many upright strips, slanted along its slope at the top.
+const STRIPS := 6
 const SEEN_TO := 85.0
+## A wall more worn than this has holes.
+const TORN := 0.55
 
 static var _dark_wood: StandardMaterial3D
 
@@ -41,11 +43,13 @@ func fill(building: Building, rising: Dictionary[PlacedPart, Array]) -> void:
 	var sheets: Array[Transform3D] = []
 	for placed in building.parts():
 		var part := placed.part
-		if rising.has(placed) or part.follows_ground or part.solids.is_empty():
+		if rising.has(placed) or part.follows_ground or part.solids.is_empty() or part.stands_open or (part.layer == BuildingPart.Layer.EDGE and not part.carries and not part.is_gable):
 			continue
 		if part.layer == BuildingPart.Layer.FLOOR and not part.over_water:
 			var size := part.solids[1]
 			sheets.append(placed.transform() * Transform3D(Basis.from_scale(Vector3(size.x - 0.01, SHEET, size.z - 0.01)), BOARDS))
+		elif part.is_gable:
+			_fill_gable(placed, shades, sheets)
 		elif part.layer == BuildingPart.Layer.EDGE:
 			_fill_wall(placed, shades, sheets)
 	_place(_shade, shades)
@@ -54,6 +58,8 @@ func fill(building: Building, rising: Dictionary[PlacedPart, Array]) -> void:
 
 func _fill_wall(placed: PlacedPart, shades: Array[Transform3D], sheets: Array[Transform3D]) -> void:
 	var solids := placed.part.solids
+	# Where boards are missing one looks through.
+	var is_torn := placed.sound < TORN
 	for i in range(0, solids.size(), 2):
 		var size := solids[i + 1]
 		# The pane of a window lets light through.
@@ -62,12 +68,41 @@ func _fill_wall(placed: PlacedPart, shades: Array[Transform3D], sheets: Array[Tr
 		var is_wooden := size.z < PLANKS_TO
 		var middle := solids[i] + (PLANKS if is_wooden else Vector3.ZERO)
 		if is_wooden:
-			var high := size.y - (GABLE_STEP if placed.part.is_gable else 0.01)
-			if high > 0.02:
-				var lower := middle - Vector3.UP * (size.y - high) * 0.5
-				sheets.append(placed.transform() * Transform3D(Basis.from_scale(Vector3(size.x - 0.01, high, SHEET)), lower))
-		size = Vector3(size.x + OVER * 2.0, size.y + OVER, THICK)
-		shades.append(placed.transform() * Transform3D(Basis.from_scale(size), middle))
+			if not is_torn:
+				sheets.append(placed.transform() * Transform3D(Basis.from_scale(Vector3(size.x - 0.01, size.y - 0.01, SHEET)), middle))
+		if is_torn and Wear.state_of(placed.sound) == Wear.State.BROKEN:
+			continue
+		# Over the ends and downwards, but not upwards, where a thin roof may lie.
+		size = Vector3(size.x + OVER * 2.0, size.y + OVER * 0.5, THICK)
+		shades.append(placed.transform() * Transform3D(Basis.from_scale(size), middle + Vector3.DOWN * OVER * 0.25))
+
+
+## Nothing of it may reach above the slope: shingles are thin, and what stands out over them would
+## throw shadows from nowhere.
+func _fill_gable(placed: PlacedPart, shades: Array[Transform3D], sheets: Array[Transform3D]) -> void:
+	var is_wooden := placed.part.solids[1].z < PLANKS_TO
+	var is_torn := placed.sound < TORN
+	var middle := PLANKS if is_wooden else Vector3.ZERO
+	for i in STRIPS:
+		if is_wooden and not is_torn:
+			sheets.append(placed.transform() * gable_strip(placed.shape, i, SHEET, false).translated(middle))
+		if not is_torn or Wear.state_of(placed.sound) != Wear.State.BROKEN:
+			shades.append(placed.transform() * gable_strip(placed.shape, i, THICK).translated(middle))
+
+
+## A box whose upper side lies in the slope of a gable. Its lower side slants as well: it reaches
+## down into the wall below or, where that could be seen, ends at the foot of the gable. Two halves
+## of a gable have their planks on different sides, so the strips reach a little over each other.
+static func gable_strip(shape: int, number: int, thick: float, is_deep: bool = true) -> Transform3D:
+	var top := PartShapes.gable_top(shape)
+	var wide := BuildingGrid.CELL / STRIPS
+	var x := (number + 0.5) * wide - BuildingGrid.CELL * 0.5
+	var climb := top.y / (BuildingGrid.CELL * (0.5 if top.x == 0.0 else 1.0)) * signf(top.x - x)
+	var high := top.y - absf(top.x - x) * absf(climb)
+	wide += OVER
+	var into := absf(climb) * wide * (0.5 if is_deep else -0.5)
+	var basis := Basis(Vector3(wide, climb * wide, 0.0), Vector3(0.0, maxf(high + into, 0.01), 0.0), Vector3(0.0, 0.0, thick))
+	return Transform3D(basis, Vector3(x, (high - into) * 0.5, 0.0))
 
 
 func _place(boxes: MultiMeshInstance3D, places: Array[Transform3D]) -> void:

@@ -26,6 +26,7 @@ for i in 1 2 3; do "$adb" install -r "$package" >install.log 2>&1 && break; slee
 grep -q Success install.log || fail "it could not be installed: $(tail -c 400 install.log | tr '\n' ' ')"
 "$adb" logcat -G 8M; "$adb" logcat -c
 "$adb" logcat -v time >phone.log 2>&1 &
+"$adb" logcat -b events -v time >events.log 2>&1 &
 # A phone that has only just started sometimes ignores the first request. Asked again only while the
 # game has never run: one that began and ended by itself is a fault, and is reported as one.
 is_running() { "$adb" shell pidof $game >/dev/null 2>&1; }
@@ -39,8 +40,12 @@ open_game() {
 }
 # What Android itself wrote down about the last end of the game: reason=5 (CRASH NATIVE) and so on.
 how_it_ended() { "$adb" shell dumpsys activity exit-info $game 2>/dev/null | tr -d '\r' | grep -aoE '(^| )reason=[0-9]+ .*|description=.*' | head -2 | tr '\n' ' ' | cut -c1-300; }
+# What Android did with the game's window, and which of its settings changed: 1 and 2 are the network.
+what_android_did() { tr -d '\r' <events.log | grep -aE "configuration_changed|(wm|am)_[a-z_]*(relaunch|destroy|finish|kill|died|crash|anr).*$game" | tail -8 | cut -c1-180 | tr '\n' ' '; }
+settings_of_phone() { "$adb" shell am get-config 2>/dev/null | tr -d '\r' | sed -n 's/^config: //p' | head -1; }
 # The connection to the phone may stumble. Gone is only what is missing three times in a row.
 is_gone() { local try; for try in 1 2 3; do is_running && return 1; sleep 2; done; return 0; }
+at_first="$(settings_of_phone)"
 open_game || fail "the phone never opened the game: $(tail -c 700 launch.log | tr '\r\n' '  ')"
 echo "opened with $(grep -c '^request' launch.log) request(s)"
 last=0; ended=""; again=0
@@ -52,8 +57,10 @@ for i in $(seq 400); do
   how="$(how_it_ended)"
   # While a new phone sets itself up it also closes programs for reasons of its own. When it says so,
   # and the game had not said a word yet, it is opened again. A crash, a hang or a lack of memory never is.
-  if [ "$again" -lt 2 ] && ! grep -aq "smoke: " phone.log && grep -qE 'reason=(8|1[0-9]) ' <<<"$how"; then
-    again=$((again + 1)); tell notice "the phone closed the game before it began ($how), opened again"; open_game && continue
+  # Reopening its window ends a game of Godot too: it stops itself then, which is reason=2 with status=9.
+  if [ "$again" -lt 2 ] && ! grep -aq "smoke: " phone.log && { grep -qE 'reason=(8|1[0-9]) ' <<<"$how" ||
+      { grep -q 'reason=2 .*status=9' <<<"$how" && grep -aqE "wm_[a-z_]*relaunch.*$game" events.log; }; }; then
+    again=$((again + 1)); tell notice "the phone closed the game before it began ($how), opened again. $(what_android_did)"; open_game && continue
   fi
   ended=" It was opened and ended by itself. The phone says: ${how:-nothing}."; break
 done
@@ -61,10 +68,12 @@ done
 grep -aoE "smoke: .*" phone.log | tr -d '\r'
 if grep -aq "smoke: PASS" phone.log && ! grep -aq "smoke: FAIL" phone.log; then
   tell notice "starts, draws, plays, saves and loads: $(grep -aoEm1 'smoke: .*' phone.log | tr -d '\r')"
+  now="$(settings_of_phone)"; [ "$now" = "$at_first" ] || tell notice "the phone changed its settings meanwhile, and the game stayed open. Before: $at_first Now: $now"
 else
   tell error "the check did not pass.${ended:-} Last words: $(grep -aoE 'smoke: .*' phone.log | tail -4 | tr '\r\n' '  ')"
   grep -aE "godot|Godot|vulkan|FATAL|lowmemory|am_proc" phone.log | tail -60
   tell error "from the phone: $( (grep -aE ' E/| F/' phone.log | grep -aE 'godot|[Vv]ulkan|FATAL|lmkd|wildborne|F/DEBUG' | tail -8; echo; head -c 900 crash.log) | tr '\r\n' '  ' | cut -c1-1500)"
+  tell error "what Android did: $(what_android_did)"
   tell error "from its graphics: $(grep -aE -B1 -A3 'VkEncoder|vulkan.*(rror|ail)|VK_ERROR' phone.log | cut -c1-220 | sort -u | head -14 | tr '\r\n' '  ' | cut -c1-1800)"
   exit 1
 fi

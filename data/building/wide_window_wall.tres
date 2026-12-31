@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_wide_window_wall.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="11"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "wide_window_wall"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("11")
+mesh_name = "timber_post"
+
+[resource]
+script = ExtResource("1")
+id = &"wide_window_wall"
+display_name = "Wide Window"
+description = "Twice the light of a usual window, and more of the wind."
+group = 2
+order = 6
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 3, &"stick": 5})
+layer = 1
+steps_high = 2
+turns = 2
+closes = 0.6
+has_window = true
+window_size = 1
+window = Vector3(1.72, 1.0, 1.8)
+solids = PackedVector3Array(-1.03, 1.2, 0, 0.34, 2.4, 0.14, 1.03, 1.2, 0, 0.34, 2.4, 0.14, 0, 0.5, 0, 1.72, 1, 0.14, 0, 2.1, 0, 1.72, 0.6, 0.14, 0, 1.4, 0, 1.72, 0.8, 0.04)
+visual = SubResource("s0")
+post = SubResource("s1")
+lasts_days = 130.0
+holds = 0.7

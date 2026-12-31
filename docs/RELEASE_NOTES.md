@@ -1,4 +1,27 @@
-# Wildborne 1.7.0
+# Wildborne 1.8.0
+
+**Roofs that last.** Shingles of split wood and slabs of stone, besides thatch. Look up with the mallet and lay them piece by piece, also right in the place of the old roof.
+
+**Steep roofs.** All three also rise twice as high, with gables to match. There is room for an attic below.
+
+**Windows.** Small ones and wide ones, in timber and in stone. A pane of thin hide lets the light in and keeps the wind out. A window in the roof brings daylight to where no wall is near.
+
+**A porch.** Open frames carry the roof out over your doorstep. Put a railing between them, or along a jetty and an upper floor.
+
+**What you build grows old.** Rain and sun turn wood grey, moss grows, boards and shingles come off, straw gets holes. Thatch is done for after a year, shingles after two, stone slabs after five or more. What lies under a
+roof stays as it is. Nothing ever falls down by itself, but through a broken roof it rains.
+
+**Mend it.** Take the mallet, look at the worn part and hold E. It takes a part of the material, and while you hold the key, the work goes on with the next piece.
+
+**Storms do harm.** They tear at the side they blow against, and press down what grows in your garden: a fence or a wall on the windy side protects it. Lightning strikes trees, and now and then a roof. You are never hit yourself.
+
+**If that is not for you:** *Houses wearing out*, among the difficulty settings, makes it slower or switches it off, at any time.
+
+**The guide has a new chapter, *A house that lasts*,** and the build menu four groups. Houses in worlds you already play are as good as new, and begin to wear from now on.
+
+**Also:** no more dark gaps between the stones of a foundation. On phones, some edges of wood and stone sparkled white. Long messages no longer run under the map.
+
+## New since 1.6.0
 
 **The forest up close.** Firs have twigs with real needles now, and hold up when you stand right beneath them. Trees no longer jump when you come nearer: one by one, their near and far shapes melt into each other.
 
@@ -199,9 +222,9 @@ Games of all earlier versions still open.
 
 | System | File |
 | --- | --- |
-| Windows | `Wildborne-1.7.0-windows.zip` |
-| macOS | `Wildborne-1.7.0-macos.zip` |
-| Linux | `Wildborne-1.7.0-linux.tar.gz` |
+| Windows | `Wildborne-1.8.0-windows.zip` |
+| macOS | `Wildborne-1.8.0-macos.zip` |
+| Linux | `Wildborne-1.8.0-linux.tar.gz` |
 
 Unpack it into a folder of your own and start it. If you already have Wildborne, it updates itself. The other files are for the updater. Windows and macOS warn at the first start,
 because the game is not signed: *More info, Run anyway* on Windows, *Privacy & Security* in the settings of macOS.

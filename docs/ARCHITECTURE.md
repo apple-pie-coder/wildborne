@@ -154,6 +154,11 @@ asking what would fall is cheap enough to do before it happens. Each part rememb
 A roof is not planned piece by piece. `RoofPlan` takes the cells inside the outer walls and gives each its distance from the eaves in the chosen style; the four sides and
 four corners of a cell then name its shape in `RoofForm`, 14 of them apart from turns, each with a model from `build_building.py`. Every piece remembers its style, so the plan can go on from what stands.
 
+Weather works on buildings in `Weathering`, one whole hour of the clock after the other. What stands open to the sky follows from the parts alone and is kept until something is built. The slow loss of all hours is summed up,
+storms are gone through one by one, each part with dice made from the seed, the hour and its place. So sleeping, travelling, being away and loading come to the same as waiting. The rules are in `Wear`, without scenes. A part keeps one number,
+`PlacedPart.sound`. `Building.worn` tells who has to look again: the view for every step of 4 %, shelter, fires and light only when a part does noticeably less. `PlayerMender` is the mallet for it.
+What is seen comes from `shaders/wear.gdshaderinc`: every board, shingle and slab has a number in its second picture coordinates, and pieces whose number is up are left out. `Storms` shows lightning and tells the player.
+
 Shelter is found by walking the grid from the player's cell until walls close it in. Chests, benches, racks and beds
 are ordinary stations: a chest is a station with storage, a bed one with comfort.
 
@@ -326,12 +331,23 @@ add a test with an old save.
 | 102 | Light in a room is spread over a grid from every opening, on another thread, and only when something changed | Opening a door costs nothing while it swings, and the light follows within half a second | Furniture throws no shade in it |
 | 103 | Walls get a sheet of dark wood inside and a box that only throws shadows | Planks are single models that touch, and daylight shone through every joint | Two more draw calls for each house |
 
+| 104 | Houses wear by hours of the clock with dice from seed, hour and place, and never by frames | The same result asleep, away, travelling and after loading; it can be tested by adding hours | Weather that is only near a house does not exist |
+| 105 | A worn out part works badly, and never falls | Nobody comes home to a heap, and mending is a choice | Less drama |
+| 106 | Wear is one number for each part, drawn by a shader that leaves out numbered boards | No extra models, no extra draw calls, no memory for each state | Doors and shutters, which are single models, show none |
+| 107 | Mending costs 0.6 of what is lost, and taking down gives back so much less | Otherwise a new roof would be free for whoever takes down the old one | |
+| 108 | A steep roof is the same roof with a rise of two steps | Every outline, shelter, rain and light work without a second set of rules | Flat and steep roofs do not join |
+| 109 | Lightning in trees happens only near the player, lightning in roofs by the clock | A tree that falls unseen means nothing; a house is looked after wherever the player is | |
+| 110 | A tool gives every face of a model some width in its picture | Faces that showed a single line had no direction for their bumps, and phones drew them white | One more step after building models |
+| 111 | Android packages are made from a copy of Godot's template whose manifest names the mobile network, touch screen and colour mode as well | Android reopens the window for every change that is not named, and a game of Godot ends then | One value of the template is changed before each export |
+| 112 | A wall or post under the lower edge of a roof is told by its instance data where to end, and the part shader presses what is higher down to there | Thick walls stood out through thin roofs, and a second model of every wall would cost memory | Only the drawing changes; the collider keeps its height, hidden under the roof |
+| 113 | Models of house parts are imported without shadow meshes | The engine cannot use them for materials that discard pixels, and they took 7 MB | Set in the import settings of each file in `assets/building`; a new file there needs the same |
+
 ## Adding things
 
 - **An item:** a new `ItemDefinition` in `data/items/`. It is found automatically.
 - **A recipe:** a new `RecipeDefinition` in `data/recipes/`. A test fails if it cannot be reached from the start.
 - **A station:** a new `StationDefinition` in `data/stations/`, and an item whose `places` points to it.
-- **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`.
+- **A building part:** a new `BuildingPart` in `data/building/`, its model in `tools/assets/build_building.py`, `build_roofs.py` or `build_openings.py`. `lasts_days` and `holds` say how it stands the weather.
 - **A resource:** a new `ResourceDefinition` in `data/resources/` with models, density, work and yields.
 - **An animal:** a new `SpeciesDefinition` in `data/species/`, its model in `tools/assets/build_animals.py`. With `likes`, `feedings` and `products` it can be kept, with a `seat` ridden.
 - **A biome:** a new `BiomeDefinition` in `data/biomes/`. After a release this needs a new generator version.

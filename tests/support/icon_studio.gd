@@ -62,6 +62,12 @@ const VIEWS: Dictionary[String, Array] = {
 	"part_stone_half_wall": ["stone_half_wall", Vector3(14, 32, 0), 1.08],
 	"part_stone_gable": ["stone_gable", Vector3(14, 32, 0), 1.08],
 	"part_roof": ["roof", Vector3(24, 40, 0), 1.08],
+	"part_shingle_roof": ["shingle", Vector3(24, 40, 0), 1.08], "part_slab_roof": ["slab", Vector3(24, 40, 0), 1.08],
+	"part_steep_roof": ["steep_roof", Vector3(18, 48, 0), 1.08], "part_steep_shingle_roof": ["steep_shingle", Vector3(18, 48, 0), 1.08], "part_steep_slab_roof": ["steep_slab", Vector3(18, 48, 0), 1.08],
+	"part_roof_window": ["roof_window", Vector3(34, 32, 0), 1.08], "part_pane": ["pane", Vector3(14, 32, 0), 1.08],
+	"part_small_window_wall": ["small_window_wall", Vector3(14, 32, 0), 1.08], "part_wide_window_wall": ["wide_window_wall", Vector3(14, 32, 0), 1.08],
+	"part_stone_small_window_wall": ["stone_small_window_wall", Vector3(14, 32, 0), 1.08], "part_stone_wide_window_wall": ["stone_wide_window_wall", Vector3(14, 32, 0), 1.08],
+	"part_open_frame": ["open_frame_shown", Vector3(14, 32, 0), 1.08], "part_railing": ["railing_shown", Vector3(14, 32, 0), 1.08], "part_railed_frame": ["railed_frame_shown", Vector3(14, 32, 0), 1.08],
 	"part_fence": ["fence", Vector3(14, 32, 0), 1.08],
 	"part_barred_door": ["barred_door_shown", Vector3(14, 212, 0), 1.08], "part_shutters": ["shutters", Vector3(14, 212, 0), 1.08],
 	"torch_holder": ["torch_holder", Vector3(16, 38, 0), 1.08], "clay_lamp": ["clay_lamp", Vector3(20, 38, 0), 1.08],
@@ -117,7 +123,7 @@ const PORTRAIT := 256
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/icons")
 	var sources: Array[Node] = []
-	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/sea.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/items/keeping.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb"]:
+	for path: String in ["res://assets/items/items.glb", "res://assets/items/crafted.glb", "res://assets/items/hunt.glb", "res://assets/items/garden.glb", "res://assets/items/water.glb", "res://assets/items/care.glb", "res://assets/items/finds.glb", "res://assets/items/home.glb", "res://assets/items/shore.glb", "res://assets/items/sea.glb", "res://assets/items/hillside.glb", "res://assets/items/fight.glb", "res://assets/items/keeping.glb", "res://assets/characters/survivor.glb", "res://assets/building/parts.glb", "res://assets/building/roofs.glb", "res://assets/building/openings.glb"]:
 		sources.append((load(path) as PackedScene).instantiate())
 	# Names after "--" limit it to those items.
 	var wanted := OS.get_cmdline_user_args()

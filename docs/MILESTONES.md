@@ -20,7 +20,7 @@
 | 14 | Living with animals: taming, pens, feeding, young ones, goats, fowl, wild horses and riding, more fish, finer coats, feet that follow the slope, version 1.5.0 | Done, 30 December 2026 |
 | 15 | Water: diving, a net, fish in the sea, drinkable water from the sea, ice, another island, version 1.6.0 | Done, 30 December 2026 |
 | 16 | The look: fir branches, trees that change without a jump, steep rock, shadows of clouds, moon and fire on the water at night, better light in rooms, version 1.7.0 | Done on 30 December 2026 |
-| 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm | Planned |
+| 17 | Building: more roofs, windows and shapes, wear and repair, storms that do harm, version 1.8.0 | Done, 31 December 2026 |
 | 18 | The survivor: chosen looks, a voice, clothes that wear out, recorded movements for crouching, falling, treading water and dying, hands that touch handles and pieces, a spoon | Planned |
 | 19 | Health: broken bones, burns, colds, poisonous plants, and their cures | Planned |
 | 20 | Crafting: cloth, bronze and iron | Planned |
@@ -281,6 +281,24 @@ Offered for a second round, not decided: a fishing net with new kinds of fish, a
 | [x] Saves of version 1.3.0 open; kits and jobs in them still work | `integration/test_building_sites`, with a save made by 1.3.0 |
 | [x] A raft is built at the edge of the water, a hearth against its wall | `integration/test_on_the_water`, `integration/test_building_sites`, pictures |
 | [x] The guide, the crafting list, the controls and prompts for keys, controller and fingers know all of it | `test_guide`, `test_screens`, `test_controls`, pictures |
+
+## Milestone 17: building, version 1.8.0
+
+| Criterion | Checked by |
+| --- | --- |
+| [x] Roofs can be laid in wooden shingles and in stone slabs as well as in thatch, over houses of every outline, and one kind takes the place of another | `unit/test_new_parts`: six kinds over six outlines; `unit/test_roofs`, `integration/test_roofing`, pictures |
+| [x] Each of the three can be steep, with gables that fit and an attic to walk in | `unit/test_new_parts`, pictures |
+| [x] There are small and wide windows in timber and stone, panes of thin hide that let light in and keep the wind out, and windows in the roof | `unit/test_new_parts`, pictures from inside and outside |
+| [x] Open frames carry a roof over a porch, and railings stand along platforms, jetties and upper floors | `unit/test_new_parts`, `integration/test_solid`: one runs through a frame, but not through its posts or a railing; pictures |
+| [x] What stands in the weather wears, each material at its own pace, and it can be seen; what is under a roof does not | `unit/test_wear`, `integration/test_weathering`, pictures of three materials in three states |
+| [x] A worn out part does its work badly: rain comes through, wind gets in. Nothing ever falls down by itself | `integration/test_weathering`: a fire under a broken roof gets wet, and the house stands complete |
+| [x] With a mallet everything can be mended for a part of its material, one piece after the other while the key is held | `integration/test_weathering`, a picture for keys and one for fingers |
+| [x] Storms tear at roofs, fences and walls, most on the side the wind comes from, and flatten beds that nothing shelters | `unit/test_wear`, `integration/test_weathering` |
+| [x] Lightning strikes trees and houses, with a bolt to see and thunder to match | `integration/test_weathering`, pictures |
+| [x] All of it goes on while the player is asleep, travelling or far away, and comes out the same | `integration/test_weathering`: 30 days hour by hour and at once |
+| [x] It can be made gentler or switched off, and the player is told what a storm has done | `unit/test_difficulty`, `integration/test_weathering` |
+| [x] The guide, the menus and prompts for keys, controller and fingers know all of it, and every quality level stays within its budget | `unit/test_guide`, `integration/test_guide`, pictures, budgets in PERFORMANCE.md |
+| [x] Saves of version 1.7.0 open, and their houses are as good as new | `integration/test_weathering` |
 
 ## Milestone 16: the look, version 1.7.0
 

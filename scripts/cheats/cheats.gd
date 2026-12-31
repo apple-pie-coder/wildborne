@@ -16,7 +16,7 @@ const LASTING: Dictionary[StringName, Array] = {
 	&"stamina": ["Endless breath", "Sprinting, swimming, diving and work cost no strength"],
 	&"noillness": ["No illness", "No wounds, no bad stomach"],
 	&"peace": ["Peace", "No animal attacks you"],
-	&"nowear": ["Nothing wears out", "Tools never break, torches never burn down"],
+	&"nowear": ["Nothing wears out", "Tools never break, torches never burn down, houses stay as they are"],
 	&"nospoil": ["Fresh food", "Food never goes bad"],
 	&"noweight": ["Light pack", "Whatever you carry weighs nothing"],
 	&"freecraft": ["Free crafting", "Make anything, anywhere, from nothing"],
@@ -128,6 +128,7 @@ func bend(rules: SurvivalRules) -> SurvivalRules:
 		rules.are_hunters_peaceful = true
 	if is_on(&"nowear"):
 		rules.wear_factor = 0.0
+		rules.weathering_factor = 0.0
 	if is_on(&"nospoil"):
 		rules.spoiling_factor = 0.0
 	return rules

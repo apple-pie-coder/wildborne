@@ -43,6 +43,14 @@ const NET_REACH := Vector2(1.8, 4.8)
 const NET_DEPTH := Vector2(1.0, 9.0)
 const NET_CURRENT := 1.3
 const NETS_APART := 5.0
+## Wind from here on presses down what grows in a bed, a gale in little more than an hour.
+const FLATTENS_FROM := 0.68
+const FLATTENS_PER_HOUR := 0.8
+## How far a fence or a wall keeps the wind off, and how much of it.
+const LEE := 6.5
+const LEE_OF_FENCE := 0.75
+const LEE_OF_WALL := 0.95
+const SECTORS := 8
 
 var world: GameWorld
 var buildings: BuildingField
@@ -54,6 +62,10 @@ var _last_minute: float = -1.0
 ## Share of the sky over each station that is open.
 var _open_sky: Dictionary[Station, float] = {}
 var _warmth: Dictionary[Station, float] = {}
+## Bed to how much of the wind from each side something keeps off, see `lee_at`.
+var _lee: Dictionary[Station, PackedFloat32Array] = {}
+## How much harm storms do to beds of soil.
+var storm_factor: float = 1.0
 
 
 static func load_definitions() -> Array[StationDefinition]:
@@ -74,6 +86,7 @@ func setup(p_world: GameWorld, p_book: RecipeBook, p_buildings: BuildingField) -
 	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void:
 		_look_up()
 		_tie_rafts())
+	buildings.weakened.connect(func(_building: Building) -> void: _look_up())
 	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void:
 		_look_up()
 		_tie_rafts())
@@ -99,6 +112,7 @@ func advance() -> void:
 ## Roofs have come or gone.
 func _look_up() -> void:
 	_open_sky.clear()
+	_lee.clear()
 	for station in all():
 		station.stand_outside(open_sky(station) > 0.5)
 		station.raise_chimney(chimney_top(station))
@@ -129,7 +143,10 @@ func _advance_all(minutes: float, sky: SkyState, at: float, lived: float) -> voi
 		var burned := station.state.is_lit
 		var fuel := station.state.fuel_minutes
 		var air_c := world.weather.air_c_at(_warmth_of(station), at) if station.state.garden != null else 15.0
-		station.state.advance(minutes, sky.falling * open_sky(station) if sky.falling > 0.0 else 0.0, air_c, lived)
+		var pressed := 0.0
+		if station.state.garden != null and sky.wind > FLATTENS_FROM:
+			pressed = (sky.wind - FLATTENS_FROM) / (1.0 - FLATTENS_FROM) * FLATTENS_PER_HOUR * minutes / WorldClock.MINUTES_PER_HOUR * open_sky(station) * (1.0 - _lee_of(station, sky)) * storm_factor
+		station.state.advance(minutes, sky.falling * open_sky(station) if sky.falling > 0.0 else 0.0, air_c, lived, pressed)
 		if burned and not station.state.is_lit:
 			(rained_out if fuel > minutes * 2.5 else went_out).emit(station)
 
@@ -144,6 +161,35 @@ func open_sky(station: Station) -> float:
 	if not _open_sky.has(station):
 		_open_sky[station] = 1.0 - buildings.room_at(station.global_position).cover
 	return _open_sky[station]
+
+
+func _lee_of(station: Station, sky: SkyState) -> float:
+	if not _lee.has(station):
+		_lee[station] = lee_at(station.global_position)
+	# The side it comes from.
+	return _lee[station][posmod(roundi((sky.wind_angle + PI) / TAU * SECTORS), SECTORS)]
+
+
+## How much of the wind fences and walls around a place keep off, for each side it can come from.
+func lee_at(at: Vector3) -> PackedFloat32Array:
+	var found: PackedFloat32Array = []
+	found.resize(SECTORS)
+	for building in buildings.near(at, LEE):
+		for placed in building.parts():
+			if placed.part.layer != BuildingPart.Layer.EDGE or placed.part.is_gable or placed.part.stands_open:
+				continue
+			var way := building.frame * placed.transform().origin - at
+			var gap := Vector2(way.x, way.z).length()
+			if gap > LEE or absf(way.y) > 1.5:
+				continue
+			var keeps := LEE_OF_FENCE if placed.part.follows_ground or placed.part.steps_high == 1 else LEE_OF_WALL
+			var sector := Vector2(way.x, way.z).angle() / TAU * SECTORS
+			for i in SECTORS:
+				# Nearby a wall covers more than its own side.
+				var off := absf(wrapf(sector - i, -SECTORS * 0.5, SECTORS * 0.5))
+				if off < clampf(0.5 + 2.0 / maxf(gap, 0.5), 0.6, 1.6):
+					found[i] = maxf(found[i], keeps)
+	return found
 
 
 func _warmth_of(station: Station) -> float:
@@ -600,6 +646,7 @@ func to_data() -> Array:
 func load_data(data: Variant, catalogue: ItemCatalogue) -> Array[Dictionary]:
 	var loose: Array[Dictionary] = []
 	_open_sky.clear()
+	_lee.clear()
 	_warmth.clear()
 	for station in all():
 		remove(station)

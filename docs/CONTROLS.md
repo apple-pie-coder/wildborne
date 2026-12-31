@@ -106,6 +106,12 @@ one.
 For a roof: stand inside, choose the roof and look up. The whole roof of the house shows, and every click lays one piece. R changes its shape: with gables,
 sloping to all sides, or to one side. The gables at its ends are closed with the part *Gable*.
 
+To mend a house: take the mallet in the hand, look at a grey, worn part and hold E. What it takes is written beside it. While you hold the key the work goes on with the next worn part of the house, up to 6 m
+away and at any height. A door that is only a little worn opens as usual; go through, and mend it once it is worn.
+
+For other windows: a *Hide Pane* and *Shutters* fit into window walls of every size. For a *Roof Window* stand inside and look up at a piece of roof that slopes one way. For a porch put *Open Frames* or *Railed Frames* along
+the edge of a floor, then lead the roof out over them.
+
 To take something down: look at it and press X. All it took comes back into your pack. Furniture, traps and cold fires need no tool; for a house the mallet comes out of the
 pack by itself. If more would come down with it, that turns red and X asks for a second press. With *Take something down* in the build menu, a click does the same until you choose a part again.
 
@@ -148,7 +154,7 @@ In the settings:
 - **Calm camera**, a **dot in the middle** and **no flashes**.
 
 *Difficulty*, at the start of a game or in the pause menu, sets ten things one by one: hunger and thirst, sleep, cold, effort, injuries, healing, illness, whether
-animals attack, food going bad and tools wearing out. Every change counts from then on.
+animals attack, food going bad, and tools and houses wearing out. Every change counts from then on.
 
 Controller input is implemented, but it has only been tested through simulated actions, not with a real controller.
 Finger controls have been tested with simulated touches, not yet on a real phone.
@@ -175,7 +181,7 @@ These last until you switch them off, each with its name alone, or with `on` and
 | `freecraft` | Make anything, anywhere, from nothing, known or not |
 | `freebuild` | Parts of a house cost nothing. You get a mallet if you have none. Such parts give nothing back |
 | `instant` | Crafting, cooking and chopping take no time |
-| `nowear`, `nospoil`, `noweight` | Tools and torches last, food stays fresh, the pack weighs nothing |
+| `nowear`, `nospoil`, `noweight` | Tools, torches and houses last, food stays fresh, the pack weighs nothing |
 | `fly` | Jump goes up, crouch goes down, sprint is faster. Through trees and walls too. Hands work as on the ground |
 | `daylight` | Nights and caves are as bright as day |
 | `stoptime` | Sun, weather, hunger and cold wait. Work and plants go on |
@@ -196,7 +202,8 @@ These happen once:
 | `find fir`, `find snow` | To the nearest plant, stone or kind of country |
 | `map` | The whole land and every place on it is known |
 | `time 18:30`, `time morning`, `season winter`, `weather rain` | Goes on to that hour or season; holds that weather until `weather off` |
-| `mend`, `grow`, `fires` | Tools as good as new; the garden is ripe; all fires and lamps burn |
+| `mend`, `grow`, `fires` | Tools and the houses near you as good as new; the garden is ripe; all fires and lamps burn |
+| `age 0.5`, `strike`, `strike house` | Takes half of what holds from the houses near you; lightning hits a tree in sight, or the roof of the nearest house |
 | `fire`, `build hut`, `build stone_hut`, `build hall` | A burning campfire; a finished house in front of you |
 | `bring wolf 3`, `tame`, `kill`, `animals` | Animals in front of you; goats, hens and horses near you become yours; all within 80 m die; counts them |
 | `sleep`, `regrow`, `day_length 60` | Sleep anywhere; thirty days go by; real minutes in a day, usually 120 |

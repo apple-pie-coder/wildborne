@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_roof_window.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "roof_window"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "roof_window"
+
+[resource]
+script = ExtResource("1")
+id = &"roof_window"
+display_name = "Roof Window"
+description = "A frame with thin hide, let into any piece of roof that slopes one way. Light falls in from above."
+group = 3
+order = 7
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 2, &"hide": 1, &"cord": 1})
+layer = 7
+turns = 4
+carries = false
+closes = 0.0
+lets_light = 0.65
+solids = PackedVector3Array(0, 0.07, 0, 0.8, 0.36, 0.92)
+visual = SubResource("s0")
+looks = Dictionary[int, ExtResource("3")]({1: SubResource("s1")})
+lasts_days = 90.0
+holds = 0.7

@@ -25,3 +25,4 @@ reach = 0
 covers = true
 visual = SubResource("v")
 solids = PackedVector3Array(0.0, -0.95, 0.0, 2.4, 1.9, 2.4)
+lasts_days = 200.0

@@ -37,3 +37,5 @@ leg = SubResource("leg")
 end = SubResource("end")
 solids = PackedVector3Array(0, -0.1, 0, 1.36, 0.2, 1, -0.64, 0.45, 0, 0.08, 1.1, 1, 0.64, 0.45, 0, 0.08, 1.1, 1)
 leg_solids = PackedVector3Array(-0.5, -3.4, 0, 0.17, 6.4, 0.17, 0.5, -3.4, 0, 0.17, 6.4, 0.17)
+lasts_days = 110.0
+holds = 0.74

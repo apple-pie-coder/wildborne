@@ -8,9 +8,12 @@ extends RefCounted
 ## Spots along one side of a cell.
 const FINE := 3
 const SPACING := BuildingGrid.CELL / FINE
-## Sizes of the holes in the models: width, lower and upper end above the floor.
+## Size of the hole in the models: width, lower and upper end above the floor. Those of windows
+## are written down in their parts.
 const DOORWAY := Vector3(1.0, 0.0, 2.06)
-const WINDOW := Vector3(0.84, 1.0, 1.8)
+## The hole of a window in a roof, and what opens where a whole piece of roof is gone.
+const HATCH_AREA := 0.60
+const HOLE_AREA := 2.6
 ## What still comes in around a closed door or shutters.
 const CHINK := 0.03
 ## Height of the eyes' work: where the light is reckoned.
@@ -35,6 +38,10 @@ class Storey:
 	var tops: Dictionary[Vector2i, float] = {}
 	## Cell to the form of the roof over it, or -1 for a flat ceiling.
 	var forms: Dictionary[Vector2i, int] = {}
+	## Cell to how many steps that roof rises.
+	var rises: Dictionary[Vector2i, int] = {}
+	## Cell to the square metres of sky over it, through a window in the roof or a hole.
+	var holes: Dictionary[Vector2i, float] = {}
 	## Edge (x, z, side) to what is open there: width, lower and upper end. Closed ones are missing.
 	var gaps: Dictionary[Vector3i, Vector3] = {}
 	## Cell to how well its room is closed. An open porch is no room.
@@ -74,6 +81,10 @@ static func survey(building: Building) -> Daylight:
 		var roof := building.roof_at(cell + Vector3i(0, up, 0))
 		storey.tops[at] = up * BuildingGrid.STEP
 		storey.forms[at] = roof.form() if roof != null and roof.part.covers else -1
+		storey.rises[at] = roof.part.rise if roof != null else 1
+		var hole := _hole(building, cell + Vector3i(0, up, 0), roof)
+		if hole > 0.0:
+			storey.holes[at] = hole
 		low = low.min(at)
 		high = high.max(at)
 	if by_level.is_empty():
@@ -97,19 +108,33 @@ static func survey(building: Building) -> Daylight:
 	return light
 
 
+## Square metres through which the sky shines in from above.
+static func _hole(building: Building, cell: Vector3i, roof: PlacedPart) -> float:
+	if roof == null or not roof.part.covers:
+		return 0.0
+	var hatch := building.find(BuildingPart.Layer.HATCH, Vector4i(cell.x, cell.y, cell.z, 0))
+	var gone := 1.0 - roof.duty()
+	return (HATCH_AREA * hatch.part.lets_light if hatch != null else 0.0) + (HOLE_AREA * gone if gone > 0.02 else 0.0)
+
+
 ## What is open in an edge under a ceiling of this height.
 static func _gap(building: Building, edge: Vector4i, top: float) -> Vector3:
 	var wall := building.find(BuildingPart.Layer.EDGE, edge)
-	if wall == null or wall.part.follows_ground:
+	if wall == null or wall.part.follows_ground or wall.part.stands_open:
 		return Vector3(BuildingGrid.CELL, 0.0, top)
 	if wall.part.steps_high == 1:
 		return Vector3(BuildingGrid.CELL, BuildingGrid.STEP, top) if building.find(BuildingPart.Layer.EDGE, edge + Vector4i(0, 1, 0, 0)) == null and top > BuildingGrid.STEP else Vector3.ZERO
 	if not wall.part.has_window and not wall.part.has_opening:
-		return Vector3.ZERO
-	var hole := WINDOW if wall.part.has_window else DOORWAY
+		# Where boards are missing the light comes in between those that are left.
+		var gone := 1.0 - wall.duty()
+		return Vector3(BuildingGrid.CELL * gone * 0.4, 0.4, minf(2.0, top)) if gone > 0.02 else Vector3.ZERO
+	var hole := wall.part.window if wall.part.has_window else DOORWAY
 	var leaf := building.find(BuildingPart.Layer.DOOR, edge)
+	var pane := building.find(BuildingPart.Layer.PANE, edge)
 	if leaf != null and not leaf.is_open:
 		hole.x *= CHINK
+	elif pane != null:
+		hole.x *= pane.part.lets_light
 	return hole
 
 
@@ -163,6 +188,10 @@ func _spread(storey: Storey) -> void:
 			if gap.x > 0.0 and gap.z > gap.y and not storey.tops.has(at + BuildingGrid.DIRECTIONS[way]):
 				var out := Vector2(BuildingGrid.DIRECTIONS[way])
 				openings.append([(Vector2(at) + Vector2(0.5, 0.5) + out * 0.5) * BuildingGrid.CELL, -out, gap])
+	# Middle, height over the floor and size of what is open above.
+	var above: Array[Array] = []
+	for at in storey.holes:
+		above.append([(Vector2(at) + Vector2(0.5, 0.5)) * BuildingGrid.CELL, storey.tops[at] + BuildingGrid.STEP * 0.5 * storey.rises[at], storey.holes[at]])
 	# Which spots pass light on to which, and how much of it.
 	var near: PackedInt32Array = []
 	var share: PackedFloat32Array = []
@@ -177,6 +206,10 @@ func _spread(storey: Storey) -> void:
 				var seen := _seen(storey, place, opening[0], opening[1], opening[2])
 				direct[spot] += seen
 				storey.from[spot] += (opening[0] as Vector2 - place).normalized() * seen
+			for hole in above:
+				var seen := _seen_above(storey, place, hole[0], hole[1], hole[2])
+				direct[spot] += seen
+				storey.from[spot] += (hole[0] as Vector2 - place).limit_length(1.0) * 0.5 * seen
 			spots.append(spot)
 			for way in 4:
 				var step := BuildingGrid.DIRECTIONS[way]
@@ -234,6 +267,14 @@ func _seen(storey: Storey, from: Vector2, middle: Vector2, inwards: Vector2, gap
 	return part if part > 0.0005 and sees(storey, from, middle + inwards * 0.02) else 0.0
 
 
+## The same for an opening overhead.
+func _seen_above(storey: Storey, from: Vector2, middle: Vector2, high: float, area: float) -> float:
+	var rise := maxf(high - DESK, 0.3)
+	var far := from.distance_squared_to(middle) + rise * rise
+	var part := area * rise / sqrt(far) / (far + area)
+	return part if part > 0.0005 and sees(storey, from, middle) else 0.0
+
+
 ## Whether nothing but open edges lies between two points of a storey, seen from above.
 static func sees(storey: Storey, from: Vector2, to: Vector2) -> bool:
 	for axis in 2:
@@ -262,7 +303,7 @@ func at_point(point: Vector3) -> float:
 		var storey := storeys[i]
 		var high := point.y - storey.level * BuildingGrid.STEP
 		var cell := BuildingGrid.cell_at(point)
-		if high > -0.1 and storey.tops.has(cell) and high < storey.tops[cell] + BuildingGrid.STEP:
+		if high > -0.1 and storey.tops.has(cell) and high < storey.tops[cell] + BuildingGrid.STEP * storey.rises[cell]:
 			var fine := ((Vector2(point.x, point.z) / BuildingGrid.CELL - Vector2(cell)) * FINE).floor()
 			return storey.light[index_of(cell, Vector2i(fine))]
 	return 1.0
@@ -280,7 +321,7 @@ func pictures() -> Array[Image]:
 				var fine := Vector2i(i % FINE, i / FINE)
 				var top := storey.tops[at]
 				if storey.forms[at] >= 0:
-					top += RoofForm.height(storey.forms[at], (Vector2(fine) + Vector2(0.5, 0.5)) / FINE * 2.0 - Vector2.ONE) * BuildingGrid.STEP
+					top += RoofForm.height(storey.forms[at], (Vector2(fine) + Vector2(0.5, 0.5)) / FINE * 2.0 - Vector2.ONE) * BuildingGrid.STEP * storey.rises[at]
 				var is_room := storey.closed[at] > 0.35
 				picture.set_pixelv((at - corner) * FINE + fine, Color(minf(storey.light[index_of(at, fine)] * 0.5, 1.0), minf(top / 16.0, 1.0), float(is_room), 1.0))
 		_run_over(picture)

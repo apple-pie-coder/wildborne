@@ -18,6 +18,11 @@ const HEALS_DAYS := 2.0
 const RESTS_PER_DAY := 0.03
 const RESTED := 0.6
 const COMPOST := 0.4
+## Days until plants that a storm pressed down stand upright again, and what lying costs them:
+## a share of their growth and of the harvest. Shoots that just came up only bend.
+const STANDS_UP_DAYS := 2.5
+const LYING_COSTS := Vector2(0.6, 0.35)
+const SHOOTS := 0.12
 ## Bushes keep their wood after the harvest.
 const BUSH_LEFT := 0.6
 ## Growth is told in this many steps, so that nobody redraws a bed all the time.
@@ -28,6 +33,8 @@ var crop: CropDefinition
 var growth: float = 0.0
 ## 1 is well, 0 is dead.
 var health: float = 1.0
+## How far a storm has pressed the plants down: 0 they stand, 1 they lie flat.
+var lodged: float = 0.0
 var moisture: float = 0.35
 var fertility: float = 0.6
 ## Harvests so far. Makes each of them a different one.
@@ -37,8 +44,9 @@ var haste: float = 1.0
 var _has_borne: bool = false
 
 
-## `rain` is what really falls on it, `air_c` the air around it.
-func advance(minutes: float, rain: float, air_c: float) -> void:
+## `rain` is what really falls on it, `air_c` the air around it, and `pressed` how far a storm
+## pushes the plants down in this time.
+func advance(minutes: float, rain: float, air_c: float, pressed: float = 0.0) -> void:
 	var before := _look()
 	var days := minutes / WorldClock.MINUTES_PER_DAY
 	var drying := DRIES_PER_HOUR * lerpf(0.35, 1.9, clampf(air_c / 28.0, 0.0, 1.0))
@@ -48,6 +56,7 @@ func advance(minutes: float, rain: float, air_c: float) -> void:
 			fertility = minf(fertility + RESTS_PER_DAY * days, RESTED)
 	elif not is_dead():
 		growth = minf(growth + pace(air_c) * days, 1.0)
+		lodged = clampf(lodged + (pressed if growth > SHOOTS else 0.0) - days / STANDS_UP_DAYS, 0.0, 1.0)
 		var harm := 0.0
 		if moisture <= 0.0:
 			harm += 1.0 / DIES_OF_THIRST_DAYS
@@ -65,7 +74,7 @@ func pace(air_c: float) -> float:
 	var days := crop.days if not _has_borne else crop.bears_again_days / (1.0 - BUSH_LEFT)
 	var water := smoothstep(THIRSTY.x, THIRSTY.y, moisture)
 	var warmth := smoothstep(crop.lowest_c, crop.best_c, air_c)
-	return haste / days * water * warmth * lerpf(0.55, 1.1, fertility)
+	return haste / days * water * warmth * lerpf(0.55, 1.1, fertility) * (1.0 - LYING_COSTS.x * lodged)
 
 
 func is_empty() -> bool:
@@ -74,6 +83,10 @@ func is_empty() -> bool:
 
 func is_dead() -> bool:
 	return crop != null and health <= 0.0
+
+
+func is_flattened() -> bool:
+	return crop != null and lodged > 0.3 and not is_dead()
 
 
 func is_ripe() -> bool:
@@ -89,6 +102,7 @@ func sow(wanted: CropDefinition, from: Inventory) -> String:
 	crop = wanted
 	growth = 0.0
 	health = 1.0
+	lodged = 0.0
 	_has_borne = false
 	changed.emit()
 	return ""
@@ -119,12 +133,13 @@ func harvest(dice: int) -> Dictionary[ItemDefinition, int]:
 		return given
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([dice, harvests, crop.id])
-	var care := lerpf(0.6, 1.0, health) * lerpf(0.7, 1.2, fertility)
+	var care := lerpf(0.6, 1.0, health) * lerpf(0.7, 1.2, fertility) * (1.0 - LYING_COSTS.y * lodged)
 	for part in crop.yields:
 		var amount := random.randi_range(part.minimum, part.maximum)
 		if random.randf() < part.chance and amount > 0:
 			given[part.item] = given.get(part.item, 0) + maxi(roundi(amount * care), 1)
 	harvests += 1
+	lodged = 0.0
 	fertility = clampf(fertility - crop.takes, 0.0, 1.0)
 	if crop.bears_again_days > 0.0:
 		_has_borne = true
@@ -141,6 +156,7 @@ func clear() -> void:
 	crop = null
 	growth = 0.0
 	health = 1.0
+	lodged = 0.0
 	changed.emit()
 
 
@@ -153,7 +169,7 @@ func describe(air_c: float, per_day: float) -> PackedStringArray:
 	if is_dead():
 		return ["The %s has died." % crop.display_name.to_lower(), "Clear the bed and sow again."]
 	if is_ripe():
-		return ["Ripe.", ""]
+		return ["Ripe.", "A storm has flattened it. Some of the harvest is lost." if is_flattened() else ""]
 	var stage := "Just sown" if growth < 0.12 else ("Small plants" if growth < 0.4 else ("Growing well" if growth < 0.8 else "Almost ripe"))
 	var need := ""
 	if moisture < THIRSTY.x + 0.06:
@@ -162,6 +178,8 @@ func describe(air_c: float, per_day: float) -> PackedStringArray:
 		need = "The frost is killing it."
 	elif air_c < crop.lowest_c + 1.0:
 		need = "It is too cold for it to grow."
+	elif is_flattened():
+		need = "A storm has flattened it. It stands up again within days. A fence or a wall on the windy side protects it."
 	elif fertility < 0.3:
 		need = "The soil is poor. Compost would help."
 	else:
@@ -174,7 +192,7 @@ func describe(air_c: float, per_day: float) -> PackedStringArray:
 
 func to_data() -> Dictionary:
 	return {"crop": String(crop.id) if crop != null else "", "growth": growth, "health": health, "moisture": moisture,
-		"fertility": fertility, "harvests": harvests, "borne": _has_borne}
+		"fertility": fertility, "harvests": harvests, "borne": _has_borne, "lodged": lodged}
 
 
 func load_data(data: Variant) -> void:
@@ -186,9 +204,10 @@ func load_data(data: Variant) -> void:
 	moisture = Saved.number(data, "moisture", moisture, 0.0, 1.0)
 	fertility = Saved.number(data, "fertility", fertility, 0.0, 1.0)
 	harvests = Saved.whole(data, "harvests", 0, 0)
+	lodged = Saved.number(data, "lodged", 0.0, 0.0, 1.0) if crop != null else 0.0
 	_has_borne = Saved.flag(data, "borne") and crop != null and crop.bears_again_days > 0.0
 	changed.emit()
 
 
 func _look() -> Vector4i:
-	return Vector4i(floori(growth * LOOKS), roundi(moisture * 20.0), roundi(health * 10.0), int(is_ripe()))
+	return Vector4i(floori(growth * LOOKS), roundi(moisture * 20.0), roundi(health * 10.0) + 100 * roundi(lodged * 10.0), int(is_ripe()))

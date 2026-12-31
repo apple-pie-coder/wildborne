@@ -4,6 +4,8 @@ extends Node3D
 ## the seasons colour the land. Decides nothing. What the weather does is up to Weather.
 
 signal thundered(distance_m: float)
+## The sky lights up. The sound follows by itself.
+signal flashed
 
 const RAIN_DROPS := 9000
 const SNOW_FLAKES := 9000
@@ -50,6 +52,7 @@ func setup(world: GameWorld, buildings: BuildingField, day_night: DayNight) -> v
 	_day_night = day_night
 	buildings.built.connect(func(_placed: PlacedPart, _at: Vector3) -> void: _roof_is_old = true)
 	buildings.taken_down.connect(func(_fallen: Array[PlacedPart], _at: Vector3) -> void: _roof_is_old = true)
+	buildings.weakened.connect(func(_building: Building) -> void: _roof_is_old = true)
 	if DisplayServer.get_name() == "headless":
 		return
 	var map := world.sampler.warmth_map()
@@ -189,12 +192,13 @@ func _look_for_roofs(at: Vector3) -> void:
 			continue
 		var back := building.frame.affine_inverse()
 		for placed in building.parts():
-			if not placed.part.covers:
+			# Through a broken roof it rains.
+			if not placed.part.covers or Wear.state_of(placed.sound) == Wear.State.BROKEN:
 				continue
 			var middle := building.frame * BuildingGrid.cell_centre(placed.cell())
 			if not area.grow(BuildingGrid.CELL).has_point(Vector2(middle.x, middle.z)):
 				continue
-			var top := middle.y + (BuildingGrid.STEP * 0.75 if placed.part.is_slope else 0.0)
+			var top := middle.y + (BuildingGrid.STEP * 0.75 * placed.part.rise if placed.part.is_slope else 0.0)
 			var from := Vector2i(((Vector2(middle.x, middle.z) - _roof_corner) / ROOF_PIXEL).floor())
 			for dy in range(-4, 5):
 				for dx in range(-4, 5):
@@ -244,3 +248,10 @@ func _watch_thunder(sky: SkyState, rain: float, delta: float) -> void:
 		var distance := randf_range(300.0, 3200.0)
 		_flicker = 0.0 if Settings.read(&"calm_light") else clampf(1.25 - distance / 3600.0, 0.3, 1.0)
 		_rolling.append(Vector2(distance / SOUND_M, distance))
+		flashed.emit()
+
+
+## A bolt that comes down in sight. It is brighter than those in the clouds, and heard sooner.
+func strike(distance: float) -> void:
+	_flicker = 0.0 if Settings.read(&"calm_light") else 1.0
+	_rolling.append(Vector2(distance / SOUND_M, distance))

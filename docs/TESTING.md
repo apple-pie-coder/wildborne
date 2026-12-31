@@ -27,6 +27,7 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `unit/test_music` | Which piece fits, pauses, danger, sleep, and how rooms sound |
 | `unit/test_crafting` | Paying, cancelling, waiting, saving a queue, reachable recipes, fire and fuel, clothes, warmth and wetness |
 | `unit/test_building` | Support, what falls, refunds, replacing, shelter, stairs, 900 random steps, saving |
+| `unit/test_wear`, `integration/test_weathering` | Pace of every material, dice, windward and leeward, costs of mending without a way around them; 30 days hour by hour and at once; storms, lightning, mending with the key held, rain through a broken roof, gardens behind a fence, the dial, version 15 saves |
 | `unit/test_animals` | Senses, moods, who hunts whom, what hits and cutting up give |
 | `unit/test_population` | A hundred years without dying out or growing without end, recovery after hunting, the same numbers near and far |
 | `unit/test_map` | Seen land, markers, saving both, broken data, ways around water, the survey |
@@ -43,6 +44,7 @@ A test that checks nothing counts as a failure, and so does a script that does n
 | `integration/test_building` | A hut built by aiming, a cold night, sleep, doors, stairs, chests, distance and saving, version 3 saves |
 | `integration/test_solid` | Runs against walls, floors, roofs, all furniture, fences on slopes and animals from many sides; nothing lets the player through |
 | `integration/test_outlines` | What one sees against what is solid, for every part, station, resource and place |
+| `unit/test_new_parts` | All six kinds of roof over six outlines, closed at their ends; a model for every piece; one roof in the place of another; windows of three sizes with pane and shutters, windows in roofs, the light through them; porches and railings; saves |
 | `unit/test_roofs`, `integration/test_roofing` | Whole roofs over all rectangles up to 6 by 6 cells and ten crooked outlines; thatching by looking up and clicking |
 | `integration/test_taking_down` | All 16 kinds of furniture and parts of houses taken away with the real key and with clicks; what is in use stays |
 | `integration/test_indoors` | Closed doors that hold, floors that carry, the view that stays inside, own eyes, shoulders, the hand at the door |

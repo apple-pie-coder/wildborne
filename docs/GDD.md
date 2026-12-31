@@ -205,10 +205,21 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
 | Shutters, for either window wall | 2 boards, 2 cords | |
 | Floor | 3 boards, 2 sticks | |
 | Stairs, half a storey | 4 boards, 1 log | |
-| Thatched roof | 6 reeds, 4 sticks, 1 cord | |
+| Small window | 4 boards, 3 sticks | 6 cut stones, 2 sticks |
+| Wide window | 3 boards, 5 sticks | 4 cut stones, 4 sticks |
+| Pane, for every window | 1 hide, 2 sticks, 1 cord | |
+| Open frame; with a railing | 2 logs, 2 sticks; and 4 sticks, 1 board | |
+| Railing | 6 sticks, 1 board | |
+| Roof window | 2 boards, 1 hide, 1 cord | |
 | Fence | 5 sticks, 1 cord | |
 | Platform on posts | 4 logs, 4 boards, 2 cords | |
 | Plank bridge | 2 logs, 6 boards, 3 cords | |
+
+| Roof | Flat | Steep | Lasts, in days |
+| --- | --- | --- | --- |
+| Thatch | 6 reeds, 4 sticks, 1 cord | 8 reeds, 5 sticks, 2 cords | 44, steep 60 |
+| Shingles | 4 boards, 3 sticks | 5 boards, 4 sticks | 120, steep 150 |
+| Stone slabs | 4 cut stones, 2 boards | 5 cut stones, 3 boards | 400, steep 450 |
 
 - On a slope there are three ways. A **platform on posts** stays level up to six metres above falling ground and in shallow water; outside stairs hang below each other, up to six flights, and
   bring their own posts. The **spade** levels the ground itself. A **bridge** of up to 9.6 m leads from any floor to another one, whatever its angle, or to the ground.
@@ -218,9 +229,30 @@ chosen part where it would go, green if it fits. If not, it is red and the reaso
   the pieces that follow keep to what stands. Rooms beside each other share a roof; what stands higher has its own.
 - Everything the player made can be taken away again with one button, furniture with bare hands once it is empty, parts of a house with the mallet.
   The build menu has the same as a mode in which a click takes down and what would go is red.
-- Taking a part down gives back all that was paid. If other parts would fall with it, they turn red and the game asks
+- Taking a part down gives back all that was paid, less what the weather has taken. If other parts would fall with it, they turn red and the game asks
   for a second press. Their material comes back too; what does not fit in the backpack lies on the ground.
 - A stone wall can be set in the place of a timber one. The timber comes back and nothing above falls.
+
+### Wear, storms and mending
+
+A year has 40 days. What stands in the weather wears a little every hour, more when it rains, so that a part in ordinary weather is worn out after the days it lasts. Timber walls last 150 days, stone ones 500,
+fences 90, panes 70. Storms come on top of that: over two years in five worlds and without any mending, thatch was broken after 40 days, fences and shingles towards the end of the second year,
+and then timber walls had a quarter left and slabs two thirds. What has a roof over it does not wear, and neither do foundations of stone.
+
+| State | Sound | What it does |
+| --- | --- | --- |
+| As good as new | from 0.7 | All of its work |
+| Worn | from 0.4 | All of its work. Grey, the first boards and shingles are gone |
+| Damaged | from 0.12 | Less and less: rain and wind come through, light falls in |
+| Broken | below | A fifth of its work. It still stands, and carries what is on it |
+
+- **Storms.** Each material holds up to a wind of its own: thatch 0.60, shingles 0.68, fences 0.66, walls 0.72, slabs 0.90 of a gale, stone always. Above that every hour has dice for every part, and a hit takes
+  a fifth to three fifths of it. The side towards the wind is hit almost five times as often as the one behind the house.
+- **Lightning** hits a house about once a year, always the top of its roof, and leaves a hole. In a thunderstorm one in fourteen bolts comes down in a tree the player can see: it falls, and leaves logs, sticks and charcoal.
+- **Gardens.** A gale flattens an open bed within two hours. Plants that lie grow at less than half the pace and give up to a third less. They stand up again within two and a half days. A fence keeps off three quarters of
+  the wind from its side, a wall nearly all of it.
+- **Mending** takes the mallet and one swing for each part, and of its main material as much as is lost, times 0.6, at least one piece. Whoever takes a worn part down gets back that much less.
+- Nothing falls down through wear, and nobody is hurt by it. Whoever was away for long finds at most the last 40 days.
 
 ### Levelling the ground
 
@@ -549,7 +581,7 @@ Birds and crickets fall silent when a wolf is near, and birds also a few minutes
 
 ### Difficulty in detail
 
-Ten dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, wear. Most go from *off* to
+Eleven dials multiply numbers of the chosen level: hunger and thirst, sleep, cold and rain, effort, injuries, healing, illness, hunters, spoiling, tools wearing out, houses wearing out. Most go from *off* to
 *double*. They can be set when a world begins and at any time from the pause menu, and belong to that world. A dial at *usual* means what the level says.
 
 ### Cheats

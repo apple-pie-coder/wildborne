@@ -112,7 +112,7 @@ func plan(part: BuildingPart, eye: Vector3, view: Vector3, body: Vector3, turns:
 		best.placed = PlacedPart.new(part, Vector4i.ZERO)
 		best.frame = Transform3D(Basis(Vector3.UP, atan2(-view.x, -view.z)), aim)
 		best.frame.origin -= best.frame.basis * best.placed.transform().origin
-		best.problem = ("It needs a window" if part.is_shutter else "It needs a doorway") if part.layer == BuildingPart.Layer.DOOR else "It needs something to rest on"
+		best.problem = Building.missing_below(part)
 	return best
 
 
@@ -176,9 +176,10 @@ func _places_on(building: Building, part: BuildingPart, eye: Vector3, view: Vect
 	var way := inside.basis * view
 	var point := inside * aim
 	var limit := from.distance_to(point) + 0.9
-	var on_edge := part.layer == BuildingPart.Layer.EDGE or part.layer == BuildingPart.Layer.DOOR
-	# Doors and shutters are meant by their middle, which is above their foot.
-	var high := maxf(part.steps_high, 1.0 if part.is_slope else (2.0 if part.layer == BuildingPart.Layer.DOOR else 0.0)) * BuildingGrid.STEP * 0.5
+	var on_edge := part.layer in [BuildingPart.Layer.EDGE, BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE]
+	# Doors, shutters and panes are meant by their middle, which is above their foot.
+	var least := float(part.rise) if part.is_slope or part.layer == BuildingPart.Layer.HATCH else (2.0 if part.layer in [BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE] else 0.0)
+	var high := maxf(part.steps_high, least) * BuildingGrid.STEP * 0.5
 	var seen: Dictionary[Vector4i, bool] = {}
 	for i in ceili(limit / BuildingGrid.STEP) + 1:
 		var spot := from + way * minf(i * BuildingGrid.STEP, limit)
@@ -236,7 +237,7 @@ func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vecto
 		var cell := BuildingGrid.cell_at(spot)
 		for z in range(cell.y - 1, cell.y + 2):
 			for x in range(cell.x - 1, cell.x + 2):
-				for y in range(floori(spot.y / BuildingGrid.STEP) - RoofPlan.HIGHEST, floori(spot.y / BuildingGrid.STEP) + 3):
+				for y in range(floori(spot.y / BuildingGrid.STEP) - RoofPlan.HIGHEST * part.rise, floori(spot.y / BuildingGrid.STEP) + 3):
 					var at := Vector3i(x, y, z)
 					if tried.has(at):
 						continue
@@ -248,7 +249,7 @@ func _roofs_on(building: Building, part: BuildingPart, eye: Vector3, view: Vecto
 		var open := _roofs.open_pieces(roof)
 		for cell in roof.cells:
 			var placed := roof.piece(cell)
-			var centre := BuildingGrid.cell_centre(placed.cell()) + Vector3.UP * BuildingGrid.STEP * 0.5
+			var centre := BuildingGrid.cell_centre(placed.cell()) + Vector3.UP * BuildingGrid.STEP * part.rise * 0.5
 			var along := clampf((centre - from).dot(way), 0.0, limit)
 			var gap := centre.distance_to(from + way * along)
 			if gap > SNAP_ROOF:
@@ -292,8 +293,13 @@ func _fitted(building: Building, part: BuildingPart, at: Vector4i, view: Vector3
 	var placed := PlacedPart.new(part, at, _natural_turn(building, part, at, way) + turns)
 	if part.is_gable:
 		var roof := _roof_beside(building, at)
-		if roof != null and RoofForm.edge(roof.form(), _way_to(roof, at)) == RoofForm.Edge.PEAK:
-			placed.shape = 1
+		if roof != null:
+			placed.shape = int(RoofForm.edge(roof.form(), _way_to(roof, at)) == RoofForm.Edge.PEAK) + 2 * (roof.part.rise - 1)
+	if part.layer == BuildingPart.Layer.HATCH:
+		var below := building.roof_at(placed.cell())
+		if below != null:
+			placed.shape = below.part.rise - 1
+			placed.turn = below.turn
 	if part.follows_ground:
 		placed.ends = _ground_at_ends(building.frame, at)
 	return placed
@@ -327,7 +333,7 @@ func _natural_turn(building: Building, part: BuildingPart, at: Vector4i, way: Ve
 			if here != beyond:
 				return 1 if here == (at.w == 0) else 0
 			return 0
-		BuildingPart.Layer.DOOR:
+		BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE:
 			var opening := building.find(BuildingPart.Layer.EDGE, at)
 			return opening.turn if opening != null else 0
 		BuildingPart.Layer.ROOF, BuildingPart.Layer.STAIRS:
@@ -358,14 +364,14 @@ func open_gables(building: Building, low: StringName = &"half_wall", top: String
 		for way in 4:
 			var at := BuildingGrid.edge(roof.cell(), way)
 			var is_high := RoofForm.edge(roof.form(), way) == RoofForm.Edge.HIGH
-			if (_roof_beside(building, at) != roof and not is_high) or (is_high and (building.roof_at(BuildingGrid.ahead(roof.cell(), way)) != null or building.roof_at(BuildingGrid.ahead(roof.cell(), way, 1)) != null)):
+			if (_roof_beside(building, at) != roof and not is_high) or (is_high and (building.roof_at(BuildingGrid.ahead(roof.cell(), way)) != null or building.roof_at(BuildingGrid.ahead(roof.cell(), way, roof.part.rise)) != null)):
 				continue
 			var from := at.y
 			while from > 0 and not building.wall_top_at(Vector4i(at.x, from, at.z, at.w)):
 				from -= 1
 			if from == 0:
 				continue
-			for y in range(from, at.y + int(is_high)):
+			for y in range(from, at.y + (roof.part.rise if is_high else 0)):
 				found.append(_fitted(building, _field.find_part(low), Vector4i(at.x, y, at.z, at.w), Vector3.FORWARD, 0))
 			if not is_high:
 				found.append(_fitted(building, _field.find_part(top), at, Vector3.FORWARD, 0))
@@ -381,7 +387,7 @@ func _roof_beside(building: Building, at: Vector4i) -> PlacedPart:
 			continue
 		# Under a roof that goes on there is nothing to close.
 		var other := building.roof_at(beside[1 - i])
-		if other == null or not RoofForm.meets(roof.form(), _way_to(roof, at), other.form()):
+		if not roof.meets(_way_to(roof, at), other):
 			return roof
 	return null
 
@@ -619,7 +625,7 @@ func _problem_in_world(option: BuildPlan, body: Vector3) -> String:
 		return "Take the %s off this wall first" % light.definition.display_name.to_lower()
 	var space := PartShapes.bounds(part)
 	var inside := place.affine_inverse()
-	if part.layer != BuildingPart.Layer.DOOR:
+	if part.layer not in [BuildingPart.Layer.DOOR, BuildingPart.Layer.PANE, BuildingPart.Layer.HATCH]:
 		for resource in world.solid_resources_near(middle, 5.0):
 			var definition := resource.definition
 			var width := definition.footprint * resource.scale * 0.8 if definition.collides_as_mesh else definition.collider_radius * resource.scale

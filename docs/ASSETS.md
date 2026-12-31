@@ -101,6 +101,9 @@ The licence texts must stay with the game. The fonts may not be sold on their ow
 | Cut grass, hay, egg, cheese, goat hair, dung, halter, saddlebags, wool cap, trough, nest, gate | `tools/assets/build_keeping.py`, dressed with the sources above; knitting, shells and fleece are painted by the same script |
 | Stone tools, cord, torch, campfire, bowls and meals | `tools/assets/build_crafted.py`, dressed with the sources above |
 | Walls, floors, roofs, stairs, fences, doors and furniture | `tools/assets/build_building.py`, dressed with the sources above |
+| Shingle and slab roofs, steep roofs | `tools/assets/build_roofs.py`, dressed with the sources above |
+| Small and wide windows, panes, roof window, open and railed frames, railing, steep gables | `tools/assets/build_openings.py`, dressed with the sources above |
+| Grey wood, moss, holes and missing boards of worn houses; lightning | `shaders/wear.gdshaderinc`, `bolt.gdshader` and `scripts/weather/bolt.gd` |
 | Torch holder, lamp, hearth, chimney, barred door, shutters, smoke rack, sand filter, salted, smoked and burnt food | `tools/assets/build_home.py`, dressed with the sources above |
 | Driftwood, mussels, seaweed, resin, bucket, paddle, shell knife, jetty and raft | `tools/assets/build_shore.py`, dressed with the sources above; the seaweed is painted by the same script |
 | Kelp, pondweed, oysters, ice, net, still, bottle | `tools/assets/build_sea.py`, dressed with the sources above; plants, net, shells and ice are painted by the same script |

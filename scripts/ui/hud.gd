@@ -5,6 +5,8 @@ extends Control
 const FEED_ABOVE := -30.0
 const FEED_SECONDS := 3.2
 const FEED_LIMIT := 5
+## Share of the screen between the map and what is on the right.
+const MESSAGE_SHARE := 0.58
 const BESIDE_SCREENS := 1560.0
 
 var _game: Game
@@ -223,8 +225,16 @@ func uses_gamepad() -> bool:
 	return _uses_gamepad
 
 
-func show_message(text: String, seconds: float = 2.6) -> void:
-	_message.text = text
+func show_message(text: String, seconds: float = 0.0) -> void:
+	_message.text = InputActions.fill(text, _uses_gamepad)
+	# Long ones take a second line, clear of the map and the buttons beside them.
+	var room := clampf(get_viewport_rect().size.x * MESSAGE_SHARE, 240.0, 780.0)
+	_message.custom_minimum_size.x = room
+	_message.offset_left = -room * 0.5
+	_message.offset_right = room * 0.5
+	if seconds <= 0.0:
+		# Longer ones take longer to read.
+		seconds = maxf(2.6, text.length() * 0.055)
 	if _message_tween != null:
 		_message_tween.kill()
 	_message.modulate.a = 1.0
@@ -349,6 +359,7 @@ func _build() -> void:
 	_pin(_feed, Control.PRESET_BOTTOM_RIGHT, Vector2(-30, FEED_ABOVE), Control.PRESET_BOTTOM_RIGHT, Vector2(-20, -346), 0.86)
 	_pin(captions, Control.PRESET_CENTER_RIGHT, Vector2(-30, -60), Control.PRESET_TOP_RIGHT, Vector2(-20, 176), 0.9)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_message.modulate.a = 0.0
 	_pin(_message, Control.PRESET_CENTER_TOP, Vector2(0, 112), Control.PRESET_CENTER_TOP, Vector2(0, 96))
 

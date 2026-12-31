@@ -20,6 +20,9 @@ prepare_android() {
   sed -i "s|^version/code=.*|version/code=$code|" "$1"
   [ -z "${WB_ANDROID_ABI:-}" ] || sed -i -e "s|^architectures/arm64-v8a=.*|architectures/arm64-v8a=false|" -e "s|^architectures/$WB_ANDROID_ABI=.*|architectures/$WB_ANDROID_ABI=true|" "$1"
   [ -z "${WB_ANDROID_ARGS:-}" ] || sed -i "s|^version/code=.*|&\ncommand_line/extra_args=\"$WB_ANDROID_ARGS\"|" "$1"
+  # A template whose game stays open when the phone finds another network.
+  tools/android_template.py ".cache/home/.local/share/godot/export_templates/4.8.stable/android_$kind.apk" "$work/template.apk" >"$work/template.txt"
+  sed -i "s|^version/code=.*|&\ncustom_template/$kind=\"/template.apk\"|" "$1"
 }
 export_one() {
   local t="$1" out="builds/$1/${file[$1]}" log image=wildborne-dev extra=()
@@ -29,7 +32,7 @@ export_one() {
   mkdir -p "$work/$t"; tar -c --exclude=./.git --exclude=./.cache --exclude=./builds . | tar -x -C "$work/$t"
   # For tools/update_check.sh: a game that takes itself for an older one.
   [ -z "${WB_VERSION:-}" ] || sed -i "s|^config/version=.*|config/version=\"$WB_VERSION\"|" "$work/$t/project.godot"
-  [ "$t" != android ] || prepare_android "$work/$t/export_presets.cfg"
+  if [ "$t" = android ]; then prepare_android "$work/$t/export_presets.cfg"; extra+=(-v "$work/template.apk:/template.apk:ro"); fi
   log="$(docker run --rm --init -v "$work/$t:/game" -v "$PWD/builds:/game/builds" -e HOME=/home/wb -v "$PWD/.cache/home:/home/wb" "${extra[@]}" $image \
     godot --headless --export-"$kind" "${name[$t]}" "$out" 2>&1)" || { echo "$log" | tail -20; echo "$t: export FAILED"; return 1; }
   # Godot can report success although something went wrong, so look for the file and the log.

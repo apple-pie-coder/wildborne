@@ -69,10 +69,10 @@ func _init(p_definition: StationDefinition, book: RecipeBook) -> void:
 
 ## Work only goes on while the fire burns. `rain` is what really falls on it. Fires burn by
 ## the clock, work and plants go by lived time.
-func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: float = -1.0) -> void:
+func advance(minutes: float, rain: float = 0.0, air_c: float = 15.0, lived: float = -1.0, pressed: float = 0.0) -> void:
 	var work := lived if lived >= 0.0 else minutes
 	if garden != null:
-		garden.advance(work, rain, air_c)
+		garden.advance(work, rain, air_c, pressed)
 		return
 	if definition.most_water > 0:
 		var more := rain * RAIN_FILLS * minutes if definition.catches_rain else 0.0

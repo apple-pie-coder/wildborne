@@ -56,12 +56,14 @@ func refresh() -> void:
 	var within := clampf(garden.growth * steps - stage, 0.0, 1.0) if not garden.is_ripe() else 1.0
 	var size := lerpf(0.45 if stage == 0 else 0.8, 1.0 if stage == 0 else 1.08, within) if not garden.is_ripe() else 1.0
 	var withered := 1.0 - garden.health
+	# All to one side, the way the storm went.
+	var fallen := Basis(Vector3(1.0, 0.0, 0.35).normalized(), garden.lodged * 1.2)
 	for row in crop.rows:
 		for i in crop.plants_in_row:
 			var at := Vector3(lerpf(-0.5, 0.5, (i + 0.5) / crop.plants_in_row) * LENGTH, TOP, (lerpf(-0.5, 0.5, row / float(crop.rows - 1)) if crop.rows > 1 else 0.0) * WIDTH)
 			at += Vector3(random.randf_range(-0.05, 0.05), 0.0, random.randf_range(-0.04, 0.04))
 			var tall := size * random.randf_range(0.85, 1.12)
-			var basis := Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.08, 0.08) + withered * 0.9)
+			var basis := fallen * Basis(Vector3.UP, random.randf() * TAU) * Basis(Vector3.RIGHT, random.randf_range(-0.08, 0.08) + withered * 0.9)
 			var place := Transform3D(basis.scaled(Vector3(tall, tall * lerpf(1.0, 0.45, withered), tall)), at) * crop.stages[stage].local_transform()
 			_plants.multimesh.set_instance_transform(row * crop.plants_in_row + i, place)
 			_plants.multimesh.set_instance_custom_data(row * crop.plants_in_row + i, Color(0.0, maxf(crop.yellows * smoothstep(0.7, 1.0, garden.growth), withered), warmth, 0.0))

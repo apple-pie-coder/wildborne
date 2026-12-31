@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_slab_roof.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/roofs.glb" id="10"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_side"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_ridge"
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_ridge_end"
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_side_ridge"
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_3"
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_5"
+
+[sub_resource type="Resource" id="s7"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_7"
+
+[sub_resource type="Resource" id="s8"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_15"
+
+[sub_resource type="Resource" id="s9"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_16"
+
+[sub_resource type="Resource" id="s10"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_20"
+
+[sub_resource type="Resource" id="s11"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_24"
+
+[sub_resource type="Resource" id="s12"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_28"
+
+[sub_resource type="Resource" id="s13"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_48"
+
+[sub_resource type="Resource" id="s14"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_56"
+
+[sub_resource type="Resource" id="s15"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_80"
+
+[sub_resource type="Resource" id="s16"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_112"
+
+[sub_resource type="Resource" id="s17"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "slab_240"
+
+[resource]
+script = ExtResource("1")
+id = &"slab_roof"
+display_name = "Stone Slab Roof"
+description = "Flat stones on strong rafters. Heavy, and hardly any storm moves it."
+group = 3
+order = 3
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"cut_stone": 4, &"boards": 2})
+layer = 3
+reach = 3
+turns = 4
+covers = true
+is_slope = true
+slope_thickness = 0.1
+sound = &"build_stone"
+step_sound = &"step_stone"
+visual = SubResource("s0")
+side_trim = SubResource("s1")
+top_trim = SubResource("s2")
+top_end = SubResource("s3")
+peak_trim = SubResource("s4")
+looks = Dictionary[int, ExtResource("3")]({3: SubResource("s5"), 5: SubResource("s6"), 7: SubResource("s7"), 15: SubResource("s8"), 16: SubResource("s9"), 20: SubResource("s10"), 24: SubResource("s11"), 28: SubResource("s12"), 48: SubResource("s13"), 56: SubResource("s14"), 80: SubResource("s15"), 112: SubResource("s16"), 240: SubResource("s17")})
+lasts_days = 400.0
+holds = 0.9

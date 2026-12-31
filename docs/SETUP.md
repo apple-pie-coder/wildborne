@@ -54,7 +54,7 @@ driver and Python with NumPy and Pillow. Godot's own user folder is kept in `.ca
 ## Rebuild the assets
 
 The finished assets are part of the project, so this is only needed to change them. After changing one model, run its script and everything from
-`share_pictures.py` on.
+`mend_uvs.py` on.
 
 ```
 tools/wb py tools/assets/fetch.py               Poly Haven sources, each checked by MD5
@@ -64,6 +64,8 @@ tools/wb py tools/assets/fetch_animals.py       animal sources, each checked by 
 tools/wb py tools/assets/build_nature.py        trees, plants, rocks, ground
 tools/wb py tools/assets/build_crafted.py       tools, fire, bowls and meals
 tools/wb py tools/assets/build_building.py      walls, roofs, furniture
+tools/wb py tools/assets/build_roofs.py         shingles, slabs and steep roofs
+tools/wb py tools/assets/build_openings.py      windows, panes, frames, railings, steep gables
 tools/wb py tools/assets/build_home.py          lights, hearth, shutters, kept food
 tools/wb py tools/assets/build_shore.py         driftwood, mussels, seaweed, bucket, jetty, raft
 tools/wb py tools/assets/build_garden.py        beds and crops
@@ -79,6 +81,7 @@ tools/wb py tools/assets/build_audio.py         every sound
 tools/wb py tools/assets/build_music.py         every piece of music
 docker build -t wildborne-blender tools/docker/blender
 tools/assets/animals.sh                         the animals
+tools/wb py tools/assets/mend_uvs.py            faces that show only a line of their picture
 tools/wb py tools/assets/share_pictures.py      one copy of every picture that models have in common
 tools/wb import
 tools/wb py tools/assets/texture_formats.py     how each picture is kept in graphics memory

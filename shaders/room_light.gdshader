@@ -40,6 +40,7 @@ void fragment() {
 	vec3 view = seen_at(SCREEN_UV, INV_PROJECTION_MATRIX);
 	mat4 to_room = to_house * INV_VIEW_MATRIX;
 	vec3 at = (to_room * vec4(view, 1.0)).xyz;
+	vec3 eye = to_room[3].xyz;
 	vec2 dot_size = 1.0 / VIEWPORT_SIZE;
 	vec3 across = shorter(seen_at(SCREEN_UV + vec2(dot_size.x, 0.0), INV_PROJECTION_MATRIX) - view, view - seen_at(SCREEN_UV - vec2(dot_size.x, 0.0), INV_PROJECTION_MATRIX));
 	vec3 along = shorter(seen_at(SCREEN_UV + vec2(0.0, dot_size.y), INV_PROJECTION_MATRIX) - view, view - seen_at(SCREEN_UV - vec2(0.0, dot_size.y), INV_PROJECTION_MATRIX));
@@ -65,6 +66,15 @@ void fragment() {
 			// The upper side of the roof is outdoors.
 			if (high > top + 0.3 || (high > top - 0.5 && facing.y > 0.2)) {
 				continue;
+			}
+			// So are the steps between its slabs, which face down: a little closer to the eye is
+			// above the roof.
+			if (high > top - 0.05) {
+				vec3 nearer = at + normalize(eye - at) * 0.35;
+				vec4 there = textureLod(rooms_exact, vec3((nearer.xz - corner) / extent, float(i)), 0.0);
+				if (there.b < 0.5 || nearer.y - floors[i] > there.g * 16.0 + 0.1) {
+					continue;
+				}
 			}
 			float field = here.r * 2.0 * mix(1.0, 0.75, smoothstep(1.8, 4.5, high));
 			// What faces the window gets more than what has it behind.

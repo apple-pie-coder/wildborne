@@ -8,6 +8,10 @@ signal taken_down(fallen: Array[PlacedPart], at: Vector3)
 signal door_moved(door: PlacedPart, at: Vector3)
 ## An animal pushed a door open that was not barred.
 signal door_forced(door: PlacedPart, at: Vector3)
+## Parts of a house let in more or less rain and wind than before.
+signal weakened(building: Building)
+## A worn part is as good as new.
+signal mended(placed: PlacedPart, at: Vector3)
 
 const FOLDER := "res://data/building"
 const DRAWN_WITHIN := 320.0
@@ -19,6 +23,7 @@ const GRASS_UNDER := 1.1
 
 var world: GameWorld
 var buildings: Array[Building] = []
+var weathering: Weathering
 
 var _book: Dictionary[StringName, BuildingPart] = {}
 var _views: Dictionary[Building, BuildingView] = {}
@@ -41,6 +46,7 @@ static func load_parts() -> Array[BuildingPart]:
 
 func setup(p_world: GameWorld) -> void:
 	world = p_world
+	weathering = Weathering.new(world, self)
 	for part in load_parts():
 		_book[part.id] = part
 
@@ -130,6 +136,13 @@ func take_down(building: Building, placed: PlacedPart) -> Array[PlacedPart]:
 	if not fallen.is_empty():
 		taken_down.emit(fallen, at)
 	return fallen
+
+
+## Makes a worn part as good as new.
+func mend(building: Building, placed: PlacedPart) -> void:
+	placed.sound = 1.0
+	building.show_wear(true)
+	mended.emit(placed, building.frame * placed.centre())
 
 
 ## Opens a door away from whoever stands at `from`, or closes it.
@@ -279,15 +292,16 @@ func _adopt(building: Building) -> void:
 	_ids[building] = _next_id
 	_next_id += 1
 	building.changed.connect(_on_changed.bind(building))
+	building.worn.connect(_on_worn.bind(building))
 	_on_changed(building)
 
 
 func _forget(building: Building) -> void:
 	buildings.erase(building)
 	# The connection holds the building itself, which would never be let go of.
-	for link in building.changed.get_connections():
+	for link in building.changed.get_connections() + building.worn.get_connections():
 		if (link["callable"] as Callable).get_object() == self:
-			building.changed.disconnect(link["callable"])
+			(link["signal"] as Signal).disconnect(link["callable"])
 	if _views.has(building):
 		_views[building].queue_free()
 		_views.erase(building)
@@ -302,6 +316,12 @@ func _show(building: Building) -> void:
 	add_child(view)
 	view.setup(building)
 	_views[building] = view
+
+
+func _on_worn(matters: bool, building: Building) -> void:
+	if matters:
+		_room = null
+		weakened.emit(building)
 
 
 func _on_changed(building: Building) -> void:

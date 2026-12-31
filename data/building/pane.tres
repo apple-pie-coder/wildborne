@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_pane.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "pane"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "pane_wide"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "pane_small"
+
+[resource]
+script = ExtResource("1")
+id = &"pane"
+display_name = "Hide Pane"
+description = "Hide scraped so thin that light comes through, laced into a frame. Fills any window and keeps the wind out, shutters or not."
+group = 2
+order = 8
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"hide": 1, &"stick": 2, &"cord": 1})
+layer = 6
+turns = 2
+carries = false
+closes = 1.0
+lets_light = 0.6
+solids = PackedVector3Array(0, 1.4, -0.035, 0.84, 0.8, 0.04)
+visual = SubResource("s0")
+looks = Dictionary[int, ExtResource("3")]({1: SubResource("s1"), 2: SubResource("s2")})
+lasts_days = 70.0
+holds = 0.66

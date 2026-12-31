@@ -29,6 +29,8 @@ func _ready() -> void:
 		var level := int(word.get_slice(":", 0))
 		var spots := word.get_slice(":", 1).split(",") if word.contains(":") else SPOTS
 		Settings.write(&"quality", level)
+		# An enlarged interface needs memory of its own, and other pictures may have left one behind.
+		Settings.write(&"hud_scale", 1.0)
 		var began := Time.get_ticks_msec()
 		await _start()
 		if word == OS.get_cmdline_user_args()[0]:

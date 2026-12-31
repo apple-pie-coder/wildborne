@@ -87,6 +87,9 @@ for ever:
 
 Without these secrets a release simply has no Android file. The build runs in a second image with Debian's Android tools, which `tools/export.sh` makes by itself.
 
+Every Android package is made from a changed copy of Godot's template (`tools/android_template.py`). The original does not say that the game sits out a change of the mobile network, and Android ends it then: at a border, with another SIM card, or on a
+phone in its first minutes.
+
 ## How updates reach the players
 
 There are two ways, with the same card in the game and the same switch in the settings, "Install new versions by itself".

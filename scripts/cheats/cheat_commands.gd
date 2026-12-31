@@ -18,7 +18,9 @@ const COMMANDS: Array[Array] = [
 	["learn", "learn everything", "Teaches you a recipe, or all of them"],
 	["skill", "skill hunting 10", "Sets a skill, or \"skill everything 10\""],
 	["map", "map", "Shows the whole land and every place on it"],
-	["mend", "mend", "All your tools are as good as new"],
+	["mend", "mend", "All your tools, and the houses around you, are as good as new"],
+	["age", "age 0.5", "Wears the houses around you down to this share, 0 is broken"],
+	["strike", "strike", "Lightning hits a tree near you, or \"strike house\""],
 	["grow", "grow", "Everything in your garden is ripe"],
 	["fires", "fires", "All your fires and lamps burn, with fuel to the brim"],
 	["fire", "fire", "A burning campfire in front of you"],
@@ -58,10 +60,11 @@ const WEATHERS: Dictionary[String, Array] = {
 }
 const NEEDS: PackedStringArray = ["health", "hunger", "thirst", "stamina", "warmth", "rest"]
 ## Words that say nothing without another one.
-const NEED_MORE: PackedStringArray = ["give", "spawn", "go", "find", "time", "weather", "ice", "season", "learn", "skill", "build", "bring", "set", "hurt", "day_length", "speed", "jump"]
+const NEED_MORE: PackedStringArray = ["give", "spawn", "go", "find", "time", "weather", "ice", "season", "learn", "skill", "build", "age", "bring", "set", "hurt", "day_length", "speed", "jump"]
 const HOURS: Dictionary[String, String] = {"morning": "8", "noon": "12", "evening": "18:30", "night": "23"}
 const HOUSES: PackedStringArray = ["hut", "stone_hut", "hall"]
 const KILL_REACH := 80.0
+const HOUSE_REACH := 60.0
 ## How many places in front of the player are tried for chests.
 const CHEST_SPOTS := 80
 ## How alike two words have to be for one to be taken for the other.
@@ -100,6 +103,8 @@ func run(line: String) -> String:
 		"learn": return _learn(rest)
 		"skill": return _skill(rest)
 		"mend": return _mend()
+		"age": return _age(rest)
+		"strike": return _strike(rest)
 		"grow": return _grow()
 		"fires": return _fires()
 		"kill": return _kill()
@@ -487,7 +492,38 @@ func _mend() -> String:
 		if stack != null and stack.item.tool_tag != &"" and stack.durability >= 0 and stack.durability < stack.item.max_durability:
 			inventory.mend(slot, stack.item.max_durability)
 			count += 1
-	return "%d tools are as good as new" % count if count != 1 else "One tool is as good as new"
+	var houses := 0
+	for building in _game.buildings.near(_game.player.global_position, HOUSE_REACH):
+		if building.parts().any(func(placed: PlacedPart) -> bool: return placed.sound < 1.0):
+			houses += 1
+			for placed in building.parts():
+				placed.sound = 1.0
+			building.show_wear(true)
+	var said := "%d tools are as good as new" % count if count != 1 else "One tool is as good as new"
+	return said if houses == 0 else "%s, and so is everything you built here" % said
+
+
+func _age(words: PackedStringArray) -> String:
+	if words.size() != 1 or not words[0].is_valid_float():
+		return "Use: age 0.5"
+	var sound := clampf(words[0].to_float(), 0.0, 1.0)
+	var count := 0
+	for building in _game.buildings.near(_game.player.global_position, HOUSE_REACH):
+		for one: Array in _game.buildings.weathering.open_parts(building):
+			(one[0] as PlacedPart).sound = sound
+			count += 1
+		building.show_wear(true)
+	return "%d parts are %s now" % [count, Wear.words(sound)] if count > 0 else "You have built nothing here"
+
+
+func _strike(words: PackedStringArray) -> String:
+	if words.size() == 1 and words[0] == "house":
+		for building in _game.buildings.near(_game.player.global_position, HOUSE_REACH):
+			if Weathering.highest_roof(building) != null:
+				_game.buildings.weathering.strike(building, true)
+				return "It hit the roof"
+		return "There is no house here"
+	return "It hit a tree" if _game.storms.strike_tree() else "There is no tree near enough"
 
 
 func _grow() -> String:

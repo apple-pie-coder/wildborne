@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_part.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/core/visual_source.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/part_small_window_wall.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/building/openings.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/building/parts.glb" id="11"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("3")
+scene = ExtResource("10")
+mesh_name = "small_window_wall"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+scene = ExtResource("11")
+mesh_name = "timber_post"
+
+[resource]
+script = ExtResource("1")
+id = &"small_window_wall"
+display_name = "Small Window"
+description = "A look out, and little wind in. Shutters and a pane fit it."
+group = 2
+order = 5
+icon = ExtResource("4")
+cost = Dictionary[StringName, int]({&"boards": 4, &"stick": 3})
+layer = 1
+steps_high = 2
+turns = 2
+closes = 0.85
+has_window = true
+window_size = 2
+window = Vector3(0.52, 1.35, 1.75)
+solids = PackedVector3Array(-0.73, 1.2, 0, 0.94, 2.4, 0.14, 0.73, 1.2, 0, 0.94, 2.4, 0.14, 0, 0.675, 0, 0.52, 1.35, 0.14, 0, 2.075, 0, 0.52, 0.65, 0.14, 0, 1.55, 0, 0.52, 0.4, 0.04)
+visual = SubResource("s0")
+post = SubResource("s1")
+lasts_days = 150.0
+holds = 0.72

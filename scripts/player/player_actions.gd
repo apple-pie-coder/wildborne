@@ -116,7 +116,7 @@ func has_more_work() -> bool:
 
 
 static func _is_long_work(on: ActionTarget) -> bool:
-	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER, ActionTarget.Kind.GRASS, ActionTarget.Kind.ICE]
+	return on != null and on.kind in [ActionTarget.Kind.RESOURCE, ActionTarget.Kind.CARCASS, ActionTarget.Kind.WATER, ActionTarget.Kind.GRASS, ActionTarget.Kind.ICE, ActionTarget.Kind.MEND]
 
 
 func cancel() -> void:
@@ -134,7 +134,9 @@ func tick(delta: float) -> void:
 	_look_wait -= delta
 	if _look_wait <= 0.0:
 		_look_wait = LOOK_INTERVAL
-		_set_target(_find_target())
+		var found := _find_target()
+		var worn := _player.builder.mender.find(found)
+		_set_target(worn if worn != null else found)
 	if _player.ledge != null:
 		return
 	var can_start := not is_busy() and _player.mode == PlayerMovement.Mode.GROUND
@@ -199,6 +201,8 @@ func start(on: ActionTarget) -> bool:
 		return perform(&"gather", _cut_grass.bind(on.point))
 	if on.kind == ActionTarget.Kind.ICE:
 		return _cut_ice(on)
+	if on.kind == ActionTarget.Kind.MEND:
+		return _player.builder.mender.start(on)
 	_effect = Callable()
 	_using = null
 	_placing = null

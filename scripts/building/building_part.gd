@@ -3,8 +3,11 @@ extends Resource
 ## One kind of wall, floor or roof: where it goes, what it costs and what it does.
 
 ## What a place in the grid can hold. Two parts of the same layer cannot share a place.
-enum Layer { FLOOR, EDGE, DOOR, ROOF, STAIRS, BRIDGE }
-enum Group { BASE, WALLS }
+## PANE is what fills a window beside its shutters, HATCH a window in a roof.
+enum Layer { FLOOR, EDGE, DOOR, ROOF, STAIRS, BRIDGE, PANE, HATCH }
+enum Group { BASE, WALLS, OPENINGS, ROOFS }
+## Shutters and panes come in as many sizes.
+enum Size { USUAL, WIDE, SMALL }
 
 @export var id: StringName
 @export var display_name: String = ""
@@ -37,8 +40,15 @@ enum Group { BASE, WALLS }
 @export var has_opening: bool = false
 ## A piece of fence that opens by itself, without a doorway.
 @export var is_gate: bool = false
-## Takes shutters.
+## Takes shutters and a pane.
 @export var has_window: bool = false
+## Which of the shutters fit, and the hole itself: width, lower and upper end.
+@export var window_size := Size.USUAL
+@export var window := Vector3(0.84, 1.0, 1.8)
+## Only posts and a beam: one can walk and look through.
+@export var stands_open: bool = false
+## Open, but nobody walks through it.
+@export var is_railed: bool = false
 ## Goes over a window instead of into a doorway.
 @export var is_shutter: bool = false
 @export var is_gable: bool = false
@@ -48,6 +58,14 @@ enum Group { BASE, WALLS }
 @export_range(0.0, 1.0, 0.01) var closes: float = 0.0
 ## Keeps rain and cold off whoever is below.
 @export var covers: bool = false
+## The share of light that comes through what is not open.
+@export_range(0.0, 1.0, 0.01) var lets_light: float = 0.0
+
+@export_group("Wear")
+## Days in the open until ordinary weather has worn it out, or 0 for never. See Wear.
+@export var lasts_days: float = 0.0
+## A wind up to this does nothing to it. No wind goes beyond 1.
+@export_range(0.0, 1.0, 0.01) var holds: float = 1.0
 
 @export_group("Look")
 @export var visual: VisualSource
@@ -72,6 +90,8 @@ enum Group { BASE, WALLS }
 @export var peak_trim: VisualSource
 ## One of the two leaves of shutters, from its hinge and the middle of the window.
 @export var leaf: VisualSource
+## The same for windows of another size.
+@export var leaf_looks: Dictionary[int, VisualSource] = {}
 ## The bar that falls behind a door which is shut from inside.
 @export var bar: VisualSource
 @export var sound: StringName = &"build"
@@ -83,8 +103,10 @@ enum Group { BASE, WALLS }
 @export var solids: PackedVector3Array = []
 ## The same for its leg, in the space of that.
 @export var leg_solids: PackedVector3Array = []
-## A ramp or roof that rises one step from its low edge at +Z to its high edge at -Z.
+## A ramp or roof that rises from its low edge at +Z to its high edge at -Z.
 @export var is_slope: bool = false
+## So many steps from one edge to the other. Steep roofs have two.
+@export_range(1, 2) var rise: int = 1
 @export var slope_thickness: float = 0.12
 
 var _tall: float = -1.0
@@ -120,6 +142,10 @@ func validation_errors() -> PackedStringArray:
 		errors.append("%s are no whole shutters" % id)
 	if (on_posts or layer == Layer.BRIDGE) and leg == null:
 		errors.append("%s has nothing to stand on" % id)
+	if has_window and (window.x <= 0.0 or window.z <= window.y or window.z > steps_high * BuildingGrid.STEP):
+		errors.append("%s has a window beside itself" % id)
+	if lasts_days < 0.0 or (cost.size() > 0 and lasts_days == 0.0 and holds < 1.0):
+		errors.append("%s wears in a storm but never in the rain" % id)
 	if turns not in [1, 2, 4]:
 		errors.append("%s cannot turn %d ways" % [id, turns])
 	return errors

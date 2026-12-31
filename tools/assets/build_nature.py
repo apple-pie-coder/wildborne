@@ -107,9 +107,10 @@ def merge(*ms):
     for m in ms: p, n, u, t, c = m.out(); o.add(p, n, u, t, c)
     return o
 
-def prim(b, m, mat, sways=False):
-    """Vertex colours are only written for our foliage shader; other materials would show them as paint."""
-    o = m.out(); return b.prim(o[0], o[1], o[2], o[3], mat, color=o[4] if sways else None)
+def prim(b, m, mat, sways=False, numbers=False):
+    """Vertex colours are only written for our foliage shader; other materials would show them as paint.
+    With `numbers` the first of them goes into the second pair of texture coordinates instead."""
+    o = m.out(); return b.prim(o[0], o[1], o[2], o[3], mat, color=o[4] if sways else None, second=o[4][:, :2] if numbers else None)
 def size(model, v): return np.ptp(np.concatenate([p[2] for p in Gltf(SRC+f"{model}/{model}.gltf").parts() if p[0] == v]), 0)
 def linen_end():
     """The rolled layers of cloth seen from the side."""

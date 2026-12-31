@@ -62,6 +62,11 @@ func open_angle() -> float:
 	return ANGLE
 
 
+## Whether it still belongs into what it hangs in.
+func fits(_wall: PlacedPart) -> bool:
+	return true
+
+
 ## Where the loop of cord is, from the hinge.
 func handle() -> Vector3:
 	return HANDLE

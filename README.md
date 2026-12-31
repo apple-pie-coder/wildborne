@@ -21,10 +21,10 @@ A fire does more: it warms you and cooks your supper, as long as you keep feedin
 
 | | |
 | --- | --- |
-| ![A timber house on the shore](docs/pictures/promo_house.jpg) | ![Inside the house, a fire burning](docs/pictures/promo_home.jpg) |
+| ![A timber house with a porch at the edge of the forest](docs/pictures/promo_house.jpg) | ![Inside the house, a fire burning](docs/pictures/promo_home.jpg) |
 
-Lay the foundations, raise walls of timber or stone, hang a door and thatch the roof. Build a stone hearth, and its chimney grows through the thatch
-by itself. Hang lamps and torches on the walls, close the shutters and bar the door: hungry wolves push at one that is only shut. When every gap is closed, the storm stays outside. Don't like it? Take it down again and get everything back.
+Lay the foundations, raise walls of timber or stone, hang a door and roof it all with thatch, shingles or slabs of stone. Set a wide window where the view is best, and carry the roof out over a porch. Build a stone hearth, and its chimney grows through the roof
+by itself. Hang lamps and torches on the walls, close the shutters and bar the door: hungry wolves push at one that is only shut. When every gap is closed, the storm stays outside. But look after your house: wood turns grey, storms tear at the roof, and lightning finds the highest one. A few boards and a mallet put it right.
 
 ## Watch it grow under your hands
 
